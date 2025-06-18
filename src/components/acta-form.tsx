@@ -153,8 +153,9 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
   
   useEffect(() => {
     // Reset form with new initialData if it changes, especially for readOnly view
+    // or if the form instance itself changes (though less common for form.reset)
     form.reset(initialData);
-  }, [initialData, form]);
+  }, [initialData, form.reset]);
 
 
   return (
