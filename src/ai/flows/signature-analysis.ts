@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -51,8 +52,25 @@ const analyzeSignatureFlow = ai.defineFlow(
     inputSchema: SignatureAnalysisInputSchema,
     outputSchema: SignatureAnalysisOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+  async (input: SignatureAnalysisInput): Promise<SignatureAnalysisOutput> => {
+    try {
+      const { output } = await prompt(input);
+      if (!output) {
+        return {
+          authenticity: {
+            isValid: false,
+            problems: 'AI analysis failed to produce a result. Please try again.',
+          },
+        };
+      }
+      return output;
+    } catch (error) {
+      return {
+        authenticity: {
+          isValid: false,
+          problems: `An error occurred during AI analysis. ${error instanceof Error ? error.message : 'Please try again.'}`,
+        },
+      };
+    }
   }
 );
