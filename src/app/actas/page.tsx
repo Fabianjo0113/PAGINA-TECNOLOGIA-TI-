@@ -1,7 +1,7 @@
 
 import { getActas } from '@/app/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { Eye, PlusCircle } from 'lucide-react';
@@ -33,6 +33,7 @@ export default async function ActasListPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Consecutivo</TableHead>
                   <TableHead>Fecha Creación</TableHead>
                   <TableHead>Usuario</TableHead>
                   <TableHead>Cédula</TableHead>
@@ -43,6 +44,7 @@ export default async function ActasListPage() {
               <TableBody>
                 {actas.map((acta) => (
                   <TableRow key={acta.id}>
+                    <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
                     <TableCell>
                       {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
                     </TableCell>

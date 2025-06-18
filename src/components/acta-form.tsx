@@ -152,10 +152,9 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
   };
   
   useEffect(() => {
-    if (readOnly && initialData?.firmaRecibiFirma) {
-      // In readOnly, we display images, so canvas doesn't need re-init from data.
-    }
-  }, [initialData, readOnly]);
+    // Reset form with new initialData if it changes, especially for readOnly view
+    form.reset(initialData);
+  }, [initialData, form]);
 
 
   return (
@@ -178,6 +177,11 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                 <p className="text-xs text-gray-500">SC-CER12220 CO-SC-CER12220</p>
                 <h1 className="text-base sm:text-lg md:text-xl font-bold text-gray-800 bg-gray-300 p-2 mt-1 rounded-md">
                   FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
+                  {readOnly && initialData?.consecutivo && (
+                    <span className="block text-sm font-semibold text-blue-700 mt-1">
+                      Consecutivo N°: {initialData.consecutivo}
+                    </span>
+                  )}
                 </h1>
               </div>
             </CardHeader>
@@ -190,21 +194,21 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                       <FormField control={form.control} name="ano" render={({ field }) => (
                         <FormItem>
                           <FormLabel htmlFor="ano" className="text-xs text-gray-600 block mb-0.5">AÑO</FormLabel>
-                          <FormControl><Input id="ano" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                          <FormControl><Input id="ano" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                           <FormMessage />
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="mes" render={({ field }) => (
                         <FormItem>
                           <FormLabel htmlFor="mes" className="text-xs text-gray-600 block mb-0.5">MES</FormLabel>
-                          <FormControl><Input id="mes" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                          <FormControl><Input id="mes" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                            <FormMessage />
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="dia" render={({ field }) => (
                         <FormItem>
                           <FormLabel htmlFor="dia" className="text-xs text-gray-600 block mb-0.5">DIA</FormLabel>
-                          <FormControl><Input id="dia" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                          <FormControl><Input id="dia" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                            <FormMessage />
                         </FormItem>
                       )} />
@@ -213,51 +217,51 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                   <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
                     <FormItem className="md:col-span-3">
                       <FormLabel htmlFor="nombreUsuario" className="text-xs text-gray-600 block mb-0.5">Nombre de Usuario:</FormLabel>
-                      <FormControl><Input id="nombreUsuario" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="nombreUsuario" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                        <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="cedula" render={({ field }) => (
                     <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="cedula" className="text-xs text-gray-600 block mb-0.5">Cedula:</FormLabel>
-                      <FormControl><Input id="cedula" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="cedula" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                        <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="semestre" render={({ field }) => (
                     <FormItem className="md:col-span-2 mt-2 md:mt-0">
                       <FormLabel htmlFor="semestre" className="text-xs text-gray-600 block mb-0.5">Semestre:</FormLabel>
-                      <FormControl><Input id="semestre" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="semestre" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="cargo" render={({ field }) => (
                     <FormItem className="md:col-span-3 mt-2 md:mt-0">
                       <FormLabel htmlFor="cargo" className="text-xs text-gray-600 block mb-0.5">Cargo:</FormLabel>
-                      <FormControl><Input id="cargo" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="cargo" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="nivel" render={({ field }) => (
                      <FormItem className="md:col-span-2 mt-2 md:mt-0">
                       <FormLabel htmlFor="nivel" className="text-xs text-gray-600 block mb-0.5">Nivel:</FormLabel>
-                      <FormControl><Input id="nivel" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="nivel" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="sede" render={({ field }) => (
                     <FormItem className="md:col-span-3 mt-2 md:mt-0">
                       <FormLabel htmlFor="sede" className="text-xs text-gray-600 block mb-0.5">Sede:</FormLabel>
-                      <FormControl><Input id="sede" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="sede" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="piso" render={({ field }) => (
                     <FormItem className="md:col-span-2 mt-2 md:mt-0">
                       <FormLabel htmlFor="piso" className="text-xs text-gray-600 block mb-0.5">Piso:</FormLabel>
-                      <FormControl><Input id="piso" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="piso" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                    <FormField control={form.control} name="tel" render={({ field }) => (
                     <FormItem className="md:col-span-2 mt-2 md:mt-0">
                       <FormLabel htmlFor="tel" className="text-xs text-gray-600 block mb-0.5">Tel:</FormLabel>
-                      <FormControl><Input id="tel" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input id="tel" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                 </div>
@@ -273,15 +277,15 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                           <TableCell className="font-medium border w-[130px] sm:w-[150px] text-xs bg-gray-50">{item.replace('_', ' ')}</TableCell>
                           <TableCell className="border">
                             <FormField control={form.control} name={`equipos.${item}.modelo` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input {...field} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              <FormItem><FormControl><Input {...field} value={field.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                           </TableCell>
                           <TableCell className="border">
                              <FormField control={form.control} name={`equipos.${item}.serial` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input {...field} placeholder="Serial" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              <FormItem><FormControl><Input {...field} value={field.value || ''} placeholder="Serial" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                           </TableCell>
                           <TableCell className="border">
                             <FormField control={form.control} name={`equipos.${item}.placa` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input {...field} placeholder="Placa" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              <FormItem><FormControl><Input {...field} value={field.value || ''} placeholder="Placa" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -328,7 +332,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
               <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
                 <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                   <FormLabel htmlFor="novedad" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
-                  <FormControl><Textarea id="novedad" {...field} disabled={readOnly} rows={2} className="mt-1 text-xs"/></FormControl>
+                  <FormControl><Textarea id="novedad" {...field} value={field.value || ''} disabled={readOnly} rows={2} className="mt-1 text-xs"/></FormControl>
                 </FormItem>
               )} />
 
@@ -340,7 +344,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
               <FormField control={form.control} name="observaciones" render={({ field }) => (
                 <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                   <FormLabel htmlFor="observaciones" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
-                  <FormControl><Textarea id="observaciones" {...field} disabled={readOnly} rows={2} className="mt-1 text-xs"/></FormControl>
+                  <FormControl><Textarea id="observaciones" {...field} value={field.value || ''} disabled={readOnly} rows={2} className="mt-1 text-xs"/></FormControl>
                 </FormItem>
               )} />
 
@@ -359,7 +363,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                               <TableCell className="font-medium border text-xs bg-gray-50 align-top pt-2">Recibí a conformidad:</TableCell>
                               <TableCell className="border">
                                 <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
-                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                                  <FormItem><FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                               </TableCell>
                               <TableCell className="border">
                                 {readOnly ? (
@@ -391,7 +395,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                               <TableCell className="font-medium border text-xs bg-gray-50 align-top pt-2">Entrega a conformidad:</TableCell>
                               <TableCell className="border">
                                 <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
-                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                                  <FormItem><FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                               </TableCell>
                               <TableCell className="border">
                                 {readOnly ? (
@@ -452,4 +456,3 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
     </Form>
   );
 }
-

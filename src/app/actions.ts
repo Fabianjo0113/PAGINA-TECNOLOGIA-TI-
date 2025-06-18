@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
@@ -13,16 +13,46 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
+  const counterRef = doc(db, 'counters', 'actasConsecutivo');
+
   try {
-    const docData = { ...validation.data, fechaCreacion: Timestamp.now() };
-    const docRef = await addDoc(collection(db, 'actas'), docData);
+    const newActaId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextConsecutivoValue = 1;
+      if (counterSnap.exists()) {
+        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+
+      // Prepare the acta data with the new consecutive number
+      const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      const actaPayload = {
+        ...validation.data,
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+      };
+
+      // Create a new document reference for the acta within the 'actas' collection
+      const newActaRef = doc(collection(db, 'actas'));
+      transaction.set(newActaRef, actaPayload);
+
+      // Update the counter
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
+      } else {
+        // Initialize the counter if it doesn't exist
+        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      return newActaRef.id; // Return the ID of the newly created acta document
+    });
+
     revalidatePath('/actas'); // Revalidate the list page
-    revalidatePath(`/actas/${docRef.id}`); // Revalidate specific acta page if accessed directly
-    return { id: docRef.id };
+    revalidatePath(`/actas/${newActaId}`); // Revalidate specific acta page
+    return { id: newActaId };
+
   } catch (error) {
-    console.error("Error saving acta: ", error);
-    // It's helpful to cast the error to check for more specific Firebase error codes if needed
-    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+    console.error("Error saving acta with transaction: ", error);
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred during the transaction.';
     return { error: `Failed to save acta. Details: ${errorMessage}` };
   }
 }
@@ -30,7 +60,6 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
 export async function getActas(): Promise<(ActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actas');
-    // Order by fechaCreacion in descending order
     const q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
     const actas = querySnapshot.docs.map(doc => {
@@ -38,13 +67,12 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(), // Convert Timestamp to Date
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
       } as ActaData & { id: string };
     });
     return actas;
   } catch (error) {
     console.error("Error fetching actas: ", error);
-    // Consider how to handle this error upstream, perhaps re-throwing or returning a specific error state
     return [];
   }
 }
@@ -59,7 +87,7 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(), // Convert Timestamp to Date
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
       } as ActaData & { id: string };
     } else {
       return null;
@@ -69,4 +97,3 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
     return null;
   }
 }
-

@@ -13,7 +13,6 @@ const EquiposEnum = [
 
 type EquipoKey = typeof EquiposEnum[number];
 
-// Each equipo (e.g., ESCRITORIO) will default to an object with empty strings for its fields.
 const EquiposSchema = z.object(
   Object.fromEntries(
     EquiposEnum.map(key => [key, EquipoDeviceDataSchema.default({ modelo: '', serial: '', placa: '' })])
@@ -28,12 +27,12 @@ const ComponentesSchema = z.object(
   Object.fromEntries(
     ComponentesEnum.map(key => [key, z.boolean().optional().default(false)])
   ) as Record<ComponenteKey, z.ZodOptional<z.ZodDefault<z.ZodBoolean>>>
-).default({}); // If 'componentes' object is not provided, it defaults to an empty object, then each key gets its default (false).
+).default({});
 
 const TaskItemSchema = z.object({
   aplica: z.boolean().optional().default(false),
   noAplica: z.boolean().optional().default(false),
-}).default({ aplica: false, noAplica: false }); // Ensures a task item defaults to a defined structure
+}).default({ aplica: false, noAplica: false });
 
 export const sanitizeTaskKey = (task: string) => task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
 
@@ -74,7 +73,8 @@ const createTasksSchema = (tasks: string[]) => z.object(
 
 export const ActaDataSchema = z.object({
   id: z.string().optional(),
-  fechaCreacion: z.date().optional(), // Dates are handled by input components; not defaulting to empty string
+  consecutivo: z.string().optional(), // Added by the server during saveActa
+  fechaCreacion: z.date().optional(),
   ano: z.string().min(4, "Año debe tener 4 dígitos").max(4).optional().default(''),
   mes: z.string().min(1, "Mes es requerido").max(2).optional().default(''),
   dia: z.string().min(1, "Día es requerido").max(2).optional().default(''),

@@ -20,6 +20,7 @@ export default function ActaPreviewLoading() {
           <div className="mt-3 md:mt-4 text-center">
             <Skeleton className="h-4 w-1/3 mx-auto" />
             <Skeleton className="h-8 w-2/3 mx-auto mt-2" />
+            <Skeleton className="h-5 w-1/4 mx-auto mt-2" /> 
           </div>
         </CardHeader>
         <CardContent className="p-3 md:p-6 space-y-4 md:space-y-6">
