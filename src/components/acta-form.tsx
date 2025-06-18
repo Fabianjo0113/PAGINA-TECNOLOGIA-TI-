@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Eye, Save } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -106,6 +107,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
     resolver: zodResolver(ActaDataSchema),
     defaultValues: initialData,
   });
+  const router = useRouter();
 
   const handleSubmit = async (data: ActaData) => {
     await onSubmit(data);
@@ -346,7 +348,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
               
               {!readOnly && (
                 <div className="flex justify-center items-center gap-4 mt-6">
-                  <Button type="button" variant="outline" onClick={() => { /* TODO: Implement preview logic */ alert("Vista Previa no implementada"); }} >
+                  <Button type="button" variant="outline" onClick={() => router.push('/actas')} >
                      <Eye className="mr-2 h-4 w-4" /> Vista Previa
                   </Button>
                   <Button type="submit" disabled={isLoading}>
