@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save } from 'lucide-react';
+import { Eye, Save } from 'lucide-react';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -345,7 +345,10 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
               </section>
               
               {!readOnly && (
-                <div className="flex justify-center mt-6">
+                <div className="flex justify-center items-center gap-4 mt-6">
+                  <Button type="button" variant="outline" onClick={() => { /* TODO: Implement preview logic */ alert("Vista Previa no implementada"); }} >
+                     <Eye className="mr-2 h-4 w-4" /> Vista Previa
+                  </Button>
                   <Button type="submit" disabled={isLoading}>
                     {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
                   </Button>
@@ -362,3 +365,4 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
     </Form>
   );
 }
+
