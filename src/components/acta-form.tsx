@@ -1,0 +1,364 @@
+
+"use client";
+
+import React from 'react';
+import Image from 'next/image';
+import { useForm, Controller, useFieldArray, UseFormReturn } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Save } from 'lucide-react';
+
+interface ActaFormProps {
+  initialData?: Partial<ActaData>;
+  readOnly?: boolean;
+  onSubmit: (data: ActaData) => Promise<void>;
+  isLoading?: boolean;
+}
+
+const TaskTableComponent = ({ 
+  title, 
+  tasks, 
+  form,
+  fieldNamePrefix,
+  readOnly 
+}: { 
+  title: string, 
+  tasks: string[], 
+  form: UseFormReturn<ActaData>, 
+  fieldNamePrefix: keyof ActaData,
+  readOnly?: boolean
+}) => {
+  return (
+    <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+      {title && <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">{title}</h2>}
+      <div className="overflow-x-auto">
+        <Table className="min-w-full">
+          <TableHeader>
+            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
+              <TableHead className="border text-xs">Descripción</TableHead>
+              <TableHead className="w-[70px] border text-center text-xs">APLICA</TableHead>
+              <TableHead className="w-[70px] border text-center text-xs">NO APLICA</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {tasks.map((task) => {
+              const taskKey = sanitizeTaskKey(task) as any;
+              return (
+                <TableRow key={task} className="[&_td]:p-1 [&_td]:h-10">
+                  <TableCell className="font-medium border text-xs">{task}</TableCell>
+                  <TableCell className="border text-center">
+                    <FormField
+                      control={form.control}
+                      name={`${fieldNamePrefix}.${taskKey}.aplica` as any}
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-center space-x-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              disabled={readOnly}
+                              aria-label={`Aplica ${task}`}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </TableCell>
+                  <TableCell className="border text-center">
+                    <FormField
+                      control={form.control}
+                      name={`${fieldNamePrefix}.${taskKey}.noAplica` as any}
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-center space-x-0">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                              disabled={readOnly}
+                              aria-label={`No aplica ${task}`}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </section>
+  );
+};
+
+
+export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoading = false }: ActaFormProps) {
+  const form = useForm<ActaData>({
+    resolver: zodResolver(ActaDataSchema),
+    defaultValues: initialData,
+  });
+
+  const handleSubmit = async (data: ActaData) => {
+    await onSubmit(data);
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)}>
+        <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
+          <Card className="w-full max-w-5xl shadow-2xl rounded-lg">
+            <CardHeader className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <Image src="https://placehold.co/80x80.png" alt="Icontec Logo" width={50} height={50} className="object-contain" data-ai-hint="company logo" />
+                  <Image src="https://placehold.co/80x80.png" alt="IQNet Logo" width={50} height={50} className="object-contain" data-ai-hint="certification logo" />
+                </div>
+                <div className="text-right">
+                  <Image src="https://placehold.co/150x50.png" alt="Mutualser Logo" width={100} height={34} className="object-contain" data-ai-hint="company logo" />
+                  <p className="text-xs text-muted-foreground mt-1">Atención sin tanta vuelta</p>
+                </div>
+              </div>
+              <div className="mt-3 md:mt-4 text-center">
+                <p className="text-xs text-gray-500">SC-CER12220 CO-SC-CER12220</p>
+                <h1 className="text-base sm:text-lg md:text-xl font-bold text-gray-800 bg-gray-300 p-2 mt-1 rounded-md">
+                  FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
+                </h1>
+              </div>
+            </CardHeader>
+            <CardContent className="p-3 md:p-6 space-y-4 md:space-y-6">
+              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                <div className="grid grid-cols-1 md:grid-cols-7 gap-3 md:gap-4 items-end">
+                  <div className="md:col-span-2">
+                    <Label className="font-semibold text-sm">FECHA</Label>
+                    <div className="grid grid-cols-3 gap-2 border p-2 rounded-sm mt-1 bg-gray-50">
+                      <FormField control={form.control} name="ano" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel htmlFor="ano" className="text-xs text-gray-600 block mb-0.5">AÑO</FormLabel>
+                          <FormControl><Input id="ano" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="mes" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel htmlFor="mes" className="text-xs text-gray-600 block mb-0.5">MES</FormLabel>
+                          <FormControl><Input id="mes" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                           <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="dia" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel htmlFor="dia" className="text-xs text-gray-600 block mb-0.5">DIA</FormLabel>
+                          <FormControl><Input id="dia" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                           <FormMessage />
+                        </FormItem>
+                      )} />
+                    </div>
+                  </div>
+                  <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
+                    <FormItem className="md:col-span-3">
+                      <FormLabel htmlFor="nombreUsuario" className="text-xs text-gray-600 block mb-0.5">Nombre de Usuario:</FormLabel>
+                      <FormControl><Input id="nombreUsuario" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                       <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="cedula" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel htmlFor="cedula" className="text-xs text-gray-600 block mb-0.5">Cedula:</FormLabel>
+                      <FormControl><Input id="cedula" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                       <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="semestre" render={({ field }) => (
+                    <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                      <FormLabel htmlFor="semestre" className="text-xs text-gray-600 block mb-0.5">Semestre:</FormLabel>
+                      <FormControl><Input id="semestre" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="cargo" render={({ field }) => (
+                    <FormItem className="md:col-span-3 mt-2 md:mt-0">
+                      <FormLabel htmlFor="cargo" className="text-xs text-gray-600 block mb-0.5">Cargo:</FormLabel>
+                      <FormControl><Input id="cargo" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="nivel" render={({ field }) => (
+                     <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                      <FormLabel htmlFor="nivel" className="text-xs text-gray-600 block mb-0.5">Nivel:</FormLabel>
+                      <FormControl><Input id="nivel" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="sede" render={({ field }) => (
+                    <FormItem className="md:col-span-3 mt-2 md:mt-0">
+                      <FormLabel htmlFor="sede" className="text-xs text-gray-600 block mb-0.5">Sede:</FormLabel>
+                      <FormControl><Input id="sede" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="piso" render={({ field }) => (
+                    <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                      <FormLabel htmlFor="piso" className="text-xs text-gray-600 block mb-0.5">Piso:</FormLabel>
+                      <FormControl><Input id="piso" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                   <FormField control={form.control} name="tel" render={({ field }) => (
+                    <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                      <FormLabel htmlFor="tel" className="text-xs text-gray-600 block mb-0.5">Tel:</FormLabel>
+                      <FormControl><Input id="tel" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                </div>
+              </section>
+
+              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
+                <div className="overflow-x-auto">
+                  <Table className="min-w-full">
+                    <TableBody>
+                      {EquiposEnum.map((item) => (
+                        <TableRow key={item} className="[&_td]:p-1 [&_td]:h-9">
+                          <TableCell className="font-medium border w-[130px] sm:w-[150px] text-xs bg-gray-50">{item.replace('_', ' ')}</TableCell>
+                          <TableCell className="border">
+                            <FormField control={form.control} name={`equipos.${item}.modelo` as any} render={({ field }) => (
+                              <FormItem><FormControl><Input {...field} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                          </TableCell>
+                          <TableCell className="border">
+                             <FormField control={form.control} name={`equipos.${item}.serial` as any} render={({ field }) => (
+                              <FormItem><FormControl><Input {...field} placeholder="Serial" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                          </TableCell>
+                          <TableCell className="border">
+                            <FormField control={form.control} name={`equipos.${item}.placa` as any} render={({ field }) => (
+                              <FormItem><FormControl><Input {...field} placeholder="Placa" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </section>
+              
+              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                 <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
+                 <div className="overflow-x-auto">
+                  <Table className="min-w-full">
+                    <TableBody>
+                      <TableRow className="[&_td]:p-1 [&_td]:h-9">
+                        {ComponentesEnum.map(comp => (
+                          <React.Fragment key={comp}>
+                            <TableCell className="font-medium border text-xs bg-gray-50 whitespace-nowrap">{comp}</TableCell>
+                            <TableCell className="border text-center w-10">
+                              <FormField
+                                control={form.control}
+                                name={`componentes.${comp}` as any}
+                                render={({ field }) => (
+                                  <FormItem className="flex items-center justify-center space-y-0">
+                                    <FormControl>
+                                      <Checkbox
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                        disabled={readOnly}
+                                        aria-label={comp}
+                                      />
+                                    </FormControl>
+                                  </FormItem>
+                                )}
+                              />
+                            </TableCell>
+                          </React.Fragment>
+                        ))}
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+              </section>
+
+              <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
+                <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                  <FormLabel htmlFor="novedad" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
+                  <FormControl><Textarea id="novedad" {...field} disabled={readOnly} rows={2} className="mt-1 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+
+              <TaskTableComponent title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} />
+              <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} />
+              <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
+              <TaskTableComponent title="EVIDENCIAS" tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} />
+              
+              <FormField control={form.control} name="observaciones" render={({ field }) => (
+                <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                  <FormLabel htmlFor="observaciones" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
+                  <FormControl><Textarea id="observaciones" {...field} disabled={readOnly} rows={2} className="mt-1 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+
+              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                 <div className="overflow-x-auto">
+                  <Table className="min-w-full">
+                      <TableHeader>
+                          <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
+                              <TableHead className="border text-xs w-[150px] sm:w-[200px]"> </TableHead>
+                              <TableHead className="border text-xs">Usuario</TableHead>
+                              <TableHead className="border text-xs">Nombre</TableHead>
+                              <TableHead className="border text-xs">Firma</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          <TableRow className="[&_td]:p-1 [&_td]:h-10">
+                              <TableCell className="font-medium border text-xs bg-gray-50">Recibi a conformidad:</TableCell>
+                              <TableCell className="border">
+                                <FormField control={form.control} name="firmaRecibiUsuario" render={({ field }) => (
+                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              </TableCell>
+                              <TableCell className="border">
+                                <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
+                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              </TableCell>
+                              <TableCell className="border">
+                                <FormField control={form.control} name="firmaRecibiFirma" render={({ field }) => (
+                                  <FormItem><FormControl><Input {...field} disabled={readOnly} placeholder="Dibujar firma (no implementado)" className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              </TableCell>
+                          </TableRow>
+                          <TableRow className="[&_td]:p-1 [&_td]:h-10">
+                              <TableCell className="font-medium border text-xs bg-gray-50">Entrega a conformidad:</TableCell>
+                              <TableCell className="border">
+                                <FormField control={form.control} name="firmaEntregaUsuario" render={({ field }) => (
+                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              </TableCell>
+                              <TableCell className="border">
+                                <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
+                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              </TableCell>
+                              <TableCell className="border">
+                                <FormField control={form.control} name="firmaEntregaFirma" render={({ field }) => (
+                                  <FormItem><FormControl><Input {...field} disabled={readOnly} placeholder="Dibujar firma (no implementado)" className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              </TableCell>
+                          </TableRow>
+                      </TableBody>
+                   </Table>
+                 </div>
+              </section>
+              
+              {!readOnly && (
+                <div className="flex justify-center mt-6">
+                  <Button type="submit" disabled={isLoading}>
+                    {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
+                  </Button>
+                </div>
+              )}
+
+              <div className="text-center text-xs text-blue-700 font-semibold mt-4 md:mt-6">
+                <p>FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </form>
+    </Form>
+  );
+}
