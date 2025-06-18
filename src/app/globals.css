@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -22,8 +23,8 @@ body {
     --muted-foreground: 0 0% 45.1%;
     --accent: 240 100% 50%; /* Blue #0000FF */
     --accent-foreground: 0 0% 98%; /* Adjusted for better contrast with blue */
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 1 85% 63%; /* Vibrant Red to match screenshot */
+    --destructive-foreground: 0 0% 100%; /* Pure White to match screenshot */
     --border: 0 0% 89.8%;
     --input: 0 0% 89.8%;
     --ring: 120 61% 50%; /* Changed ring to primary color */
@@ -57,8 +58,8 @@ body {
     --muted-foreground: 0 0% 63.9%;
     --accent: 240 100% 60%; /* Lighter Blue for dark mode */
     --accent-foreground: 0 0% 9%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 1 70% 45%; /* Adjusted Dark Red for dark mode */
+    --destructive-foreground: 0 0% 100%; /* Pure White for dark mode */
     --border: 0 0% 14.9%;
     --input: 0 0% 14.9%;
     --ring: 120 61% 45%;
@@ -86,3 +87,4 @@ body {
     @apply bg-background text-foreground;
   }
 }
+

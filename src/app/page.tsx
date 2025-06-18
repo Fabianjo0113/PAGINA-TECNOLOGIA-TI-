@@ -208,7 +208,7 @@ export default function SignEasePage() {
         </CardContent>
         <CardFooter className="text-center block">
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} SignEase. AI analysis is for informational purposes.
+            &copy; 2025 SignEase. AI analysis is for informational purposes.
           </p>
         </CardFooter>
       </Card>
