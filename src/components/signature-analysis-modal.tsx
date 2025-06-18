@@ -29,10 +29,17 @@ export function SignatureAnalysisModal({ isOpen, onClose, signatureDataUri }: Si
         setAnalysisResult(null);
         try {
           const result = await analyzeSignature({ signatureDataUri });
-          setAnalysisResult(result);
+          if (result && result.authenticity && typeof result.authenticity.isValid === 'boolean') {
+            setAnalysisResult(result);
+          } else {
+            console.error("Signature analysis returned unexpected structure:", result);
+            setError("El análisis de IA devolvió una respuesta con estructura inesperada.");
+            setAnalysisResult(null); 
+          }
         } catch (err) {
-          console.error("Signature analysis error:", err);
+          console.error("Signature analysis error (fetch/network or server action failure):", err);
           setError(err instanceof Error ? err.message : "Ocurrió un error inesperado durante el análisis.");
+          setAnalysisResult(null); 
         } finally {
           setIsLoading(false);
         }
@@ -69,7 +76,7 @@ export function SignatureAnalysisModal({ isOpen, onClose, signatureDataUri }: Si
             </div>
           )}
 
-          {error && (
+          {error && !isLoading && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Error de Análisis</AlertTitle>
@@ -77,7 +84,7 @@ export function SignatureAnalysisModal({ isOpen, onClose, signatureDataUri }: Si
             </Alert>
           )}
 
-          {analysisResult && !isLoading && (
+          {analysisResult && !isLoading && !error && (
             <div>
               {analysisResult.authenticity.isValid ? (
                 <Alert variant="default" className="border-green-500 bg-green-50">
