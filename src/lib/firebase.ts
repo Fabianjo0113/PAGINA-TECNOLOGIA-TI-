@@ -12,6 +12,22 @@ const firebaseConfig = {
 };
 
 let app: FirebaseApp;
+
+// Check if critical configurations are missing
+if (!firebaseConfig.apiKey || firebaseConfig.apiKey.trim() === "") {
+  console.error("Firebase apiKey is not set. Please check your .env.local file and ensure NEXT_PUBLIC_FIREBASE_API_KEY is correctly configured.");
+  throw new Error(
+    "Firebase apiKey is not set. Please check your .env.local file and ensure NEXT_PUBLIC_FIREBASE_API_KEY is correctly configured."
+  );
+}
+
+if (!firebaseConfig.projectId || firebaseConfig.projectId.trim() === "") {
+  console.error("Firebase projectId is not set. Please check your .env.local file and ensure NEXT_PUBLIC_FIREBASE_PROJECT_ID is correctly configured.");
+  throw new Error(
+    "Firebase projectId is not set. Please check your .env.local file and ensure NEXT_PUBLIC_FIREBASE_PROJECT_ID is correctly configured."
+  );
+}
+
 if (!getApps().length) {
   app = initializeApp(firebaseConfig);
 } else {
