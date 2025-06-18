@@ -105,10 +105,10 @@ const TaskTableComponent = ({
 };
 
 
-export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoading = false }: ActaFormProps) {
+export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
-    defaultValues: initialData,
+    defaultValues: initialData, // initialData can be undefined here, RHF uses schema defaults
   });
   const router = useRouter();
   const { toast } = useToast();
@@ -152,8 +152,8 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
   };
   
   useEffect(() => {
-    // Reset form with new initialData if it changes, especially for readOnly view
-    // or if the form instance itself changes (though less common for form.reset)
+    // Reset form with new initialData if it changes (e.g. for viewing different actas)
+    // or to apply schema defaults if initialData is undefined.
     form.reset(initialData);
   }, [initialData, form.reset]);
 
