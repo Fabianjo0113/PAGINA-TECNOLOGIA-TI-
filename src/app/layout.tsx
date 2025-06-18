@@ -4,8 +4,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Formato Checklist Mantenimiento',
-  description: 'Formulario de checklist para mantenimientos preventivos.',
+  title: 'SignEase',
+  description: 'Aplicación para dibujar y validar firmas digitalmente.',
 };
 
 export default function RootLayout({
