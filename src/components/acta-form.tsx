@@ -151,13 +151,10 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
     }
   };
   
-  // Effect to re-initialize signature canvases if initialData changes (e.g., navigating between read-only forms)
   useEffect(() => {
     if (readOnly && initialData?.firmaRecibiFirma) {
       // In readOnly, we display images, so canvas doesn't need re-init from data.
-      // But if we were to make canvases editable even with initialData, we'd load here.
     }
-     // For !readOnly mode, initialDataURL is passed to SignatureCanvas directly.
   }, [initialData, readOnly]);
 
 
@@ -430,7 +427,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
               {!readOnly && (
                 <div className="flex justify-center items-center gap-4 mt-6">
                   <Button type="button" variant="outline" onClick={() => router.push('/actas')} >
-                     <Eye className="mr-2 h-4 w-4" /> Ver Listado de Actas
+                     <Eye className="mr-2 h-4 w-4" /> Consulta de Actas
                   </Button>
                   <Button type="submit" disabled={isLoading}>
                     {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
