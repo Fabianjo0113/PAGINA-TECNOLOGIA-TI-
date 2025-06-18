@@ -5,8 +5,9 @@ import { db } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
+import type { ZodIssue } from 'zod';
 
-export async function saveActa(data: ActaData): Promise<{ id?: string; error?: string; issues?: z.ZodIssue[] }> {
+export async function saveActa(data: ActaData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
   if (!validation.success) {
     return { error: "Validation failed", issues: validation.error.issues };
@@ -20,7 +21,9 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
     return { id: docRef.id };
   } catch (error) {
     console.error("Error saving acta: ", error);
-    return { error: 'Failed to save acta. See server logs for details.' };
+    // It's helpful to cast the error to check for more specific Firebase error codes if needed
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+    return { error: `Failed to save acta. Details: ${errorMessage}` };
   }
 }
 
@@ -41,6 +44,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
     return actas;
   } catch (error) {
     console.error("Error fetching actas: ", error);
+    // Consider how to handle this error upstream, perhaps re-throwing or returning a specific error state
     return [];
   }
 }
@@ -65,3 +69,4 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
     return null;
   }
 }
+
