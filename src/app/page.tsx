@@ -10,39 +10,41 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Save } from 'lucide-react';
 
 export default function PreventiveMaintenancePage() {
   // TODO: Add state and handlers for form interactivity
 
-  const TaskTable = React.useMemo(() => {
-    return function TaskTableComponent({ title, tasks }: { title: string, tasks: string[] }) {
-      return (
-        <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-          {title && <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">{title}</h2>}
-          <div className="overflow-x-auto">
-            <Table className="min-w-full">
-              <TableHeader>
-                <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
-                  <TableHead className="border text-xs">Descripción</TableHead>
-                  <TableHead className="w-[70px] border text-center text-xs">APLICA</TableHead>
-                  <TableHead className="w-[70px] border text-center text-xs">NO APLICA</TableHead>
+  const TaskTableComponent = ({ title, tasks }: { title: string, tasks: string[] }) => {
+    return (
+      <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+        {title && <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">{title}</h2>}
+        <div className="overflow-x-auto">
+          <Table className="min-w-full">
+            <TableHeader>
+              <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
+                <TableHead className="border text-xs">Descripción</TableHead>
+                <TableHead className="w-[70px] border text-center text-xs">APLICA</TableHead>
+                <TableHead className="w-[70px] border text-center text-xs">NO APLICA</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {tasks.map((task) => (
+                <TableRow key={task} className="[&_td]:p-1 [&_td]:h-10">
+                  <TableCell className="font-medium border text-xs">{task}</TableCell>
+                  <TableCell className="border text-center"><Checkbox aria-label={`Aplica ${task}`} /></TableCell>
+                  <TableCell className="border text-center"><Checkbox aria-label={`No aplica ${task}`} /></TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tasks.map((task) => (
-                  <TableRow key={task} className="[&_td]:p-1 [&_td]:h-10">
-                    <TableCell className="font-medium border text-xs">{task}</TableCell>
-                    <TableCell className="border text-center"><Checkbox aria-label={`Aplica ${task}`} /></TableCell>
-                    <TableCell className="border text-center"><Checkbox aria-label={`No aplica ${task}`} /></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </section>
-      );
-    };
-  }, []);
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+    );
+  };
+
+  const TaskTable = React.useMemo(() => TaskTableComponent, []);
+
 
   return (
     <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
@@ -260,6 +262,12 @@ export default function PreventiveMaintenancePage() {
              </div>
           </section>
           
+          <div className="flex justify-center mt-6">
+            <Button>
+              <Save className="mr-2 h-4 w-4" /> Guardar Acta
+            </Button>
+          </div>
+
           <div className="text-center text-xs text-blue-700 font-semibold mt-4 md:mt-6">
             <p>FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva</p>
           </div>
@@ -269,3 +277,5 @@ export default function PreventiveMaintenancePage() {
     </div>
   );
 }
+
+    
