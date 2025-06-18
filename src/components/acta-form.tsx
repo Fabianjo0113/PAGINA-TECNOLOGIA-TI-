@@ -1,9 +1,9 @@
 
 "use client";
 
-import React from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import Image from 'next/image';
-import { useForm, Controller, useFieldArray, UseFormReturn } from 'react-hook-form';
+import { useForm, Controller, UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -14,8 +14,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save } from 'lucide-react';
+import { Eye, Save, Trash2, ScanLine } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
+import { SignatureAnalysisModal } from '@/components/signature-analysis-modal';
+import { useToast } from "@/hooks/use-toast";
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -108,14 +111,59 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
     defaultValues: initialData,
   });
   const router = useRouter();
+  const { toast } = useToast();
 
-  const handleSubmit = async (data: ActaData) => {
-    await onSubmit(data);
+  const recibiSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+  const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+
+  const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
+  const [signatureToAnalyzeUri, setSignatureToAnalyzeUri] = useState<string | undefined>(undefined);
+  const [_analyzingSignatureFor, setAnalyzingSignatureFor] = useState<'recibi' | 'entrega' | null>(null);
+
+
+  const handleFormSubmit = async (formDataFromHook: ActaData) => {
+    const fullFormData = { ...formDataFromHook };
+
+    if (!readOnly) {
+      const recibiSignatureDataUrl = recibiSignatureCanvasRef.current?.toDataURL();
+      fullFormData.firmaRecibiFirma = recibiSignatureDataUrl || initialData?.firmaRecibiFirma || '';
+
+      const entregaSignatureDataUrl = entregaSignatureCanvasRef.current?.toDataURL();
+      fullFormData.firmaEntregaFirma = entregaSignatureDataUrl || initialData?.firmaEntregaFirma || '';
+    }
+    
+    await onSubmit(fullFormData);
   };
+
+  const openSignatureAnalysisModal = (type: 'recibi' | 'entrega') => {
+    const canvasRef = type === 'recibi' ? recibiSignatureCanvasRef : entregaSignatureCanvasRef;
+    const dataUri = canvasRef.current?.toDataURL();
+    if (dataUri) {
+      setSignatureToAnalyzeUri(dataUri);
+      setAnalyzingSignatureFor(type);
+      setIsAnalysisModalOpen(true);
+    } else {
+      toast({
+        title: "Lienzo Vacío",
+        description: "Por favor, dibuje una firma antes de analizar.",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  // Effect to re-initialize signature canvases if initialData changes (e.g., navigating between read-only forms)
+  useEffect(() => {
+    if (readOnly && initialData?.firmaRecibiFirma) {
+      // In readOnly, we display images, so canvas doesn't need re-init from data.
+      // But if we were to make canvases editable even with initialData, we'd load here.
+    }
+     // For !readOnly mode, initialDataURL is passed to SignatureCanvas directly.
+  }, [initialData, readOnly]);
+
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)}>
+      <form onSubmit={form.handleSubmit(handleFormSubmit)}>
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
           <Card className="w-full max-w-5xl shadow-2xl rounded-lg">
             <CardHeader className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
@@ -311,25 +359,67 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                       </TableHeader>
                       <TableBody>
                           <TableRow className="[&_td]:p-1 [&_td]:h-10">
-                              <TableCell className="font-medium border text-xs bg-gray-50">Recibi a conformidad:</TableCell>
+                              <TableCell className="font-medium border text-xs bg-gray-50 align-top pt-2">Recibí a conformidad:</TableCell>
                               <TableCell className="border">
                                 <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
                                   <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                               </TableCell>
                               <TableCell className="border">
-                                <FormField control={form.control} name="firmaRecibiFirma" render={({ field }) => (
-                                  <FormItem><FormControl><Input {...field} disabled={readOnly} placeholder="Dibujar firma (no implementado)" className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                                {readOnly ? (
+                                  initialData?.firmaRecibiFirma ? (
+                                    <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={200} height={100} className="object-contain border rounded-md" />
+                                  ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
+                                ) : (
+                                  <div className="space-y-2">
+                                    <SignatureCanvas 
+                                      ref={recibiSignatureCanvasRef} 
+                                      width={300} 
+                                      height={150} 
+                                      className="rounded-md border-input"
+                                      initialDataURL={initialData?.firmaRecibiFirma}
+                                    />
+                                    <div className="flex gap-2">
+                                      <Button type="button" variant="outline" size="sm" onClick={() => recibiSignatureCanvasRef.current?.clear()}>
+                                        <Trash2 className="mr-1 h-3 w-3" /> Limpiar
+                                      </Button>
+                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('recibi')}>
+                                        <ScanLine className="mr-1 h-3 w-3" /> Analizar
+                                      </Button>
+                                    </div>
+                                  </div>
+                                )}
                               </TableCell>
                           </TableRow>
                           <TableRow className="[&_td]:p-1 [&_td]:h-10">
-                              <TableCell className="font-medium border text-xs bg-gray-50">Entrega a conformidad:</TableCell>
+                              <TableCell className="font-medium border text-xs bg-gray-50 align-top pt-2">Entrega a conformidad:</TableCell>
                               <TableCell className="border">
                                 <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
                                   <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                               </TableCell>
                               <TableCell className="border">
-                                <FormField control={form.control} name="firmaEntregaFirma" render={({ field }) => (
-                                  <FormItem><FormControl><Input {...field} disabled={readOnly} placeholder="Dibujar firma (no implementado)" className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                                {readOnly ? (
+                                  initialData?.firmaEntregaFirma ? (
+                                    <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={200} height={100} className="object-contain border rounded-md" />
+                                  ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
+                                ) : (
+                                  <div className="space-y-2">
+                                    <SignatureCanvas 
+                                      ref={entregaSignatureCanvasRef} 
+                                      width={300} 
+                                      height={150} 
+                                      className="rounded-md border-input"
+                                      initialDataURL={initialData?.firmaEntregaFirma}
+                                    />
+                                     <div className="flex gap-2">
+                                      <Button type="button" variant="outline" size="sm" onClick={() => entregaSignatureCanvasRef.current?.clear()}>
+                                        <Trash2 className="mr-1 h-3 w-3" /> Limpiar
+                                      </Button>
+                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('entrega')}>
+                                        <ScanLine className="mr-1 h-3 w-3" /> Analizar
+                                      </Button>
+                                    </div>
+                                  </div>
+                                )}
                               </TableCell>
                           </TableRow>
                       </TableBody>
@@ -340,7 +430,7 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
               {!readOnly && (
                 <div className="flex justify-center items-center gap-4 mt-6">
                   <Button type="button" variant="outline" onClick={() => router.push('/actas')} >
-                     <Eye className="mr-2 h-4 w-4" /> Vista Previa
+                     <Eye className="mr-2 h-4 w-4" /> Ver Listado de Actas
                   </Button>
                   <Button type="submit" disabled={isLoading}>
                     {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
@@ -355,6 +445,14 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
           </Card>
         </div>
       </form>
+      {isAnalysisModalOpen && signatureToAnalyzeUri && (
+        <SignatureAnalysisModal
+          isOpen={isAnalysisModalOpen}
+          onClose={() => setIsAnalysisModalOpen(false)}
+          signatureDataUri={signatureToAnalyzeUri}
+        />
+      )}
     </Form>
   );
 }
+

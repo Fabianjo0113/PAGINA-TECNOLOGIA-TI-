@@ -9,6 +9,7 @@ interface SignatureCanvasProps {
   lineColor?: string;
   lineWidth?: number;
   backgroundColor?: string;
+  initialDataURL?: string; // New prop
   onDrawEnd?: (isEmpty: boolean) => void;
   className?: string;
 }
@@ -27,6 +28,7 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       lineColor = '#000000',
       lineWidth = 2,
       backgroundColor = '#FFFFFF',
+      initialDataURL, // Destructure new prop
       onDrawEnd,
       className,
     },
@@ -37,71 +39,33 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
     const [isDirty, setIsDirty] = useState(false);
     const lastPosRef = useRef<{ x: number; y: number } | null>(null);
 
-    const getPosition = (event: MouseEvent | TouchEvent) => {
-      if (!canvasRef.current) return { x: 0, y: 0 };
-      const rect = canvasRef.current.getBoundingClientRect();
-      if (event instanceof MouseEvent) {
-        return {
-          x: (event.clientX - rect.left) * (canvasRef.current.width / rect.width),
-          y: (event.clientY - rect.top) * (canvasRef.current.height / rect.height),
-        };
-      } else if (event.touches && event.touches.length > 0) {
-        return {
-          x: (event.touches[0].clientX - rect.left) * (canvasRef.current.width / rect.width),
-          y: (event.touches[0].clientY - rect.top) * (canvasRef.current.height / rect.height),
-        };
+    const getContext = () => canvasRef.current?.getContext('2d') || null;
+
+    // Function to draw an image onto the canvas
+    const drawImageFromURL = (dataURL: string) => {
+      const ctx = getContext();
+      if (!ctx || !canvasRef.current) return;
+      const image = new Image();
+      image.onload = () => {
+        ctx.clearRect(0, 0, canvasRef.current!.width, canvasRef.current!.height); // Clear before drawing
+        ctx.fillStyle = backgroundColor; // Re-apply background if needed after clear
+        ctx.fillRect(0, 0, canvasRef.current!.width, canvasRef.current!.height);
+        ctx.drawImage(image, 0, 0, canvasRef.current!.width, canvasRef.current!.height);
+        setIsDirty(true);
+        if (onDrawEnd) {
+          onDrawEnd(false); // Canvas is not empty
+        }
+      };
+      image.onerror = () => {
+        console.error("Failed to load image for signature canvas");
       }
-      return { x: 0, y: 0 };
-    };
-
-    const startDrawing = (event: MouseEvent | TouchEvent) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      setIsDrawing(true);
-      if (!isDirty) setIsDirty(true);
-      
-      const pos = getPosition(event);
-      lastPosRef.current = pos;
-
-      ctx.beginPath();
-      ctx.moveTo(pos.x, pos.y);
-    };
-
-    const draw = (event: MouseEvent | TouchEvent) => {
-      if (!isDrawing || !canvasRef.current) return;
-      const canvas = canvasRef.current;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const pos = getPosition(event);
-      if (!lastPosRef.current) { // Should not happen if startDrawing was called
-        lastPosRef.current = pos;
-        ctx.moveTo(pos.x, pos.y);
-        return;
-      }
-
-      ctx.lineTo(pos.x, pos.y);
-      ctx.stroke();
-      lastPosRef.current = pos;
-    };
-
-    const stopDrawing = () => {
-      if (!isDrawing) return;
-      setIsDrawing(false);
-      lastPosRef.current = null;
-      if (onDrawEnd) {
-        onDrawEnd(!isDirty); // Pass if the canvas is empty (not dirty)
-      }
+      image.src = dataURL;
     };
     
     useEffect(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-
-      const ctx = canvas.getContext('2d');
+      const ctx = getContext();
       if (!ctx) return;
 
       // Set canvas background
@@ -113,24 +77,94 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
+      // Load initial image if provided
+      if (initialDataURL) {
+        drawImageFromURL(initialDataURL);
+      } else {
+        // Ensure canvas is clear if no initial data
+        ctx.fillStyle = backgroundColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        setIsDirty(false); // Reset dirty state if cleared
+      }
+
+
+      const getPosition = (event: MouseEvent | TouchEvent) => {
+        if (!canvasRef.current) return { x: 0, y: 0 };
+        const rect = canvasRef.current.getBoundingClientRect();
+        let clientX, clientY;
+        if (event instanceof MouseEvent) {
+          clientX = event.clientX;
+          clientY = event.clientY;
+        } else if (event.touches && event.touches.length > 0) {
+          clientX = event.touches[0].clientX;
+          clientY = event.touches[0].clientY;
+        } else {
+          return { x: 0, y: 0};
+        }
+        return {
+          x: (clientX - rect.left) * (canvasRef.current.width / rect.width),
+          y: (clientY - rect.top) * (canvasRef.current.height / rect.height),
+        };
+      };
+
+      const startDrawing = (event: MouseEvent | TouchEvent) => {
+        const currentCtx = getContext();
+        if (!currentCtx) return;
+  
+        setIsDrawing(true);
+        if (!isDirty) setIsDirty(true);
+        
+        const pos = getPosition(event);
+        lastPosRef.current = pos;
+  
+        currentCtx.beginPath();
+        currentCtx.moveTo(pos.x, pos.y);
+      };
+  
+      const draw = (event: MouseEvent | TouchEvent) => {
+        if (!isDrawing) return;
+        const currentCtx = getContext();
+        if (!currentCtx) return;
+  
+        const pos = getPosition(event);
+        if (!lastPosRef.current) { 
+          lastPosRef.current = pos;
+          currentCtx.moveTo(pos.x, pos.y);
+          return;
+        }
+  
+        currentCtx.lineTo(pos.x, pos.y);
+        currentCtx.stroke();
+        lastPosRef.current = pos;
+      };
+  
+      const stopDrawing = () => {
+        if (!isDrawing) return;
+        setIsDrawing(false);
+        lastPosRef.current = null;
+        if (onDrawEnd) {
+          onDrawEnd(!isDirty || isEmpty()); 
+        }
+      };
+
       const handleMouseDown = (e: MouseEvent) => { e.preventDefault(); startDrawing(e); };
       const handleMouseMove = (e: MouseEvent) => { e.preventDefault(); draw(e); };
       const handleMouseUp = (e: MouseEvent) => { e.preventDefault(); stopDrawing(); };
       const handleMouseLeave = (e: MouseEvent) => { e.preventDefault(); if(isDrawing) stopDrawing(); };
 
-      const handleTouchStart = (e: TouchEvent) => { e.preventDefault(); startDrawing(e); };
-      const handleTouchMove = (e: TouchEvent) => { e.preventDefault(); draw(e); };
-      const handleTouchEnd = (e: TouchEvent) => { e.preventDefault(); stopDrawing(); };
+      const handleTouchStart = (e: TouchEvent) => { startDrawing(e); }; // e.preventDefault() handled by touch-action CSS
+      const handleTouchMove = (e: TouchEvent) => { draw(e); };
+      const handleTouchEnd = (e: TouchEvent) => { stopDrawing(); };
 
       canvas.addEventListener('mousedown', handleMouseDown);
       canvas.addEventListener('mousemove', handleMouseMove);
       canvas.addEventListener('mouseup', handleMouseUp);
       canvas.addEventListener('mouseleave', handleMouseLeave);
 
-      canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-      canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
-      canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
-      canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+      canvas.addEventListener('touchstart', handleTouchStart, { passive: true });
+      canvas.addEventListener('touchmove', handleTouchMove, { passive: true });
+      canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
+      canvas.addEventListener('touchcancel', handleTouchEnd, { passive: true });
       
       return () => {
         canvas.removeEventListener('mousedown', handleMouseDown);
@@ -144,53 +178,41 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         canvas.removeEventListener('touchcancel', handleTouchEnd);
       };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [lineColor, lineWidth, backgroundColor, isDrawing]); // Re-setup if drawing properties change, or isDrawing status changes for cleanup
+    }, [lineColor, lineWidth, backgroundColor, initialDataURL]); // Added initialDataURL to dependency array. isDrawing removed as it caused re-renders clearing canvas.
+
+    const isEmpty = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return true;
+      const blankCanvas = document.createElement('canvas');
+      blankCanvas.width = canvas.width;
+      blankCanvas.height = canvas.height;
+      const blankCtx = blankCanvas.getContext('2d');
+      if (blankCtx) {
+          blankCtx.fillStyle = backgroundColor;
+          blankCtx.fillRect(0,0, blankCanvas.width, blankCanvas.height);
+          return canvas.toDataURL() === blankCanvas.toDataURL();
+      }
+      return !isDirty; 
+    };
 
     useImperativeHandle(ref, () => ({
       clear: () => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const ctx = canvas.getContext('2d');
+        const ctx = getContext();
         if (!ctx) return;
         ctx.fillStyle = backgroundColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         setIsDirty(false);
         if (onDrawEnd) {
-          onDrawEnd(true); // Canvas is empty
+          onDrawEnd(true); 
         }
       },
       toDataURL: (type = 'image/png', quality = 1.0) => {
-        const canvas = canvasRef.current;
-        if (!canvas) return undefined;
-        // Check if canvas is effectively empty (all background color)
-        // This is a more robust check than just isDirty flag
-        const blankCanvas = document.createElement('canvas');
-        blankCanvas.width = canvas.width;
-        blankCanvas.height = canvas.height;
-        const blankCtx = blankCanvas.getContext('2d');
-        if (blankCtx) {
-            blankCtx.fillStyle = backgroundColor;
-            blankCtx.fillRect(0,0, blankCanvas.width, blankCanvas.height);
-            if (canvas.toDataURL(type, quality) === blankCanvas.toDataURL(type, quality)) {
-                return undefined; // Return undefined if canvas is blank
-            }
-        }
-        return canvas.toDataURL(type, quality);
+        if (isEmpty()) return undefined;
+        return canvasRef.current?.toDataURL(type, quality);
       },
-      isEmpty: () => {
-         const canvas = canvasRef.current;
-        if (!canvas) return true;
-        const blankCanvas = document.createElement('canvas');
-        blankCanvas.width = canvas.width;
-        blankCanvas.height = canvas.height;
-        const blankCtx = blankCanvas.getContext('2d');
-        if (blankCtx) {
-            blankCtx.fillStyle = backgroundColor;
-            blankCtx.fillRect(0,0, blankCanvas.width, blankCanvas.height);
-            return canvas.toDataURL() === blankCanvas.toDataURL();
-        }
-        return !isDirty; // Fallback to isDirty if blank canvas check fails
-      },
+      isEmpty: isEmpty,
     }));
 
     return (
@@ -199,7 +221,7 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         width={width}
         height={height}
         className={className}
-        style={{ touchAction: 'none', display: 'block' }} // Added display block
+        style={{ touchAction: 'none', display: 'block', cursor: 'crosshair', border: '1px solid #ccc', borderRadius: '0.25rem' }}
         aria-label="Signature drawing canvas"
       />
     );
