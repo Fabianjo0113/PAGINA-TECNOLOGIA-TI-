@@ -89,7 +89,7 @@ export const ActaDataSchema = z.object({
   
   equipos: EquiposSchema.default(Object.fromEntries(
     EquiposEnum.map(key => [key, { modelo: '', serial: '', placa: '' }])
-  ) as Record<EquipoKey, { modelo: string, serial: string, placa: string }> ), // ensure 'equipos' itself defaults if optional, or its fields default
+  ) as Record<EquipoKey, { modelo: string, serial: string, placa: string }> ),
   
   componentes: ComponentesSchema.default(Object.fromEntries(
     ComponentesEnum.map(key => [key, false])
@@ -112,10 +112,8 @@ export const ActaDataSchema = z.object({
   
   observaciones: z.string().trim().optional().default(''),
   
-  firmaRecibiUsuario: z.string().trim().optional().default(''),
   firmaRecibiNombre: z.string().trim().optional().default(''),
   firmaRecibiFirma: z.string().trim().optional().default(''), 
-  firmaEntregaUsuario: z.string().trim().optional().default(''),
   firmaEntregaNombre: z.string().trim().optional().default(''),
   firmaEntregaFirma: z.string().trim().optional().default(''),
 });

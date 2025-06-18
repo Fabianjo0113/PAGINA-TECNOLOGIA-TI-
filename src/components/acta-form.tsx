@@ -305,18 +305,13 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                       <TableHeader>
                           <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
                               <TableHead className="border text-xs w-[150px] sm:w-[200px]"> </TableHead>
-                              <TableHead className="border text-xs">Usuario</TableHead>
-                              <TableHead className="border text-xs">Nombre</TableHead>
+                              <TableHead className="border text-xs">Nombre Completo</TableHead>
                               <TableHead className="border text-xs">Firma</TableHead>
                           </TableRow>
                       </TableHeader>
                       <TableBody>
                           <TableRow className="[&_td]:p-1 [&_td]:h-10">
                               <TableCell className="font-medium border text-xs bg-gray-50">Recibi a conformidad:</TableCell>
-                              <TableCell className="border">
-                                <FormField control={form.control} name="firmaRecibiUsuario" render={({ field }) => (
-                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
-                              </TableCell>
                               <TableCell className="border">
                                 <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
                                   <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
@@ -328,10 +323,6 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
                           </TableRow>
                           <TableRow className="[&_td]:p-1 [&_td]:h-10">
                               <TableCell className="font-medium border text-xs bg-gray-50">Entrega a conformidad:</TableCell>
-                              <TableCell className="border">
-                                <FormField control={form.control} name="firmaEntregaUsuario" render={({ field }) => (
-                                  <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
-                              </TableCell>
                               <TableCell className="border">
                                 <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
                                   <FormItem><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
@@ -367,4 +358,3 @@ export function ActaForm({ initialData = {}, readOnly = false, onSubmit, isLoadi
     </Form>
   );
 }
-
