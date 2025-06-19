@@ -48,7 +48,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
 
   } catch (error: any) {
     console.error("Error saving acta with transaction: ", error);
-    console.error("Full error object:", JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+    // console.error("Full error object:", JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
     
     let detailedErrorMessage = 'An unknown error occurred during the transaction.';
     if (error && typeof error === 'object' && 'code' in error) {
@@ -110,3 +110,4 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
     return null;
   }
 }
+
