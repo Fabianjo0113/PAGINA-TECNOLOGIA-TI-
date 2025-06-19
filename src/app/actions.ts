@@ -23,7 +23,6 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
         nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
       }
 
-      // Prepare the acta data with the new consecutive number
       const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
       const actaPayload = {
         ...validation.data,
@@ -31,27 +30,25 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
         fechaCreacion: Timestamp.now(),
       };
 
-      // Create a new document reference for the acta within the 'actas' collection
       const newActaRef = doc(collection(db, 'actas'));
       transaction.set(newActaRef, actaPayload);
 
-      // Update the counter
       if (counterSnap.exists()) {
         transaction.update(counterRef, { currentValue: nextConsecutivoValue });
       } else {
-        // Initialize the counter if it doesn't exist
         transaction.set(counterRef, { currentValue: nextConsecutivoValue });
       }
 
-      return newActaRef.id; // Return the ID of the newly created acta document
+      return newActaRef.id;
     });
 
-    revalidatePath('/actas'); // Revalidate the list page
-    revalidatePath(`/actas/${newActaId}`); // Revalidate specific acta page
+    revalidatePath('/actas');
+    revalidatePath(`/actas/${newActaId}`);
     return { id: newActaId };
 
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error saving acta with transaction: ", error);
+    console.error("Full error object:", JSON.stringify(error, Object.getOwnPropertyNames(error)));
     const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred during the transaction.';
     return { error: `Failed to save acta. Details: ${errorMessage}` };
   }
