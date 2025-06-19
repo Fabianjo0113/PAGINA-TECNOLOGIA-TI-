@@ -19,12 +19,6 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
   if (!acta) {
     notFound();
   }
-
-  // Dummy onSubmit for readOnly form
-  const handleDummySubmit = async (data: any) => {
-    // This form is read-only, so submit does nothing
-    console.log("Preview form submitted (no action)", data);
-  };
   
   const initialDataWithDateConversion = {
     ...acta,
@@ -44,7 +38,10 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
           </Link>
         </Button>
       </div>
-      <ActaForm initialData={initialDataWithDateConversion} readOnly={true} onSubmit={handleDummySubmit} />
+      {/* Removed onSubmit prop for readOnly form */}
+      <ActaForm initialData={initialDataWithDateConversion} readOnly={true} />
     </div>
   );
 }
+
+    

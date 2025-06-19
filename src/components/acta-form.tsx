@@ -23,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
   readOnly?: boolean;
-  onSubmit: (data: ActaData) => Promise<void>;
+  onSubmit?: (data: ActaData) => Promise<void>; // Made onSubmit optional
   isLoading?: boolean;
 }
 
@@ -134,7 +134,13 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       fullFormData.firmaEntregaFirma = entregaSignatureDataUrl || initialData?.firmaEntregaFirma || '';
     }
     
-    await onSubmit(fullFormData);
+    if (onSubmit) { // Conditionally call onSubmit
+      await onSubmit(fullFormData);
+    } else if (readOnly) {
+      console.log("ActaForm: In readOnly mode, onSubmit prop was not provided. No action taken as expected.");
+    } else {
+      console.warn("ActaForm: onSubmit prop was not provided, and form is not in readOnly mode. Form submission will do nothing.");
+    }
   };
 
   const openSignatureAnalysisModal = (type: 'recibi' | 'entrega') => {
@@ -474,7 +480,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                  </div>
               </section>
               
-              {!readOnly && (
+              {!readOnly && onSubmit && ( // Conditionally render buttons only if onSubmit is provided
                 <div className="flex justify-center items-center gap-4 mt-6">
                   <Button type="button" variant="outline" onClick={() => router.push('/actas')} >
                      <Eye className="mr-2 h-4 w-4" /> Consulta de Actas
@@ -502,3 +508,5 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
+
+    
