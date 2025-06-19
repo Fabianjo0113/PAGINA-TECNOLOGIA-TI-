@@ -46,22 +46,20 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       const canvas = canvasRef.current;
       if (!ctx || !canvas) return;
 
-      // Always clear to background before attempting to draw image
       ctx.fillStyle = backgroundColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      setIsDirty(false); // Start fresh
+      setIsDirty(false); 
 
       const image = new Image();
       image.onload = () => {
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         setIsDirty(true);
         if (onDrawEnd) {
-          onDrawEnd(false); // Canvas is not empty
+          onDrawEnd(false); 
         }
       };
       image.onerror = () => {
         console.error("Failed to load image for signature canvas from initialDataURL. Canvas remains cleared.");
-        // Canvas is already cleared to background. Signal it's empty.
         setIsDirty(false);
         if (onDrawEnd) {
           onDrawEnd(true); 
@@ -76,7 +74,6 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       const ctx = getContext();
       if (!ctx) return;
 
-      // Set canvas context properties
       ctx.strokeStyle = lineColor;
       ctx.lineWidth = lineWidth;
       ctx.lineCap = 'round';
@@ -85,11 +82,9 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       if (initialDataURL) {
         drawImageFromURL(initialDataURL);
       } else {
-        // Ensure canvas is clear and has background if no initial data
         ctx.fillStyle = backgroundColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         setIsDirty(false);
-        // if (onDrawEnd) { onDrawEnd(true); } // Optionally call if it becomes empty
       }
 
       const getPosition = (event: MouseEvent | TouchEvent) => {
@@ -105,7 +100,6 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         } else {
           return { x: 0, y: 0};
         }
-        // Ensure rect dimensions are not zero to avoid NaN/Infinity
         if (rect.width === 0 || rect.height === 0) {
             return { x: 0, y: 0 };
         }
@@ -118,6 +112,12 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       const startDrawing = (event: MouseEvent | TouchEvent) => {
         const currentCtx = getContext();
         if (!currentCtx) return;
+        
+        // Ensure drawing styles are set for the new path
+        currentCtx.strokeStyle = lineColor;
+        currentCtx.lineWidth = lineWidth;
+        currentCtx.lineCap = 'round';
+        currentCtx.lineJoin = 'round';
   
         setIsDrawing(true);
         if (!isDirty) setIsDirty(true);
@@ -186,23 +186,21 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         canvas.removeEventListener('touchcancel', handleTouchEnd);
       };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [lineColor, lineWidth, backgroundColor, initialDataURL]); // onDrawEnd is memoized by parent
+    }, [lineColor, lineWidth, backgroundColor, initialDataURL]); 
 
     const isEmpty = () => {
       const canvas = canvasRef.current;
       if (!canvas) return true;
-      // Create a blank canvas for comparison
       const blankCanvas = document.createElement('canvas');
       blankCanvas.width = canvas.width;
       blankCanvas.height = canvas.height;
       const blankCtx = blankCanvas.getContext('2d');
       if (blankCtx) {
-          blankCtx.fillStyle = backgroundColor; // Use the component's background color
+          blankCtx.fillStyle = backgroundColor; 
           blankCtx.fillRect(0,0, blankCanvas.width, blankCanvas.height);
-          // Compare data URLs, ensure to use a consistent image type if not default PNG
           return canvas.toDataURL() === blankCanvas.toDataURL();
       }
-      return !isDirty; // Fallback if blank canvas creation fails
+      return !isDirty; 
     };
 
     useImperativeHandle(ref, () => ({
@@ -240,3 +238,4 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
 
 SignatureCanvas.displayName = 'SignatureCanvas';
 export default SignatureCanvas;
+
