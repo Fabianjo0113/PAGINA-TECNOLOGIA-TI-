@@ -1,6 +1,7 @@
 
 import { initializeApp, getApps, FirebaseApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -13,7 +14,6 @@ const firebaseConfig = {
 
 let app: FirebaseApp;
 
-// Check if critical configurations are missing
 if (!firebaseConfig.apiKey || firebaseConfig.apiKey.trim() === "") {
   console.error("Firebase apiKey is not set. Please check your .env.local file and ensure NEXT_PUBLIC_FIREBASE_API_KEY is correctly configured.");
   throw new Error(
@@ -35,5 +35,6 @@ if (!getApps().length) {
 }
 
 const db = getFirestore(app);
+const auth = getAuth(app);
 
-export { db };
+export { db, auth };
