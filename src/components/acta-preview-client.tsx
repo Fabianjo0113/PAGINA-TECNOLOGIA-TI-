@@ -34,16 +34,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     try {
-      // Temporarily ensure all sections are expanded for html2canvas, if applicable
-      // This part is highly dependent on how collapsible sections might be implemented.
-      // For now, assuming content is visible.
-
       const canvas = await html2canvas(formElement, {
         scale: 2, // Improves resolution
-        useCORS: true, // For external images, if any
-        logging: false, // Set to true for debugging html2canvas issues
-        // Ensure background is captured, important for PDF appearance
-        backgroundColor: '#ffffff', // Explicitly set background, or null to try to inherit
+        useCORS: true, 
+        logging: false, 
+        backgroundColor: '#ffffff', // Ensure a white background for the canvas
         scrollY: -window.scrollY, // Capture the entire element even if scrolled
         windowWidth: formElement.scrollWidth,
         windowHeight: formElement.scrollHeight,
@@ -51,38 +46,56 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
       const imgData = canvas.toDataURL('image/png');
       
-      // A4 dimensions in mm: 210 x 297
       const pdf = new jsPDF({
         orientation: 'p', // portrait
         unit: 'mm',
-        format: 'a4',
+        format: 'letter', // US Letter size
       });
 
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const pdfPageWidth = pdf.internal.pageSize.getWidth();
+      const pdfPageHeight = pdf.internal.pageSize.getHeight();
       
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
+      const canvasActualWidth = canvas.width;
+      const canvasActualHeight = canvas.height;
       
-      const canvasAspectRatio = canvasWidth / canvasHeight;
-      const pdfAspectRatio = pdfWidth / pdfHeight;
+      const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      let renderableWidth, renderableHeight;
+      const margin = 10; // 10mm margin on all sides
+      
+      // Calculate the width of the image on the PDF page, fitting within horizontal margins
+      const imageWidthInPdf = pdfPageWidth - (2 * margin);
+      // Calculate the total height the image would take up in the PDF if rendered at this width
+      const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
 
-      // Fit image to PDF page dimensions, maintaining aspect ratio
-      if (canvasAspectRatio > pdfAspectRatio) { // Canvas is wider relative to its height than PDF page
-        renderableWidth = pdfWidth;
-        renderableHeight = pdfWidth / canvasAspectRatio;
-      } else { // Canvas is taller or same aspect ratio
-        renderableHeight = pdfHeight;
-        renderableWidth = pdfHeight * canvasAspectRatio;
+      // Effective content height per PDF page (total height minus top/bottom margins)
+      const pageContentHeight = pdfPageHeight - (2 * margin);
+
+      // Calculate how many PDF pages are needed
+      let numPages = Math.ceil(totalImageHeightInPdf / pageContentHeight);
+      if (numPages === 0) {
+        numPages = 1; // Ensure at least one page
+      }
+
+      for (let i = 0; i < numPages; i++) {
+        if (i > 0) {
+          pdf.addPage();
+        }
+        // Calculate the Y offset for the image on this specific PDF page.
+        // For page 0 (first page), yOffset is 'margin'.
+        // For subsequent pages, the image is "pulled up" by multiples of pageContentHeight.
+        // This makes jsPDF render a different vertical "slice" of the tall image on each page.
+        const yPositionOfImageOnPdfPage = margin - (i * pageContentHeight);
+        
+        pdf.addImage(
+          imgData,                // The full image data URL
+          'PNG',
+          margin,                 // X position on PDF page (respecting left margin)
+          yPositionOfImageOnPdfPage, // Y position on PDF page (adjusted for current "slice")
+          imageWidthInPdf,        // Width of the image on the PDF (scaled)
+          totalImageHeightInPdf   // Total scaled height of the entire image
+        );
       }
       
-      // Center the image on the PDF page
-      const xOffset = (pdfWidth - renderableWidth) / 2;
-      const yOffset = (pdfHeight - renderableHeight) / 2;
-
-      pdf.addImage(imgData, 'PNG', xOffset > 0 ? xOffset : 0, yOffset > 0 ? yOffset: 0, renderableWidth, renderableHeight);
       pdf.save(`acta-${acta.consecutivo || acta.id}.pdf`);
 
       toast({
@@ -101,7 +114,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       setIsDownloadingPdf(false);
     }
   };
-
 
   const initialDataWithDateConversion = {
     ...acta,
