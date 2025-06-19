@@ -7,13 +7,14 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
-export async function saveActa(data: ActaData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
   if (!validation.success) {
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
   const counterRef = doc(db, 'counters', 'actasConsecutivo');
+  let consecutivoFormattedForToast = 'N/A';
 
   try {
     const newActaId = await runTransaction(db, async (transaction) => {
@@ -24,6 +25,8 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
       }
 
       const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      consecutivoFormattedForToast = consecutivoFormatted; // Store for toast
+
       const actaPayload = {
         ...validation.data,
         consecutivo: consecutivoFormatted,
@@ -44,11 +47,10 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
 
     revalidatePath('/actas');
     revalidatePath(`/actas/${newActaId}`);
-    return { id: newActaId };
+    return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
 
   } catch (error: any) {
     console.error("Error saving acta with transaction: ", error);
-    // console.error("Full error object:", JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
     
     let detailedErrorMessage = 'An unknown error occurred during the transaction.';
     if (error && typeof error === 'object' && 'code' in error) {
@@ -110,4 +112,3 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
     return null;
   }
 }
-

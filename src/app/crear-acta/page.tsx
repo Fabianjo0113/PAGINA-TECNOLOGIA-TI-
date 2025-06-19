@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { auth } from '@/lib/firebase'; // Import auth
 
 export default function CreateActaPage() {
   const { toast } = useToast();
@@ -24,6 +25,20 @@ export default function CreateActaPage() {
 
   const handleSubmit = async (data: ActaData) => {
     console.log("Attempting to save Acta. Data:", data);
+
+    console.log("Current Firebase user (from auth.currentUser) before calling saveActa:", auth.currentUser);
+    if (!auth.currentUser) {
+      console.error("User is not authenticated. Aborting saveActa call.");
+      toast({
+        title: "Error de Autenticación",
+        description: "No estás autenticado o tu sesión ha expirado. Por favor, inicia sesión de nuevo e inténtalo otra vez.",
+        variant: "destructive",
+      });
+      setIsLoading(false);
+      // Podrías considerar redirigir al login: router.push('/login');
+      return; 
+    }
+    
     setIsLoading(true);
     const result = await saveActa(data);
     setIsLoading(false);
@@ -31,7 +46,7 @@ export default function CreateActaPage() {
     if (result.id) {
       toast({
         title: "Acta Guardada",
-        description: `El acta ha sido guardada con ID: ${result.id}`,
+        description: `El acta ha sido guardada con ID: ${result.id}. Consecutivo: ${data.consecutivo || result.consecutivoPlaceholder || 'N/A'}`,
       });
       router.push(`/actas/${result.id}`);
     } else {
@@ -42,6 +57,10 @@ export default function CreateActaPage() {
       });
       if (result.issues) {
         console.error("Validation Issues:", result.issues);
+      }
+       // Loguear el error completo que viene de saveActa si existe
+      if (result.error) {
+        console.error("Detailed error from saveActa:", result.error);
       }
     }
   };
