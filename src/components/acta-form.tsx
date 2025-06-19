@@ -108,7 +108,7 @@ const TaskTableComponent = ({
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
-    defaultValues: initialData, // initialData can be undefined here, RHF uses schema defaults
+    defaultValues: initialData,
   });
   const router = useRouter();
   const { toast } = useToast();
@@ -120,6 +120,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [signatureToAnalyzeUri, setSignatureToAnalyzeUri] = useState<string | undefined>(undefined);
   const [_analyzingSignatureFor, setAnalyzingSignatureFor] = useState<'recibi' | 'entrega' | null>(null);
 
+  const [recibiSignaturePreviewUrl, setRecibiSignaturePreviewUrl] = useState<string | undefined>(undefined);
+  const [entregaSignaturePreviewUrl, setEntregaSignaturePreviewUrl] = useState<string | undefined>(undefined);
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
@@ -152,11 +154,46 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   };
   
   useEffect(() => {
-    // Reset form with new initialData if it changes (e.g. for viewing different actas)
-    // or to apply schema defaults if initialData is undefined.
     form.reset(initialData);
-  }, [initialData, form.reset]);
+    if (initialData?.firmaRecibiFirma) {
+      setRecibiSignaturePreviewUrl(initialData.firmaRecibiFirma);
+    } else {
+      setRecibiSignaturePreviewUrl(undefined);
+    }
+    if (initialData?.firmaEntregaFirma) {
+      setEntregaSignaturePreviewUrl(initialData.firmaEntregaFirma);
+    } else {
+      setEntregaSignaturePreviewUrl(undefined);
+    }
+  }, [initialData, form]);
 
+  const handleRecibiDrawEnd = (isEmpty: boolean) => {
+    if (!isEmpty) {
+      const url = recibiSignatureCanvasRef.current?.toDataURL();
+      setRecibiSignaturePreviewUrl(url);
+    } else {
+      setRecibiSignaturePreviewUrl(undefined);
+    }
+  };
+
+  const handleEntregaDrawEnd = (isEmpty: boolean) => {
+    if (!isEmpty) {
+      const url = entregaSignatureCanvasRef.current?.toDataURL();
+      setEntregaSignaturePreviewUrl(url);
+    } else {
+      setEntregaSignaturePreviewUrl(undefined);
+    }
+  };
+
+  const handleRecibiClear = () => {
+    recibiSignatureCanvasRef.current?.clear();
+    setRecibiSignaturePreviewUrl(undefined); // Explicitly clear, onDrawEnd will also be called by clear()
+  };
+
+  const handleEntregaClear = () => {
+    entregaSignatureCanvasRef.current?.clear();
+    setEntregaSignaturePreviewUrl(undefined); // Explicitly clear
+  };
 
   return (
     <Form {...form}>
@@ -379,9 +416,16 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                       height={150} 
                                       className="rounded-md border-input"
                                       initialDataURL={initialData?.firmaRecibiFirma}
+                                      onDrawEnd={handleRecibiDrawEnd}
                                     />
+                                    {recibiSignaturePreviewUrl && (
+                                      <div className="mt-2">
+                                        <p className="text-xs text-muted-foreground mb-1">Vista previa:</p>
+                                        <Image src={recibiSignaturePreviewUrl} alt="Vista previa Firma Recibí" width={200} height={100} className="object-contain border rounded-md bg-white" />
+                                      </div>
+                                    )}
                                     <div className="flex gap-2">
-                                      <Button type="button" variant="outline" size="sm" onClick={() => recibiSignatureCanvasRef.current?.clear()}>
+                                      <Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}>
                                         <Trash2 className="mr-1 h-3 w-3" /> Limpiar
                                       </Button>
                                       <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('recibi')}>
@@ -411,9 +455,16 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                       height={150} 
                                       className="rounded-md border-input"
                                       initialDataURL={initialData?.firmaEntregaFirma}
+                                      onDrawEnd={handleEntregaDrawEnd}
                                     />
+                                    {entregaSignaturePreviewUrl && (
+                                      <div className="mt-2">
+                                        <p className="text-xs text-muted-foreground mb-1">Vista previa:</p>
+                                        <Image src={entregaSignaturePreviewUrl} alt="Vista previa Firma Entrega" width={200} height={100} className="object-contain border rounded-md bg-white" />
+                                      </div>
+                                    )}
                                      <div className="flex gap-2">
-                                      <Button type="button" variant="outline" size="sm" onClick={() => entregaSignatureCanvasRef.current?.clear()}>
+                                      <Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}>
                                         <Trash2 className="mr-1 h-3 w-3" /> Limpiar
                                       </Button>
                                       <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('entrega')}>
