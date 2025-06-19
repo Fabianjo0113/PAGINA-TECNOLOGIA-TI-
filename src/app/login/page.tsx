@@ -44,7 +44,7 @@ export default function LoginPage() {
         title: "Inicio de Sesión Exitoso",
         description: "Bienvenido de nuevo!",
       });
-      router.push('/'); 
+      router.push('/');
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión.";
       if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {

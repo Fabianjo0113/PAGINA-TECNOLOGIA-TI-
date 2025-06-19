@@ -22,7 +22,7 @@ const signupSchema = z.object({
   confirmPassword: z.string(),
 }).refine(data => data.password === data.confirmPassword, {
   message: "Las contraseñas no coinciden.",
-  path: ["confirmPassword"], 
+  path: ["confirmPassword"],
 });
 
 type SignupFormValues = z.infer<typeof signupSchema>;
@@ -49,7 +49,7 @@ export default function SignupPage() {
         title: "Cuenta Creada Exitosamente",
         description: "¡Bienvenido! Ahora puedes iniciar sesión.",
       });
-      router.push('/login'); 
+      router.push('/login');
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al crear la cuenta. Por favor, revisa la consola del navegador para más detalles.";
       if (error.code === 'auth/email-already-in-use') {
@@ -63,7 +63,7 @@ export default function SignupPage() {
       } else if (error.code === 'auth/operation-not-allowed') {
         errorMessage = "El inicio de sesión con Email/Password no está habilitado en Firebase. Por favor, actívalo en la consola de Firebase.";
       }
-      console.error("Signup error details:", error); 
+      console.error("Signup error details:", error);
       toast({
         title: "Error al Registrarse",
         description: errorMessage,
