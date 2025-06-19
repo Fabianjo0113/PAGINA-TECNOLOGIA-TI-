@@ -12,9 +12,6 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Log the environment variables being used for Firebase config (for debugging purposes)
-// In a real production app, be cautious about logging sensitive keys,
-// but NEXT_PUBLIC_ variables are client-accessible anyway.
 console.log("Firebase Init: Attempting to use Project ID:", process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
 console.log("Firebase Init: Attempting to use API Key (first 5 chars):", process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.substring(0,5) + "...");
 
