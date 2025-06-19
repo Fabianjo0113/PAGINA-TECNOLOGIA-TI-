@@ -120,8 +120,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [signatureToAnalyzeUri, setSignatureToAnalyzeUri] = useState<string | undefined>(undefined);
   const [_analyzingSignatureFor, setAnalyzingSignatureFor] = useState<'recibi' | 'entrega' | null>(null);
 
-  const [recibiSignaturePreviewUrl, setRecibiSignaturePreviewUrl] = useState<string | undefined>(undefined);
-  const [entregaSignaturePreviewUrl, setEntregaSignaturePreviewUrl] = useState<string | undefined>(undefined);
+  const [recibiSignaturePreviewUrl, setRecibiSignaturePreviewUrl] = useState<string | undefined>(initialData?.firmaRecibiFirma);
+  const [entregaSignaturePreviewUrl, setEntregaSignaturePreviewUrl] = useState<string | undefined>(initialData?.firmaEntregaFirma);
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
@@ -145,6 +145,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       setAnalyzingSignatureFor(type);
       setIsAnalysisModalOpen(true);
     } else {
+      // This case should ideally not be reached if the button is disabled
       toast({
         title: "Lienzo Vacío",
         description: "Por favor, dibuje una firma antes de analizar.",
@@ -422,7 +423,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                       <Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}>
                                         <Trash2 className="mr-1 h-3 w-3" /> Limpiar
                                       </Button>
-                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('recibi')}>
+                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('recibi')} disabled={!recibiSignaturePreviewUrl}>
                                         <ScanLine className="mr-1 h-3 w-3" /> Analizar
                                       </Button>
                                     </div>
@@ -461,7 +462,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                       <Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}>
                                         <Trash2 className="mr-1 h-3 w-3" /> Limpiar
                                       </Button>
-                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('entrega')}>
+                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('entrega')} disabled={!entregaSignaturePreviewUrl}>
                                         <ScanLine className="mr-1 h-3 w-3" /> Analizar
                                       </Button>
                                     </div>
@@ -502,4 +503,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-
