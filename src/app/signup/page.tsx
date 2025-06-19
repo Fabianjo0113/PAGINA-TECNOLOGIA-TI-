@@ -59,11 +59,11 @@ export default function SignupPage() {
       } else if (error.code === 'auth/weak-password') {
         errorMessage = "La contraseña es demasiado débil. Debe tener al menos 6 caracteres.";
       } else if (error.code === 'auth/api-key-not-valid') {
-        errorMessage = "La clave API de Firebase no es válida. Verifica la configuración en tus variables de entorno.";
+        errorMessage = "La clave API de Firebase no es válida. Verifica la configuración en tu archivo .env.local y REINICIA TU SERVIDOR. Consulta la consola para ver qué clave se está utilizando.";
       } else if (error.code === 'auth/operation-not-allowed') {
         errorMessage = "El inicio de sesión con Email/Password no está habilitado en Firebase. Por favor, actívalo en la consola de Firebase.";
       }
-      console.error("Signup error details:", error); // Crucial for debugging
+      console.error("Signup error details:", error); 
       toast({
         title: "Error al Registrarse",
         description: errorMessage,
