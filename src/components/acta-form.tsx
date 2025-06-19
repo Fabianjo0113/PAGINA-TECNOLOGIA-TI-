@@ -137,7 +137,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     if (onSubmit) { 
       await onSubmit(fullFormData);
     } else if (readOnly) {
-      console.log("ActaForm: In readOnly mode, onSubmit prop was not provided. No action taken as expected.");
+      // console.log("ActaForm: In readOnly mode, onSubmit prop was not provided. No action taken as expected.");
     } else {
       console.warn("ActaForm: onSubmit prop was not provided, and form is not in readOnly mode. Form submission will do nothing.");
     }
@@ -508,3 +508,5 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
+
+    
