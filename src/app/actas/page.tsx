@@ -15,7 +15,7 @@ export default async function ActasListPage() {
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Listado de Actas</h1>
         <Button asChild>
-          <Link href="/">
+          <Link href="/crear-acta">
             <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
           </Link>
         </Button>

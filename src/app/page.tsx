@@ -1,60 +1,65 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { ActaForm } from '@/components/acta-form';
-import { type ActaData } from '@/lib/schema';
-import { saveActa } from '@/app/actions';
-import { useToast } from "@/hooks/use-toast";
+import React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Skeleton } from '@/components/ui/skeleton';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { LogOut, FilePlus, ListChecks, LayoutDashboard } from 'lucide-react';
 
-export default function CreateActaPage() {
-  const { toast } = useToast();
+export default function DashboardPage() {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const { toast } = useToast();
 
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  const handleSubmit = async (data: ActaData) => {
-    console.log("Attempting to save Acta. Data:", data);
-    setIsLoading(true);
-    const result = await saveActa(data);
-    setIsLoading(false);
-
-    if (result.id) {
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
       toast({
-        title: "Acta Guardada",
-        description: `El acta ha sido guardada con ID: ${result.id}`,
+        title: "Sesión Cerrada",
+        description: "Has cerrado sesión exitosamente.",
       });
-      router.push(`/actas/${result.id}`);
-    } else {
+      router.push('/login');
+    } catch (error) {
+      console.error("Error al cerrar sesión:", error);
       toast({
-        title: "Error al Guardar",
-        description: result.error || "No se pudo guardar el acta.",
+        title: "Error",
+        description: "No se pudo cerrar la sesión.",
         variant: "destructive",
       });
-      if (result.issues) {
-        console.error("Validation Issues:", result.issues);
-      }
     }
   };
 
-  if (!isMounted) {
-    return (
-      <div className="min-h-screen bg-background p-4 md:p-8 flex justify-center">
-        <div className="w-full max-w-5xl space-y-6">
-          <Skeleton className="h-24 w-full rounded-lg" />
-          <Skeleton className="h-48 w-full rounded-lg" />
-          <Skeleton className="h-[500px] w-full rounded-lg" />
-          <Skeleton className="h-12 w-1/3 mx-auto rounded-lg" />
-        </div>
-      </div>
-    );
-  }
-
-  return <ActaForm onSubmit={handleSubmit} isLoading={isLoading} />;
+  return (
+    <div className="flex items-center justify-center min-h-screen bg-background p-4">
+      <Card className="w-full max-w-md shadow-xl">
+        <CardHeader className="text-center">
+          <CardTitle className="text-2xl font-bold flex items-center justify-center">
+            <LayoutDashboard className="mr-2 h-6 w-6" /> Menú Principal
+          </CardTitle>
+          <CardDescription>Selecciona una opción para continuar.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button asChild className="w-full justify-start">
+            <Link href="/crear-acta">
+              <FilePlus className="mr-2 h-5 w-5" /> Nueva Acta
+            </Link>
+          </Button>
+          <Button asChild className="w-full justify-start" variant="outline">
+            <Link href="/actas">
+              <ListChecks className="mr-2 h-5 w-5" /> Listado de Actas
+            </Link>
+          </Button>
+        </CardContent>
+        <CardFooter>
+          <Button variant="ghost" className="w-full text-destructive hover:text-destructive hover:bg-destructive/10 justify-start" onClick={handleLogout}>
+            <LogOut className="mr-2 h-5 w-5" /> Cerrar Sesión
+          </Button>
+        </CardFooter>
+      </Card>
+    </div>
+  );
 }
