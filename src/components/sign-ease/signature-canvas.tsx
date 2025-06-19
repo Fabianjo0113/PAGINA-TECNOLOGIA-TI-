@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect, useState, useImperativeHandle, forwardRef } from 'react';
+import React, { useRef, useEffect, useState, useImperativeHandle, forwardRef, useCallback } from 'react';
 
 interface SignatureCanvasProps {
   width?: number;
@@ -39,53 +39,83 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
     const [isDirty, setIsDirty] = useState(false);
     const lastPosRef = useRef<{ x: number; y: number } | null>(null);
 
-    const getContext = () => canvasRef.current?.getContext('2d') || null;
+    const getContext = useCallback(() => {
+      return canvasRef.current?.getContext('2d') || null;
+    }, []);
 
-    const drawImageFromURL = (dataURL: string) => {
+    const isEmpty = useCallback(() => {
+      const canvas = canvasRef.current;
+      if (!canvas) return true;
+      const blankCanvas = document.createElement('canvas');
+      blankCanvas.width = canvas.width;
+      blankCanvas.height = canvas.height;
+      const blankCtx = blankCanvas.getContext('2d');
+      if (blankCtx) {
+          blankCtx.fillStyle = backgroundColor;
+          blankCtx.fillRect(0,0, blankCanvas.width, blankCanvas.height);
+          return canvas.toDataURL() === blankCanvas.toDataURL();
+      }
+      return !isDirty;
+    }, [backgroundColor, isDirty]);
+
+    const drawImageFromURL = useCallback((dataURL: string) => {
       const ctx = getContext();
       const canvas = canvasRef.current;
       if (!ctx || !canvas) return;
+      console.log("SignatureCanvas: Drawing image from URL", dataURL.substring(0,50) + "...");
 
+      // Clear canvas with background color first
       ctx.fillStyle = backgroundColor;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      setIsDirty(false); 
+      setIsDirty(false);
 
       const image = new Image();
       image.onload = () => {
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         setIsDirty(true);
+        console.log("SignatureCanvas: Image loaded and drawn from URL.");
         if (onDrawEnd) {
-          onDrawEnd(false); 
+          onDrawEnd(false);
         }
       };
       image.onerror = () => {
-        console.error("Failed to load image for signature canvas from initialDataURL. Canvas remains cleared.");
+        console.error("SignatureCanvas: Failed to load image for signature canvas from initialDataURL. Canvas remains cleared.");
         setIsDirty(false);
         if (onDrawEnd) {
-          onDrawEnd(true); 
+          onDrawEnd(true);
         }
       };
       image.src = dataURL;
-    };
-    
+    }, [getContext, backgroundColor, onDrawEnd]);
+
     useEffect(() => {
       const canvas = canvasRef.current;
-      if (!canvas) return;
+      if (!canvas) {
+        console.error("SignatureCanvas: Canvas element not found in useEffect.");
+        return;
+      }
       const ctx = getContext();
-      if (!ctx) return;
-
-      ctx.strokeStyle = lineColor;
-      ctx.lineWidth = lineWidth;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      if (!ctx) {
+        console.error("SignatureCanvas: Failed to get 2D context in useEffect.");
+        return;
+      }
+      console.log(`SignatureCanvas: useEffect setup. Dimensions: ${canvas.width}x${canvas.height}. Line: ${lineColor}, ${lineWidth}px. BG: ${backgroundColor}`);
 
       if (initialDataURL) {
+        console.log("SignatureCanvas: initialDataURL provided, attempting to draw image.");
         drawImageFromURL(initialDataURL);
       } else {
+        console.log("SignatureCanvas: No initialDataURL, clearing canvas with background color.");
         ctx.fillStyle = backgroundColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         setIsDirty(false);
       }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [initialDataURL, backgroundColor, lineColor, lineWidth, width, height, getContext, drawImageFromURL]); // Re-run if dimensions or core style props change
+
+    useEffect(() => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
 
       const getPosition = (event: MouseEvent | TouchEvent) => {
         if (!canvasRef.current) return { x: 0, y: 0 };
@@ -101,57 +131,67 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
           return { x: 0, y: 0};
         }
         if (rect.width === 0 || rect.height === 0) {
+            console.warn("SignatureCanvas: getPosition - canvas rect width or height is zero.");
             return { x: 0, y: 0 };
         }
-        return {
-          x: (clientX - rect.left) * (canvasRef.current.width / rect.width),
-          y: (clientY - rect.top) * (canvasRef.current.height / rect.height),
-        };
+        const x = (clientX - rect.left) * (canvasRef.current.width / rect.width);
+        const y = (clientY - rect.top) * (canvasRef.current.height / rect.height);
+        // console.log(`SignatureCanvas: Pos: clientX=${clientX.toFixed(2)}, clientY=${clientY.toFixed(2)}, rectL=${rect.left.toFixed(2)}, rectT=${rect.top.toFixed(2)}, scaledX=${x.toFixed(2)}, scaledY=${y.toFixed(2)}`);
+        return { x, y };
       };
 
       const startDrawing = (event: MouseEvent | TouchEvent) => {
         const currentCtx = getContext();
-        if (!currentCtx) return;
+        if (!currentCtx) {
+          console.error("SignatureCanvas: No context in startDrawing");
+          return;
+        }
         
+        setIsDrawing(true);
+        if (!isDirty) setIsDirty(true);
+        
+        const pos = getPosition(event);
+        console.log(`SignatureCanvas: Start drawing at x=${pos.x.toFixed(2)}, y=${pos.y.toFixed(2)}. Style: ${lineColor}, ${lineWidth}px`);
+        lastPosRef.current = pos;
+  
+        currentCtx.beginPath();
+        currentCtx.moveTo(pos.x, pos.y);
         // Ensure drawing styles are set for the new path
         currentCtx.strokeStyle = lineColor;
         currentCtx.lineWidth = lineWidth;
         currentCtx.lineCap = 'round';
         currentCtx.lineJoin = 'round';
-  
-        setIsDrawing(true);
-        if (!isDirty) setIsDirty(true);
-        
-        const pos = getPosition(event);
-        lastPosRef.current = pos;
-  
-        currentCtx.beginPath();
-        currentCtx.moveTo(pos.x, pos.y);
       };
   
       const draw = (event: MouseEvent | TouchEvent) => {
         if (!isDrawing) return;
         const currentCtx = getContext();
-        if (!currentCtx) return;
+        if (!currentCtx) {
+          console.error("SignatureCanvas: No context in draw");
+          return;
+        }
   
         const pos = getPosition(event);
-        if (!lastPosRef.current) { 
+        if (!lastPosRef.current) {
+          console.warn("SignatureCanvas: draw called without lastPosRef, setting to current pos.");
           lastPosRef.current = pos;
           currentCtx.moveTo(pos.x, pos.y);
           return;
         }
-  
+        
+        // console.log(`SignatureCanvas: Drawing to x=${pos.x.toFixed(2)}, y=${pos.y.toFixed(2)}`);
         currentCtx.lineTo(pos.x, pos.y);
-        currentCtx.stroke();
+        currentCtx.stroke(); // This makes the line visible
         lastPosRef.current = pos;
       };
   
       const stopDrawing = () => {
         if (!isDrawing) return;
+        console.log("SignatureCanvas: Stop drawing.");
         setIsDrawing(false);
         lastPosRef.current = null;
         if (onDrawEnd) {
-          onDrawEnd(!isDirty || isEmpty()); 
+          onDrawEnd(!isDirty || isEmpty());
         }
       };
 
@@ -164,17 +204,19 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       const handleTouchMove = (e: TouchEvent) => { draw(e); };
       const handleTouchEnd = (e: TouchEvent) => { stopDrawing(); };
 
+      console.log("SignatureCanvas: Adding event listeners.");
       canvas.addEventListener('mousedown', handleMouseDown);
       canvas.addEventListener('mousemove', handleMouseMove);
       canvas.addEventListener('mouseup', handleMouseUp);
       canvas.addEventListener('mouseleave', handleMouseLeave);
 
-      canvas.addEventListener('touchstart', handleTouchStart, { passive: true });
+      canvas.addEventListener('touchstart', handleTouchStart, { passive: true }); // passive: true to improve scroll performance if needed, though for drawing it might not matter.
       canvas.addEventListener('touchmove', handleTouchMove, { passive: true });
       canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
       canvas.addEventListener('touchcancel', handleTouchEnd, { passive: true });
       
       return () => {
+        console.log("SignatureCanvas: Removing event listeners.");
         canvas.removeEventListener('mousedown', handleMouseDown);
         canvas.removeEventListener('mousemove', handleMouseMove);
         canvas.removeEventListener('mouseup', handleMouseUp);
@@ -186,22 +228,7 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         canvas.removeEventListener('touchcancel', handleTouchEnd);
       };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [lineColor, lineWidth, backgroundColor, initialDataURL]); 
-
-    const isEmpty = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return true;
-      const blankCanvas = document.createElement('canvas');
-      blankCanvas.width = canvas.width;
-      blankCanvas.height = canvas.height;
-      const blankCtx = blankCanvas.getContext('2d');
-      if (blankCtx) {
-          blankCtx.fillStyle = backgroundColor; 
-          blankCtx.fillRect(0,0, blankCanvas.width, blankCanvas.height);
-          return canvas.toDataURL() === blankCanvas.toDataURL();
-      }
-      return !isDirty; 
-    };
+    }, [getContext, lineColor, lineWidth, isDrawing, isDirty, onDrawEnd, isEmpty]);
 
     useImperativeHandle(ref, () => ({
       clear: () => {
@@ -209,15 +236,19 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         if (!canvas) return;
         const ctx = getContext();
         if (!ctx) return;
+        console.log("SignatureCanvas: Clearing canvas.");
         ctx.fillStyle = backgroundColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         setIsDirty(false);
         if (onDrawEnd) {
-          onDrawEnd(true); 
+          onDrawEnd(true);
         }
       },
       toDataURL: (type = 'image/png', quality = 1.0) => {
-        if (isEmpty()) return undefined;
+        if (isEmpty()) {
+          console.log("SignatureCanvas: toDataURL called on empty canvas.");
+          return undefined;
+        }
         return canvasRef.current?.toDataURL(type, quality);
       },
       isEmpty: isEmpty,
@@ -229,7 +260,7 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         width={width}
         height={height}
         className={className}
-        style={{ touchAction: 'none', display: 'block', cursor: 'crosshair', border: '1px solid #ccc', borderRadius: '0.25rem' }}
+        style={{ touchAction: 'none', display: 'block', cursor: 'crosshair', border: '1px solid #ccc', borderRadius: '0.25rem', backgroundColor: backgroundColor }}
         aria-label="Signature drawing canvas"
       />
     );
