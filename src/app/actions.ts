@@ -36,6 +36,8 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
       if (counterSnap.exists()) {
         transaction.update(counterRef, { currentValue: nextConsecutivoValue });
       } else {
+        // If counter doesn't exist, create it.
+        // Firestore rules must allow creating documents in 'counters' collection.
         transaction.set(counterRef, { currentValue: nextConsecutivoValue });
       }
 
@@ -48,9 +50,26 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; error?: s
 
   } catch (error: any) {
     console.error("Error saving acta with transaction: ", error);
-    console.error("Full error object:", JSON.stringify(error, Object.getOwnPropertyNames(error)));
-    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred during the transaction.';
-    return { error: `Failed to save acta. Details: ${errorMessage}` };
+    console.error("Full error object:", JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+    
+    let detailedErrorMessage = 'An unknown error occurred during the transaction.';
+    if (error && typeof error === 'object' && 'code' in error) {
+        // Firebase errors often have a 'code' property
+        const firebaseErrorCode = String((error as { code: string }).code);
+        if (firebaseErrorCode === 'not-found' || firebaseErrorCode === '5') { // Firestore 'not-found' is code 5
+            detailedErrorMessage = 'Firestore resource not found (Code: 5). This could be due to incorrect paths, missing documents expected by the operation, or insufficient permissions making resources appear as not found. Please check Firestore security rules and ensure the Firestore API is correctly configured for your project.';
+        } else if (firebaseErrorCode === 'permission-denied' || firebaseErrorCode === '7') { // Firestore 'permission-denied' is code 7
+            detailedErrorMessage = 'Firestore permission denied (Code: 7). Please check your Firestore security rules to ensure the server has adequate permissions to read/write the required data.';
+        } else if (error instanceof Error) {
+            detailedErrorMessage = `${error.message} (Code: ${firebaseErrorCode})`;
+        } else if (typeof error.toString === 'function') {
+            detailedErrorMessage = `${error.toString()} (Code: ${firebaseErrorCode})`;
+        }
+    } else if (error instanceof Error) {
+        detailedErrorMessage = error.message;
+    }
+    
+    return { error: `Failed to save acta. Details: ${detailedErrorMessage}` };
   }
 }
 
