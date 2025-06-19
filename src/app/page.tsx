@@ -1,17 +1,23 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ActaForm } from '@/components/acta-form';
 import { type ActaData } from '@/lib/schema';
 import { saveActa } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function CreateActaPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleSubmit = async (data: ActaData) => {
     setIsLoading(true);
@@ -23,7 +29,7 @@ export default function CreateActaPage() {
         title: "Acta Guardada",
         description: `El acta ha sido guardada con ID: ${result.id}`,
       });
-      router.push(`/actas/${result.id}`); // Navigate to the preview page
+      router.push(`/actas/${result.id}`);
     } else {
       toast({
         title: "Error al Guardar",
@@ -32,10 +38,23 @@ export default function CreateActaPage() {
       });
       if (result.issues) {
         console.error("Validation Issues:", result.issues);
-        // Optionally display validation issues in more detail
       }
     }
   };
 
+  if (!isMounted) {
+    return (
+      <div className="min-h-screen bg-background p-4 md:p-8 flex justify-center">
+        <div className="w-full max-w-5xl space-y-6">
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-48 w-full rounded-lg" />
+          <Skeleton className="h-[500px] w-full rounded-lg" />
+          <Skeleton className="h-12 w-1/3 mx-auto rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
   return <ActaForm onSubmit={handleSubmit} isLoading={isLoading} />;
 }
+
