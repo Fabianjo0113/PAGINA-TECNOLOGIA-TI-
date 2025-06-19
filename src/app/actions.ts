@@ -25,7 +25,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       }
 
       const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
-      consecutivoFormattedForToast = consecutivoFormatted; // Store for toast
+      consecutivoFormattedForToast = consecutivoFormatted; 
 
       const actaPayload = {
         ...validation.data,
@@ -50,7 +50,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
     return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
 
   } catch (error: any) {
-    console.error("Error saving acta with transaction: ", error);
+    console.error("Error saving acta with transaction: ", error); // Check server console for this full error object
     
     let detailedErrorMessage = 'An unknown error occurred during the transaction.';
     if (error && typeof error === 'object' && 'code' in error) {
@@ -58,7 +58,14 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
         if (firebaseErrorCode === 'not-found' || firebaseErrorCode === '5') {
             detailedErrorMessage = 'Firestore resource not found (Code: 5). This could be due to incorrect paths, missing documents expected by the operation, or insufficient permissions making resources appear as not found. Please check Firestore security rules and ensure the Firestore API is correctly configured for your project.';
         } else if (firebaseErrorCode === 'permission-denied' || firebaseErrorCode === '7') {
-            detailedErrorMessage = 'Firestore permission denied (Code: 7). Please check your Firestore security rules to ensure the server has adequate permissions to read/write the required data.';
+            // Attempt to stringify the error object for more details, including non-standard properties.
+            let rawErrorDetails = '';
+            try {
+                rawErrorDetails = JSON.stringify(error, Object.getOwnPropertyNames(error));
+            } catch (e) {
+                rawErrorDetails = 'Could not stringify raw error object.';
+            }
+            detailedErrorMessage = `Firestore permission denied (Code: 7). This strongly indicates that the server-side execution of this action is not recognized as authenticated by Firestore, or your Firestore security rules are too restrictive. Please double-check your Firestore security rules. Raw error properties: ${rawErrorDetails}`;
         } else if (error instanceof Error) {
             detailedErrorMessage = `${error.message} (Code: ${firebaseErrorCode})`;
         } else if (typeof error.toString === 'function') {
