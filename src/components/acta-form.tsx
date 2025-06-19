@@ -187,12 +187,12 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
   const handleRecibiClear = () => {
     recibiSignatureCanvasRef.current?.clear();
-    setRecibiSignaturePreviewUrl(undefined); // Explicitly clear, onDrawEnd will also be called by clear()
+    setRecibiSignaturePreviewUrl(undefined); 
   };
 
   const handleEntregaClear = () => {
     entregaSignatureCanvasRef.current?.clear();
-    setEntregaSignaturePreviewUrl(undefined); // Explicitly clear
+    setEntregaSignaturePreviewUrl(undefined); 
   };
 
   return (
@@ -334,37 +334,31 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                  <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
-                 <div className="overflow-x-auto">
-                  <Table className="min-w-full">
-                    <TableBody>
-                      <TableRow className="[&_td]:p-1 [&_td]:h-9">
-                        {ComponentesEnum.map(comp => (
-                          <React.Fragment key={comp}>
-                            <TableCell className="font-medium border text-xs bg-gray-50 whitespace-nowrap">{comp}</TableCell>
-                            <TableCell className="border text-center w-10">
-                              <FormField
-                                control={form.control}
-                                name={`componentes.${comp}` as any}
-                                render={({ field }) => (
-                                  <FormItem className="flex items-center justify-center space-y-0">
-                                    <FormControl>
-                                      <Checkbox
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                        disabled={readOnly}
-                                        aria-label={comp}
-                                      />
-                                    </FormControl>
-                                  </FormItem>
-                                )}
+                 <div className="flex flex-wrap gap-x-6 gap-y-3 p-2 items-center justify-start">
+                    {ComponentesEnum.map(comp => (
+                      <FormField
+                        key={comp}
+                        control={form.control}
+                        name={`componentes.${comp}` as any}
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value ?? false}
+                                onCheckedChange={field.onChange}
+                                disabled={readOnly}
+                                id={`componente-${comp}`}
+                                aria-label={comp}
                               />
-                            </TableCell>
-                          </React.Fragment>
-                        ))}
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                </div>
+                            </FormControl>
+                            <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none">
+                              {comp}
+                            </FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
               </section>
 
               <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
@@ -508,3 +502,4 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
+
