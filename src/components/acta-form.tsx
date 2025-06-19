@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { useForm, Controller, UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -145,7 +145,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       setAnalyzingSignatureFor(type);
       setIsAnalysisModalOpen(true);
     } else {
-      // This case should ideally not be reached if the button is disabled
       toast({
         title: "Lienzo Vacío",
         description: "Por favor, dibuje una firma antes de analizar.",
@@ -168,23 +167,23 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     }
   }, [initialData, form]);
 
-  const handleRecibiDrawEnd = (isEmpty: boolean) => {
+  const handleRecibiDrawEnd = useCallback((isEmpty: boolean) => {
     if (!isEmpty) {
       const url = recibiSignatureCanvasRef.current?.toDataURL();
       setRecibiSignaturePreviewUrl(url);
     } else {
       setRecibiSignaturePreviewUrl(undefined);
     }
-  };
+  }, []);
 
-  const handleEntregaDrawEnd = (isEmpty: boolean) => {
+  const handleEntregaDrawEnd = useCallback((isEmpty: boolean) => {
     if (!isEmpty) {
       const url = entregaSignatureCanvasRef.current?.toDataURL();
       setEntregaSignaturePreviewUrl(url);
     } else {
       setEntregaSignaturePreviewUrl(undefined);
     }
-  };
+  }, []);
 
   const handleRecibiClear = () => {
     recibiSignatureCanvasRef.current?.clear();
