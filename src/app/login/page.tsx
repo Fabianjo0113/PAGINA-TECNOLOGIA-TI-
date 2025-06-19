@@ -51,6 +51,10 @@ export default function LoginPage() {
         errorMessage = "Correo electrónico o contraseña incorrectos.";
       } else if (error.code === 'auth/invalid-email') {
         errorMessage = "El formato del correo electrónico no es válido.";
+      } else if (error.code === 'auth/api-key-not-valid') {
+        errorMessage = "La clave API de Firebase no es válida. Verifica la configuración en tu archivo .env.local y REINICIA TU SERVIDOR. Consulta la consola para ver qué clave se está utilizando.";
+      } else if (error.code === 'auth/operation-not-allowed') {
+        errorMessage = "El inicio de sesión con Email/Password no está habilitado en Firebase. Por favor, actívalo en la consola de Firebase.";
       }
       console.error("Login error:", error);
       toast({
