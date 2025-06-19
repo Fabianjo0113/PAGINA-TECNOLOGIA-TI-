@@ -20,7 +20,7 @@ export default function CreateActaPage() {
   }, []);
 
   const handleSubmit = async (data: ActaData) => {
-    console.log("Attempting to save Acta. Data:", data); // Log para confirmar activación
+    console.log("Attempting to save Acta. Data:", data);
     setIsLoading(true);
     const result = await saveActa(data);
     setIsLoading(false);
