@@ -209,11 +209,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             <CardHeader className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-2 sm:gap-3">
-                  <Image src="https://placehold.co/80x80.png" alt="Icontec Logo" width={50} height={50} className="object-contain" data-ai-hint="company logo" />
+                  <Image src="https://firebasestudio-hosting.web.app/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" data-ai-hint="certification logo" />
                   <Image src="https://placehold.co/80x80.png" alt="IQNet Logo" width={50} height={50} className="object-contain" data-ai-hint="certification logo" />
                 </div>
                 <div className="text-right">
-                  <Image src="https://firebasestudio-hosting.web.app/images/mutualser-logo.png" alt="Mutualser Logo" width={100} height={62} className="object-contain" data-ai-hint="company logo" />
+                  <Image src="https://firebasestudio-hosting.web.app/images/mutualser-logo.png" alt="Mutualser Logo" width={100} height={34} className="object-contain" />
                   <p className="text-xs text-muted-foreground mt-1">Atención sin tanta vuelta</p>
                 </div>
               </div>
@@ -508,5 +508,4 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-
     
