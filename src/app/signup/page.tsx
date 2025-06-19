@@ -51,15 +51,19 @@ export default function SignupPage() {
       });
       router.push('/login'); 
     } catch (error: any) {
-      let errorMessage = "Ocurrió un error al crear la cuenta.";
+      let errorMessage = "Ocurrió un error al crear la cuenta. Por favor, revisa la consola del navegador para más detalles.";
       if (error.code === 'auth/email-already-in-use') {
         errorMessage = "Este correo electrónico ya está registrado.";
       } else if (error.code === 'auth/invalid-email') {
         errorMessage = "El formato del correo electrónico no es válido.";
       } else if (error.code === 'auth/weak-password') {
-        errorMessage = "La contraseña es demasiado débil.";
+        errorMessage = "La contraseña es demasiado débil. Debe tener al menos 6 caracteres.";
+      } else if (error.code === 'auth/api-key-not-valid') {
+        errorMessage = "La clave API de Firebase no es válida. Verifica la configuración en tus variables de entorno.";
+      } else if (error.code === 'auth/operation-not-allowed') {
+        errorMessage = "El inicio de sesión con Email/Password no está habilitado en Firebase. Por favor, actívalo en la consola de Firebase.";
       }
-      console.error("Signup error:", error);
+      console.error("Signup error details:", error); // Crucial for debugging
       toast({
         title: "Error al Registrarse",
         description: errorMessage,
