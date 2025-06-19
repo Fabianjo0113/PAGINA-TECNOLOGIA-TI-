@@ -213,7 +213,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <Image src="https://placehold.co/80x80.png" alt="IQNet Logo" width={50} height={50} className="object-contain" data-ai-hint="certification logo" />
                 </div>
                 <div className="text-right">
-                  <Image src="https://placehold.co/150x50.png" alt="Mutualser Logo" width={100} height={34} className="object-contain" data-ai-hint="company logo" />
+                  <Image src="https://firebasestudio-hosting.web.app/images/mutualser-logo.png" alt="Mutualser Logo" width={100} height={62} className="object-contain" data-ai-hint="company logo" />
                   <p className="text-xs text-muted-foreground mt-1">Atención sin tanta vuelta</p>
                 </div>
               </div>
