@@ -22,17 +22,16 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-      const originalStyleHeight = element.style.height;
+      // Temporarily set overflow to hidden to accurately calculate scrollHeight
       const originalOverflowY = element.style.overflowY;
+      element.style.overflowY = 'hidden';
+      element.style.height = 'auto'; // Reset height to allow scrollHeight to be accurate
       
-      element.style.height = 'auto'; 
-      element.style.overflowY = 'hidden'; 
-
       let newHeight = element.scrollHeight;
       
-      element.style.height = originalStyleHeight;
+      // Restore original overflow style
       element.style.overflowY = originalOverflowY;
-
+      // Set the height. Use a minimum height if desired.
       element.style.height = `${Math.max(30, newHeight)}px`;
     }
   };
@@ -51,27 +50,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
-    // Store original disabled states
-    const elementsToRestore: Array<{element: HTMLElement, originalDisabled?: boolean}> = [];
-    const interactiveElements = formElement.querySelectorAll('input, textarea, select, button');
-    interactiveElements.forEach(el => {
-      const element = el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
-      elementsToRestore.push({ element, originalDisabled: element.disabled });
-      // Temporarily enable elements for html2canvas to capture values, especially from disabled fields
-      // This is less critical now with the onclone approach, but doesn't hurt.
-      element.disabled = false; 
-    });
-    
     // Ensure textareas are grown before capture
     const textareasInForm = formElement.querySelectorAll('textarea');
     textareasInForm.forEach(textarea => {
       autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
     });
 
-    await new Promise(resolve => setTimeout(resolve, 500)); // Increased delay
+    // Short delay to allow DOM to update after textarea resizing
+    await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
-    document.body.style.backgroundColor = 'white';
+    document.body.style.backgroundColor = 'white'; // Ensure canvas background is white
 
     try {
       const canvas = await html2canvas(formElement, {
@@ -85,47 +74,72 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
-                // Handle standard inputs and textareas
+                // console.log("Processing cloned form element for PDF generation.");
+
+                // Handle standard inputs (text, number, date, etc.) and textareas
                 const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
-                clonedInputsAndTextareas.forEach(clonedEl => {
+                clonedInputsAndTextareas.forEach(clonedElUntyped => {
+                    const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
+                    // console.log(`Processing cloned element ID: ${clonedEl.id}, Type: ${clonedEl.tagName}`);
                     if (originalEl) {
-                        (clonedEl as HTMLInputElement | HTMLTextAreaElement).value = originalEl.value;
+                        // console.log(`Found original element for ${clonedEl.id}. Original value: '${originalEl.value}', Cloned initial value: '${clonedEl.value}'`);
+                        clonedEl.value = originalEl.value;
+                        // console.log(`Set cloned ${clonedEl.id} value to: '${clonedEl.value}'`);
+                        if (clonedEl.tagName === 'TEXTAREA') {
+                           autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
+                        }
+                    } else {
+                        // console.warn(`Original element not found for cloned ID: ${clonedEl.id}`);
                     }
                 });
 
                 // Handle checkboxes
                 const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
-                clonedCheckboxes.forEach(clonedCheckbox => {
+                clonedCheckboxes.forEach(clonedCheckboxUntyped => {
+                    const clonedCheckbox = clonedCheckboxUntyped as HTMLInputElement;
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
+                    // console.log(`Processing cloned checkbox ID: ${clonedCheckbox.id}`);
                     if (originalCheckbox) {
-                        (clonedCheckbox as HTMLInputElement).checked = originalCheckbox.checked;
+                        // console.log(`Found original checkbox for ${clonedCheckbox.id}. Original checked: ${originalCheckbox.checked}, Cloned initial checked: ${clonedCheckbox.checked}`);
+                        clonedCheckbox.checked = originalCheckbox.checked;
+                        // console.log(`Set cloned ${clonedCheckbox.id} checked state to: ${clonedCheckbox.checked}`);
+                    } else {
+                        // console.warn(`Original checkbox not found for cloned ID: ${clonedCheckbox.id}`);
                     }
                 });
                 
-                // Handle radio buttons (if any, though not explicitly in current form)
+                // Handle radio buttons (if any are added in the future)
                 const clonedRadios = clonedFormElement.querySelectorAll('input[type="radio"]');
-                clonedRadios.forEach(clonedRadio => {
+                clonedRadios.forEach(clonedRadioUntyped => {
+                    const clonedRadio = clonedRadioUntyped as HTMLInputElement;
                     const originalRadio = document.getElementById(clonedRadio.id) as HTMLInputElement | null;
+                     // console.log(`Processing cloned radio ID: ${clonedRadio.id}`);
                     if (originalRadio) {
-                        (clonedRadio as HTMLInputElement).checked = originalRadio.checked;
+                        // console.log(`Found original radio for ${clonedRadio.id}. Original checked: ${originalRadio.checked}, Cloned initial checked: ${clonedRadio.checked}`);
+                        clonedRadio.checked = originalRadio.checked;
+                        // console.log(`Set cloned ${clonedRadio.id} checked state to: ${clonedRadio.checked}`);
+                    } else {
+                        // console.warn(`Original radio not found for cloned ID: ${clonedRadio.id}`);
                     }
                 });
 
-                // Handle select elements (if any)
+                // Handle select elements (if any are added in the future)
                 const clonedSelects = clonedFormElement.querySelectorAll('select');
-                clonedSelects.forEach(clonedSelect => {
+                clonedSelects.forEach(clonedSelectUntyped => {
+                     const clonedSelect = clonedSelectUntyped as HTMLSelectElement;
                     const originalSelect = document.getElementById(clonedSelect.id) as HTMLSelectElement | null;
+                    // console.log(`Processing cloned select ID: ${clonedSelect.id}`);
                     if (originalSelect) {
-                        (clonedSelect as HTMLSelectElement).value = originalSelect.value;
+                        // console.log(`Found original select for ${clonedSelect.id}. Original value: '${originalSelect.value}', Cloned initial value: '${clonedSelect.value}'`);
+                        clonedSelect.value = originalSelect.value;
+                        // console.log(`Set cloned ${clonedSelect.id} value to: '${clonedSelect.value}'`);
+                    } else {
+                        // console.warn(`Original select not found for cloned ID: ${clonedSelect.id}`);
                     }
                 });
-                
-                // Re-apply auto-grow to cloned textareas to ensure their height is based on their value
-                const clonedTextareas = clonedFormElement.querySelectorAll('textarea');
-                clonedTextareas.forEach(clonedTextarea => {
-                    autoGrowSpecificTextarea(clonedTextarea as HTMLTextAreaElement);
-                });
+            } else {
+                // console.error("Cloned form element 'acta-form-card' not found in documentClone.");
             }
         }
       });
@@ -148,7 +162,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; 
+      const margin = 10; // 10mm = 1cm
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -160,11 +174,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         numPages = 1; 
       }
       
+      // console.log(`PDF Generation: pdfPageWidth=${pdfPageWidth.toFixed(2)}, pdfPageHeight=${pdfPageHeight.toFixed(2)}`);
+      // console.log(`PDF Generation: canvasActualWidth=${canvasActualWidth}, canvasActualHeight=${canvasActualHeight}, aspectRatio=${canvasAspectRatio.toFixed(2)}`);
+      // console.log(`PDF Generation: margin=${margin}, imageWidthInPdf=${imageWidthInPdf.toFixed(2)}, totalImageHeightInPdf=${totalImageHeightInPdf.toFixed(2)}`);
+      // console.log(`PDF Generation: pageContentHeight=${pageContentHeight.toFixed(2)}, numPages=${numPages}`);
+
       for (let i = 0; i < numPages; i++) {
         if (i > 0) {
           pdf.addPage();
         }
         const yPositionOfImageOnPdfPage = margin - (i * pageContentHeight);
+        
+        // console.log(`PDF Generation: Adding page ${i+1}, yPositionOfImageOnPdfPage=${yPositionOfImageOnPdfPage.toFixed(2)}`);
         
         pdf.addImage(
           imgData,
@@ -191,12 +212,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         variant: "destructive",
       });
     } finally {
-      // Restore original disabled state of form elements
-      elementsToRestore.forEach(({element, originalDisabled}) => {
-        if (originalDisabled !== undefined) {
-          (element as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement).disabled = originalDisabled;
-        }
-      });
       setIsDownloadingPdf(false);
     }
   };
@@ -231,3 +246,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
+
