@@ -397,7 +397,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         {...field} 
                         value={field.value || ''} 
                         disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[40px] resize-none overflow-hidden" 
+                        className="mt-1 text-xs min-h-[40px] resize-none" 
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => {
                           field.ref(e);
@@ -424,7 +424,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         {...field} 
                         value={field.value || ''} 
                         disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[40px] resize-none overflow-hidden"
+                        className="mt-1 text-xs min-h-[40px] resize-none"
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => {
                           field.ref(e);
@@ -565,3 +565,4 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     
 
     
+
