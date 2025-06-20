@@ -336,16 +336,16 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <TableBody>
                       {EquiposEnum.map((item) => (
                         <TableRow key={item} className="[&_td]:p-1 [&_td]:h-9">
-                          <TableCell className="font-medium border w-[130px] sm:w-[150px] text-xs bg-gray-50">{item.replace('_', ' ')}</TableCell>
-                          <TableCell className="border">
+                          <TableCell className="font-medium border w-[20%] text-xs bg-gray-50">{item.replace('_', ' ')}</TableCell>
+                          <TableCell className="border w-[30%]">
                             <FormField control={form.control} name={`equipos.${item}.modelo` as any} render={({ field }) => (
                               <FormItem><FormControl><Input {...field} value={field.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                           </TableCell>
-                          <TableCell className="border">
+                          <TableCell className="border w-[30%]">
                              <FormField control={form.control} name={`equipos.${item}.serial` as any} render={({ field }) => (
                               <FormItem><FormControl><Input {...field} value={field.value || ''} placeholder="Serial" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                           </TableCell>
-                          <TableCell className="border">
+                          <TableCell className="border w-[20%]">
                             <FormField control={form.control} name={`equipos.${item}.placa` as any} render={({ field }) => (
                               <FormItem><FormControl><Input {...field} value={field.value || ''} placeholder="Placa" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
                           </TableCell>
@@ -561,5 +561,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     
 
     
+
 
 
