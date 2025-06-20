@@ -36,19 +36,19 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 return;
             }
 
-            if (img.complete) { // Image is already loaded or has errored
+            if (img.complete) { 
                 if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
                     // console.log(`waitForImagesToLoad: Image already complete and loaded: ${img.src}`);
                     resolve();
                 } else {
                     // console.warn(`waitForImagesToLoad: Image already complete but potentially failed (zero/error size): ${img.src}`);
-                    resolve(); // Resolve to not block, html2canvas will deal with it
+                    resolve(); 
                 }
                 return;
             }
 
             let eventHandlersAttached = false;
-            const timeoutDuration = 10000; // 10 seconds timeout per image
+            const timeoutDuration = 10000; 
 
             const cleanup = () => {
                 clearTimeout(timeoutId);
@@ -67,22 +67,20 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 if (!eventHandlersAttached) return;
                 console.warn(`waitForImagesToLoad: Image failed to load (browser error event): ${img.src}`);
                 cleanup();
-                resolve(); // Resolve on error to not block the entire process
+                resolve(); 
             };
             
             const timeoutId = setTimeout(() => {
                 if (!eventHandlersAttached) return;
                 console.warn(`waitForImagesToLoad: Image timed out (browser timeout): ${img.src}`);
                 cleanup();
-                resolve(); // Resolve on timeout
+                resolve(); 
             }, timeoutDuration);
 
             img.addEventListener('load', handleLoad);
             img.addEventListener('error', handleError);
             eventHandlersAttached = true;
 
-            // Double check completion state after attaching listeners, in case it completed
-            // synchronously between the initial check and listener attachment.
             if (img.complete) {
                 cleanup(); 
                 if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
@@ -152,6 +150,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             return;
           }
 
+          const clonedImages = Array.from(clonedFormElement.getElementsByTagName('img'));
+          console.log(`handleDownloadPdf: onclone - Found ${clonedImages.length} images in cloned document.`);
+          clonedImages.forEach((img, index) => {
+            console.log(`handleDownloadPdf: onclone - Cloned Image ${index} src: ${img.src ? img.src.substring(0, 100) + '...' : 'empty'}`);
+            img.style.setProperty('display', 'block', 'important'); 
+            img.style.setProperty('visibility', 'visible', 'important');
+          });
+
           const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
           const textInputFields = Array.from(clonedFormElement.querySelectorAll(inputSelectors)) as HTMLInputElement[];
           
@@ -215,13 +221,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           
           const header = clonedFormElement.querySelector('.bg-gray-100') as HTMLElement; // CardHeader
           if (header) {
-              header.style.backgroundColor = 'hsl(0, 0%, 94%)'; // --background light gray
+              header.style.backgroundColor = 'hsl(0, 0%, 94%)'; 
               header.style.setProperty('-webkit-print-color-adjust', 'exact');
               header.style.setProperty('print-color-adjust', 'exact');
           }
           const sectionTitles = Array.from(clonedFormElement.querySelectorAll('.bg-gray-200, .bg-gray-300')) as HTMLElement[];
           sectionTitles.forEach(st => {
-              st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; // Specific grays
+              st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; 
               st.style.setProperty('-webkit-print-color-adjust', 'exact');
               st.style.setProperty('print-color-adjust', 'exact');
           });
