@@ -185,7 +185,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       
         const observacionesTextarea = document.getElementById('observacionesTextarea') as HTMLTextAreaElement;
         autoGrowTextarea(observacionesTextarea);
-    }, 0); // Delay slightly to ensure DOM is ready
+    }, 0); 
 
     return () => clearTimeout(timer);
 
@@ -558,17 +558,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-    
-
-    
-
-    
-
-    
-
-
-
-
-
-
-

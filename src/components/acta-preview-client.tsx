@@ -30,13 +30,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     const imagePromises = images.map(img => {
         return new Promise<void>((resolve) => {
-            if (!img.src || img.src.startsWith('data:')) { // Data URIs or empty src are considered "loaded" or not needing network
+            if (!img.src || img.src.startsWith('data:')) { 
                 // console.log(`waitForImagesToLoad: Skipping non-network or data URI image: ${img.src ? img.src.substring(0,60) : 'empty_src'}`);
                 resolve();
                 return;
             }
 
-            if (img.complete) {
+            if (img.complete) { // Image is already loaded or has errored
                 if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
                     // console.log(`waitForImagesToLoad: Image already complete and loaded: ${img.src}`);
                     resolve();
@@ -58,21 +58,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
             const handleLoad = () => {
                 if (!eventHandlersAttached) return;
-                // console.log(`waitForImagesToLoad: Image loaded successfully: ${img.src}`);
+                // console.log(`waitForImagesToLoad: Image loaded successfully (browser event): ${img.src}`);
                 cleanup();
                 resolve();
             };
 
             const handleError = () => {
                 if (!eventHandlersAttached) return;
-                // console.warn(`waitForImagesToLoad: Image failed to load (error event): ${img.src}`);
+                console.warn(`waitForImagesToLoad: Image failed to load (browser error event): ${img.src}`);
                 cleanup();
                 resolve(); // Resolve on error to not block the entire process
             };
             
             const timeoutId = setTimeout(() => {
                 if (!eventHandlersAttached) return;
-                 // console.warn(`waitForImagesToLoad: Image timed out: ${img.src}`);
+                console.warn(`waitForImagesToLoad: Image timed out (browser timeout): ${img.src}`);
                 cleanup();
                 resolve(); // Resolve on timeout
             }, timeoutDuration);
@@ -84,9 +84,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             // Double check completion state after attaching listeners, in case it completed
             // synchronously between the initial check and listener attachment.
             if (img.complete) {
-                cleanup(); // remove listeners just attached
+                cleanup(); 
                 if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
-                     // console.log(`waitForImagesToLoad: Image completed sync after listener attach (loaded): ${img.src}`);
+                    // console.log(`waitForImagesToLoad: Image completed sync after listener attach (loaded): ${img.src}`);
                     resolve();
                 } else {
                     // console.warn(`waitForImagesToLoad: Image completed sync after listener attach (failed): ${img.src}`);
@@ -99,10 +99,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     try {
         console.log(`waitForImagesToLoad: Awaiting ${imagePromises.length} image promises...`);
         await Promise.all(imagePromises);
-        console.log("waitForImagesToLoad: All image promises settled.");
+        console.log("waitForImagesToLoad: All image promises settled (loaded, errored, or timed out by browser).");
     } catch (error) {
-        // This catch block should ideally not be reached if individual promises always resolve.
-        console.error("waitForImagesToLoad: Error in Promise.all (this is unexpected if promises always resolve):", error);
+        console.error("waitForImagesToLoad: Error in Promise.all (this is unexpected as promises should always resolve):", error);
     }
   }, []);
   
@@ -130,21 +129,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     const originalTextareaHeights: {el: HTMLTextAreaElement, height: string}[] = [];
     textareas.forEach(ta => {
         originalTextareaHeights.push({el: ta, height: ta.style.height});
-        ta.style.height = 'auto'; // Reset height
-        ta.style.height = `${ta.scrollHeight}px`; // Set to scrollHeight
+        ta.style.height = 'auto'; 
+        ta.style.height = `${ta.scrollHeight}px`; 
     });
 
     try {
-      console.log("handleDownloadPdf: Waiting for images to load...");
+      console.log("handleDownloadPdf: Waiting for images to load (browser attempt)...");
       await waitForImagesToLoad(formCardElement);
-      console.log("handleDownloadPdf: Images loaded or timed out. Starting html2canvas...");
+      console.log("handleDownloadPdf: Browser image loading attempts finished. Starting html2canvas...");
       
       const canvas = await html2canvas(formCardElement, {
         scale: 2, 
         useCORS: true, 
-        allowTaint: false, // Default, but explicit. Important if useCORS is true.
+        allowTaint: false, 
         backgroundColor: '#ffffff', 
-        logging: true, // Keep for html2canvas internal logs
+        logging: true, 
         onclone: (documentClone) => {
           console.log("handleDownloadPdf: html2canvas onclone started.");
           const clonedFormElement = documentClone.getElementById('acta-form-card');
@@ -161,7 +160,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             div.textContent = input.value;
             const computedStyle = window.getComputedStyle(input);
             div.style.width = computedStyle.width;
-            div.style.height = computedStyle.height; // Use computed height
+            div.style.height = computedStyle.height; 
             div.style.padding = computedStyle.padding;
             div.style.border = computedStyle.border;
             div.style.borderColor = computedStyle.borderColor;
@@ -172,7 +171,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             div.style.lineHeight = computedStyle.lineHeight;
             div.style.color = computedStyle.color;
             div.style.backgroundColor = computedStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || computedStyle.backgroundColor === 'transparent' ? 'white' : computedStyle.backgroundColor;
-            div.style.display = 'flex'; // Use flex to align text like input
+            div.style.display = 'flex'; 
             div.style.alignItems = 'center'; 
             input.parentNode?.replaceChild(div, input);
           });
@@ -184,7 +183,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             div.style.whiteSpace = 'pre-wrap'; 
             const computedStyle = window.getComputedStyle(textarea);
             div.style.width = computedStyle.width;
-            // Use scrollHeight for potentially multi-line content, ensuring minHeight respects original
             div.style.minHeight = computedStyle.height; 
             div.style.height = textarea.scrollHeight > parseFloat(computedStyle.height) ? `${textarea.scrollHeight}px` : computedStyle.height;
             div.style.padding = computedStyle.padding;
@@ -204,29 +202,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           clonedCheckboxes.forEach((checkbox) => {
             if (checkbox.checked) {
               checkbox.setAttribute('checked', 'checked'); 
-              // More explicit styling for checked state for html2canvas
               checkbox.style.setProperty('appearance', 'none', 'important');
               checkbox.style.setProperty('-webkit-appearance', 'none', 'important');
               checkbox.style.setProperty('width', '10px', 'important');
               checkbox.style.setProperty('height', '10px', 'important');
               checkbox.style.setProperty('border', '1px solid #333', 'important');
-              checkbox.style.setProperty('background-color', '#333', 'important'); // Dark fill
-              // Add a pseudo-element for the checkmark might be needed if the above isn't enough
+              checkbox.style.setProperty('background-color', '#333', 'important'); 
             } else {
               checkbox.removeAttribute('checked');
             }
           });
           
-          // Ensure specific background colors are applied for printing
-          const header = clonedFormElement.querySelector('.card-header') as HTMLElement;
+          const header = clonedFormElement.querySelector('.bg-gray-100') as HTMLElement; // CardHeader
           if (header) {
-              header.style.backgroundColor = 'hsl(var(--background))'; // Use CSS var or a fallback like #F0F0F0
+              header.style.backgroundColor = 'hsl(0, 0%, 94%)'; // --background light gray
               header.style.setProperty('-webkit-print-color-adjust', 'exact');
               header.style.setProperty('print-color-adjust', 'exact');
           }
-          const sectionTitles = Array.from(clonedFormElement.querySelectorAll('.bg-gray-200')) as HTMLElement[];
+          const sectionTitles = Array.from(clonedFormElement.querySelectorAll('.bg-gray-200, .bg-gray-300')) as HTMLElement[];
           sectionTitles.forEach(st => {
-              st.style.backgroundColor = '#E5E7EB'; // Specific gray
+              st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; // Specific grays
               st.style.setProperty('-webkit-print-color-adjust', 'exact');
               st.style.setProperty('print-color-adjust', 'exact');
           });
@@ -237,10 +232,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
            console.log("handleDownloadPdf: html2canvas onclone finished.");
         },
       });
-      console.log("handleDownloadPdf: html2canvas processing finished. Generating PDF...");
+      console.log("handleDownloadPdf: html2canvas processing finished successfully. Canvas created.");
   
-      const imgData = canvas.toDataURL('image/png', 1.0); // Use full quality PNG
-      const pdf = new jsPDF('p', 'mm', 'a4'); // Portrait, mm, A4
+      const imgData = canvas.toDataURL('image/png', 1.0); 
+      const pdf = new jsPDF('p', 'mm', 'a4'); 
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
@@ -272,13 +267,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       console.error('Error al generar PDF:', error);
       toast({
         title: "Error de Generación de PDF",
-        description: error instanceof Error ? error.message : "No se pudo generar el PDF.",
+        description: error instanceof Error ? error.message : "No se pudo generar el PDF. Revise la consola para más detalles.",
         variant: "destructive",
       });
     } finally {
         console.log("handleDownloadPdf: Process finished, running finally block.");
         originalTextareaHeights.forEach(({el, height}) => {
-            el.style.height = height; // Restore original heights
+            el.style.height = height; 
         });
         setIsDownloadingPdf(false);
     }
@@ -316,4 +311,3 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
-
