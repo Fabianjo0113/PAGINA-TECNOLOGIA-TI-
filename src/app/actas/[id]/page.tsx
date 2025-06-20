@@ -1,7 +1,8 @@
 
 import { getActa } from '@/app/actions';
-import ActaPreviewClient from '@/components/acta-preview-client';
 import { notFound } from 'next/navigation';
+import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import type { ActaData } from '@/lib/schema';
 
 interface ActaPreviewPageProps {
   params: {
@@ -17,6 +18,6 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
   }
   
   return (
-    <ActaPreviewClient acta={acta} />
+    <DynamicActaPreviewLoader acta={acta as ActaData & { id: string }} />
   );
 }
