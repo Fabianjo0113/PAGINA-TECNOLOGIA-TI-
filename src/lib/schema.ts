@@ -8,7 +8,7 @@ const EquipoDeviceDataSchema = z.object({
 });
 
 const EquiposEnum = [
-  "ESCRITORIO", "MONITOR", "IMPRESORA", "ESCANER", "TELEFONO", "SWITCH", "ATRIL_DIGITURNO", "PANTALLA"
+  "ESCRITORIO", "PORTATIL", "MONITOR", "IMPRESORA", "ESCANER", "TELEFONO", "SWITCH", "ATRIL_DIGITURNO", "PANTALLA"
 ] as const;
 
 type EquipoKey = typeof EquiposEnum[number];
