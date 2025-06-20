@@ -6,8 +6,6 @@ import { ActaDataSchema, type ActaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
-import { generateActaPdfAsBuffer } from '@/lib/pdfGenerator';
-import nodemailer from 'nodemailer';
 
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
@@ -120,64 +118,3 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
     return null;
   }
 }
-
-export async function sendActaByEmail(actaId: string, recipientEmail: string, appBaseUrl: string): Promise<{ success: boolean; message: string }> {
-  try {
-    console.log(`[Email Action] Iniciando envío de acta ${actaId} a ${recipientEmail}`);
-
-    const acta = await getActa(actaId);
-    if (!acta) {
-      console.error(`[Email Action] Acta con ID ${actaId} no encontrada al intentar enviar correo.`);
-      return { success: false, message: `Acta con ID ${actaId} no encontrada.` };
-    }
-
-    // Generate PDF using Puppeteer
-    console.log(`[Email Action] Generando PDF para acta ${actaId} usando appBaseUrl: ${appBaseUrl}`);
-    const pdfBuffer = await generateActaPdfAsBuffer({ actaId, appUrl: appBaseUrl });
-    console.log(`[Email Action] PDF generado para acta ${actaId}, tamaño: ${pdfBuffer.length} bytes.`);
-    
-    const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : actaId;
-    const filename = `acta-${safeConsecutivo}.pdf`;
-
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || "587", 10),
-      secure: parseInt(process.env.SMTP_PORT || "587", 10) === 465, // true for 465, false for other ports
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-      // debug: true, // Enable SMTP debug output
-      // logger: true // Log SMTP connections
-    });
-
-    console.log(`[Email Action] Configurando envío de correo desde ${process.env.SMTP_FROM_EMAIL} a ${recipientEmail} para acta ${actaId}`);
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM_EMAIL,
-      to: recipientEmail,
-      subject: `Acta de Mantenimiento: ${acta.consecutivo || actaId}`,
-      text: `Estimado/a,\n\nAdjunto encontrará el acta de mantenimiento ${acta.consecutivo || actaId}.\n\nSaludos,\nSignEase`,
-      html: `<p>Estimado/a,</p><p>Adjunto encontrará el acta de mantenimiento <strong>${acta.consecutivo || actaId}</strong>.</p><p>Saludos,<br/>SignEase</p>`,
-      attachments: [
-        {
-          filename: filename,
-          content: pdfBuffer,
-          contentType: 'application/pdf',
-        },
-      ],
-    });
-
-    console.log(`[Email Action] Correo enviado exitosamente a ${recipientEmail} para acta ${actaId}`);
-    return { success: true, message: `Correo enviado exitosamente a ${recipientEmail}.` };
-
-  } catch (error) {
-    console.error(`[Email Action] Error al enviar correo para acta ${actaId} a ${recipientEmail}:`, error);
-    const errorMessage = error instanceof Error ? error.message : 'Error desconocido al enviar el correo.';
-    // If the error message already contains "Error al generar el PDF", don't prepend it again.
-    if (errorMessage.startsWith('Error al generar el PDF:')) {
-      return { success: false, message: errorMessage };
-    }
-    return { success: false, message: `Error al enviar correo: ${errorMessage}` };
-  }
-}
-
