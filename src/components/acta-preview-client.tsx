@@ -22,12 +22,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-      element.style.overflowY = 'hidden'; 
-      element.style.height = 'auto'; 
-      let newHeight = element.scrollHeight;
-      element.style.height = `${Math.max(30, newHeight)}px`; 
-      element.style.overflowY = 'visible'; 
-      element.style.visibility = 'visible';
+        // Temporarily make it visible if hidden, to calculate scrollHeight correctly
+        const originalVisibility = element.style.visibility;
+        element.style.visibility = 'hidden'; // Prevents flash of scrollbar
+        element.style.overflowY = 'hidden'; // Important to calculate scrollHeight based on content
+        element.style.height = 'auto'; // Reset height to recalculate
+        
+        let newHeight = element.scrollHeight;
+        
+        element.style.height = `${Math.max(30, newHeight)}px`; // Ensure min-height and set to scrollHeight
+        element.style.overflowY = 'visible'; // Can be visible or hidden depending on design for print
+        element.style.visibility = originalVisibility; // Restore original visibility
     }
   };
 
@@ -45,7 +50,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
-    // Brief pause to allow any pending DOM updates, especially for textarea auto-growth.
+    // Ensure all textareas are expanded before capturing
+    const textareasInOriginalForm = formElement.querySelectorAll('textarea');
+    textareasInOriginalForm.forEach(ta => autoGrowSpecificTextarea(ta as HTMLTextAreaElement));
+    
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
@@ -55,7 +63,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const canvas = await html2canvas(formElement, {
         scale: 2, 
         useCORS: true, 
-        logging: false, 
+        logging: false, // Set to true for debugging html2canvas issues
         backgroundColor: '#ffffff', 
         scrollY: -window.scrollY, 
         windowWidth: formElement.scrollWidth,
@@ -63,12 +71,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
-                // Ensure parent elements of the cloned form are visible and not clipping
                 let parent: HTMLElement | null = clonedFormElement;
-                while(parent) {
+                while(parent && parent !== documentClone.body) {
                     parent.style.overflow = 'visible';
-                    if(parent.parentElement === documentClone.body) break;
                     parent = parent.parentElement;
+                }
+                if (documentClone.body) {
+                    documentClone.body.style.overflow = 'visible';
                 }
                 clonedFormElement.style.overflow = 'visible';
 
@@ -79,20 +88,24 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     if (originalEl) {
                         clonedEl.disabled = false; 
-                        clonedEl.style.opacity = '1'; // Force opacity
-                        clonedEl.style.color = 'black'; // Force text color
+                        clonedEl.style.opacity = '1'; 
+                        clonedEl.style.color = 'black'; 
+                        clonedEl.style.backgroundColor = 'white';
+                        clonedEl.style.border = '1px solid #cccccc';
+                        clonedEl.style.visibility = 'visible';
+                         // For Webkit-based rendering by html2canvas
+                        (clonedEl.style as any).webkitTextFillColor = 'black';
+
 
                         if (clonedEl.tagName === 'TEXTAREA') {
                             clonedEl.value = originalEl.value;
-                            clonedEl.textContent = originalEl.value;
+                            clonedEl.textContent = originalEl.value; // Important for textareas
                             autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
                         } else if (clonedEl.tagName === 'INPUT') {
                             clonedEl.value = originalEl.value;
-                            clonedEl.setAttribute('value', originalEl.value);
+                            clonedEl.setAttribute('value', originalEl.value); // Explicitly set attribute
+                            (clonedEl as HTMLInputElement).placeholder = ''; // Remove placeholder
                         }
-                        // console.log(`onclone (input/textarea): Synced ${clonedEl.id}. Original value: "${originalEl.value}", Cloned value: "${clonedEl.value}", Cloned attribute value: "${clonedEl.getAttribute('value')}"`);
-                    } else {
-                        // console.warn(`onclone (input/textarea): Original element for ID '${clonedEl.id}' not found.`);
                     }
                 });
 
@@ -103,16 +116,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
                     if (originalCheckbox) {
                         clonedCheckbox.disabled = false; 
-                        clonedCheckbox.style.opacity = '1'; // Ensure checkbox itself is opaque
+                        clonedCheckbox.style.opacity = '1';
+                        clonedCheckbox.style.visibility = 'visible';
                         clonedCheckbox.checked = originalCheckbox.checked;
                         if (originalCheckbox.checked) {
                             clonedCheckbox.setAttribute('checked', 'checked');
                         } else {
                             clonedCheckbox.removeAttribute('checked');
                         }
-                        // console.log(`onclone (checkbox): Synced ${clonedCheckbox.id}. Original checked: ${originalCheckbox.checked}, Cloned checked: ${clonedCheckbox.checked}, Cloned attribute: ${clonedCheckbox.hasAttribute('checked')}`);
-                    } else {
-                        // console.warn(`onclone (checkbox): Original checkbox for ID '${clonedCheckbox.id}' not found.`);
                     }
                 });
                 
@@ -122,8 +133,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     clonedComponentesSection.style.width = '100%'; 
                     clonedComponentesSection.style.overflow = 'visible'; 
                 }
-            } else {
-                 // console.error("onclone: Cloned form element 'acta-form-card' not found in document clone.");
             }
         }
       });
@@ -151,31 +160,25 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
 
-      // Calculate available height for content on one PDF page
       const pageContentHeight = pdfPageHeight - (2 * margin);
-
-      // Calculate number of pages needed
       let numPages = Math.ceil(totalImageHeightInPdf / pageContentHeight);
-      if (numPages <= 0) { // Ensure at least one page
+      if (numPages <= 0) { 
         numPages = 1; 
       }
       
-      // Add image to PDF, splitting across pages if necessary
       for (let i = 0; i < numPages; i++) {
         if (i > 0) {
           pdf.addPage();
         }
-        // Calculate the y position of the current part of the image on the PDF page
-        // This is negative because we're "pulling" the tall image upwards for each new page
         const yPositionOfImageOnPdfPage = margin - (i * pageContentHeight);
         
         pdf.addImage(
           imgData,
           'PNG',
-          margin,                 // x position on PDF page
-          yPositionOfImageOnPdfPage, // y position on PDF page (adjusted for current page)
-          imageWidthInPdf,        // width of image on PDF page
-          totalImageHeightInPdf   // total height of the *entire* image
+          margin,                 
+          yPositionOfImageOnPdfPage, 
+          imageWidthInPdf,        
+          totalImageHeightInPdf   
         );
       }
       
@@ -200,9 +203,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const initialDataWithDateConversion = {
     ...acta,
-    // Convert Timestamp to Date for date fields if necessary,
-    // assuming ActaForm expects Date objects for any date inputs.
-    // fechaCreacion is already a Date object from getActa.
   };
 
   return (
@@ -227,10 +227,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </Button>
         </div>
       </div>
-      {/* ActaForm is rendered in readOnly mode, using initialData */}
       <ActaForm initialData={initialDataWithDateConversion} readOnly={true} />
     </div>
   );
 }
     
-
