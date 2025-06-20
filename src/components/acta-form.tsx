@@ -185,7 +185,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       
         const observacionesTextarea = document.getElementById('observacionesTextarea') as HTMLTextAreaElement;
         autoGrowTextarea(observacionesTextarea);
-    }, 0);
+    }, 0); // Delay slightly to ensure DOM is ready
 
     return () => clearTimeout(timer);
 
@@ -336,7 +336,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <TableBody>
                       {EquiposEnum.map((item) => (
                         <TableRow key={item} className="[&_td]:p-1 [&_td]:h-9">
-                          <TableCell className="font-medium border w-[20%] text-xs bg-gray-50">{item.replace('_', ' ')}</TableCell>
+                          <TableCell className="font-medium border w-[20%] text-xs bg-gray-50">{item.replace(/_/g, ' ')}</TableCell>
                           <TableCell className="border w-[30%]">
                             <FormField control={form.control} name={`equipos.${item}.modelo` as any} render={({ field }) => (
                               <FormItem><FormControl><Input id={`equipos_${item}_modelo`} {...field} value={field.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs min-w-[12rem]"/></FormControl></FormItem> )} />
@@ -358,7 +358,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               
               <div className="print-break-before">
                 <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                   <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
+                   <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
                    <div className="flex flex-wrap gap-x-6 gap-y-3 p-2 items-center justify-start">
                       {ComponentesEnum.map(comp => (
                         <FormField
@@ -565,6 +565,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     
 
     
+
 
 
 

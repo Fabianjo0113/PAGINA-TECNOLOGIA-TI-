@@ -20,6 +20,27 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const { toast } = useToast();
 
+  const autoGrowSpecificTextarea = (textarea: HTMLTextAreaElement, documentCloneContext: Document) => {
+      // Temporarily append to the clone's body to calculate scrollHeight if not already part of it
+      let wasDetached = false;
+      if (!textarea.parentNode) {
+          documentCloneContext.body.appendChild(textarea);
+          wasDetached = true;
+      }
+      textarea.style.height = 'auto';
+      textarea.style.overflow = 'hidden'; // Ensure overflow is hidden to calculate scrollHeight correctly
+      textarea.style.minHeight = '30px'; // Consistent with print styles
+      
+      // Calculate scrollHeight. Content might need to be explicitly set if not already done.
+      const scrollHeight = textarea.scrollHeight;
+      textarea.style.height = `${scrollHeight}px`;
+      
+      if (wasDetached) {
+          textarea.remove(); // Clean up if it was temporarily appended
+      }
+  };
+
+
   const handleDownloadPdf = async () => {
     const formElement = document.getElementById('acta-form-card');
     if (!formElement) {
@@ -39,6 +60,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     originalTextareas.forEach(ta => {
         ta.style.height = 'auto';
         ta.style.height = `${ta.scrollHeight}px`;
+        ta.style.overflow = 'hidden'; // Important for html2canvas
     });
     
     await new Promise(resolve => setTimeout(resolve, 500)); 
@@ -58,7 +80,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
-                // Ensure visibility of the form and its parents in the clone
                 let parent: HTMLElement | null = clonedFormElement;
                 while(parent && parent !== documentClone.body) {
                     parent.style.overflow = 'visible';
@@ -69,53 +90,47 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 }
                 clonedFormElement.style.overflow = 'visible';
 
-                // Replace text inputs and textareas with styled divs containing their values
-                const clonedTextInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
-                clonedTextInputsAndTextareas.forEach(clonedElUntyped => {
+                const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
+                clonedInputsAndTextareas.forEach(clonedElUntyped => {
                     const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     
                     if (originalEl) {
                         const value = originalEl.value;
                         const replacementDiv = documentClone.createElement('div');
-                        replacementDiv.textContent = value || ''; // Ensure textContent is at least an empty string
-
-                        // Apply styles to make the div look like the input/textarea
-                        const computedStyle = window.getComputedStyle(originalEl);
+                        replacementDiv.textContent = value || ''; 
                         
+                        const computedStyle = window.getComputedStyle(originalEl);
                         replacementDiv.style.width = computedStyle.width;
-                        replacementDiv.style.height = computedStyle.height; // Use height, or min-height if textareas expand
-                        replacementDiv.style.minHeight = computedStyle.minHeight; 
+                        replacementDiv.style.minHeight = computedStyle.minHeight;
                         replacementDiv.style.padding = computedStyle.padding;
                         replacementDiv.style.margin = computedStyle.margin;
-                        replacementDiv.style.border = computedStyle.borderWidth ? computedStyle.border : '1px solid #ccc';
-                        replacementDiv.style.fontSize = computedStyle.fontSize || '12px';
-                        replacementDiv.style.fontFamily = computedStyle.fontFamily || 'Arial, Helvetica, sans-serif';
-                        replacementDiv.style.color = 'black'; // Explicitly set text color to black
-                        replacementDiv.style.backgroundColor = 'white'; // Explicitly set background
-                        replacementDiv.style.display = 'flex'; // Helps with vertical alignment of text
-                        replacementDiv.style.alignItems = 'center'; // Vertical alignment
-                        replacementDiv.style.boxSizing = 'border-box'; // Crucial for width/padding calculations
-                        replacementDiv.style.lineHeight = computedStyle.lineHeight || 'normal';
-                        replacementDiv.style.borderRadius = computedStyle.borderRadius;
-                        
-                        if (clonedEl.tagName === 'TEXTAREA') {
-                            replacementDiv.style.whiteSpace = 'pre-wrap'; // Preserve newlines and spaces
-                            replacementDiv.style.wordBreak = 'break-word'; // Break long words
-                            replacementDiv.style.alignItems = 'flex-start'; // Align text to top for textareas
-                             // For textareas, ensure height accommodates content
-                            replacementDiv.style.height = 'auto'; // Reset height
-                            replacementDiv.textContent = value; // Recalculate scrollHeight with actual value
-                            const scrollHeight = replacementDiv.scrollHeight; // This part is tricky as div is not in live DOM for scrollHeight
-                            replacementDiv.style.height = `${Math.max(parseFloat(computedStyle.minHeight) || 30, scrollHeight)}px`;
-                            // Fallback if scrollHeight calculation is difficult in cloned, detached element
-                            if (value && value.split('\n').length > 1) { // Basic check for multi-line
-                                replacementDiv.style.height = `${Math.max(parseFloat(computedStyle.minHeight) || 30, value.split('\n').length * (parseFloat(computedStyle.lineHeight) || 16))}px`;
-                            }
+                        replacementDiv.style.border = computedStyle.borderWidth && parseFloat(computedStyle.borderWidth) > 0 ? computedStyle.border : '1px solid #ccc';
+                        replacementDiv.style.fontSize = '8pt'; 
+                        replacementDiv.style.fontFamily = 'Arial, Helvetica, sans-serif'; 
+                        replacementDiv.style.color = 'black'; 
+                        replacementDiv.style.backgroundColor = 'white'; 
+                        replacementDiv.style.setProperty('color', 'black', 'important');
+                        replacementDiv.style.setProperty('-webkit-text-fill-color', 'black', 'important');
+                        replacementDiv.style.opacity = '1';
+                        replacementDiv.style.visibility = 'visible';
 
-                        } else { // Inputs
-                           replacementDiv.style.overflow = 'hidden'; // Mimic input overflow
-                           replacementDiv.style.textOverflow = 'clip'; // Mimic input text overflow
+                        replacementDiv.style.display = 'flex'; 
+                        replacementDiv.style.alignItems = 'center'; 
+                        replacementDiv.style.boxSizing = 'border-box'; 
+                        replacementDiv.style.lineHeight = '1.2';
+                        replacementDiv.style.borderRadius = computedStyle.borderRadius;
+
+                        if (clonedEl.tagName === 'TEXTAREA') {
+                            replacementDiv.style.whiteSpace = 'pre-wrap'; 
+                            replacementDiv.style.wordBreak = 'break-word'; 
+                            replacementDiv.style.alignItems = 'flex-start'; 
+                            autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement, documentClone);
+                            replacementDiv.style.height = clonedEl.style.height; // Use the auto-grown height
+                        } else { 
+                           replacementDiv.style.overflow = 'hidden';
+                           replacementDiv.style.textOverflow = 'clip'; 
+                           replacementDiv.style.height = computedStyle.height;
                         }
                         
                         if (clonedEl.parentNode) {
@@ -124,7 +139,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     }
                 });
 
-                // Handle checkboxes (existing strategy, ensure visibility)
                 const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
                 clonedCheckboxes.forEach(clonedCheckboxUntyped => {
                     const clonedCheckbox = clonedCheckboxUntyped as HTMLInputElement;
@@ -133,11 +147,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         clonedCheckbox.checked = originalCheckbox.checked;
                         clonedCheckbox.style.opacity = '1';
                         clonedCheckbox.style.visibility = 'visible';
-                        clonedCheckbox.style.border = '1px solid #333'; // Ensure border for print visibility
+                        clonedCheckbox.style.border = '1px solid #333'; 
                         
                         if (originalCheckbox.checked) {
                             clonedCheckbox.setAttribute('checked', 'checked');
-                            // Simple visual cue for checked state (optional, as browser might render it)
                             clonedCheckbox.style.backgroundColor = '#333'; 
                         } else {
                             clonedCheckbox.removeAttribute('checked');
@@ -146,12 +159,31 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     }
                 });
                 
-                // Specific handling for 'componentes-section' to avoid page breaks if possible
                 const clonedComponentesSection = documentClone.getElementById('componentes-section');
                 if (clonedComponentesSection) {
-                    clonedComponentesSection.style.display = 'inline-block'; 
+                    clonedComponentesSection.style.display = 'block'; // Changed to block for natural flow
                     clonedComponentesSection.style.width = '100%'; 
                     clonedComponentesSection.style.overflow = 'visible'; 
+                }
+
+                // Explicitly style the "Componentes" title in the clone
+                const clonedComponentesTitle = documentClone.getElementById('componentes-title') as HTMLElement | null;
+                if (clonedComponentesTitle) {
+                    clonedComponentesTitle.style.display = 'block';
+                    clonedComponentesTitle.style.color = 'black';
+                    clonedComponentesTitle.style.setProperty('color', 'black', 'important');
+                    clonedComponentesTitle.style.setProperty('-webkit-text-fill-color', 'black', 'important');
+                    clonedComponentesTitle.style.opacity = '1';
+                    clonedComponentesTitle.style.visibility = 'visible';
+                    clonedComponentesTitle.style.backgroundColor = '#E5E7EB'; // bg-gray-200
+                    clonedComponentesTitle.style.fontSize = '10pt'; 
+                    clonedComponentesTitle.style.fontWeight = '600'; // semibold
+                    clonedComponentesTitle.style.textAlign = 'center';
+                    clonedComponentesTitle.style.padding = '6px'; // p-1.5
+                    clonedComponentesTitle.style.marginBottom = '8px'; // mb-2
+                    clonedComponentesTitle.style.borderRadius = '0.125rem'; // rounded-sm
+                } else {
+                    // console.warn('Cloned Componentes title (id="componentes-title") not found.');
                 }
             }
         }
