@@ -146,9 +146,7 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
         fechaCreacion: Timestamp.now(),
       };
 
-      // Ensure that 'id' is not part of the payload being saved if it's from the schema
       const { id: schemaId, ...payloadToSave } = actaPayload;
-
 
       const newActaRef = doc(collection(db, 'actasEntregaRetiro'));
       transaction.set(newActaRef, payloadToSave);
@@ -162,10 +160,9 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
       return newActaRef.id;
     });
 
-    revalidatePath('/'); // Revalidate main menu or a relevant path
-    // Consider revalidating a specific list page if it exists in the future
-    // revalidatePath('/actas-entrega-retiro');
-    // revalidatePath(`/actas-entrega-retiro/${newActaId}`);
+    revalidatePath('/'); 
+    revalidatePath('/actas-entrega-retiro');
+    revalidatePath(`/actas-entrega-retiro/${newActaId}`);
     return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
 
   } catch (error: any) {
@@ -192,5 +189,46 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
         detailedErrorMessage = error.message;
     }
     return { error: `Failed to save Entrega/Retiro acta. Details: ${detailedErrorMessage}` };
+  }
+}
+
+export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & { id: string })[]> {
+  try {
+    const actasCollection = collection(db, 'actasEntregaRetiro');
+    const q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    const actas = querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as EntregaRetiroActaData & { id: string };
+    });
+    return actas;
+  } catch (error) {
+    console.error("Error fetching Entrega/Retiro actas: ", error);
+    return [];
+  }
+}
+
+export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroActaData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'actasEntregaRetiro', id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as EntregaRetiroActaData & { id: string };
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching Entrega/Retiro acta: ", error);
+    return null;
   }
 }
