@@ -144,7 +144,6 @@ body {
   }
 
   .acta-preview-container form input, 
-  .acta-preview-container form textarea,
   .acta-preview-container form .text-xs, /* Target existing text-xs for consistency */
   .acta-preview-container form label,
   .acta-preview-container form p {
@@ -156,7 +155,6 @@ body {
   .acta-preview-container form h2 {
     font-size: 10pt !important;
   }
-
 
   .acta-preview-container form .table {
     font-size: 8pt !important;
@@ -227,4 +225,17 @@ body {
   .acta-preview-container form section {
     page-break-inside: avoid !important;
   }
+
+  .print-break-before {
+    page-break-before: always !important;
+  }
+
+  .acta-preview-container form textarea {
+    overflow-y: visible !important; /* Show all content */
+    height: auto !important; /* Adjust height to content */
+    min-height: 30px !important; /* Give some min-height, adjust as needed for print */
+    resize: none !important; /* Disable resize for print */
+  }
 }
+
+    
