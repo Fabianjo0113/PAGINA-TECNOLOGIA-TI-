@@ -27,6 +27,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       let newHeight = element.scrollHeight;
       element.style.height = `${Math.max(30, newHeight)}px`; 
       element.style.overflowY = 'visible'; 
+      element.style.visibility = 'visible';
     }
   };
 
@@ -44,6 +45,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
+    // Brief pause to allow any pending DOM updates, especially for textarea auto-growth.
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
@@ -61,6 +63,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
+                // Ensure parent elements of the cloned form are visible and not clipping
                 let parent: HTMLElement | null = clonedFormElement;
                 while(parent) {
                     parent.style.overflow = 'visible';
@@ -69,19 +72,23 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 }
                 clonedFormElement.style.overflow = 'visible';
 
+                // Handle regular inputs and textareas
                 const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
                 clonedInputsAndTextareas.forEach(clonedElUntyped => {
                     const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     if (originalEl) {
                         clonedEl.disabled = false; 
+                        clonedEl.style.opacity = '1'; // Force opacity
+                        clonedEl.style.color = 'black'; // Force text color
+
                         if (clonedEl.tagName === 'TEXTAREA') {
                             clonedEl.value = originalEl.value;
-                            clonedEl.textContent = originalEl.value; // Explicitly set textContent
+                            clonedEl.textContent = originalEl.value;
                             autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
                         } else if (clonedEl.tagName === 'INPUT') {
                             clonedEl.value = originalEl.value;
-                            clonedEl.setAttribute('value', originalEl.value); // Explicitly set attribute
+                            clonedEl.setAttribute('value', originalEl.value);
                         }
                         // console.log(`onclone (input/textarea): Synced ${clonedEl.id}. Original value: "${originalEl.value}", Cloned value: "${clonedEl.value}", Cloned attribute value: "${clonedEl.getAttribute('value')}"`);
                     } else {
@@ -89,12 +96,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     }
                 });
 
+                // Handle checkboxes
                 const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
                 clonedCheckboxes.forEach(clonedCheckboxUntyped => {
                     const clonedCheckbox = clonedCheckboxUntyped as HTMLInputElement;
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
                     if (originalCheckbox) {
                         clonedCheckbox.disabled = false; 
+                        clonedCheckbox.style.opacity = '1'; // Ensure checkbox itself is opaque
                         clonedCheckbox.checked = originalCheckbox.checked;
                         if (originalCheckbox.checked) {
                             clonedCheckbox.setAttribute('checked', 'checked');
@@ -137,31 +146,36 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; 
+      const margin = 10; // 1 cm margin
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
 
+      // Calculate available height for content on one PDF page
       const pageContentHeight = pdfPageHeight - (2 * margin);
 
+      // Calculate number of pages needed
       let numPages = Math.ceil(totalImageHeightInPdf / pageContentHeight);
-      if (numPages <= 0) { 
+      if (numPages <= 0) { // Ensure at least one page
         numPages = 1; 
       }
       
+      // Add image to PDF, splitting across pages if necessary
       for (let i = 0; i < numPages; i++) {
         if (i > 0) {
           pdf.addPage();
         }
+        // Calculate the y position of the current part of the image on the PDF page
+        // This is negative because we're "pulling" the tall image upwards for each new page
         const yPositionOfImageOnPdfPage = margin - (i * pageContentHeight);
         
         pdf.addImage(
           imgData,
           'PNG',
-          margin,                 
-          yPositionOfImageOnPdfPage, 
-          imageWidthInPdf,        
-          totalImageHeightInPdf   
+          margin,                 // x position on PDF page
+          yPositionOfImageOnPdfPage, // y position on PDF page (adjusted for current page)
+          imageWidthInPdf,        // width of image on PDF page
+          totalImageHeightInPdf   // total height of the *entire* image
         );
       }
       
@@ -186,6 +200,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const initialDataWithDateConversion = {
     ...acta,
+    // Convert Timestamp to Date for date fields if necessary,
+    // assuming ActaForm expects Date objects for any date inputs.
+    // fechaCreacion is already a Date object from getActa.
   };
 
   return (
@@ -210,8 +227,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </Button>
         </div>
       </div>
+      {/* ActaForm is rendered in readOnly mode, using initialData */}
       <ActaForm initialData={initialDataWithDateConversion} readOnly={true} />
     </div>
   );
 }
     
+
