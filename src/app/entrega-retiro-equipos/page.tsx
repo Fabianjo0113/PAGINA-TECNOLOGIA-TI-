@@ -4,7 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { type EntregaRetiroActaData } from '@/lib/schema';
-import { saveEntregaRetiroActa } from '@/app/actions'; // Placeholder, will be created
+import { saveEntregaRetiroActa } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -38,31 +38,26 @@ export default function CreateEntregaRetiroActaPage() {
     }
     
     setIsLoading(true);
-    // const result = await saveEntregaRetiroActa(data); // Uncomment when action is implemented
-    // Mock result for now
-    const result = { id: undefined, error: "La función 'saveEntregaRetiroActa' aún no está implementada completamente para guardar en base de datos.", consecutivoPlaceholder: "PENDIENTE" };
-    console.log("Simulated save result:", result);
-    
+    const result = await saveEntregaRetiroActa(data);
     setIsLoading(false);
 
     if (result.id) {
       toast({
         title: "Acta de Entrega/Retiro Guardada",
-        description: `El acta ha sido guardada con ID: ${result.id}. Consecutivo: ${data.consecutivo || result.consecutivoPlaceholder || 'N/A'}`,
+        description: `El acta ha sido guardada con ID: ${result.id}. Consecutivo: ${result.consecutivoPlaceholder || 'N/A'}`,
       });
-      // router.push(`/entrega-retiro-equipos/${result.id}`); // For future preview page
-      router.push('/'); // Or back to main menu
+      router.push('/'); // Redirect to main menu after successful save
     } else {
       toast({
-        title: "Información (Maqueta)",
-        description: result.error || "Esta es una maqueta. La funcionalidad de guardado real no está implementada.",
-        variant: result.id ? "default" : "default", // default for info, destructive for real errors
+        title: "Error al Guardar Acta de Entrega/Retiro",
+        description: result.error || "No se pudo guardar el acta de entrega/retiro.",
+        variant: "destructive",
       });
-      if ((result as any).issues) {
-        console.error("Validation Issues:", (result as any).issues);
+      if (result.issues) {
+        console.error("Validation Issues for Entrega/Retiro Acta:", result.issues);
       }
       if (result.error) {
-        console.error("Detailed error from saveEntregaRetiroActa (simulated):", result.error);
+        console.error("Detailed error from saveEntregaRetiroActa:", result.error);
       }
     }
   };

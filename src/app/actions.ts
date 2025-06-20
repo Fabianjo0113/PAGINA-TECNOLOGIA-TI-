@@ -119,7 +119,6 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
   }
 }
 
-// Placeholder for new Acta de Entrega/Retiro
 export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = EntregaRetiroActaDataSchema.safeParse(data);
   if (!validation.success) {
@@ -127,31 +126,71 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
-  // TODO: Implement Firestore transaction for saving and generating 'consecutivo'
-  // For now, this is a placeholder and will not save to DB.
-  console.log("saveEntregaRetiroActa called with validated data:", validation.data);
-  // Example:
-  // const counterRef = doc(db, 'counters', 'actasEntregaRetiroConsecutivo');
-  // ... similar logic to saveActa ...
-  // const newActaRef = doc(collection(db, 'actasEntregaRetiro'));
+  const counterRef = doc(db, 'counters', 'actasEntregaRetiroConsecutivo');
+  let consecutivoFormattedForToast = 'N/A';
 
-  // Simulate saving for mockup purposes
-  // In a real scenario, you would interact with Firestore here.
-  // For the mockup, we return a success-like response or an info message.
-  
-  // This is a placeholder. In a real implementation, you would:
-  // 1. Run a Firestore transaction to get the next 'consecutivo'.
-  // 2. Save the acta to a new collection (e.g., 'actasEntregaRetiro').
-  // 3. Update the counter.
-  // 4. Revalidate paths if you have a list page for these actas.
+  try {
+    const newActaId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextConsecutivoValue = 1;
+      if (counterSnap.exists()) {
+        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+      }
 
-  // For the purpose of this mockup, we'll just log and return an informative message.
-  // We are not actually saving to Firestore in this placeholder.
-  const mockId = `mock-${Date.now()}`;
-  const mockConsecutivo = `AER-MOCK-${String(Math.floor(Math.random()*1000)).padStart(3,'0')}`;
+      const consecutivoFormatted = `AER-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      consecutivoFormattedForToast = consecutivoFormatted;
 
-  // return { id: mockId, consecutivoPlaceholder: mockConsecutivo };
-   return { error: "La función de guardado para Actas de Entrega/Retiro es una maqueta y no guarda en la base de datos aún." };
+      const actaPayload = {
+        ...validation.data,
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+      };
+
+      // Ensure that 'id' is not part of the payload being saved if it's from the schema
+      const { id: schemaId, ...payloadToSave } = actaPayload;
+
+
+      const newActaRef = doc(collection(db, 'actasEntregaRetiro'));
+      transaction.set(newActaRef, payloadToSave);
+
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      return newActaRef.id;
+    });
+
+    revalidatePath('/'); // Revalidate main menu or a relevant path
+    // Consider revalidating a specific list page if it exists in the future
+    // revalidatePath('/actas-entrega-retiro');
+    // revalidatePath(`/actas-entrega-retiro/${newActaId}`);
+    return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
+
+  } catch (error: any) {
+    console.error("Error saving Entrega/Retiro acta with transaction: ", error);
+    let detailedErrorMessage = 'An unknown error occurred during the transaction for Entrega/Retiro acta.';
+    if (error && typeof error === 'object' && 'code' in error) {
+        const firebaseErrorCode = String((error as { code: string }).code);
+         if (firebaseErrorCode === 'not-found' || firebaseErrorCode === '5') {
+            detailedErrorMessage = 'Firestore resource not found (Code: 5) for Entrega/Retiro acta. Check paths, documents, and permissions.';
+        } else if (firebaseErrorCode === 'permission-denied' || firebaseErrorCode === '7') {
+             let rawErrorDetails = '';
+            try {
+                rawErrorDetails = JSON.stringify(error, Object.getOwnPropertyNames(error));
+            } catch (e) {
+                rawErrorDetails = 'Could not stringify raw error object.';
+            }
+            detailedErrorMessage = `Firestore permission denied (Code: 7) for Entrega/Retiro acta. Check security rules. Raw error: ${rawErrorDetails}`;
+        } else if (error instanceof Error) {
+            detailedErrorMessage = `${error.message} (Code: ${firebaseErrorCode})`;
+        } else if (typeof error.toString === 'function') {
+            detailedErrorMessage = `${error.toString()} (Code: ${firebaseErrorCode})`;
+        }
+    } else if (error instanceof Error) {
+        detailedErrorMessage = error.message;
+    }
+    return { error: `Failed to save Entrega/Retiro acta. Details: ${detailedErrorMessage}` };
+  }
 }
-
-// TODO: Implement getEntregaRetiroActas and getEntregaRetiroActa in the future if needed
