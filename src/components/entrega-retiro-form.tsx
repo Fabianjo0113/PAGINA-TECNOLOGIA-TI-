@@ -346,68 +346,74 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 border p-2 rounded-md items-center">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 border p-2 rounded-md items-start">
                   <FormField control={form.control} name="observacionesActa" render={({ field }) => (
                     <FormItem className="md:col-span-2">
-                      <FormLabel htmlFor="observacionesActaTextarea" className="text-xs">OBSERVACIONES:</FormLabel>
-                      <FormControl><Textarea id="observacionesActaTextarea" {...field} value={field.value || ''} disabled={readOnly} className="text-xs min-h-[35px]" 
+                      <FormLabel htmlFor="observacionesActaTextarea" className="text-xs font-semibold">OBSERVACIONES:</FormLabel>
+                      <FormControl><Textarea id="observacionesActaTextarea" {...field} value={field.value || ''} placeholder="SE ENTREGA EQUIPO DE COMPUTO PARA ANALISTA DE MERCADEO MAGANGUE" disabled={readOnly} className="text-xs min-h-[35px]" 
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => { field.ref(e); if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);} }}
                       /></FormControl>
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="formateoDiscoTipo" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs">FORMATEO DISCO</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} placeholder="Ej: BAJO NIVEL" disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                      <p className="text-xxs text-gray-500">Aplica para todos los equipos retirados según procedimiento de formateo</p>
-                    </FormItem>
-                  )} />
+                  <div className="md:col-span-1 space-y-1">
+                    <FormField control={form.control} name="formateoDiscoTipo" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-semibold">FORMATEO DISCO</FormLabel>
+                        <FormControl><Input {...field} value={field.value || ''} placeholder="BAJO NIVEL" disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      </FormItem>
+                    )} />
+                    <p className="text-xxs text-gray-600">Aplica para todos los equipos retirados según procedimiento de formateo</p>
+                  </div>
               </div>
 
-              <div className="border p-2 rounded-md">
-                <div className="flex justify-between items-center mb-1">
-                  <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-sm flex-grow">SOFTWARE INSTALADO</h3>
-                  {!readOnly && (
-                    <Button type="button" size="sm" variant="outline" onClick={() => append({ software: '', version: '' })} className="ml-2 h-7 px-2 py-1">
-                      <PlusCircle className="h-3 w-3 mr-1" /> Añadir
-                    </Button>
-                  )}
-                </div>
-                <div className="grid grid-cols-12 gap-1 items-center text-xs font-semibold bg-gray-100 p-1">
-                  <div className="col-span-7">Software</div>
-                  <div className="col-span-4">Versión</div>
-                  <div className="col-span-1"></div>
-                </div>
-                {fields.map((item, index) => (
-                  <div key={item.id} className="grid grid-cols-12 gap-1 items-center mt-1">
-                    <FormField control={form.control} name={`softwareInstalado.${index}.software`} render={({ field }) => (
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="col-span-7 h-7 text-xs"/></FormControl>
-                    )} />
-                    <FormField control={form.control} name={`softwareInstalado.${index}.version`} render={({ field }) => (
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="col-span-4 h-7 text-xs"/></FormControl>
-                    )} />
-                    {!readOnly && (
-                      <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="col-span-1 h-7 w-7 text-destructive hover:text-destructive">
-                        <Trash className="h-3 w-3" />
-                      </Button>
-                    )}
-                     {readOnly && <div className="col-span-1"></div>}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 border p-2 rounded-md">
+                <div className="md:col-span-2 border rounded-md">
+                  <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-t-sm">SOFTWARE INSTALADO</h3>
+                  <div className="grid grid-cols-12 gap-1 items-center text-xs font-semibold bg-gray-100 p-1 border-b">
+                    <div className="col-span-7 text-center">Software</div>
+                    <div className="col-span-4 text-center">Versión</div>
+                    <div className="col-span-1">
+                      {!readOnly && (
+                        <Button type="button" size="icon" variant="ghost" onClick={() => append({ software: '', version: '' })} className="h-5 w-5 ml-auto block">
+                          <PlusCircle className="h-3 w-3" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                ))}
-              </div>
-              
-              <div className="border p-2 rounded-md text-xs">
-                 <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-sm mb-1">Valor Total del equipo</h3>
-                 <p className="text-xxs leading-tight">
-                    Todos los equipos de cómputo tienen una vida útil de 5 años, por lo anterior se describe la siguiente regla para el descuento al empleado responsable:
-                 </p>
-                 <ul className="list-disc list-inside text-xxs ml-2 leading-tight my-1">
-                    <li>Menos de 1 año de uso: Valor a descontar será 100%</li>
-                    <li>Más de un año de uso:</li>
-                 </ul>
-                 <p className="text-xxs text-center font-medium my-0.5">Valor de tiempo de uso = (Tiempo de uso / Vida útil) x Valor</p>
-                 <p className="text-xxs text-center font-medium">Valor que descontar = Valor del equipo - Valor depreciación</p>
+                  <div className="p-1 space-y-1 max-h-48 overflow-y-auto">
+                    {fields.map((item, index) => (
+                      <div key={item.id} className="grid grid-cols-12 gap-1 items-center">
+                        <FormField control={form.control} name={`softwareInstalado.${index}.software`} render={({ field }) => (
+                          <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="col-span-7 h-6 text-xs"/></FormControl>
+                        )} />
+                        <FormField control={form.control} name={`softwareInstalado.${index}.version`} render={({ field }) => (
+                          <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="col-span-4 h-6 text-xs"/></FormControl>
+                        )} />
+                        {!readOnly && (
+                          <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="col-span-1 h-6 w-6 text-destructive hover:text-destructive">
+                            <Trash className="h-3 w-3" />
+                          </Button>
+                        )}
+                        {readOnly && <div className="col-span-1"></div>}
+                      </div>
+                    ))}
+                    {fields.length === 0 && !readOnly && <p className="text-xs text-muted-foreground text-center py-2">Añadir software</p>}
+                    {fields.length === 0 && readOnly && <p className="text-xs text-muted-foreground text-center py-2">No hay software listado</p>}
+                  </div>
+                </div>
+                <div className="md:col-span-1 border p-1 rounded-md text-xs bg-gray-50">
+                   <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-sm mb-1">Valor Total del equipo</h3>
+                   <p className="text-xxs leading-tight">
+                      Todos los equipos de cómputo tienen una vida útil de 5 años, por lo anterior se describe la siguiente regla para el descuento al empleado responsable:
+                   </p>
+                   <ul className="list-disc list-inside text-xxs ml-1 my-0.5 leading-tight">
+                      <li>Menos de 1 año de uso: Valor a descontar será 100%</li>
+                      <li>Más de un año de uso:</li>
+                   </ul>
+                   <p className="text-xxs text-center font-medium my-0.5">Valor de tiempo de uso = (Tiempo de uso / Vida útil) x Valor del equipo</p>
+                   <p className="text-xxs text-center font-medium">Valor que descontar = Valor del equipo - Valor depreciación</p>
+                </div>
               </div>
 
               <p className="text-xxs border p-2 rounded-md bg-gray-50 leading-tight">
@@ -418,23 +424,23 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 <div className="space-y-1">
                   <FormField control={form.control} name="entregadoPorNombre" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Entregado por:</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormLabel className="text-xs font-semibold">Entregado por:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} placeholder="FABIAN CARBAL GONZALEZ" disabled={readOnly} className="h-7 text-xs"/></FormControl>
                     </FormItem>
                   )} />
-                  <Label className="text-xs">Firma:</Label>
+                  <Label className="text-xs font-semibold">Firma:</Label>
                   {readOnly && initialData?.entregadoPorFirma ? (
-                    <Image src={initialData.entregadoPorFirma} alt="Firma Entregado Por" width={200} height={100} className="object-contain border rounded-md" unoptimized={true} />
+                    <Image src={initialData.entregadoPorFirma} alt="Firma Entregado Por" width={200} height={100} className="object-contain border rounded-md bg-white" unoptimized={true} />
                   ) : !readOnly ? (
                     <div className="space-y-1">
                       <SignatureCanvas 
                         ref={entregadoPorSignatureCanvasRef} 
-                        width={280} height={120} 
+                        width={280} height={100} 
                         className="rounded-md border-input"
                         initialDataURL={initialData?.entregadoPorFirma}
                         onDrawEnd={handleDrawEnd('entregado')}
                       />
-                      {entregadoPorSignaturePreviewUrl && <Image src={entregadoPorSignaturePreviewUrl} alt="Vista previa Firma Entregado" width={150} height={75} className="object-contain border rounded-md bg-white" unoptimized={true} />}
+                      {entregadoPorSignaturePreviewUrl && <Image src={entregadoPorSignaturePreviewUrl} alt="Vista previa Firma Entregado" width={150} height={60} className="object-contain border rounded-md bg-white" unoptimized={true} />}
                       <div className="flex gap-1">
                         <Button type="button" variant="outline" size="sm" onClick={handleClearSignature('entregado')} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
                         <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('entregado')} disabled={!entregadoPorSignaturePreviewUrl} className="h-6 px-1.5 py-0.5 text-xxs"><ScanLine className="mr-1 h-2.5 w-2.5" /> Analizar</Button>
@@ -445,23 +451,23 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 <div className="space-y-1">
                   <FormField control={form.control} name="recibidoPorNombre" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Recibido a conformidad por:</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormLabel className="text-xs font-semibold">Recibido a conformidad por:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} placeholder="ANA MARCELA CARCAMO ROMERO" disabled={readOnly} className="h-7 text-xs"/></FormControl>
                     </FormItem>
                   )} />
-                  <Label className="text-xs">Firma:</Label>
+                  <Label className="text-xs font-semibold">Firma:</Label>
                    {readOnly && initialData?.recibidoPorFirma ? (
-                    <Image src={initialData.recibidoPorFirma} alt="Firma Recibido Por" width={200} height={100} className="object-contain border rounded-md" unoptimized={true} />
+                    <Image src={initialData.recibidoPorFirma} alt="Firma Recibido Por" width={200} height={100} className="object-contain border rounded-md bg-white" unoptimized={true} />
                   ) : !readOnly ? (
                     <div className="space-y-1">
                       <SignatureCanvas 
                         ref={recibidoPorSignatureCanvasRef} 
-                        width={280} height={120} 
+                        width={280} height={100} 
                         className="rounded-md border-input"
                         initialDataURL={initialData?.recibidoPorFirma}
                         onDrawEnd={handleDrawEnd('recibido')}
                       />
-                      {recibidoPorSignaturePreviewUrl && <Image src={recibidoPorSignaturePreviewUrl} alt="Vista previa Firma Recibido" width={150} height={75} className="object-contain border rounded-md bg-white" unoptimized={true} />}
+                      {recibidoPorSignaturePreviewUrl && <Image src={recibidoPorSignaturePreviewUrl} alt="Vista previa Firma Recibido" width={150} height={60} className="object-contain border rounded-md bg-white" unoptimized={true} />}
                       <div className="flex gap-1">
                         <Button type="button" variant="outline" size="sm" onClick={handleClearSignature('recibido')} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
                         <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('recibido')} disabled={!recibidoPorSignaturePreviewUrl} className="h-6 px-1.5 py-0.5 text-xxs"><ScanLine className="mr-1 h-2.5 w-2.5" /> Analizar</Button>
