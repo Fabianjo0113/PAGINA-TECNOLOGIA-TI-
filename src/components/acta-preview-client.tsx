@@ -81,6 +81,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             img.addEventListener('error', handleError);
             eventHandlersAttached = true;
 
+            // Double check completeness after attaching listeners, in case it completed synchronously
             if (img.complete) {
                 cleanup(); 
                 if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
@@ -213,32 +214,37 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           clonedCheckboxes.forEach((checkbox) => {
             if (checkbox.checked) {
               checkbox.setAttribute('checked', 'checked'); 
+              // Basic styling for checked state for html2canvas to pick up
               checkbox.style.setProperty('appearance', 'none', 'important');
               checkbox.style.setProperty('-webkit-appearance', 'none', 'important');
               checkbox.style.setProperty('width', '10px', 'important');
               checkbox.style.setProperty('height', '10px', 'important');
               checkbox.style.setProperty('border', '1px solid #333', 'important');
-              checkbox.style.setProperty('background-color', '#333', 'important'); 
+              checkbox.style.setProperty('background-color', '#333', 'important'); // Dark fill for checked
             } else {
               checkbox.removeAttribute('checked');
+              // Potentially add styles for unchecked state if needed by html2canvas
             }
           });
           
+           // Ensure background colors are explicitly set for elements that might be transparent
+           // or use CSS variables that html2canvas might not fully resolve.
            const header = clonedFormElement.querySelector('.bg-gray-100') as HTMLElement; 
            if (header) {
-               header.style.backgroundColor = 'hsl(0, 0%, 94%)'; 
+               // Using a specific HSL value for light gray, matching globals.css --background, then converted for this case
+               header.style.backgroundColor = 'hsl(0, 0%, 94%)'; // More reliable than class name
                header.style.setProperty('-webkit-print-color-adjust', 'exact');
                header.style.setProperty('print-color-adjust', 'exact');
            }
            const sectionTitles = Array.from(clonedFormElement.querySelectorAll('.bg-gray-200, .bg-gray-300')) as HTMLElement[];
            sectionTitles.forEach(st => {
-               st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; 
+               st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; // Specific grays
                st.style.setProperty('-webkit-print-color-adjust', 'exact');
                st.style.setProperty('print-color-adjust', 'exact');
            });
            const footerText = clonedFormElement.querySelector('.text-blue-700') as HTMLElement;
            if(footerText) {
-             footerText.style.color = '#1D4ED8'; 
+             footerText.style.color = '#1D4ED8'; // Specific blue
            }
            console.log("handleDownloadPdf: html2canvas onclone finished.");
         },
@@ -247,22 +253,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   
       const imgData = canvas.toDataURL('image/png', 1.0); 
       const pdf = new jsPDF('p', 'mm', 'a4'); 
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const pdfPageWidth = pdf.internal.pageSize.getWidth();
+      const pdfPageHeight = pdf.internal.pageSize.getHeight();
       
       const imgProps = pdf.getImageProperties(imgData);
-      const imgWidth = pdfWidth; 
-      const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
-  
-      let currentPosition = 0;
+      const canvasScaledWidth = pdfPageWidth; 
+      const canvasScaledHeight = (imgProps.height * canvasScaledWidth) / imgProps.width;
+      
+      const BOTTOM_MARGIN_MM = 20; // 2 cm bottom margin
+      const usablePageHeight = pdfPageHeight - BOTTOM_MARGIN_MM;
+
+      let currentPosition = 0; // Tracks the Y-offset of the canvas portion being added
       let pageCount = 0;
   
-      while (currentPosition < imgHeight) {
+      while (currentPosition < canvasScaledHeight) {
         if (pageCount > 0) {
           pdf.addPage();
         }
-        pdf.addImage(imgData, 'PNG', 0, -currentPosition, imgWidth, imgHeight, undefined, 'FAST');
-        currentPosition += pdfHeight;
+        // Add the entire canvas image, but shift it vertically so the correct portion is visible
+        pdf.addImage(imgData, 'PNG', 0, -currentPosition, canvasScaledWidth, canvasScaledHeight, undefined, 'FAST');
+        currentPosition += usablePageHeight; // Advance by the usable height for content on one page
         pageCount++;
       }
       
@@ -284,7 +294,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     } finally {
         console.log("handleDownloadPdf: Process finished, running finally block.");
         originalTextareaHeights.forEach(({el, height}) => {
-            el.style.height = height; 
+            el.style.height = height; // Restore original textarea heights
         });
         setIsDownloadingPdf(false);
     }
@@ -292,6 +302,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const initialDataWithDateConversion = {
     ...acta,
+    // Ensure any date fields from acta are correctly formatted or converted if necessary for ActaForm
+    // For example, if fechaCreacion is a string and ActaForm expects a Date:
+    // fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion) : undefined,
   };
 
   return (
@@ -318,7 +331,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </div>
         </div>
       </div>
+      {/* 
+        The ActaForm component is rendered here. It contains the element with id="acta-form-card".
+        We don't need a ref here as document.getElementById will find it.
+      */}
       <ActaForm initialData={initialDataWithDateConversion} readOnly={true} />
     </div>
   );
 }
+
