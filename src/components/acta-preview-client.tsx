@@ -25,17 +25,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const originalStyleHeight = element.style.height;
       const originalOverflowY = element.style.overflowY;
       
-      // Temporarily modify styles for accurate scrollHeight calculation
-      element.style.height = 'auto'; // Allow it to shrink or grow
-      element.style.overflowY = 'hidden'; // Prevent scrollbars from affecting scrollHeight
+      element.style.height = 'auto'; 
+      element.style.overflowY = 'hidden'; 
 
       let newHeight = element.scrollHeight;
       
-      // Restore original styles before setting the new height
       element.style.height = originalStyleHeight;
       element.style.overflowY = originalOverflowY;
 
-      // Set the new height, ensuring a minimum
       element.style.height = `${Math.max(30, newHeight)}px`;
     }
   };
@@ -53,36 +50,30 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     }
 
     setIsDownloadingPdf(true);
-    const elementsToRestore: Array<{element: HTMLElement, originalDisabled?: boolean, originalChecked?: boolean}> = [];
+    
+    // Store original disabled states
+    const elementsToRestore: Array<{element: HTMLElement, originalDisabled?: boolean}> = [];
+    const interactiveElements = formElement.querySelectorAll('input, textarea, select, button');
+    interactiveElements.forEach(el => {
+      const element = el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
+      elementsToRestore.push({ element, originalDisabled: element.disabled });
+      // Temporarily enable elements for html2canvas to capture values, especially from disabled fields
+      // This is less critical now with the onclone approach, but doesn't hurt.
+      element.disabled = false; 
+    });
+    
+    // Ensure textareas are grown before capture
+    const textareasInForm = formElement.querySelectorAll('textarea');
+    textareasInForm.forEach(textarea => {
+      autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 500)); // Increased delay
+
+    const originalBodyBackgroundColor = document.body.style.backgroundColor;
+    document.body.style.backgroundColor = 'white';
 
     try {
-      // Temporarily modify form elements for html2canvas
-      const interactiveElements = formElement.querySelectorAll('input, textarea, select, button');
-      interactiveElements.forEach(el => {
-        const element = el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
-        elementsToRestore.push({ element, originalDisabled: element.disabled });
-        element.disabled = false;
-
-        // For checkboxes, ensure their visual state reflects 'checked' attribute for html2canvas
-        if (element.tagName === 'INPUT' && (element as HTMLInputElement).type === 'checkbox') {
-            const checkbox = element as HTMLInputElement;
-            elementsToRestore[elementsToRestore.length-1].originalChecked = checkbox.checked; // Store current state if needed
-            // html2canvas should pick up the visual state from ::before/::after or SVG if used by ShadCN
-            // but if not, this could be a point of check. For now, just disabling is the main goal.
-        }
-      });
-      
-      const textareas = formElement.querySelectorAll('textarea');
-      textareas.forEach(textarea => {
-        autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
-      });
-
-      // Allow DOM to update with enabled fields and resized textareas
-      await new Promise(resolve => setTimeout(resolve, 500)); 
-
-      const originalBodyBackgroundColor = document.body.style.backgroundColor;
-      document.body.style.backgroundColor = 'white'; // Ensure body bg is white for capture
-
       const canvas = await html2canvas(formElement, {
         scale: 2, 
         useCORS: true, 
@@ -92,34 +83,48 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         windowWidth: formElement.scrollWidth,
         windowHeight: formElement.scrollHeight,
         onclone: (documentClone) => {
-            // This onclone callback is powerful. We can make final adjustments to the cloned document
-            // html2canvas uses before rendering it. This is often better than direct DOM manipulation.
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
-                const clonedInputs = clonedFormElement.querySelectorAll('input, textarea, select');
-                clonedInputs.forEach(clonedEl => {
-                    const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+                // Handle standard inputs and textareas
+                const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
+                clonedInputsAndTextareas.forEach(clonedEl => {
+                    const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     if (originalEl) {
-                        if ((clonedEl as HTMLInputElement | HTMLTextAreaElement).value !== undefined) {
-                            (clonedEl as HTMLInputElement | HTMLTextAreaElement).value = originalEl.value;
-                        }
-                        if ((clonedEl as HTMLInputElement).checked !== undefined && (originalEl as HTMLInputElement).type === 'checkbox') {
-                            (clonedEl as HTMLInputElement).checked = (originalEl as HTMLInputElement).checked;
-                        }
-                        // For select, ensure selected option is reflected
-                        if (clonedEl.tagName === 'SELECT' && originalEl.tagName === 'SELECT') {
-                           (clonedEl as HTMLSelectElement).value = (originalEl as HTMLSelectElement).value;
-                        }
+                        (clonedEl as HTMLInputElement | HTMLTextAreaElement).value = originalEl.value;
                     }
                 });
+
+                // Handle checkboxes
+                const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
+                clonedCheckboxes.forEach(clonedCheckbox => {
+                    const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
+                    if (originalCheckbox) {
+                        (clonedCheckbox as HTMLInputElement).checked = originalCheckbox.checked;
+                    }
+                });
+                
+                // Handle radio buttons (if any, though not explicitly in current form)
+                const clonedRadios = clonedFormElement.querySelectorAll('input[type="radio"]');
+                clonedRadios.forEach(clonedRadio => {
+                    const originalRadio = document.getElementById(clonedRadio.id) as HTMLInputElement | null;
+                    if (originalRadio) {
+                        (clonedRadio as HTMLInputElement).checked = originalRadio.checked;
+                    }
+                });
+
+                // Handle select elements (if any)
+                const clonedSelects = clonedFormElement.querySelectorAll('select');
+                clonedSelects.forEach(clonedSelect => {
+                    const originalSelect = document.getElementById(clonedSelect.id) as HTMLSelectElement | null;
+                    if (originalSelect) {
+                        (clonedSelect as HTMLSelectElement).value = originalSelect.value;
+                    }
+                });
+                
+                // Re-apply auto-grow to cloned textareas to ensure their height is based on their value
                 const clonedTextareas = clonedFormElement.querySelectorAll('textarea');
                 clonedTextareas.forEach(clonedTextarea => {
-                    const originalTextarea = document.getElementById(clonedTextarea.id) as HTMLTextAreaElement | null;
-                    if(originalTextarea){
-                        // Re-apply auto-grow to the cloned textarea to ensure its height is based on its value
-                        clonedTextarea.style.height = 'auto';
-                        clonedTextarea.style.height = `${Math.max(30, clonedTextarea.scrollHeight)}px`;
-                    }
+                    autoGrowSpecificTextarea(clonedTextarea as HTMLTextAreaElement);
                 });
             }
         }
@@ -143,7 +148,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; // 10mm = 1cm
+      const margin = 10; 
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -187,12 +192,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       });
     } finally {
       // Restore original disabled state of form elements
-      elementsToRestore.forEach(({element, originalDisabled, originalChecked}) => {
+      elementsToRestore.forEach(({element, originalDisabled}) => {
         if (originalDisabled !== undefined) {
           (element as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement).disabled = originalDisabled;
-        }
-        if (originalChecked !== undefined && element.tagName === 'INPUT' && (element as HTMLInputElement).type === 'checkbox') {
-           // (element as HTMLInputElement).checked = originalChecked; // Restore if needed, but usually not necessary
         }
       });
       setIsDownloadingPdf(false);
@@ -229,4 +231,3 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
-
