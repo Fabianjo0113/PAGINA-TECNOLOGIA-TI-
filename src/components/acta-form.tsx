@@ -227,11 +227,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             <CardHeader className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-2 sm:gap-3">
-                  <Image src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" data-ai-hint="certification logo" />
-                  <Image src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={50} height={50} className="object-contain" data-ai-hint="certification logo" />
+                  <Image src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" unoptimized={true} />
+                  <Image src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={50} height={50} className="object-contain" unoptimized={true} />
                 </div>
                 <div className="text-right">
-                  <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={100} height={34} className="object-contain" data-ai-hint="company logo" />
+                  <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={100} height={34} className="object-contain" unoptimized={true} />
                   <p className="text-xs text-muted-foreground mt-1">Atención sin tanta vuelta</p>
                 </div>
               </div>
@@ -456,7 +456,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                               <TableCell className="border">
                                 {readOnly ? (
                                   initialData?.firmaRecibiFirma ? (
-                                    <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={200} height={100} className="object-contain border rounded-md" />
+                                    <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={200} height={100} className="object-contain border rounded-md" unoptimized={true} />
                                   ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
                                 ) : (
                                   <div className="space-y-2">
@@ -471,7 +471,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                     {recibiSignaturePreviewUrl && (
                                       <div className="mt-2">
                                         <p className="text-xs text-muted-foreground mb-1">Vista previa:</p>
-                                        <Image src={recibiSignaturePreviewUrl} alt="Vista previa Firma Recibí" width={200} height={100} className="object-contain border rounded-md bg-white" />
+                                        <Image src={recibiSignaturePreviewUrl} alt="Vista previa Firma Recibí" width={200} height={100} className="object-contain border rounded-md bg-white" unoptimized={true} />
                                       </div>
                                     )}
                                     <div className="flex gap-2">
@@ -495,7 +495,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                               <TableCell className="border">
                                 {readOnly ? (
                                   initialData?.firmaEntregaFirma ? (
-                                    <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={200} height={100} className="object-contain border rounded-md" />
+                                    <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={200} height={100} className="object-contain border rounded-md" unoptimized={true} />
                                   ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
                                 ) : (
                                   <div className="space-y-2">
@@ -510,7 +510,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                     {entregaSignaturePreviewUrl && (
                                       <div className="mt-2">
                                         <p className="text-xs text-muted-foreground mb-1">Vista previa:</p>
-                                        <Image src={entregaSignaturePreviewUrl} alt="Vista previa Firma Entrega" width={200} height={100} className="object-contain border rounded-md bg-white" />
+                                        <Image src={entregaSignaturePreviewUrl} alt="Vista previa Firma Entrega" width={200} height={100} className="object-contain border rounded-md bg-white" unoptimized={true} />
                                       </div>
                                     )}
                                      <div className="flex gap-2">
@@ -565,6 +565,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     
 
     
+
 
 
 

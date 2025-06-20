@@ -6,7 +6,7 @@ import { ActaForm } from '@/components/acta-form';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useCallback } from 'react'; // Removed useRef
+import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -18,44 +18,97 @@ interface ActaPreviewClientProps {
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-  // const formRef = useRef<HTMLDivElement>(null); // Removed formRef
 
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
+    console.log("waitForImagesToLoad: Starting image loading check...");
     const images = Array.from(element.getElementsByTagName('img'));
-    const imagePromises = images.map(img => {
-      if (img.complete && img.naturalHeight !== 0) {
+    
+    if (images.length === 0) {
+        console.log("waitForImagesToLoad: No images found to load.");
         return Promise.resolve();
-      }
-      return new Promise<void>((resolve) => {
-        const handleLoad = () => {
-          img.removeEventListener('load', handleLoad);
-          img.removeEventListener('error', handleError);
-          resolve();
-        };
-        const handleError = () => {
-          console.warn(`Image failed to load (or was already processed): ${img.src}. PDF generation will continue.`);
-          img.removeEventListener('load', handleLoad);
-          img.removeEventListener('error', handleError);
-          resolve(); 
-        };
-        img.addEventListener('load', handleLoad);
-        img.addEventListener('error', handleError);
-        // If image is already loaded (e.g. from cache) but load event was missed
-        if (img.complete && img.naturalHeight !== 0) {
-            handleLoad();
-        }
-      });
+    }
+
+    const imagePromises = images.map(img => {
+        return new Promise<void>((resolve) => {
+            if (!img.src || img.src.startsWith('data:')) { // Data URIs or empty src are considered "loaded" or not needing network
+                // console.log(`waitForImagesToLoad: Skipping non-network or data URI image: ${img.src ? img.src.substring(0,60) : 'empty_src'}`);
+                resolve();
+                return;
+            }
+
+            if (img.complete) {
+                if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
+                    // console.log(`waitForImagesToLoad: Image already complete and loaded: ${img.src}`);
+                    resolve();
+                } else {
+                    // console.warn(`waitForImagesToLoad: Image already complete but potentially failed (zero/error size): ${img.src}`);
+                    resolve(); // Resolve to not block, html2canvas will deal with it
+                }
+                return;
+            }
+
+            let eventHandlersAttached = false;
+            const timeoutDuration = 10000; // 10 seconds timeout per image
+
+            const cleanup = () => {
+                clearTimeout(timeoutId);
+                img.removeEventListener('load', handleLoad);
+                img.removeEventListener('error', handleError);
+            };
+
+            const handleLoad = () => {
+                if (!eventHandlersAttached) return;
+                // console.log(`waitForImagesToLoad: Image loaded successfully: ${img.src}`);
+                cleanup();
+                resolve();
+            };
+
+            const handleError = () => {
+                if (!eventHandlersAttached) return;
+                // console.warn(`waitForImagesToLoad: Image failed to load (error event): ${img.src}`);
+                cleanup();
+                resolve(); // Resolve on error to not block the entire process
+            };
+            
+            const timeoutId = setTimeout(() => {
+                if (!eventHandlersAttached) return;
+                 // console.warn(`waitForImagesToLoad: Image timed out: ${img.src}`);
+                cleanup();
+                resolve(); // Resolve on timeout
+            }, timeoutDuration);
+
+            img.addEventListener('load', handleLoad);
+            img.addEventListener('error', handleError);
+            eventHandlersAttached = true;
+
+            // Double check completion state after attaching listeners, in case it completed
+            // synchronously between the initial check and listener attachment.
+            if (img.complete) {
+                cleanup(); // remove listeners just attached
+                if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
+                     // console.log(`waitForImagesToLoad: Image completed sync after listener attach (loaded): ${img.src}`);
+                    resolve();
+                } else {
+                    // console.warn(`waitForImagesToLoad: Image completed sync after listener attach (failed): ${img.src}`);
+                    resolve();
+                }
+            }
+        });
     });
-  
+
     try {
+        console.log(`waitForImagesToLoad: Awaiting ${imagePromises.length} image promises...`);
         await Promise.all(imagePromises);
-    } catch (e) {
-        console.warn("Error during Promise.all for image loading, but continuing PDF generation:", e);
+        console.log("waitForImagesToLoad: All image promises settled.");
+    } catch (error) {
+        // This catch block should ideally not be reached if individual promises always resolve.
+        console.error("waitForImagesToLoad: Error in Promise.all (this is unexpected if promises always resolve):", error);
     }
   }, []);
   
   const handleDownloadPdf = async () => {
-    const formCardElement = document.getElementById('acta-form-card'); // Changed to document.getElementById
+    console.log("handleDownloadPdf: Process started.");
+    const formCardElement = document.getElementById('acta-form-card');
 
     if (!formCardElement) {
       toast({
@@ -63,6 +116,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         description: "No se encontró el formulario para generar el PDF.",
         variant: "destructive",
       });
+      console.error("handleDownloadPdf: formCardElement not found.");
       return;
     }
   
@@ -76,21 +130,28 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     const originalTextareaHeights: {el: HTMLTextAreaElement, height: string}[] = [];
     textareas.forEach(ta => {
         originalTextareaHeights.push({el: ta, height: ta.style.height});
-        ta.style.height = 'auto';
-        ta.style.height = `${ta.scrollHeight}px`;
+        ta.style.height = 'auto'; // Reset height
+        ta.style.height = `${ta.scrollHeight}px`; // Set to scrollHeight
     });
 
     try {
+      console.log("handleDownloadPdf: Waiting for images to load...");
       await waitForImagesToLoad(formCardElement);
+      console.log("handleDownloadPdf: Images loaded or timed out. Starting html2canvas...");
+      
       const canvas = await html2canvas(formCardElement, {
         scale: 2, 
         useCORS: true, 
-        allowTaint: true, 
+        allowTaint: false, // Default, but explicit. Important if useCORS is true.
         backgroundColor: '#ffffff', 
-        logging: true,
+        logging: true, // Keep for html2canvas internal logs
         onclone: (documentClone) => {
+          console.log("handleDownloadPdf: html2canvas onclone started.");
           const clonedFormElement = documentClone.getElementById('acta-form-card');
-          if (!clonedFormElement) return;
+          if (!clonedFormElement) {
+            console.error("handleDownloadPdf: Cloned formCardElement not found in onclone.");
+            return;
+          }
 
           const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
           const textInputFields = Array.from(clonedFormElement.querySelectorAll(inputSelectors)) as HTMLInputElement[];
@@ -100,7 +161,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             div.textContent = input.value;
             const computedStyle = window.getComputedStyle(input);
             div.style.width = computedStyle.width;
-            div.style.height = computedStyle.height;
+            div.style.height = computedStyle.height; // Use computed height
             div.style.padding = computedStyle.padding;
             div.style.border = computedStyle.border;
             div.style.borderColor = computedStyle.borderColor;
@@ -111,7 +172,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             div.style.lineHeight = computedStyle.lineHeight;
             div.style.color = computedStyle.color;
             div.style.backgroundColor = computedStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || computedStyle.backgroundColor === 'transparent' ? 'white' : computedStyle.backgroundColor;
-            div.style.display = 'flex';
+            div.style.display = 'flex'; // Use flex to align text like input
             div.style.alignItems = 'center'; 
             input.parentNode?.replaceChild(div, input);
           });
@@ -123,6 +184,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             div.style.whiteSpace = 'pre-wrap'; 
             const computedStyle = window.getComputedStyle(textarea);
             div.style.width = computedStyle.width;
+            // Use scrollHeight for potentially multi-line content, ensuring minHeight respects original
             div.style.minHeight = computedStyle.height; 
             div.style.height = textarea.scrollHeight > parseFloat(computedStyle.height) ? `${textarea.scrollHeight}px` : computedStyle.height;
             div.style.padding = computedStyle.padding;
@@ -142,33 +204,29 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           clonedCheckboxes.forEach((checkbox) => {
             if (checkbox.checked) {
               checkbox.setAttribute('checked', 'checked'); 
+              // More explicit styling for checked state for html2canvas
+              checkbox.style.setProperty('appearance', 'none', 'important');
+              checkbox.style.setProperty('-webkit-appearance', 'none', 'important');
+              checkbox.style.setProperty('width', '10px', 'important');
+              checkbox.style.setProperty('height', '10px', 'important');
+              checkbox.style.setProperty('border', '1px solid #333', 'important');
+              checkbox.style.setProperty('background-color', '#333', 'important'); // Dark fill
+              // Add a pseudo-element for the checkmark might be needed if the above isn't enough
             } else {
               checkbox.removeAttribute('checked');
             }
-            // Add a visible mark for checked state if default rendering is poor
-            if (checkbox.checked) {
-                const checkmark = documentClone.createElement('span');
-                checkmark.innerHTML = '&#10003;'; // Checkmark character
-                checkmark.style.position = 'absolute';
-                // Adjust style to position checkmark correctly over the checkbox area
-                // This is a basic approach and might need refinement based on actual checkbox style
-                const boxRect = checkbox.getBoundingClientRect();
-                checkmark.style.left = `${checkbox.offsetLeft + boxRect.width / 4}px`;
-                checkmark.style.top = `${checkbox.offsetTop + boxRect.height / 4}px`;
-                checkmark.style.fontSize = '10px'; // smaller font for checkmark
-                checkbox.parentNode?.appendChild(checkmark);
-            }
           });
           
+          // Ensure specific background colors are applied for printing
           const header = clonedFormElement.querySelector('.card-header') as HTMLElement;
           if (header) {
-              header.style.backgroundColor = 'hsl(var(--background))'; 
+              header.style.backgroundColor = 'hsl(var(--background))'; // Use CSS var or a fallback like #F0F0F0
               header.style.setProperty('-webkit-print-color-adjust', 'exact');
               header.style.setProperty('print-color-adjust', 'exact');
           }
           const sectionTitles = Array.from(clonedFormElement.querySelectorAll('.bg-gray-200')) as HTMLElement[];
           sectionTitles.forEach(st => {
-              st.style.backgroundColor = '#E5E7EB'; 
+              st.style.backgroundColor = '#E5E7EB'; // Specific gray
               st.style.setProperty('-webkit-print-color-adjust', 'exact');
               st.style.setProperty('print-color-adjust', 'exact');
           });
@@ -176,11 +234,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
            if(footerText) {
              footerText.style.color = '#1D4ED8'; 
            }
+           console.log("handleDownloadPdf: html2canvas onclone finished.");
         },
       });
+      console.log("handleDownloadPdf: html2canvas processing finished. Generating PDF...");
   
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgData = canvas.toDataURL('image/png', 1.0); // Use full quality PNG
+      const pdf = new jsPDF('p', 'mm', 'a4'); // Portrait, mm, A4
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
@@ -202,21 +262,23 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
       pdf.save(`acta-${safeConsecutivo}.pdf`);
+      console.log("handleDownloadPdf: PDF saved.");
   
       toast({
         title: "PDF Generado",
         description: `El PDF para el acta ${acta.consecutivo || acta.id} se ha descargado.`,
       });
     } catch (error) {
-      console.error('Error al generar PDF con html2canvas:', error);
+      console.error('Error al generar PDF:', error);
       toast({
         title: "Error de Generación de PDF",
         description: error instanceof Error ? error.message : "No se pudo generar el PDF.",
         variant: "destructive",
       });
     } finally {
+        console.log("handleDownloadPdf: Process finished, running finally block.");
         originalTextareaHeights.forEach(({el, height}) => {
-            el.style.height = height;
+            el.style.height = height; // Restore original heights
         });
         setIsDownloadingPdf(false);
     }
@@ -227,7 +289,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   };
 
   return (
-    <div className="acta-preview-container"> {/* Removed ref={formRef} */}
+    <div className="acta-preview-container">
       <div className="container mx-auto py-6 px-4 print-hide">
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-center mb-6">
           <Button variant="outline" asChild>
@@ -254,3 +316,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
+
