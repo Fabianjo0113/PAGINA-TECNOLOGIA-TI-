@@ -161,7 +161,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   
   const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-      element.style.height = 'auto'; // Reset height to recalculate for shrinkage
+      element.style.height = 'auto'; 
       element.style.height = `${element.scrollHeight}px`;
     }
   };
@@ -179,9 +179,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       setEntregaSignaturePreviewUrl(undefined);
     }
 
-    // Auto-grow textareas on initial load if there's data (especially for readOnly)
-    // Needs to run after form.reset completes and fields are populated.
-    // Using a timeout ensures that the DOM has updated with initialData.
     const timer = setTimeout(() => {
         const novedadTextarea = document.getElementById('novedad') as HTMLTextAreaElement;
         autoGrowTextarea(novedadTextarea);
@@ -402,7 +399,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => {
                           field.ref(e);
-                          // Delay autoGrow for readOnly to ensure value is populated
                           if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);}
                         }}
                       />
@@ -560,6 +556,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
+    
+
     
 
     
