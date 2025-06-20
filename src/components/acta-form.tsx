@@ -189,7 +189,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
     return () => clearTimeout(timer);
 
-  }, [initialData, form]);
+  }, [initialData, form, readOnly]);
 
   const handleRecibiDrawEnd = useCallback((isEmpty: boolean) => {
     if (!isEmpty) {
@@ -387,54 +387,50 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </section>
               </div>
               
-              <div className="print-break-before">
-                <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
-                  <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                    <FormLabel htmlFor="novedad" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        id="novedad" 
-                        {...field} 
-                        value={field.value || ''} 
-                        disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[40px] resize-none" 
-                        onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
-                        ref={(e) => {
-                          field.ref(e);
-                          if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);}
-                        }}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )} />
-              </div>
+              <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
+                <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white print-break-before">
+                  <FormLabel htmlFor="novedad" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      id="novedad" 
+                      {...field} 
+                      value={field.value || ''} 
+                      disabled={readOnly} 
+                      className="mt-1 text-xs min-h-[40px] resize-none" 
+                      onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
+                      ref={(e) => {
+                        field.ref(e);
+                        if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);}
+                      }}
+                    />
+                  </FormControl>
+                </FormItem>
+              )} />
 
               <TaskTableComponent title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} />
               <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} />
               <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
               <TaskTableComponent title="EVIDENCIAS" tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} />
               
-              <div className="print-break-before">
-                <FormField control={form.control} name="observaciones" render={({ field }) => (
-                  <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                    <FormLabel htmlFor="observaciones" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        id="observaciones" 
-                        {...field} 
-                        value={field.value || ''} 
-                        disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[40px] resize-none"
-                        onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
-                        ref={(e) => {
-                          field.ref(e);
-                          if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
-                        }}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )} />
-              </div>
+              <FormField control={form.control} name="observaciones" render={({ field }) => (
+                <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white print-break-before">
+                  <FormLabel htmlFor="observaciones" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      id="observaciones" 
+                      {...field} 
+                      value={field.value || ''} 
+                      disabled={readOnly} 
+                      className="mt-1 text-xs min-h-[40px] resize-none"
+                      onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
+                      ref={(e) => {
+                        field.ref(e);
+                        if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
+                      }}
+                    />
+                  </FormControl>
+                </FormItem>
+              )} />
 
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                  <div className="overflow-x-auto">
@@ -565,4 +561,5 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     
 
     
+
 

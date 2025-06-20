@@ -22,19 +22,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-      // Forzar que el textarea sea visible y con overflow para calcular bien scrollHeight
-      const originalHeight = element.style.height;
-      const originalOverflow = element.style.overflowY;
-      
+      const originalOverflowY = element.style.overflowY;
+      // Temporarily set overflow to visible to ensure scrollHeight is calculated correctly for all content.
+      element.style.overflowY = 'visible';
       element.style.height = 'auto'; // Reset height to recalculate scrollHeight
-      element.style.overflowY = 'hidden'; // Avoid scrollbars influencing scrollHeight
-
-      // Mínima altura para asegurar que no colapse si está vacío pero tiene padding/border
-      const minHeight = Math.max(30, element.scrollHeight); 
-      element.style.height = `${minHeight}px`;
-      
-      // Restaurar overflowY si era importante, aunque para captura usualmente no lo es
-      // element.style.overflowY = originalOverflow; 
+      // Use Math.max to ensure a minimum height, e.g., 30px, or the scrollHeight if larger.
+      element.style.height = `${Math.max(30, element.scrollHeight)}px`;
+      element.style.overflowY = originalOverflowY; // Restore original overflowY
     }
   };
 
@@ -52,15 +46,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     try {
-      // Explicitly resize textareas within the form before capture
       const textareas = formElement.querySelectorAll('textarea');
       textareas.forEach(textarea => {
         autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
       });
 
-      // Allow a brief moment for DOM to update with new textarea heights
-      // This helps ensure html2canvas captures the fully expanded textareas
-      await new Promise(resolve => setTimeout(resolve, 200)); // Increased delay slightly
+      await new Promise(resolve => setTimeout(resolve, 500)); // Increased delay
 
       const originalBodyBackgroundColor = document.body.style.backgroundColor;
       document.body.style.backgroundColor = 'white';
@@ -93,7 +84,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; 
+      const margin = 10; // 10mm = 1cm
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
