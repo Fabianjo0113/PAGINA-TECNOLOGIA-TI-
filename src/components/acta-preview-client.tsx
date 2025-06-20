@@ -231,20 +231,19 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
            // or use CSS variables that html2canvas might not fully resolve.
            const header = clonedFormElement.querySelector('.bg-gray-100') as HTMLElement; 
            if (header) {
-               // Using a specific HSL value for light gray, matching globals.css --background, then converted for this case
-               header.style.backgroundColor = 'hsl(0, 0%, 94%)'; // More reliable than class name
+               header.style.backgroundColor = 'hsl(0, 0%, 94%)'; 
                header.style.setProperty('-webkit-print-color-adjust', 'exact');
                header.style.setProperty('print-color-adjust', 'exact');
            }
            const sectionTitles = Array.from(clonedFormElement.querySelectorAll('.bg-gray-200, .bg-gray-300')) as HTMLElement[];
            sectionTitles.forEach(st => {
-               st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; // Specific grays
+               st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; 
                st.style.setProperty('-webkit-print-color-adjust', 'exact');
                st.style.setProperty('print-color-adjust', 'exact');
            });
            const footerText = clonedFormElement.querySelector('.text-blue-700') as HTMLElement;
            if(footerText) {
-             footerText.style.color = '#1D4ED8'; // Specific blue
+             footerText.style.color = '#1D4ED8'; 
            }
            console.log("handleDownloadPdf: html2canvas onclone finished.");
         },
@@ -270,9 +269,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         if (pageCount > 0) {
           pdf.addPage();
         }
-        // Add the entire canvas image, but shift it vertically so the correct portion is visible
         pdf.addImage(imgData, 'PNG', 0, -currentPosition, canvasScaledWidth, canvasScaledHeight, undefined, 'FAST');
-        currentPosition += usablePageHeight; // Advance by the usable height for content on one page
+        currentPosition += usablePageHeight; 
         pageCount++;
       }
       
@@ -333,10 +331,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       </div>
       {/* 
         The ActaForm component is rendered here. It contains the element with id="acta-form-card".
-        We don't need a ref here as document.getElementById will find it.
       */}
       <ActaForm initialData={initialDataWithDateConversion} readOnly={true} />
     </div>
   );
 }
-
