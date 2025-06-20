@@ -356,34 +356,36 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               </section>
               
-              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                 <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
-                 <div className="flex flex-wrap gap-x-6 gap-y-3 p-2 items-center justify-start">
-                    {ComponentesEnum.map(comp => (
-                      <FormField
-                        key={comp}
-                        control={form.control}
-                        name={`componentes.${comp}` as any}
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value ?? false}
-                                onCheckedChange={field.onChange}
-                                disabled={readOnly}
-                                id={`componente-${comp}`}
-                                aria-label={comp}
-                              />
-                            </FormControl>
-                            <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none">
-                              {comp}
-                            </FormLabel>
-                          </FormItem>
-                        )}
-                      />
-                    ))}
-                  </div>
-              </section>
+              <div className="print-break-before">
+                <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                   <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
+                   <div className="flex flex-wrap gap-x-6 gap-y-3 p-2 items-center justify-start">
+                      {ComponentesEnum.map(comp => (
+                        <FormField
+                          key={comp}
+                          control={form.control}
+                          name={`componentes.${comp}` as any}
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value ?? false}
+                                  onCheckedChange={field.onChange}
+                                  disabled={readOnly}
+                                  id={`componente-${comp}`}
+                                  aria-label={comp}
+                                />
+                              </FormControl>
+                              <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none">
+                                {comp}
+                              </FormLabel>
+                            </FormItem>
+                          )}
+                        />
+                      ))}
+                    </div>
+                </section>
+              </div>
               
               <div className="print-break-before">
                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
