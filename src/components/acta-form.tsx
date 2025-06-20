@@ -124,7 +124,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [entregaSignaturePreviewUrl, setEntregaSignaturePreviewUrl] = useState<string | undefined>(initialData?.firmaEntregaFirma);
 
   useEffect(() => {
-    console.log("ActaForm component rendered or initialData changed. ReadOnly:", readOnly);
+    // console.log("ActaForm component rendered or initialData changed. ReadOnly:", readOnly);
   }, [initialData, readOnly]);
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
@@ -228,7 +228,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       <form onSubmit={form.handleSubmit(handleFormSubmit)}>
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
           <Card id="acta-form-card" className="w-full max-w-5xl shadow-2xl rounded-lg">
-            <CardHeader className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
+            <CardHeader id="acta-form-header" className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-2 sm:gap-3">
                   <Image src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" unoptimized={true} />

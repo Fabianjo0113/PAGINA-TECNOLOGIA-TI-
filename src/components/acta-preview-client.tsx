@@ -20,28 +20,28 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
-    console.log("waitForImagesToLoad: Starting image loading check...");
+    // console.log("waitForImagesToLoad: Starting image loading check...");
     const images = Array.from(element.getElementsByTagName('img'));
     
     if (images.length === 0) {
-        console.log("waitForImagesToLoad: No images found to load.");
+        // console.log("waitForImagesToLoad: No images found to load.");
         return Promise.resolve();
     }
 
     const imagePromises = images.map(img => {
         return new Promise<void>((resolve) => {
             if (!img.src || img.src.startsWith('data:')) { 
-                console.log(`waitForImagesToLoad: Skipping non-network or data URI image: ${img.src ? img.src.substring(0,60) : 'empty_src'}`);
+                // console.log(`waitForImagesToLoad: Skipping non-network or data URI image: ${img.src ? img.src.substring(0,60) : 'empty_src'}`);
                 resolve();
                 return;
             }
 
             if (img.complete) { 
                 if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
-                    console.log(`waitForImagesToLoad: Image already complete and loaded: ${img.src}`);
+                    // console.log(`waitForImagesToLoad: Image already complete and loaded: ${img.src}`);
                     resolve();
                 } else {
-                    console.warn(`waitForImagesToLoad: Image already complete but potentially failed (zero/error size): ${img.src}`);
+                    // console.warn(`waitForImagesToLoad: Image already complete but potentially failed (zero/error size): ${img.src}`);
                     resolve(); 
                 }
                 return;
@@ -58,21 +58,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
             const handleLoad = () => {
                 if (!eventHandlersAttached) return;
-                console.log(`waitForImagesToLoad: Image loaded successfully (browser event): ${img.src}`);
+                // console.log(`waitForImagesToLoad: Image loaded successfully (browser event): ${img.src}`);
                 cleanup();
                 resolve();
             };
 
             const handleError = () => {
                 if (!eventHandlersAttached) return;
-                console.warn(`waitForImagesToLoad: Image failed to load (browser error event): ${img.src}`);
+                // console.warn(`waitForImagesToLoad: Image failed to load (browser error event): ${img.src}`);
                 cleanup();
                 resolve(); 
             };
             
             const timeoutId = setTimeout(() => {
                 if (!eventHandlersAttached) return;
-                console.warn(`waitForImagesToLoad: Image timed out (browser timeout): ${img.src}`);
+                // console.warn(`waitForImagesToLoad: Image timed out (browser timeout): ${img.src}`);
                 cleanup();
                 resolve(); 
             }, timeoutDuration);
@@ -81,14 +81,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             img.addEventListener('error', handleError);
             eventHandlersAttached = true;
 
-            // Double check completeness after attaching listeners, in case it completed synchronously
             if (img.complete) {
                 cleanup(); 
                 if (img.naturalHeight !== 0 && img.naturalWidth !== 0) {
-                    console.log(`waitForImagesToLoad: Image completed sync after listener attach (loaded): ${img.src}`);
+                    // console.log(`waitForImagesToLoad: Image completed sync after listener attach (loaded): ${img.src}`);
                     resolve();
                 } else {
-                    console.warn(`waitForImagesToLoad: Image completed sync after listener attach (failed): ${img.src}`);
+                    // console.warn(`waitForImagesToLoad: Image completed sync after listener attach (failed): ${img.src}`);
                     resolve();
                 }
             }
@@ -96,17 +95,19 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     });
 
     try {
-        console.log(`waitForImagesToLoad: Awaiting ${imagePromises.length} image promises...`);
+        // console.log(`waitForImagesToLoad: Awaiting ${imagePromises.length} image promises...`);
         await Promise.all(imagePromises);
-        console.log("waitForImagesToLoad: All image promises settled (loaded, errored, or timed out by browser).");
+        // console.log("waitForImagesToLoad: All image promises settled (loaded, errored, or timed out by browser).");
     } catch (error) {
         console.error("waitForImagesToLoad: Error in Promise.all (this is unexpected as promises should always resolve):", error);
     }
   }, []);
   
   const handleDownloadPdf = async () => {
-    console.log("handleDownloadPdf: Process started.");
+    // console.log("handleDownloadPdf: Process started.");
     const formCardElement = document.getElementById('acta-form-card');
+    const headerElement = document.getElementById('acta-form-header');
+
 
     if (!formCardElement) {
       toast({
@@ -114,7 +115,16 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         description: "No se encontró el formulario para generar el PDF.",
         variant: "destructive",
       });
-      console.error("handleDownloadPdf: formCardElement not found.");
+      // console.error("handleDownloadPdf: formCardElement not found.");
+      return;
+    }
+    if (!headerElement) {
+      toast({
+        title: "Error",
+        description: "No se encontró el encabezado del formulario para generar el PDF.",
+        variant: "destructive",
+      });
+      // console.error("handleDownloadPdf: headerElement not found.");
       return;
     }
   
@@ -133,160 +143,163 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     });
 
     try {
-      console.log("handleDownloadPdf: Waiting for images to load (browser attempt)...");
-      await waitForImagesToLoad(formCardElement);
-      console.log("handleDownloadPdf: Browser image loading attempts finished. Starting html2canvas...");
+      // console.log("handleDownloadPdf: Waiting for images to load (browser attempt)...");
+      await waitForImagesToLoad(formCardElement); // Waits for all images in the entire form
+      // console.log("handleDownloadPdf: Browser image loading attempts finished. Starting html2canvas...");
       
-      const canvas = await html2canvas(formCardElement, {
-        scale: 2, 
-        useCORS: true, 
-        allowTaint: false, 
-        backgroundColor: '#ffffff', 
-        logging: true, 
-        onclone: (documentClone) => {
-          console.log("handleDownloadPdf: html2canvas onclone started.");
-          const clonedFormElement = documentClone.getElementById('acta-form-card');
-          if (!clonedFormElement) {
-            console.error("handleDownloadPdf: Cloned formCardElement not found in onclone.");
-            return;
-          }
+      const onCloneDocumentSetup = (documentClone: Document, targetElementId?: string) => {
+        const elementToProcess = targetElementId ? documentClone.getElementById(targetElementId) : documentClone.body;
+        if (!elementToProcess) return;
 
-          const clonedImages = Array.from(clonedFormElement.getElementsByTagName('img'));
-          console.log(`handleDownloadPdf: onclone - Found ${clonedImages.length} images in cloned document.`);
-          clonedImages.forEach((img, index) => {
-            const originalSrc = img.getAttribute('src'); 
-            console.log(`handleDownloadPdf: onclone - Cloned Image ${index} src: ${originalSrc ? originalSrc.substring(0, 100) + '...' : 'empty'}`);
+        const clonedImages = Array.from(elementToProcess.getElementsByTagName('img'));
+        clonedImages.forEach((img) => {
+            const originalSrc = img.getAttribute('src');
             if (originalSrc && (originalSrc.startsWith('http://') || originalSrc.startsWith('https://'))) {
-                img.crossOrigin = 'anonymous'; 
-                console.log(`handleDownloadPdf: onclone - Explicitly set crossOrigin="anonymous" for ${originalSrc.substring(0,60)}`);
+                img.crossOrigin = 'anonymous';
             }
-            img.style.setProperty('display', 'block', 'important'); 
+            img.style.setProperty('display', 'block', 'important');
             img.style.setProperty('visibility', 'visible', 'important');
-          });
+        });
 
-          const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
-          const textInputFields = Array.from(clonedFormElement.querySelectorAll(inputSelectors)) as HTMLInputElement[];
-          
-          textInputFields.forEach((input) => {
+        // Replace inputs with divs
+        const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
+        const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
+        textInputFields.forEach((input) => {
             const div = documentClone.createElement('div');
             div.textContent = input.value;
-            const computedStyle = window.getComputedStyle(input); 
+            const computedStyle = window.getComputedStyle(input);
+            div.style.cssText = input.style.cssText; // Copy inline styles
+             // Override with computed styles for layout critical properties
             div.style.width = computedStyle.width;
-            div.style.height = computedStyle.height; 
+            div.style.height = computedStyle.height;
             div.style.padding = computedStyle.padding;
             div.style.border = computedStyle.border;
-            div.style.borderColor = computedStyle.borderColor;
-            div.style.borderWidth = computedStyle.borderWidth;
-            div.style.borderStyle = computedStyle.borderStyle;
             div.style.fontSize = computedStyle.fontSize;
             div.style.fontFamily = computedStyle.fontFamily;
             div.style.lineHeight = computedStyle.lineHeight;
             div.style.color = computedStyle.color;
             div.style.backgroundColor = computedStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || computedStyle.backgroundColor === 'transparent' ? 'white' : computedStyle.backgroundColor;
-            div.style.display = 'flex'; 
-            div.style.alignItems = 'center'; 
+            div.style.display = 'flex';
+            div.style.alignItems = computedStyle.alignItems === 'normal' ? 'center' : computedStyle.alignItems; // Default to center if normal
+            div.style.boxSizing = 'border-box';
             input.parentNode?.replaceChild(div, input);
-          });
-
-          const clonedTextareas = Array.from(clonedFormElement.querySelectorAll('textarea')) as HTMLTextAreaElement[];
-          clonedTextareas.forEach((textarea) => {
+        });
+        
+        // Replace textareas with divs
+        const clonedTextareas = Array.from(elementToProcess.querySelectorAll('textarea')) as HTMLTextAreaElement[];
+        clonedTextareas.forEach((textarea) => {
             const div = documentClone.createElement('div');
-            div.textContent = textarea.value; 
-            div.style.whiteSpace = 'pre-wrap'; 
+            div.textContent = textarea.value;
+            div.style.whiteSpace = 'pre-wrap';
             const computedStyle = window.getComputedStyle(textarea);
+            div.style.cssText = textarea.style.cssText; // Copy inline styles
             div.style.width = computedStyle.width;
             div.style.minHeight = computedStyle.height; 
-            div.style.height = textarea.scrollHeight > parseFloat(computedStyle.height) ? `${textarea.scrollHeight}px` : computedStyle.height; 
+            div.style.height = textarea.scrollHeight > parseFloat(computedStyle.height) ? `${textarea.scrollHeight}px` : computedStyle.height;
             div.style.padding = computedStyle.padding;
             div.style.border = computedStyle.border;
-            div.style.borderColor = computedStyle.borderColor;
-            div.style.borderWidth = computedStyle.borderWidth;
-            div.style.borderStyle = computedStyle.borderStyle;
             div.style.fontSize = computedStyle.fontSize;
             div.style.fontFamily = computedStyle.fontFamily;
             div.style.lineHeight = computedStyle.lineHeight;
             div.style.color = computedStyle.color;
             div.style.backgroundColor = computedStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || computedStyle.backgroundColor === 'transparent' ? 'white' : computedStyle.backgroundColor;
+            div.style.boxSizing = 'border-box';
             textarea.parentNode?.replaceChild(div, textarea);
-          });
-          
-          const clonedCheckboxes = Array.from(clonedFormElement.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
-          clonedCheckboxes.forEach((checkbox) => {
-            if (checkbox.checked) {
-              checkbox.setAttribute('checked', 'checked'); 
-              // Basic styling for checked state for html2canvas to pick up
-              checkbox.style.setProperty('appearance', 'none', 'important');
-              checkbox.style.setProperty('-webkit-appearance', 'none', 'important');
-              checkbox.style.setProperty('width', '10px', 'important');
-              checkbox.style.setProperty('height', '10px', 'important');
-              checkbox.style.setProperty('border', '1px solid #333', 'important');
-              checkbox.style.setProperty('background-color', '#333', 'important'); // Dark fill for checked
-            } else {
-              checkbox.removeAttribute('checked');
-              // Potentially add styles for unchecked state if needed by html2canvas
-            }
-          });
-          
-           // Ensure background colors are explicitly set for elements that might be transparent
-           // or use CSS variables that html2canvas might not fully resolve.
-           const header = clonedFormElement.querySelector('.bg-gray-100') as HTMLElement; 
-           if (header) {
-               header.style.backgroundColor = 'hsl(0, 0%, 94%)'; 
-               header.style.setProperty('-webkit-print-color-adjust', 'exact');
-               header.style.setProperty('print-color-adjust', 'exact');
-           }
-           const sectionTitles = Array.from(clonedFormElement.querySelectorAll('.bg-gray-200, .bg-gray-300')) as HTMLElement[];
-           sectionTitles.forEach(st => {
-               st.style.backgroundColor = st.classList.contains('bg-gray-300') ? '#D1D5DB' : '#E5E7EB'; 
-               st.style.setProperty('-webkit-print-color-adjust', 'exact');
-               st.style.setProperty('print-color-adjust', 'exact');
-           });
-           const footerText = clonedFormElement.querySelector('.text-blue-700') as HTMLElement;
-           if(footerText) {
-             footerText.style.color = '#1D4ED8'; 
-           }
-           console.log("handleDownloadPdf: html2canvas onclone finished.");
-        },
+        });
+
+        // Handle checkboxes
+        const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
+        clonedCheckboxes.forEach((checkbox) => {
+            checkbox.style.setProperty('appearance', 'none', 'important');
+            checkbox.style.setProperty('-webkit-appearance', 'none', 'important');
+            checkbox.style.setProperty('width', '10px', 'important');
+            checkbox.style.setProperty('height', '10px', 'important');
+            checkbox.style.setProperty('border', '1px solid #333', 'important');
+            checkbox.style.setProperty('background-color', checkbox.checked ? '#333' : 'white', 'important');
+            checkbox.style.setProperty('margin', '2px', 'important');
+            checkbox.style.setProperty('vertical-align', 'middle', 'important');
+        });
+      };
+
+      // 1. Render Header separately
+      const headerCanvas = await html2canvas(headerElement, {
+        scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false,
+        onclone: (doc) => onCloneDocumentSetup(doc, 'acta-form-header')
       });
-      console.log("handleDownloadPdf: html2canvas processing finished successfully. Canvas created.");
-  
-      const imgData = canvas.toDataURL('image/png', 1.0); 
-      const pdf = new jsPDF('p', 'mm', 'legal'); // Changed 'a4' to 'legal'
+      const headerImgData = headerCanvas.toDataURL('image/png', 1.0);
+      
+      const pdf = new jsPDF('p', 'mm', 'legal');
       const pdfPageWidth = pdf.internal.pageSize.getWidth();
       const pdfPageHeight = pdf.internal.pageSize.getHeight();
-      
-      const imgProps = pdf.getImageProperties(imgData);
-      const canvasScaledWidth = pdfPageWidth; 
-      const canvasScaledHeight = (imgProps.height * canvasScaledWidth) / imgProps.width;
-      
-      const BOTTOM_MARGIN_MM = 20; // 2 cm bottom margin
-      const usablePageHeight = pdfPageHeight - BOTTOM_MARGIN_MM;
 
-      let currentPosition = 0; // Tracks the Y-offset of the canvas portion being added
+      const headerImgProps = pdf.getImageProperties(headerImgData);
+      const headerPdfRenderHeight = (headerImgProps.height * pdfPageWidth) / headerImgProps.width;
+
+      // 2. Render Main Content (full form card) separately
+      const mainCanvas = await html2canvas(formCardElement, {
+        scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false,
+        onclone: (doc) => onCloneDocumentSetup(doc, 'acta-form-card')
+      });
+      const mainImgData = mainCanvas.toDataURL('image/png', 1.0);
+      const mainImgProps = pdf.getImageProperties(mainImgData);
+      const mainCanvasScaledWidth = pdfPageWidth;
+      const mainCanvasScaledHeight = (mainImgProps.height * mainCanvasScaledWidth) / mainImgProps.width;
+      
+      const BOTTOM_MARGIN_MM = 20;
+      let currentYonMainCanvasInPdfUnits = 0; 
       let pageCount = 0;
-  
-      while (currentPosition < canvasScaledHeight) {
-        if (pageCount > 0) {
+
+      while (currentYonMainCanvasInPdfUnits < mainCanvasScaledHeight) {
+        pageCount++;
+        if (pageCount > 1) {
           pdf.addPage();
         }
-        // Calculate the height of the segment to add, ensuring it doesn't exceed usablePageHeight
-        // and doesn't go beyond the canvasScaledHeight
-        const segmentHeight = Math.min(usablePageHeight, canvasScaledHeight - currentPosition);
+
+        pdf.addImage(headerImgData, 'PNG', 0, 0, pdfPageWidth, headerPdfRenderHeight, undefined, 'FAST');
+
+        const mainContentStartYonPdfPage = headerPdfRenderHeight;
+        const availableHeightForMainContentOnPdfPage = pdfPageHeight - mainContentStartYonPdfPage - BOTTOM_MARGIN_MM;
+
+        if (availableHeightForMainContentOnPdfPage <= 0) {
+          console.warn("Not enough space for content after header and margins.");
+          break;
+        }
+
+        // Convert currentY and availableHeight from PDF units to source mainCanvas pixel units
+        const srcY_px = (currentYonMainCanvasInPdfUnits / mainCanvasScaledHeight) * mainImgProps.height;
+        const srcHeight_px_for_this_page = (availableHeightForMainContentOnPdfPage / mainCanvasScaledHeight) * mainImgProps.height;
         
-        // Add the image segment to the PDF page
-        // The y-coordinate in addImage for the source canvas is `currentPosition / (canvasScaledWidth / imgProps.width)`
-        // because addImage expects source coordinates relative to the original image pixels, not the scaled dimensions.
-        // However, jsPDF's addImage also handles scaling, so we can give it the full canvas and let it clip.
-        // A simpler way: just draw the whole canvas image and adjust the Y position on the PDF.
-        pdf.addImage(imgData, 'PNG', 0, -currentPosition, canvasScaledWidth, canvasScaledHeight, undefined, 'FAST');
-        
-        currentPosition += usablePageHeight; 
-        pageCount++;
+        const remainingSrcHeight_px = mainImgProps.height - srcY_px;
+        const actualSrcSliceHeight_px = Math.min(srcHeight_px_for_this_page, remainingSrcHeight_px);
+
+        if (actualSrcSliceHeight_px <= 0) break;
+
+        const tempSliceCanvas = document.createElement('canvas');
+        tempSliceCanvas.width = mainImgProps.width;
+        tempSliceCanvas.height = actualSrcSliceHeight_px;
+        const sliceCtx = tempSliceCanvas.getContext('2d');
+
+        if (sliceCtx) {
+          sliceCtx.drawImage(
+            mainCanvas,
+            0, srcY_px, mainImgProps.width, actualSrcSliceHeight_px,
+            0, 0, mainImgProps.width, actualSrcSliceHeight_px
+          );
+          const pageSliceImgData = tempSliceCanvas.toDataURL('image/png', 1.0);
+          
+          const actualSliceDisplayHeightOnPdf = (actualSrcSliceHeight_px / mainImgProps.height) * mainCanvasScaledHeight;
+
+          pdf.addImage(pageSliceImgData, 'PNG', 0, mainContentStartYonPdfPage, mainCanvasScaledWidth, actualSliceDisplayHeightOnPdf, undefined, 'FAST');
+          currentYonMainCanvasInPdfUnits += actualSliceDisplayHeightOnPdf;
+        } else {
+            console.error("Failed to get context for temporary slice canvas");
+            break;
+        }
       }
       
       const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
       pdf.save(`acta-${safeConsecutivo}.pdf`);
-      console.log("handleDownloadPdf: PDF saved.");
+      // console.log("handleDownloadPdf: PDF saved.");
   
       toast({
         title: "PDF Generado",
@@ -300,9 +313,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         variant: "destructive",
       });
     } finally {
-        console.log("handleDownloadPdf: Process finished, running finally block.");
+        // console.log("handleDownloadPdf: Process finished, running finally block.");
         originalTextareaHeights.forEach(({el, height}) => {
-            el.style.height = height; // Restore original textarea heights
+            el.style.height = height; 
         });
         setIsDownloadingPdf(false);
     }
@@ -310,9 +323,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const initialDataWithDateConversion = {
     ...acta,
-    // Ensure any date fields from acta are correctly formatted or converted if necessary for ActaForm
-    // For example, if fechaCreacion is a string and ActaForm expects a Date:
-    // fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion) : undefined,
   };
 
   return (
@@ -339,11 +349,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </div>
         </div>
       </div>
-      {/* 
-        The ActaForm component is rendered here. It contains the element with id="acta-form-card".
-      */}
       <ActaForm initialData={initialDataWithDateConversion} readOnly={true} />
     </div>
   );
 }
-
