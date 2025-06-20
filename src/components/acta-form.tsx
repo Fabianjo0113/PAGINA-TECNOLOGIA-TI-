@@ -124,8 +124,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [entregaSignaturePreviewUrl, setEntregaSignaturePreviewUrl] = useState<string | undefined>(initialData?.firmaEntregaFirma);
 
   useEffect(() => {
-    console.log("ActaForm component rendered or initialData changed.");
-  }, [initialData]);
+    console.log("ActaForm component rendered or initialData changed. ReadOnly:", readOnly);
+  }, [initialData, readOnly]);
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
