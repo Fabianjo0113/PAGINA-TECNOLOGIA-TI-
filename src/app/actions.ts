@@ -127,10 +127,14 @@ export async function sendActaByEmail(actaId: string, recipientEmail: string, ap
 
     const acta = await getActa(actaId);
     if (!acta) {
+      console.error(`[Email Action] Acta con ID ${actaId} no encontrada al intentar enviar correo.`);
       return { success: false, message: `Acta con ID ${actaId} no encontrada.` };
     }
 
+    // Generate PDF using Puppeteer
+    console.log(`[Email Action] Generando PDF para acta ${actaId} usando appBaseUrl: ${appBaseUrl}`);
     const pdfBuffer = await generateActaPdfAsBuffer({ actaId, appUrl: appBaseUrl });
+    console.log(`[Email Action] PDF generado para acta ${actaId}, tamaño: ${pdfBuffer.length} bytes.`);
     
     const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : actaId;
     const filename = `acta-${safeConsecutivo}.pdf`;
@@ -143,8 +147,11 @@ export async function sendActaByEmail(actaId: string, recipientEmail: string, ap
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
       },
+      // debug: true, // Enable SMTP debug output
+      // logger: true // Log SMTP connections
     });
 
+    console.log(`[Email Action] Configurando envío de correo desde ${process.env.SMTP_FROM_EMAIL} a ${recipientEmail} para acta ${actaId}`);
     await transporter.sendMail({
       from: process.env.SMTP_FROM_EMAIL,
       to: recipientEmail,
@@ -166,6 +173,11 @@ export async function sendActaByEmail(actaId: string, recipientEmail: string, ap
   } catch (error) {
     console.error(`[Email Action] Error al enviar correo para acta ${actaId} a ${recipientEmail}:`, error);
     const errorMessage = error instanceof Error ? error.message : 'Error desconocido al enviar el correo.';
+    // If the error message already contains "Error al generar el PDF", don't prepend it again.
+    if (errorMessage.startsWith('Error al generar el PDF:')) {
+      return { success: false, message: errorMessage };
+    }
     return { success: false, message: `Error al enviar correo: ${errorMessage}` };
   }
 }
+

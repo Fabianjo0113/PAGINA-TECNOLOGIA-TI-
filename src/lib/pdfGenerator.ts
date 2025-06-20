@@ -13,6 +13,7 @@ interface GenerateActaPdfOptions {
 export async function generateActaPdfAsBuffer({ actaId, appUrl }: GenerateActaPdfOptions): Promise<Buffer> {
   let browser;
   try {
+    console.log(`[PDF Generator] Iniciando generación de PDF para acta ${actaId}`);
     const acta = await getActa(actaId);
     if (!acta) {
       throw new Error(`Acta con ID ${actaId} no encontrada.`);
@@ -69,3 +70,4 @@ export async function generateActaPdfAsBuffer({ actaId, appUrl }: GenerateActaPd
     }
   }
 }
+
