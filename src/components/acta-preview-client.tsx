@@ -34,22 +34,29 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     try {
+      // Forzar que el fondo del html/body sea blanco temporalmente para html2canvas
+      const originalBodyBackgroundColor = document.body.style.backgroundColor;
+      document.body.style.backgroundColor = 'white';
+
       const canvas = await html2canvas(formElement, {
         scale: 2, // Improves resolution
         useCORS: true, 
         logging: false, 
         backgroundColor: '#ffffff', // Ensure a white background for the canvas
-        scrollY: -window.scrollY, // Capture the entire element even if scrolled
+        scrollY: -window.scrollY, 
         windowWidth: formElement.scrollWidth,
         windowHeight: formElement.scrollHeight,
       });
+
+      // Restaurar el color de fondo original del body
+      document.body.style.backgroundColor = originalBodyBackgroundColor;
 
       const imgData = canvas.toDataURL('image/png');
       
       const pdf = new jsPDF({
         orientation: 'p', // portrait
         unit: 'mm',
-        format: 'letter', // US Letter size
+        format: 'letter', // US Letter size (215.9mm x 279.4mm)
       });
 
       const pdfPageWidth = pdf.internal.pageSize.getWidth();
@@ -60,39 +67,37 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; // 10mm margin on all sides
+      const margin = 10; // 10mm (1cm) margin on all sides
       
-      // Calculate the width of the image on the PDF page, fitting within horizontal margins
+      // Ancho disponible para el contenido dentro de los márgenes
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
-      // Calculate the total height the image would take up in the PDF if rendered at this width
+      // Alto total que la imagen ocuparía en el PDF si se renderiza con imageWidthInPdf
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
 
-      // Effective content height per PDF page (total height minus top/bottom margins)
+      // Alto disponible para el contenido en una página, dentro de los márgenes
       const pageContentHeight = pdfPageHeight - (2 * margin);
 
-      // Calculate how many PDF pages are needed
       let numPages = Math.ceil(totalImageHeightInPdf / pageContentHeight);
-      if (numPages === 0) {
-        numPages = 1; // Ensure at least one page
+      if (numPages <= 0) { // Corregido: antes era numPages === 0
+        numPages = 1; 
       }
-
+      
       for (let i = 0; i < numPages; i++) {
         if (i > 0) {
           pdf.addPage();
         }
-        // Calculate the Y offset for the image on this specific PDF page.
-        // For page 0 (first page), yOffset is 'margin'.
-        // For subsequent pages, the image is "pulled up" by multiples of pageContentHeight.
-        // This makes jsPDF render a different vertical "slice" of the tall image on each page.
+        // yPositionOfImageOnPdfPage es la posición Y del "viewport" de la imagen grande.
+        // En la primera página (i=0), es 'margin'.
+        // En las siguientes, la imagen se "desplaza hacia arriba" para mostrar la siguiente sección.
         const yPositionOfImageOnPdfPage = margin - (i * pageContentHeight);
         
         pdf.addImage(
-          imgData,                // The full image data URL
+          imgData,
           'PNG',
-          margin,                 // X position on PDF page (respecting left margin)
-          yPositionOfImageOnPdfPage, // Y position on PDF page (adjusted for current "slice")
-          imageWidthInPdf,        // Width of the image on the PDF (scaled)
-          totalImageHeightInPdf   // Total scaled height of the entire image
+          margin,                 // X position (respetando margen izquierdo)
+          yPositionOfImageOnPdfPage, // Y position (ajustada para la "rebanada" actual de la imagen)
+          imageWidthInPdf,        // Ancho de la imagen en el PDF (escalado para caber con márgenes)
+          totalImageHeightInPdf   // Alto total de la imagen escalada (puede abarcar múltiples páginas)
         );
       }
       
@@ -141,10 +146,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </Button>
         </div>
       </div>
-      {/* 
-        The ActaForm is rendered here. We gave its inner Card the id "acta-form-card".
-        We target this ID with html2canvas.
-      */}
       <ActaForm initialData={initialDataWithDateConversion} readOnly={true} />
     </div>
   );
