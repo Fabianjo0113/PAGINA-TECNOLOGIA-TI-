@@ -22,12 +22,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-      // Forcing browser to recalculate scrollHeight
-      element.style.overflowY = 'hidden'; // Temporarily hide scrollbar to get full scrollHeight
-      element.style.height = 'auto'; // Reset height
+      element.style.overflowY = 'hidden'; 
+      element.style.height = 'auto'; 
       let newHeight = element.scrollHeight;
-      element.style.height = `${Math.max(30, newHeight)}px`; // Ensure min-height
-      element.style.overflowY = 'visible'; // Set back to visible or original state
+      element.style.height = `${Math.max(30, newHeight)}px`; 
+      element.style.overflowY = 'visible'; 
     }
   };
 
@@ -45,7 +44,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
-    // Give a bit more time for any dynamic content to settle and for textareas to grow if needed.
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
@@ -71,44 +69,41 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 }
                 clonedFormElement.style.overflow = 'visible';
 
-                // Process input, textarea elements
                 const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
                 clonedInputsAndTextareas.forEach(clonedElUntyped => {
                     const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     if (originalEl) {
-                        clonedEl.value = originalEl.value;
-                        clonedEl.disabled = false; // Ensure cloned element is not disabled for rendering
-                        
-                        // Forcing attribute for some edge cases with html2canvas, though .value should be enough
-                        if (clonedEl.tagName === 'INPUT') {
-                             clonedEl.setAttribute('value', originalEl.value);
-                        }
-                        // console.log(`Cloned ${clonedEl.id} (original value: ${originalEl.value}, cloned value: ${clonedEl.value}, disabled: ${clonedEl.disabled})`);
+                        clonedEl.disabled = false; 
                         if (clonedEl.tagName === 'TEXTAREA') {
-                           autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement); // Grow again in clone
+                            clonedEl.value = originalEl.value;
+                            clonedEl.textContent = originalEl.value; // Explicitly set textContent
+                            autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
+                        } else if (clonedEl.tagName === 'INPUT') {
+                            clonedEl.value = originalEl.value;
+                            clonedEl.setAttribute('value', originalEl.value); // Explicitly set attribute
                         }
+                        // console.log(`onclone (input/textarea): Synced ${clonedEl.id}. Original value: "${originalEl.value}", Cloned value: "${clonedEl.value}", Cloned attribute value: "${clonedEl.getAttribute('value')}"`);
                     } else {
-                        // console.warn(`onclone: Original element for ID '${clonedEl.id}' not found.`);
+                        // console.warn(`onclone (input/textarea): Original element for ID '${clonedEl.id}' not found.`);
                     }
                 });
 
-                // Process checkboxes
                 const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
                 clonedCheckboxes.forEach(clonedCheckboxUntyped => {
                     const clonedCheckbox = clonedCheckboxUntyped as HTMLInputElement;
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
                     if (originalCheckbox) {
+                        clonedCheckbox.disabled = false; 
                         clonedCheckbox.checked = originalCheckbox.checked;
-                        clonedCheckbox.disabled = false; // Ensure cloned element is not disabled
                         if (originalCheckbox.checked) {
                             clonedCheckbox.setAttribute('checked', 'checked');
                         } else {
                             clonedCheckbox.removeAttribute('checked');
                         }
-                        // console.log(`Cloned checkbox ${clonedCheckbox.id} (original checked: ${originalCheckbox.checked}, cloned checked: ${clonedCheckbox.checked}, disabled: ${clonedCheckbox.disabled})`);
+                        // console.log(`onclone (checkbox): Synced ${clonedCheckbox.id}. Original checked: ${originalCheckbox.checked}, Cloned checked: ${clonedCheckbox.checked}, Cloned attribute: ${clonedCheckbox.hasAttribute('checked')}`);
                     } else {
-                        // console.warn(`onclone: Original checkbox for ID '${clonedCheckbox.id}' not found.`);
+                        // console.warn(`onclone (checkbox): Original checkbox for ID '${clonedCheckbox.id}' not found.`);
                     }
                 });
                 
@@ -118,6 +113,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     clonedComponentesSection.style.width = '100%'; 
                     clonedComponentesSection.style.overflow = 'visible'; 
                 }
+            } else {
+                 // console.error("onclone: Cloned form element 'acta-form-card' not found in document clone.");
             }
         }
       });
@@ -140,7 +137,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; // 1 cm margin
+      const margin = 10; 
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -217,4 +214,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
-
+    
