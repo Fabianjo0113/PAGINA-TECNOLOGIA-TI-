@@ -22,12 +22,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-      const originalOverflowY = element.style.overflowY;
-      // element.style.overflowY = 'hidden'; // Avoid this during print prep if it causes issues
-      element.style.height = 'auto'; 
+      // Forcing browser to recalculate scrollHeight
+      element.style.overflowY = 'hidden'; // Temporarily hide scrollbar to get full scrollHeight
+      element.style.height = 'auto'; // Reset height
       let newHeight = element.scrollHeight;
-      // element.style.overflowY = originalOverflowY;
       element.style.height = `${Math.max(30, newHeight)}px`; // Ensure min-height
+      element.style.overflowY = 'visible'; // Set back to visible or original state
     }
   };
 
@@ -45,13 +45,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
-    // Ensure textareas are grown before capture
-    // This part is now handled more robustly in onclone
-    // const textareasInForm = formElement.querySelectorAll('textarea');
-    // textareasInForm.forEach(textarea => {
-    //   autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
-    // });
-
+    // Give a bit more time for any dynamic content to settle and for textareas to grow if needed.
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
@@ -69,8 +63,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
-                // Set overflow to visible for all elements up to the form card in the clone
-                // to prevent clipping by html2canvas
                 let parent: HTMLElement | null = clonedFormElement;
                 while(parent) {
                     parent.style.overflow = 'visible';
@@ -79,39 +71,52 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 }
                 clonedFormElement.style.overflow = 'visible';
 
-
+                // Process input, textarea elements
                 const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
                 clonedInputsAndTextareas.forEach(clonedElUntyped => {
                     const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     if (originalEl) {
                         clonedEl.value = originalEl.value;
-                        if (clonedEl.tagName === 'TEXTAREA') {
-                           autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
-                           (clonedEl as HTMLTextAreaElement).style.overflowY = 'hidden'; // Important for scrollHeight
-                           (clonedEl as HTMLTextAreaElement).style.height = 'auto';
-                           (clonedEl as HTMLTextAreaElement).style.height = `${clonedEl.scrollHeight}px`;
-                           (clonedEl as HTMLTextAreaElement).style.overflowY = 'visible';
+                        clonedEl.disabled = false; // Ensure cloned element is not disabled for rendering
+                        
+                        // Forcing attribute for some edge cases with html2canvas, though .value should be enough
+                        if (clonedEl.tagName === 'INPUT') {
+                             clonedEl.setAttribute('value', originalEl.value);
                         }
+                        // console.log(`Cloned ${clonedEl.id} (original value: ${originalEl.value}, cloned value: ${clonedEl.value}, disabled: ${clonedEl.disabled})`);
+                        if (clonedEl.tagName === 'TEXTAREA') {
+                           autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement); // Grow again in clone
+                        }
+                    } else {
+                        // console.warn(`onclone: Original element for ID '${clonedEl.id}' not found.`);
                     }
                 });
 
+                // Process checkboxes
                 const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
                 clonedCheckboxes.forEach(clonedCheckboxUntyped => {
                     const clonedCheckbox = clonedCheckboxUntyped as HTMLInputElement;
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
                     if (originalCheckbox) {
                         clonedCheckbox.checked = originalCheckbox.checked;
+                        clonedCheckbox.disabled = false; // Ensure cloned element is not disabled
+                        if (originalCheckbox.checked) {
+                            clonedCheckbox.setAttribute('checked', 'checked');
+                        } else {
+                            clonedCheckbox.removeAttribute('checked');
+                        }
+                        // console.log(`Cloned checkbox ${clonedCheckbox.id} (original checked: ${originalCheckbox.checked}, cloned checked: ${clonedCheckbox.checked}, disabled: ${clonedCheckbox.disabled})`);
+                    } else {
+                        // console.warn(`onclone: Original checkbox for ID '${clonedCheckbox.id}' not found.`);
                     }
                 });
                 
-                // Special handling for the "Componentes" section to try and keep it together
                 const clonedComponentesSection = documentClone.getElementById('componentes-section');
                 if (clonedComponentesSection) {
-                    clonedComponentesSection.style.display = 'inline-block'; // Treat as a cohesive block
-                    clonedComponentesSection.style.width = '100%'; // Ensure it takes full available width if inline-block
-                    clonedComponentesSection.style.overflow = 'visible'; // Ensure its content isn't clipped
-                    // (clonedComponentesSection.style as any).pageBreakInside = 'avoid'; // Not directly used by html2canvas but doesn't hurt
+                    clonedComponentesSection.style.display = 'inline-block'; 
+                    clonedComponentesSection.style.width = '100%'; 
+                    clonedComponentesSection.style.overflow = 'visible'; 
                 }
             }
         }
@@ -135,7 +140,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; 
+      const margin = 10; // 1 cm margin
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -212,3 +217,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
+
