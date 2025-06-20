@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'firebasestudio-hosting.web.app',
+        hostname: 'soportemutualser.firebaseapp.com',
         port: '',
         pathname: '/images/**',
       }
@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+    
 
     
 
