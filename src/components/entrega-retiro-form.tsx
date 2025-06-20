@@ -27,7 +27,6 @@ interface EntregaRetiroFormProps {
   isLoading?: boolean;
 }
 
-// Generate a fully defaulted object once
 const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
 
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false }: EntregaRetiroFormProps) {
@@ -53,7 +52,6 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   const [recibidoPorSignaturePreviewUrl, setRecibidoPorSignaturePreviewUrl] = useState<string | undefined>(initialData?.recibidoPorFirma);
 
   useEffect(() => {
-    // Reset form with initialData (if provided) or with fully defaulted values
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
     setEntregadoPorSignaturePreviewUrl(initialData?.entregadoPorFirma);
     setRecibidoPorSignaturePreviewUrl(initialData?.recibidoPorFirma);
@@ -128,7 +126,6 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
       <form onSubmit={form.handleSubmit(handleFormSubmit)}>
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center relative">
           <Card id="entrega-retiro-form-card" className="w-full max-w-5xl shadow-2xl rounded-lg relative">
-            {/* VIGILADO Supersalud Text */}
             <div 
               className="absolute right-0 top-1/2 transform -translate-y-1/2 -mr-3 text-xs font-bold text-gray-400"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg) translateY(50%)', right: '-12px', top: 'auto', bottom: '20%' }}
@@ -146,6 +143,11 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               </div>
               <CardTitle className="text-center text-white text-base sm:text-lg md:text-xl font-bold mt-2">
                 FORMATO ACTA DE ENTREGA O RETIRO DE EQUIPOS DE CÓMPUTO
+                 {readOnly && initialData?.consecutivo && (
+                    <span className="block text-sm font-semibold text-gray-200 mt-1">
+                      Consecutivo N°: {initialData.consecutivo}
+                    </span>
+                  )}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-3 md:p-4 space-y-3">
@@ -156,7 +158,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                   <FormItem className="bg-gray-100 p-2 rounded-md">
                     <FormLabel className="text-xs font-semibold">Objetivo:</FormLabel>
                     <FormControl>
-                      <Textarea {...field} disabled={readOnly || true} className="text-xs leading-tight min-h-[30px]" 
+                      <Textarea {...field} value={field.value || ''} disabled={readOnly || true} className="text-xs leading-tight min-h-[30px]" 
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => { field.ref(e); if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);} }}
                       />
@@ -165,98 +167,151 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                   </FormItem>
                 )}
               />
-
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-2 items-end border p-2 rounded-md">
-                <FormField control={form.control} name="noCaso" render={({ field }) => (
-                  <FormItem className="md:col-span-1">
-                    <FormLabel htmlFor="noCaso" className="text-xs">No Caso:</FormLabel>
-                    <FormControl><Input id="noCaso" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="fecha" render={({ field }) => (
-                  <FormItem className="md:col-span-1">
-                    <FormLabel htmlFor="fecha" className="text-xs">Fecha:</FormLabel>
-                    <FormControl><Input id="fecha" type="date" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                  <FormItem className="md:col-span-1">
-                    <FormLabel htmlFor="ubicacion" className="text-xs">Ubicación:</FormLabel>
-                    <FormControl><Input id="ubicacion" {...field} disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="tipoActa" render={({ field }) => (
-                  <FormItem className="md:col-span-1">
-                    <FormLabel className="text-xs">Tipo:</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        value={field.value} // Use value for controlled component
-                        disabled={readOnly}
-                        className="flex items-center space-x-2 h-8"
-                      >
-                        <FormItem className="flex items-center space-x-1 space-y-0">
-                          <FormControl><RadioGroupItem value="ENTREGA" id="entrega" /></FormControl>
-                          <FormLabel htmlFor="entrega" className="text-xs font-normal">ENTREGA</FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-1 space-y-0">
-                          <FormControl><RadioGroupItem value="RETIRO" id="retiro" /></FormControl>
-                          <FormLabel htmlFor="retiro" className="text-xs font-normal">RETIRO</FormLabel>
-                        </FormItem>
-                      </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-              </div>
               
               <div className="border p-2 rounded-md space-y-2">
                 <p className="text-center font-semibold bg-gray-200 text-xs py-1 rounded-sm">DATOS EQUIPO</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">
-                  <FormField control={form.control} name="nombreUsuario" render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre del usuario:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (<FormItem><FormLabel className="text-xs">C.C:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="sede" render={({ field }) => (<FormItem><FormLabel className="text-xs">Sede:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="piso" render={({ field }) => (<FormItem><FormLabel className="text-xs">Piso:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="puesto" render={({ field }) => (<FormItem><FormLabel className="text-xs">Puesto:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="telefono" render={({ field }) => (<FormItem><FormLabel className="text-xs">Teléfono:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (<FormItem><FormLabel className="text-xs">ID usuario en la red:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="nombreEquipo" render={({ field }) => (<FormItem><FormLabel className="text-xs">Nombre de Equipo:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="responsable" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel className="text-xs">Responsable:</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem>)} />
+                <div className="grid grid-cols-1 md:grid-cols-8 gap-x-3 gap-y-2 items-start">
+                  <FormField control={form.control} name="fecha" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel htmlFor="fecha" className="text-xs">Fecha:</FormLabel>
+                      <FormControl><Input id="fecha" type="date" {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="ubicacion" render={({ field }) => (
+                    <FormItem className="md:col-span-3">
+                      <FormLabel htmlFor="ubicacion" className="text-xs">Ubicación:</FormLabel>
+                      <FormControl><Input id="ubicacion" {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="tipoActa" render={({ field }) => (
+                    <FormItem className="md:col-span-3">
+                      <FormLabel className="text-xs invisible md:visible">Tipo Acta:</FormLabel> 
+                      <FormControl>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          value={field.value || ''}
+                          disabled={readOnly}
+                          className="flex items-center space-x-1 h-7"
+                        >
+                          <FormItem className="flex items-center space-x-1 space-y-0">
+                            <FormControl><RadioGroupItem value="ENTREGA" id="entrega-radio" /></FormControl>
+                            <FormLabel htmlFor="entrega-radio" className="text-xs font-normal">ENTREGA</FormLabel>
+                          </FormItem>
+                          <span className="text-xs px-1 self-center">X</span>
+                          <FormItem className="flex items-center space-x-1 space-y-0">
+                            <FormControl><RadioGroupItem value="RETIRO" id="retiro-radio" /></FormControl>
+                            <FormLabel htmlFor="retiro-radio" className="text-xs font-normal">RETIRO</FormLabel>
+                          </FormItem>
+                        </RadioGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
+                    <FormItem className="md:col-span-5">
+                      <FormLabel className="text-xs">Nombre del usuario:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="cedulaUsuario" render={({ field }) => (
+                    <FormItem className="md:col-span-3">
+                      <FormLabel className="text-xs">C.C:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  
+                  <FormField control={form.control} name="sede" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel className="text-xs">Sede:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="piso" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel className="text-xs">Piso:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="puesto" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel className="text-xs">Puesto:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="telefono" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel className="text-xs">Teléfono:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  
+                  <FormField control={form.control} name="idUsuarioRed" render={({ field }) => (
+                    <FormItem className="md:col-span-3">
+                      <FormLabel className="text-xs">ID usuario en la red:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="nombreEquipo" render={({ field }) => (
+                    <FormItem className="md:col-span-5">
+                      <FormLabel className="text-xs">Nombre de Equipo:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="responsable" render={({ field }) => (
+                    <FormItem className="md:col-span-6">
+                      <FormLabel className="text-xs">Responsable :</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <div className="md:col-span-2 flex items-end justify-end">
+                    <FormItem className="w-full">
+                      <FormLabel className="text-xs invisible md:visible">Accesorios</FormLabel> 
+                      <div className="h-7 flex items-center justify-end pr-1"> 
+                        <Label className="text-xs font-semibold">Accesorios</Label>
+                      </div>
+                    </FormItem>
+                  </div>
                 </div>
               </div>
 
-              {/* Equipos Table */}
               <div className="border p-2 rounded-md space-y-1">
-                 {/* CPU */}
                 <div className="grid grid-cols-6 gap-1 items-start text-xs border-b pb-1">
                   <Label className="col-span-1 font-semibold self-center">Cpu</Label>
-                  <FormField control={form.control} name="cpu.placa" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="cpu.sn" render={({ field }) => (<FormItem><FormLabel className="text-xxs">S/N</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="cpu.marca" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Marca</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="cpu.modelo" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Modelo</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="cpu.placa" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Placa</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="cpu.sn" render={({ field }) => (<FormItem><FormLabel className="text-xxs">S/N</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="cpu.marca" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Marca</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="cpu.modelo" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Modelo</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
                   <div className="col-span-1 space-y-0.5">
                     <Label className="text-xxs font-semibold block text-center">Accesorios</Label>
                     <div className="grid grid-cols-2 gap-0.5">
-                      <FormField control={form.control} name="cpu.accesorios.dDuro" render={({ field }) => (<FormItem><FormLabel className="text-xxs">D. Duro</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                      <FormField control={form.control} name="cpu.accesorios.memoria" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Memoria</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                      <FormField control={form.control} name="cpu.accesorios.ddExt" render={({ field }) => (<FormItem><FormLabel className="text-xxs">D.D EXT</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                      <FormField control={form.control} name="cpu.accesorios.memoriaUsb" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Memoria USB</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="cpu.accesorios.dDuro" render={({ field }) => (<FormItem><FormLabel className="text-xxs">D. Duro</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="cpu.accesorios.memoria" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Memoria</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="cpu.accesorios.ddExt" render={({ field }) => (<FormItem><FormLabel className="text-xxs">D.D EXT</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="cpu.accesorios.memoriaUsb" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Memoria USB</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
                     </div>
                   </div>
                 </div>
-                 {/* Monitor, Portatil, Impresora, Otro Dispositivo similar structure */}
                  {['monitor', 'portatil', 'impresora', 'otroDispositivo'].map((eqType) => (
                   <div key={eqType} className="grid grid-cols-6 gap-1 items-start text-xs border-b pb-1 last:border-b-0">
                     <Label className="col-span-1 font-semibold self-center capitalize">{eqType.replace(/([A-Z])/g, ' $1')}</Label>
-                    <FormField control={form.control} name={`${eqType}.placa` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                    <FormField control={form.control} name={`${eqType}.sn` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">S/N</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                    <FormField control={form.control} name={`${eqType}.marca` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Marca</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                    <FormField control={form.control} name={`${eqType}.modelo` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Modelo</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                    <FormField control={form.control} name={`${eqType}.placa` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Placa</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                    <FormField control={form.control} name={`${eqType}.sn` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">S/N</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                    <FormField control={form.control} name={`${eqType}.marca` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Marca</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                    <FormField control={form.control} name={`${eqType}.modelo` as any} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Modelo</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
                     
-                    {/* Accesorios specific to type */}
                     {eqType === 'portatil' && (
                        <div className="col-span-1 space-y-0.5">
                          <Label className="text-xxs font-semibold block text-center">Accesorios</Label>
@@ -274,19 +329,19 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                     {eqType === 'impresora' && (
                       <div className="col-span-1 space-y-0.5">
                         <Label className="text-xxs font-semibold block text-center">Accesorios</Label>
-                        <FormField control={form.control} name="impresora.accesorios.mouse" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Mouse</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
-                        <FormField control={form.control} name="impresora.accesorios.teclado" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Teclado</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                        <FormField control={form.control} name="impresora.accesorios.mouse" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Mouse</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
+                        <FormField control={form.control} name="impresora.accesorios.teclado" render={({ field }) => (<FormItem><FormLabel className="text-xxs">Teclado</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>)} />
                       </div>
                     )}
                      {eqType === 'otroDispositivo' && (
                       <div className="col-span-1 space-y-0.5">
                         <Label className="text-xxs font-semibold block text-center">Accesorios</Label>
                         <FormField control={form.control} name="otroDispositivo.accesorios.otrosPerifericos" render={({ field }) => (
-                          <FormItem><FormLabel className="text-xxs">Otros Periféricos</FormLabel><FormControl><Input {...field} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>
+                          <FormItem><FormLabel className="text-xxs">Otros Periféricos</FormLabel><FormControl><Input {...field} value={field.value?.toString() || ''} disabled={readOnly} className="h-6 text-xxs"/></FormControl></FormItem>
                         )} />
                       </div>
                     )}
-                    {eqType === 'monitor' && <div className="col-span-1"></div>} {/* Placeholder for Accesorios column */}
+                    {eqType === 'monitor' && <div className="col-span-1"></div>}
                   </div>
                 ))}
               </div>
@@ -295,7 +350,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                   <FormField control={form.control} name="observacionesActa" render={({ field }) => (
                     <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="observacionesActaTextarea" className="text-xs">OBSERVACIONES:</FormLabel>
-                      <FormControl><Textarea id="observacionesActaTextarea" {...field} disabled={readOnly} className="text-xs min-h-[35px]" 
+                      <FormControl><Textarea id="observacionesActaTextarea" {...field} value={field.value || ''} disabled={readOnly} className="text-xs min-h-[35px]" 
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => { field.ref(e); if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);} }}
                       /></FormControl>
@@ -304,13 +359,12 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                   <FormField control={form.control} name="formateoDiscoTipo" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs">FORMATEO DISCO</FormLabel>
-                      <FormControl><Input {...field} placeholder="Ej: BAJO NIVEL" disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                      <FormControl><Input {...field} value={field.value || ''} placeholder="Ej: BAJO NIVEL" disabled={readOnly} className="h-8 text-xs"/></FormControl>
                       <p className="text-xxs text-gray-500">Aplica para todos los equipos retirados según procedimiento de formateo</p>
                     </FormItem>
                   )} />
               </div>
 
-              {/* Software Instalado */}
               <div className="border p-2 rounded-md">
                 <div className="flex justify-between items-center mb-1">
                   <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-sm flex-grow">SOFTWARE INSTALADO</h3>
@@ -323,26 +377,26 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 <div className="grid grid-cols-12 gap-1 items-center text-xs font-semibold bg-gray-100 p-1">
                   <div className="col-span-7">Software</div>
                   <div className="col-span-4">Versión</div>
-                  <div className="col-span-1"></div> {/* For delete button */}
+                  <div className="col-span-1"></div>
                 </div>
                 {fields.map((item, index) => (
                   <div key={item.id} className="grid grid-cols-12 gap-1 items-center mt-1">
                     <FormField control={form.control} name={`softwareInstalado.${index}.software`} render={({ field }) => (
-                      <FormControl><Input {...field} disabled={readOnly} className="col-span-7 h-7 text-xs"/></FormControl>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="col-span-7 h-7 text-xs"/></FormControl>
                     )} />
                     <FormField control={form.control} name={`softwareInstalado.${index}.version`} render={({ field }) => (
-                      <FormControl><Input {...field} disabled={readOnly} className="col-span-4 h-7 text-xs"/></FormControl>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="col-span-4 h-7 text-xs"/></FormControl>
                     )} />
                     {!readOnly && (
                       <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="col-span-1 h-7 w-7 text-destructive hover:text-destructive">
                         <Trash className="h-3 w-3" />
                       </Button>
                     )}
+                     {readOnly && <div className="col-span-1"></div>}
                   </div>
                 ))}
               </div>
               
-              {/* Valor Total del Equipo */}
               <div className="border p-2 rounded-md text-xs">
                  <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-sm mb-1">Valor Total del equipo</h3>
                  <p className="text-xxs leading-tight">
@@ -360,14 +414,12 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 El equipo de cómputo, accesorios y disco duro externo (en caso que se asigne) relacionado anteriormente se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado. Me comprometo no instalar ningún software que no esté autorizado por la Gerencia de Tecnología de la Información de MUTUAL SER EPS-S.
               </p>
 
-              {/* Signatures */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border p-2 rounded-md">
-                {/* Entregado Por */}
                 <div className="space-y-1">
                   <FormField control={form.control} name="entregadoPorNombre" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs">Entregado por:</FormLabel>
-                      <FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <Label className="text-xs">Firma:</Label>
@@ -390,12 +442,11 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                     </div>
                   ) : <p className="text-xs text-muted-foreground p-1">No hay firma.</p>}
                 </div>
-                {/* Recibido Por */}
                 <div className="space-y-1">
                   <FormField control={form.control} name="recibidoPorNombre" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-xs">Recibido a conformidad por:</FormLabel>
-                      <FormControl><Input {...field} disabled={readOnly} className="h-7 text-xs"/></FormControl>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <Label className="text-xs">Firma:</Label>

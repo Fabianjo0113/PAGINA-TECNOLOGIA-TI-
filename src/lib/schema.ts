@@ -170,7 +170,6 @@ export const EntregaRetiroActaDataSchema = z.object({
   fechaCreacion: z.date().optional(),
   
   objetivo: z.string().default('Registrar informacion de equipos de computo, dispositivos y periféricos de carácter tecnológico suministrado/retirado por Mutual Ser Epss a los empleados de la organización.'),
-  noCaso: z.string().optional().default(''),
   fecha: z.string().optional().default(''), // Podría ser z.date() y formatear en UI
   ubicacion: z.string().optional().default(''),
   tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
