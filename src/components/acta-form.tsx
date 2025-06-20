@@ -104,11 +104,13 @@ const TaskTableComponent = ({
   );
 };
 
+// Generate a fully defaulted object once
+const defaultFormValues = ActaDataSchema.parse({});
 
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
-    defaultValues: initialData,
+    defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
   });
   const router = useRouter();
   const { toast } = useToast();
@@ -171,7 +173,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   };
 
   useEffect(() => {
-    form.reset(initialData);
+    form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
     if (initialData?.firmaRecibiFirma) {
       setRecibiSignaturePreviewUrl(initialData.firmaRecibiFirma);
     } else {
@@ -373,7 +375,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
                               <FormControl>
                                 <Checkbox
-                                  checked={field.value ?? false}
+                                  checked={!!field.value} // Ensure checked is always boolean
                                   onCheckedChange={field.onChange}
                                   disabled={readOnly}
                                   id={`componente-${comp}`}

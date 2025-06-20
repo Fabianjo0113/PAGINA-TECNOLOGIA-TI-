@@ -27,12 +27,13 @@ interface EntregaRetiroFormProps {
   isLoading?: boolean;
 }
 
+// Generate a fully defaulted object once
+const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
+
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false }: EntregaRetiroFormProps) {
   const form = useForm<EntregaRetiroActaData>({
     resolver: zodResolver(EntregaRetiroActaDataSchema),
-    defaultValues: initialData || {
-      softwareInstalado: [{ software: '', version: '' }, { software: '', version: '' }, { software: '', version: '' }] 
-    },
+    defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
   });
   const router = useRouter();
   const { toast } = useToast();
@@ -52,9 +53,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   const [recibidoPorSignaturePreviewUrl, setRecibidoPorSignaturePreviewUrl] = useState<string | undefined>(initialData?.recibidoPorFirma);
 
   useEffect(() => {
-    form.reset(initialData || {
-      softwareInstalado: [{ software: '', version: '' }, { software: '', version: '' }, { software: '', version: '' }]
-    });
+    // Reset form with initialData (if provided) or with fully defaulted values
+    form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
     setEntregadoPorSignaturePreviewUrl(initialData?.entregadoPorFirma);
     setRecibidoPorSignaturePreviewUrl(initialData?.recibidoPorFirma);
   }, [initialData, form]);
@@ -194,9 +194,9 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                     <FormControl>
                       <RadioGroup
                         onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className="flex items-center space-x-2 h-8"
+                        value={field.value} // Use value for controlled component
                         disabled={readOnly}
+                        className="flex items-center space-x-2 h-8"
                       >
                         <FormItem className="flex items-center space-x-1 space-y-0">
                           <FormControl><RadioGroupItem value="ENTREGA" id="entrega" /></FormControl>
@@ -264,7 +264,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                           {(['maletin', 'guaya', 'adaptador', 'docking', 'baseDisipadora'] as const).map(acc => (
                             <FormField key={acc} control={form.control} name={`portatil.accesorios.${acc}` as any} render={({ field }) => (
                               <FormItem className="flex items-center space-x-1">
-                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} className="w-3 h-3"/></FormControl>
+                                <FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} disabled={readOnly} className="w-3 h-3"/></FormControl>
                                 <FormLabel className="text-xxs font-normal capitalize">{acc.replace('baseDisipadora', 'B.Disip.')}</FormLabel>
                               </FormItem>)} />
                           ))}
