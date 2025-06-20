@@ -22,17 +22,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-        // Temporarily make it visible if hidden, to calculate scrollHeight correctly
         const originalVisibility = element.style.visibility;
-        element.style.visibility = 'hidden'; // Prevents flash of scrollbar
-        element.style.overflowY = 'hidden'; // Important to calculate scrollHeight based on content
-        element.style.height = 'auto'; // Reset height to recalculate
-        
+        const originalDisplay = element.style.display;
+
+        element.style.visibility = 'hidden';
+        element.style.display = ''; // Ensure display is not 'none'
+        element.style.height = 'auto'; 
+        element.style.overflowY = 'hidden'; // Prevent scrollbars from affecting scrollHeight
+
         let newHeight = element.scrollHeight;
         
-        element.style.height = `${Math.max(30, newHeight)}px`; // Ensure min-height and set to scrollHeight
-        element.style.overflowY = 'visible'; // Can be visible or hidden depending on design for print
-        element.style.visibility = originalVisibility; // Restore original visibility
+        element.style.height = `${Math.max(30, newHeight)}px`;
+        
+        element.style.visibility = originalVisibility;
+        element.style.display = originalDisplay;
+        element.style.overflowY = 'visible'; // Or 'hidden' depending on desired final state for print
     }
   };
 
@@ -50,10 +54,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
-    // Ensure all textareas are expanded before capturing
+    // Ensure all textareas in the live form are expanded before cloning
+    // This is less critical now with onclone handling, but good for consistency
     const textareasInOriginalForm = formElement.querySelectorAll('textarea');
     textareasInOriginalForm.forEach(ta => autoGrowSpecificTextarea(ta as HTMLTextAreaElement));
     
+    // Give browser time to apply auto-growth if any visual change is expected prior to clone
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
@@ -63,7 +69,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const canvas = await html2canvas(formElement, {
         scale: 2, 
         useCORS: true, 
-        logging: false, // Set to true for debugging html2canvas issues
+        logging: false,
         backgroundColor: '#ffffff', 
         scrollY: -window.scrollY, 
         windowWidth: formElement.scrollWidth,
@@ -71,6 +77,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
+                // Make sure no parent element is unexpectedly clipping content
                 let parent: HTMLElement | null = clonedFormElement;
                 while(parent && parent !== documentClone.body) {
                     parent.style.overflow = 'visible';
@@ -88,23 +95,23 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     if (originalEl) {
                         clonedEl.disabled = false; 
+                        clonedEl.style.visibility = 'visible';
                         clonedEl.style.opacity = '1'; 
-                        clonedEl.style.color = 'black'; 
+                        clonedEl.style.setProperty('color', 'black', 'important');
                         clonedEl.style.backgroundColor = 'white';
                         clonedEl.style.border = '1px solid #cccccc';
-                        clonedEl.style.visibility = 'visible';
-                         // For Webkit-based rendering by html2canvas
-                        (clonedEl.style as any).webkitTextFillColor = 'black';
+                        clonedEl.style.setProperty('-webkit-text-fill-color', 'black', 'important');
 
 
                         if (clonedEl.tagName === 'TEXTAREA') {
                             clonedEl.value = originalEl.value;
-                            clonedEl.textContent = originalEl.value; // Important for textareas
+                            clonedEl.textContent = originalEl.value; 
+                            (clonedEl as HTMLTextAreaElement).placeholder = '';
                             autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
                         } else if (clonedEl.tagName === 'INPUT') {
                             clonedEl.value = originalEl.value;
-                            clonedEl.setAttribute('value', originalEl.value); // Explicitly set attribute
-                            (clonedEl as HTMLInputElement).placeholder = ''; // Remove placeholder
+                            clonedEl.setAttribute('value', originalEl.value); 
+                            (clonedEl as HTMLInputElement).placeholder = ''; 
                         }
                     }
                 });
@@ -116,8 +123,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
                     if (originalCheckbox) {
                         clonedCheckbox.disabled = false; 
-                        clonedCheckbox.style.opacity = '1';
                         clonedCheckbox.style.visibility = 'visible';
+                        clonedCheckbox.style.opacity = '1';
                         clonedCheckbox.checked = originalCheckbox.checked;
                         if (originalCheckbox.checked) {
                             clonedCheckbox.setAttribute('checked', 'checked');
@@ -155,7 +162,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; // 1 cm margin
+      const margin = 10; 
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -232,3 +239,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   );
 }
     
+
