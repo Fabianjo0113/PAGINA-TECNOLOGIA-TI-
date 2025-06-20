@@ -20,30 +20,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const { toast } = useToast();
 
-  const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
-    if (element) {
-        const originalVisibility = element.style.visibility;
-        const originalDisplay = element.style.display;
-
-        // Ensure element is visible and display is not 'none' for scrollHeight calculation
-        element.style.visibility = 'hidden'; // Keep it hidden to avoid flicker
-        element.style.display = ''; // Remove 'none' if present
-
-        element.style.height = 'auto'; // Reset height to recalculate
-        element.style.overflowY = 'hidden'; // Prevent scrollbars from affecting scrollHeight
-
-        let newHeight = element.scrollHeight;
-        
-        // Apply the new height, ensuring a minimum height if desired (e.g., 30px)
-        element.style.height = `${Math.max(30, newHeight)}px`; // Example min-height
-        
-        // Restore original properties
-        element.style.visibility = originalVisibility;
-        element.style.display = originalDisplay;
-        element.style.overflowY = 'visible'; // Or 'hidden' or original value
-    }
-  };
-
   const handleDownloadPdf = async () => {
     const formElement = document.getElementById('acta-form-card');
     if (!formElement) {
@@ -58,8 +34,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
-    const textareasInOriginalForm = formElement.querySelectorAll('textarea');
-    textareasInOriginalForm.forEach(ta => autoGrowSpecificTextarea(ta as HTMLTextAreaElement));
+    // Ensure all original textareas are expanded before cloning
+    const originalTextareas = formElement.querySelectorAll('textarea');
+    originalTextareas.forEach(ta => {
+        ta.style.height = 'auto';
+        ta.style.height = `${ta.scrollHeight}px`;
+    });
     
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
@@ -78,6 +58,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
+                // Ensure visibility of the form and its parents in the clone
                 let parent: HTMLElement | null = clonedFormElement;
                 while(parent && parent !== documentClone.body) {
                     parent.style.overflow = 'visible';
@@ -88,62 +69,84 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 }
                 clonedFormElement.style.overflow = 'visible';
 
-                // Handle regular inputs and textareas
-                const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
-                clonedInputsAndTextareas.forEach(clonedElUntyped => {
+                // Replace text inputs and textareas with styled divs containing their values
+                const clonedTextInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
+                clonedTextInputsAndTextareas.forEach(clonedElUntyped => {
                     const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
                     
                     if (originalEl) {
-                        clonedEl.disabled = false; // Ensure not disabled for rendering
-                        clonedEl.style.visibility = 'visible';
-                        clonedEl.style.opacity = '1';
-                        clonedEl.style.setProperty('color', 'black', 'important');
-                        clonedEl.style.setProperty('-webkit-text-fill-color', 'black', 'important'); // For WebKit
-                        clonedEl.style.backgroundColor = 'white'; // Ensure background doesn't hide text
-                        clonedEl.style.border = '1px solid #cccccc'; // Ensure border is visible
-                        clonedEl.style.fontFamily = 'Arial, Helvetica, sans-serif'; // Use a generic font
-                        clonedEl.style.fontSize = '12px'; // Use an explicit font size, text-xs is 12px
+                        const value = originalEl.value;
+                        const replacementDiv = documentClone.createElement('div');
+                        replacementDiv.textContent = value || ''; // Ensure textContent is at least an empty string
 
+                        // Apply styles to make the div look like the input/textarea
+                        const computedStyle = window.getComputedStyle(originalEl);
+                        
+                        replacementDiv.style.width = computedStyle.width;
+                        replacementDiv.style.height = computedStyle.height; // Use height, or min-height if textareas expand
+                        replacementDiv.style.minHeight = computedStyle.minHeight; 
+                        replacementDiv.style.padding = computedStyle.padding;
+                        replacementDiv.style.margin = computedStyle.margin;
+                        replacementDiv.style.border = computedStyle.borderWidth ? computedStyle.border : '1px solid #ccc';
+                        replacementDiv.style.fontSize = computedStyle.fontSize || '12px';
+                        replacementDiv.style.fontFamily = computedStyle.fontFamily || 'Arial, Helvetica, sans-serif';
+                        replacementDiv.style.color = 'black'; // Explicitly set text color to black
+                        replacementDiv.style.backgroundColor = 'white'; // Explicitly set background
+                        replacementDiv.style.display = 'flex'; // Helps with vertical alignment of text
+                        replacementDiv.style.alignItems = 'center'; // Vertical alignment
+                        replacementDiv.style.boxSizing = 'border-box'; // Crucial for width/padding calculations
+                        replacementDiv.style.lineHeight = computedStyle.lineHeight || 'normal';
+                        replacementDiv.style.borderRadius = computedStyle.borderRadius;
+                        
                         if (clonedEl.tagName === 'TEXTAREA') {
-                            const originalTextarea = originalEl as HTMLTextAreaElement;
-                            clonedEl.value = originalTextarea.value;
-                            clonedEl.textContent = originalTextarea.value; // Important for textareas
-                            (clonedEl as HTMLTextAreaElement).placeholder = ''; // Clear placeholder
+                            replacementDiv.style.whiteSpace = 'pre-wrap'; // Preserve newlines and spaces
+                            replacementDiv.style.wordBreak = 'break-word'; // Break long words
+                            replacementDiv.style.alignItems = 'flex-start'; // Align text to top for textareas
+                             // For textareas, ensure height accommodates content
+                            replacementDiv.style.height = 'auto'; // Reset height
+                            replacementDiv.textContent = value; // Recalculate scrollHeight with actual value
+                            const scrollHeight = replacementDiv.scrollHeight; // This part is tricky as div is not in live DOM for scrollHeight
+                            replacementDiv.style.height = `${Math.max(parseFloat(computedStyle.minHeight) || 30, scrollHeight)}px`;
+                            // Fallback if scrollHeight calculation is difficult in cloned, detached element
+                            if (value && value.split('\n').length > 1) { // Basic check for multi-line
+                                replacementDiv.style.height = `${Math.max(parseFloat(computedStyle.minHeight) || 30, value.split('\n').length * (parseFloat(computedStyle.lineHeight) || 16))}px`;
+                            }
 
-                            // Auto-grow logic for cloned textarea
-                            clonedEl.style.overflowY = 'hidden'; // Temporarily for scrollHeight calc
-                            clonedEl.style.height = 'auto';
-                            clonedEl.style.height = `${Math.max(30, clonedEl.scrollHeight)}px`;
-                            clonedEl.style.overflowY = 'visible';
-
-                        } else if (clonedEl.tagName === 'INPUT') {
-                            const originalInput = originalEl as HTMLInputElement;
-                            clonedEl.value = originalInput.value;
-                            clonedEl.setAttribute('value', originalInput.value); // Set attribute too
-                            (clonedEl as HTMLInputElement).placeholder = ''; // Clear placeholder
+                        } else { // Inputs
+                           replacementDiv.style.overflow = 'hidden'; // Mimic input overflow
+                           replacementDiv.style.textOverflow = 'clip'; // Mimic input text overflow
+                        }
+                        
+                        if (clonedEl.parentNode) {
+                            clonedEl.parentNode.replaceChild(replacementDiv, clonedEl);
                         }
                     }
                 });
 
-                // Handle checkboxes
+                // Handle checkboxes (existing strategy, ensure visibility)
                 const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
                 clonedCheckboxes.forEach(clonedCheckboxUntyped => {
                     const clonedCheckbox = clonedCheckboxUntyped as HTMLInputElement;
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
                     if (originalCheckbox) {
-                        clonedCheckbox.disabled = false; 
-                        clonedCheckbox.style.visibility = 'visible';
-                        clonedCheckbox.style.opacity = '1';
                         clonedCheckbox.checked = originalCheckbox.checked;
+                        clonedCheckbox.style.opacity = '1';
+                        clonedCheckbox.style.visibility = 'visible';
+                        clonedCheckbox.style.border = '1px solid #333'; // Ensure border for print visibility
+                        
                         if (originalCheckbox.checked) {
                             clonedCheckbox.setAttribute('checked', 'checked');
+                            // Simple visual cue for checked state (optional, as browser might render it)
+                            clonedCheckbox.style.backgroundColor = '#333'; 
                         } else {
                             clonedCheckbox.removeAttribute('checked');
+                            clonedCheckbox.style.backgroundColor = 'white';
                         }
                     }
                 });
                 
+                // Specific handling for 'componentes-section' to avoid page breaks if possible
                 const clonedComponentesSection = documentClone.getElementById('componentes-section');
                 if (clonedComponentesSection) {
                     clonedComponentesSection.style.display = 'inline-block'; 
@@ -172,7 +175,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; // 1 cm margin
+      const margin = 10; 
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -248,4 +251,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
+    
+
+
     
