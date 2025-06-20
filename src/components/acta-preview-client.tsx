@@ -251,7 +251,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       console.log("handleDownloadPdf: html2canvas processing finished successfully. Canvas created.");
   
       const imgData = canvas.toDataURL('image/png', 1.0); 
-      const pdf = new jsPDF('p', 'mm', 'a4'); 
+      const pdf = new jsPDF('p', 'mm', 'legal'); // Changed 'a4' to 'legal'
       const pdfPageWidth = pdf.internal.pageSize.getWidth();
       const pdfPageHeight = pdf.internal.pageSize.getHeight();
       
@@ -269,7 +269,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         if (pageCount > 0) {
           pdf.addPage();
         }
+        // Calculate the height of the segment to add, ensuring it doesn't exceed usablePageHeight
+        // and doesn't go beyond the canvasScaledHeight
+        const segmentHeight = Math.min(usablePageHeight, canvasScaledHeight - currentPosition);
+        
+        // Add the image segment to the PDF page
+        // The y-coordinate in addImage for the source canvas is `currentPosition / (canvasScaledWidth / imgProps.width)`
+        // because addImage expects source coordinates relative to the original image pixels, not the scaled dimensions.
+        // However, jsPDF's addImage also handles scaling, so we can give it the full canvas and let it clip.
+        // A simpler way: just draw the whole canvas image and adjust the Y position on the PDF.
         pdf.addImage(imgData, 'PNG', 0, -currentPosition, canvasScaledWidth, canvasScaledHeight, undefined, 'FAST');
+        
         currentPosition += usablePageHeight; 
         pageCount++;
       }
@@ -336,3 +346,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
+
