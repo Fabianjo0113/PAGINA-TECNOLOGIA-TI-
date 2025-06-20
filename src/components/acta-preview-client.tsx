@@ -20,6 +20,24 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const { toast } = useToast();
 
+  const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
+    if (element) {
+      // Forzar que el textarea sea visible y con overflow para calcular bien scrollHeight
+      const originalHeight = element.style.height;
+      const originalOverflow = element.style.overflowY;
+      
+      element.style.height = 'auto'; // Reset height to recalculate scrollHeight
+      element.style.overflowY = 'hidden'; // Avoid scrollbars influencing scrollHeight
+
+      // Mínima altura para asegurar que no colapse si está vacío pero tiene padding/border
+      const minHeight = Math.max(30, element.scrollHeight); 
+      element.style.height = `${minHeight}px`;
+      
+      // Restaurar overflowY si era importante, aunque para captura usualmente no lo es
+      // element.style.overflowY = originalOverflow; 
+    }
+  };
+
   const handleDownloadPdf = async () => {
     const formElement = document.getElementById('acta-form-card');
     if (!formElement) {
@@ -34,29 +52,37 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     try {
-      // Forzar que el fondo del html/body sea blanco temporalmente para html2canvas
+      // Explicitly resize textareas within the form before capture
+      const textareas = formElement.querySelectorAll('textarea');
+      textareas.forEach(textarea => {
+        autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
+      });
+
+      // Allow a brief moment for DOM to update with new textarea heights
+      // This helps ensure html2canvas captures the fully expanded textareas
+      await new Promise(resolve => setTimeout(resolve, 200)); // Increased delay slightly
+
       const originalBodyBackgroundColor = document.body.style.backgroundColor;
       document.body.style.backgroundColor = 'white';
 
       const canvas = await html2canvas(formElement, {
-        scale: 2, // Improves resolution
+        scale: 2, 
         useCORS: true, 
         logging: false, 
-        backgroundColor: '#ffffff', // Ensure a white background for the canvas
+        backgroundColor: '#ffffff', 
         scrollY: -window.scrollY, 
         windowWidth: formElement.scrollWidth,
-        windowHeight: formElement.scrollHeight,
+        windowHeight: formElement.scrollHeight, 
       });
 
-      // Restaurar el color de fondo original del body
       document.body.style.backgroundColor = originalBodyBackgroundColor;
 
       const imgData = canvas.toDataURL('image/png');
       
       const pdf = new jsPDF({
-        orientation: 'p', // portrait
+        orientation: 'p', 
         unit: 'mm',
-        format: 'letter', // US Letter size (215.9mm x 279.4mm)
+        format: 'letter', 
       });
 
       const pdfPageWidth = pdf.internal.pageSize.getWidth();
@@ -67,18 +93,15 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; // 10mm (1cm) margin on all sides
+      const margin = 10; 
       
-      // Ancho disponible para el contenido dentro de los márgenes
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
-      // Alto total que la imagen ocuparía en el PDF si se renderiza con imageWidthInPdf
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
 
-      // Alto disponible para el contenido en una página, dentro de los márgenes
       const pageContentHeight = pdfPageHeight - (2 * margin);
 
       let numPages = Math.ceil(totalImageHeightInPdf / pageContentHeight);
-      if (numPages <= 0) { // Corregido: antes era numPages === 0
+      if (numPages <= 0) { 
         numPages = 1; 
       }
       
@@ -86,18 +109,15 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         if (i > 0) {
           pdf.addPage();
         }
-        // yPositionOfImageOnPdfPage es la posición Y del "viewport" de la imagen grande.
-        // En la primera página (i=0), es 'margin'.
-        // En las siguientes, la imagen se "desplaza hacia arriba" para mostrar la siguiente sección.
         const yPositionOfImageOnPdfPage = margin - (i * pageContentHeight);
         
         pdf.addImage(
           imgData,
           'PNG',
-          margin,                 // X position (respetando margen izquierdo)
-          yPositionOfImageOnPdfPage, // Y position (ajustada para la "rebanada" actual de la imagen)
-          imageWidthInPdf,        // Ancho de la imagen en el PDF (escalado para caber con márgenes)
-          totalImageHeightInPdf   // Alto total de la imagen escalada (puede abarcar múltiples páginas)
+          margin,                 
+          yPositionOfImageOnPdfPage, 
+          imageWidthInPdf,        
+          totalImageHeightInPdf   
         );
       }
       
