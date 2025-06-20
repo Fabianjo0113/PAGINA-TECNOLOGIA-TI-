@@ -22,17 +22,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const autoGrowSpecificTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
-      // Temporarily set overflow to hidden to accurately calculate scrollHeight
       const originalOverflowY = element.style.overflowY;
-      element.style.overflowY = 'hidden';
-      element.style.height = 'auto'; // Reset height to allow scrollHeight to be accurate
-      
+      // element.style.overflowY = 'hidden'; // Avoid this during print prep if it causes issues
+      element.style.height = 'auto'; 
       let newHeight = element.scrollHeight;
-      
-      // Restore original overflow style
-      element.style.overflowY = originalOverflowY;
-      // Set the height. Use a minimum height if desired.
-      element.style.height = `${Math.max(30, newHeight)}px`;
+      // element.style.overflowY = originalOverflowY;
+      element.style.height = `${Math.max(30, newHeight)}px`; // Ensure min-height
     }
   };
 
@@ -51,16 +46,16 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     setIsDownloadingPdf(true);
     
     // Ensure textareas are grown before capture
-    const textareasInForm = formElement.querySelectorAll('textarea');
-    textareasInForm.forEach(textarea => {
-      autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
-    });
+    // This part is now handled more robustly in onclone
+    // const textareasInForm = formElement.querySelectorAll('textarea');
+    // textareasInForm.forEach(textarea => {
+    //   autoGrowSpecificTextarea(textarea as HTMLTextAreaElement);
+    // });
 
-    // Short delay to allow DOM to update after textarea resizing
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
-    document.body.style.backgroundColor = 'white'; // Ensure canvas background is white
+    document.body.style.backgroundColor = 'white'; 
 
     try {
       const canvas = await html2canvas(formElement, {
@@ -74,72 +69,50 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
-                // console.log("Processing cloned form element for PDF generation.");
+                // Set overflow to visible for all elements up to the form card in the clone
+                // to prevent clipping by html2canvas
+                let parent: HTMLElement | null = clonedFormElement;
+                while(parent) {
+                    parent.style.overflow = 'visible';
+                    if(parent.parentElement === documentClone.body) break;
+                    parent = parent.parentElement;
+                }
+                clonedFormElement.style.overflow = 'visible';
 
-                // Handle standard inputs (text, number, date, etc.) and textareas
+
                 const clonedInputsAndTextareas = clonedFormElement.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]), textarea');
                 clonedInputsAndTextareas.forEach(clonedElUntyped => {
                     const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
-                    // console.log(`Processing cloned element ID: ${clonedEl.id}, Type: ${clonedEl.tagName}`);
                     if (originalEl) {
-                        // console.log(`Found original element for ${clonedEl.id}. Original value: '${originalEl.value}', Cloned initial value: '${clonedEl.value}'`);
                         clonedEl.value = originalEl.value;
-                        // console.log(`Set cloned ${clonedEl.id} value to: '${clonedEl.value}'`);
                         if (clonedEl.tagName === 'TEXTAREA') {
                            autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
+                           (clonedEl as HTMLTextAreaElement).style.overflowY = 'hidden'; // Important for scrollHeight
+                           (clonedEl as HTMLTextAreaElement).style.height = 'auto';
+                           (clonedEl as HTMLTextAreaElement).style.height = `${clonedEl.scrollHeight}px`;
+                           (clonedEl as HTMLTextAreaElement).style.overflowY = 'visible';
                         }
-                    } else {
-                        // console.warn(`Original element not found for cloned ID: ${clonedEl.id}`);
                     }
                 });
 
-                // Handle checkboxes
                 const clonedCheckboxes = clonedFormElement.querySelectorAll('input[type="checkbox"]');
                 clonedCheckboxes.forEach(clonedCheckboxUntyped => {
                     const clonedCheckbox = clonedCheckboxUntyped as HTMLInputElement;
                     const originalCheckbox = document.getElementById(clonedCheckbox.id) as HTMLInputElement | null;
-                    // console.log(`Processing cloned checkbox ID: ${clonedCheckbox.id}`);
                     if (originalCheckbox) {
-                        // console.log(`Found original checkbox for ${clonedCheckbox.id}. Original checked: ${originalCheckbox.checked}, Cloned initial checked: ${clonedCheckbox.checked}`);
                         clonedCheckbox.checked = originalCheckbox.checked;
-                        // console.log(`Set cloned ${clonedCheckbox.id} checked state to: ${clonedCheckbox.checked}`);
-                    } else {
-                        // console.warn(`Original checkbox not found for cloned ID: ${clonedCheckbox.id}`);
                     }
                 });
                 
-                // Handle radio buttons (if any are added in the future)
-                const clonedRadios = clonedFormElement.querySelectorAll('input[type="radio"]');
-                clonedRadios.forEach(clonedRadioUntyped => {
-                    const clonedRadio = clonedRadioUntyped as HTMLInputElement;
-                    const originalRadio = document.getElementById(clonedRadio.id) as HTMLInputElement | null;
-                     // console.log(`Processing cloned radio ID: ${clonedRadio.id}`);
-                    if (originalRadio) {
-                        // console.log(`Found original radio for ${clonedRadio.id}. Original checked: ${originalRadio.checked}, Cloned initial checked: ${clonedRadio.checked}`);
-                        clonedRadio.checked = originalRadio.checked;
-                        // console.log(`Set cloned ${clonedRadio.id} checked state to: ${clonedRadio.checked}`);
-                    } else {
-                        // console.warn(`Original radio not found for cloned ID: ${clonedRadio.id}`);
-                    }
-                });
-
-                // Handle select elements (if any are added in the future)
-                const clonedSelects = clonedFormElement.querySelectorAll('select');
-                clonedSelects.forEach(clonedSelectUntyped => {
-                     const clonedSelect = clonedSelectUntyped as HTMLSelectElement;
-                    const originalSelect = document.getElementById(clonedSelect.id) as HTMLSelectElement | null;
-                    // console.log(`Processing cloned select ID: ${clonedSelect.id}`);
-                    if (originalSelect) {
-                        // console.log(`Found original select for ${clonedSelect.id}. Original value: '${originalSelect.value}', Cloned initial value: '${clonedSelect.value}'`);
-                        clonedSelect.value = originalSelect.value;
-                        // console.log(`Set cloned ${clonedSelect.id} value to: '${clonedSelect.value}'`);
-                    } else {
-                        // console.warn(`Original select not found for cloned ID: ${clonedSelect.id}`);
-                    }
-                });
-            } else {
-                // console.error("Cloned form element 'acta-form-card' not found in documentClone.");
+                // Special handling for the "Componentes" section to try and keep it together
+                const clonedComponentesSection = documentClone.getElementById('componentes-section');
+                if (clonedComponentesSection) {
+                    clonedComponentesSection.style.display = 'inline-block'; // Treat as a cohesive block
+                    clonedComponentesSection.style.width = '100%'; // Ensure it takes full available width if inline-block
+                    clonedComponentesSection.style.overflow = 'visible'; // Ensure its content isn't clipped
+                    // (clonedComponentesSection.style as any).pageBreakInside = 'avoid'; // Not directly used by html2canvas but doesn't hurt
+                }
             }
         }
       });
@@ -162,7 +135,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; // 10mm = 1cm
+      const margin = 10; 
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -174,18 +147,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         numPages = 1; 
       }
       
-      // console.log(`PDF Generation: pdfPageWidth=${pdfPageWidth.toFixed(2)}, pdfPageHeight=${pdfPageHeight.toFixed(2)}`);
-      // console.log(`PDF Generation: canvasActualWidth=${canvasActualWidth}, canvasActualHeight=${canvasActualHeight}, aspectRatio=${canvasAspectRatio.toFixed(2)}`);
-      // console.log(`PDF Generation: margin=${margin}, imageWidthInPdf=${imageWidthInPdf.toFixed(2)}, totalImageHeightInPdf=${totalImageHeightInPdf.toFixed(2)}`);
-      // console.log(`PDF Generation: pageContentHeight=${pageContentHeight.toFixed(2)}, numPages=${numPages}`);
-
       for (let i = 0; i < numPages; i++) {
         if (i > 0) {
           pdf.addPage();
         }
         const yPositionOfImageOnPdfPage = margin - (i * pageContentHeight);
-        
-        // console.log(`PDF Generation: Adding page ${i+1}, yPositionOfImageOnPdfPage=${yPositionOfImageOnPdfPage.toFixed(2)}`);
         
         pdf.addImage(
           imgData,
@@ -246,4 +212,3 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
-
