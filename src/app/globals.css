@@ -7,6 +7,17 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Attempt to influence html2canvas page breaks */
+/* Define these globally so html2canvas *might* see them */
+.print-break-before {
+  page-break-before: always !important;
+}
+
+.prevent-split {
+  page-break-inside: avoid !important;
+}
+
+
 @layer base {
   :root {
     --background: 0 0% 94%; /* Light Gray #F0F0F0 */
@@ -110,7 +121,7 @@ body {
     margin: 0 !important;
     padding: 0 !important;
   }
-  
+
   .acta-preview-container .print-hide {
     display: none !important;
   }
@@ -119,7 +130,7 @@ body {
   .acta-preview-container > form * {
     visibility: visible !important;
   }
-  
+
   .acta-preview-container form .card {
     box-shadow: none !important;
     border: none !important;
@@ -136,21 +147,21 @@ body {
     padding: 10px !important; /* Adjust padding for print */
     background-color: white !important;
   }
-  
-  .acta-preview-container form img { 
-      max-width: 90px !important; 
+
+  .acta-preview-container form img {
+      max-width: 90px !important;
       max-height: 45px !important;
       object-fit: contain;
   }
 
-  .acta-preview-container form input, 
+  .acta-preview-container form input,
   .acta-preview-container form .text-xs, /* Target existing text-xs for consistency */
   .acta-preview-container form label,
   .acta-preview-container form p {
     font-size: 8pt !important; /* Smaller font for print */
     line-height: 1.2 !important;
   }
-  
+
   .acta-preview-container form h1,
   .acta-preview-container form h2 {
     font-size: 10pt !important;
@@ -159,13 +170,13 @@ body {
   .acta-preview-container form .table {
     font-size: 8pt !important;
   }
-  
+
   .acta-preview-container form .table th,
   .acta-preview-container form .table td {
     padding: 1px 2px !important; /* Tighter padding for tables */
     font-size: 7.5pt !important;
   }
-  
+
   /* Make checkboxes more visible when printed */
   .acta-preview-container form input[type="checkbox"] {
     appearance: none; /* Remove default appearance */
@@ -183,7 +194,7 @@ body {
     background-color: #333 !important; /* Dark fill when checked */
     position: relative;
   }
-  
+
   /* Simple X for checked state if complex SVG/icons don't print well */
   .acta-preview-container form input[type="checkbox"]:checked::after {
     content: "X";
@@ -197,7 +208,7 @@ body {
   }
 
 
-  .acta-preview-container form img[alt^="Firma"], 
+  .acta-preview-container form img[alt^="Firma"],
   .acta-preview-container form img[alt^="Vista previa Firma"] {
     max-width: 100px !important;
     max-height: 50px !important;
@@ -221,13 +232,18 @@ body {
   }
 
   /* Remove page breaks inside table rows or specific sections if they cause issues */
-  .acta-preview-container form tr, 
+  .acta-preview-container form tr,
   .acta-preview-container form section {
     page-break-inside: avoid !important;
   }
 
+  /* Ensure these are also defined within @media print for actual browser printing */
   .print-break-before {
     page-break-before: always !important;
+  }
+
+  .prevent-split {
+     page-break-inside: avoid !important;
   }
 
   .acta-preview-container form textarea {
