@@ -1,6 +1,7 @@
 
 import { z } from 'zod';
 
+// Schema para Acta de Mantenimiento Preventivo (existente)
 const EquipoDeviceDataSchema = z.object({
   modelo: z.string().trim().optional().default(''),
   serial: z.string().trim().optional().default(''),
@@ -124,3 +125,81 @@ export {
   EquiposEnum,
   ComponentesEnum,
 };
+
+// --- Nueva Schema para Acta de Entrega y Retiro de Equipos ---
+
+const EquipoEntregaRetiroItemSchema = z.object({
+  placa: z.string().optional().default(''),
+  sn: z.string().optional().default(''),
+  marca: z.string().optional().default(''),
+  modelo: z.string().optional().default(''),
+});
+
+const AccesoriosCpuSchema = z.object({
+  dDuro: z.string().optional().default(''),
+  memoria: z.string().optional().default(''),
+  ddExt: z.string().optional().default(''),
+  memoriaUsb: z.string().optional().default(''),
+});
+
+const AccesoriosPortatilSchema = z.object({
+  maletin: z.boolean().optional().default(false),
+  guaya: z.boolean().optional().default(false),
+  adaptador: z.boolean().optional().default(false),
+  docking: z.boolean().optional().default(false),
+  baseDisipadora: z.boolean().optional().default(false),
+});
+
+const AccesoriosImpresoraSchema = z.object({
+  mouse: z.string().optional().default(''),
+  teclado: z.string().optional().default(''),
+});
+
+const AccesoriosOtroDispositivoSchema = z.object({
+  otrosPerifericos: z.string().optional().default(''),
+});
+
+const SoftwareInstaladoItemSchema = z.object({
+  software: z.string().optional().default(''),
+  version: z.string().optional().default(''),
+});
+
+export const EntregaRetiroActaDataSchema = z.object({
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  fechaCreacion: z.date().optional(),
+  
+  objetivo: z.string().default('Registrar informacion de equipos de computo, dispositivos y periféricos de carácter tecnológico suministrado/retirado por Mutual Ser Epss a los empleados de la organización.'),
+  noCaso: z.string().optional().default(''),
+  fecha: z.string().optional().default(''), // Podría ser z.date() y formatear en UI
+  ubicacion: z.string().optional().default(''),
+  tipoActa: z.enum(['ENTREGA', 'RETIRO']).optional(),
+  
+  nombreUsuario: z.string().optional().default(''),
+  cedulaUsuario: z.string().optional().default(''),
+  sede: z.string().optional().default(''),
+  piso: z.string().optional().default(''),
+  puesto: z.string().optional().default(''),
+  telefono: z.string().optional().default(''),
+  idUsuarioRed: z.string().optional().default(''),
+  nombreEquipo: z.string().optional().default(''),
+  responsable: z.string().optional().default(''),
+
+  cpu: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosCpuSchema.optional() }).optional(),
+  monitor: EquipoEntregaRetiroItemSchema.optional(),
+  portatil: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosPortatilSchema.optional() }).optional(),
+  impresora: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosImpresoraSchema.optional() }).optional(),
+  otroDispositivo: EquipoEntregaRetiroItemSchema.extend({ accesorios: AccesoriosOtroDispositivoSchema.optional() }).optional(),
+  
+  observacionesActa: z.string().optional().default(''),
+  formateoDiscoTipo: z.string().optional().default(''), // e.g., "BAJO NIVEL", "NO APLICA"
+
+  softwareInstalado: z.array(SoftwareInstaladoItemSchema).optional().default([{ software: '', version: '' }, { software: '', version: '' }, { software: '', version: '' }]), // Default with 3 empty rows
+
+  entregadoPorNombre: z.string().optional().default(''),
+  entregadoPorFirma: z.string().optional().default(''),
+  recibidoPorNombre: z.string().optional().default(''),
+  recibidoPorFirma: z.string().optional().default(''),
+});
+
+export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;

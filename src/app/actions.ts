@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -118,3 +118,40 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
     return null;
   }
 }
+
+// Placeholder for new Acta de Entrega/Retiro
+export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = EntregaRetiroActaDataSchema.safeParse(data);
+  if (!validation.success) {
+    console.error("Validation failed for EntregaRetiroActa:", validation.error.issues);
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  // TODO: Implement Firestore transaction for saving and generating 'consecutivo'
+  // For now, this is a placeholder and will not save to DB.
+  console.log("saveEntregaRetiroActa called with validated data:", validation.data);
+  // Example:
+  // const counterRef = doc(db, 'counters', 'actasEntregaRetiroConsecutivo');
+  // ... similar logic to saveActa ...
+  // const newActaRef = doc(collection(db, 'actasEntregaRetiro'));
+
+  // Simulate saving for mockup purposes
+  // In a real scenario, you would interact with Firestore here.
+  // For the mockup, we return a success-like response or an info message.
+  
+  // This is a placeholder. In a real implementation, you would:
+  // 1. Run a Firestore transaction to get the next 'consecutivo'.
+  // 2. Save the acta to a new collection (e.g., 'actasEntregaRetiro').
+  // 3. Update the counter.
+  // 4. Revalidate paths if you have a list page for these actas.
+
+  // For the purpose of this mockup, we'll just log and return an informative message.
+  // We are not actually saving to Firestore in this placeholder.
+  const mockId = `mock-${Date.now()}`;
+  const mockConsecutivo = `AER-MOCK-${String(Math.floor(Math.random()*1000)).padStart(3,'0')}`;
+
+  // return { id: mockId, consecutivoPlaceholder: mockConsecutivo };
+   return { error: "La función de guardado para Actas de Entrega/Retiro es una maqueta y no guarda en la base de datos aún." };
+}
+
+// TODO: Implement getEntregaRetiroActas and getEntregaRetiroActa in the future if needed

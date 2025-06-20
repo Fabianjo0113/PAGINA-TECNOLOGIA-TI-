@@ -9,7 +9,7 @@ import { auth } from '@/lib/firebase';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, FilePlus, ListChecks, LayoutDashboard, Loader2 } from 'lucide-react';
+import { LogOut, FilePlus, ListChecks, LayoutDashboard, Loader2, FileInputIcon, PackageOpenIcon } from 'lucide-react';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -82,14 +82,20 @@ export default function DashboardPage() {
         <CardContent className="space-y-4">
           <Button asChild className="w-full justify-start">
             <Link href="/crear-acta">
-              <FilePlus className="mr-2 h-5 w-5" /> Nueva Acta
+              <FilePlus className="mr-2 h-5 w-5" /> Nueva Acta (Mantenimiento)
+            </Link>
+          </Button>
+          <Button asChild className="w-full justify-start">
+            <Link href="/entrega-retiro-equipos">
+              <PackageOpenIcon className="mr-2 h-5 w-5" /> Nueva Acta (Entrega/Retiro)
             </Link>
           </Button>
           <Button asChild className="w-full justify-start" variant="outline">
             <Link href="/actas">
-              <ListChecks className="mr-2 h-5 w-5" /> Listado de Actas
+              <ListChecks className="mr-2 h-5 w-5" /> Listado de Actas (Mantenimiento)
             </Link>
           </Button>
+          {/* Aquí podrías añadir un botón para el listado de Actas de Entrega/Retiro en el futuro */}
         </CardContent>
         <CardFooter>
           <Button variant="ghost" className="w-full text-destructive hover:text-destructive hover:bg-destructive/10 justify-start" onClick={handleLogout}>
