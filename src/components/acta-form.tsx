@@ -339,15 +339,15 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                           <TableCell className="font-medium border w-[20%] text-xs bg-gray-50">{item.replace('_', ' ')}</TableCell>
                           <TableCell className="border w-[30%]">
                             <FormField control={form.control} name={`equipos.${item}.modelo` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input id={`equipos_${item}_modelo`} {...field} value={field.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              <FormItem><FormControl><Input id={`equipos_${item}_modelo`} {...field} value={field.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs min-w-[12rem]"/></FormControl></FormItem> )} />
                           </TableCell>
                           <TableCell className="border w-[30%]">
                              <FormField control={form.control} name={`equipos.${item}.serial` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input id={`equipos_${item}_serial`} {...field} value={field.value || ''} placeholder="Serial" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              <FormItem><FormControl><Input id={`equipos_${item}_serial`} {...field} value={field.value || ''} placeholder="Serial" disabled={readOnly} className="h-7 text-xs min-w-[18rem]"/></FormControl></FormItem> )} />
                           </TableCell>
                           <TableCell className="border w-[20%]">
                             <FormField control={form.control} name={`equipos.${item}.placa` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input id={`equipos_${item}_placa`} {...field} value={field.value || ''} placeholder="Placa" disabled={readOnly} className="h-7 text-xs w-full"/></FormControl></FormItem> )} />
+                              <FormItem><FormControl><Input id={`equipos_${item}_placa`} {...field} value={field.value || ''} placeholder="Placa" disabled={readOnly} className="h-7 text-xs min-w-[10rem]"/></FormControl></FormItem> )} />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -565,6 +565,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     
 
     
+
 
 
 
