@@ -25,18 +25,22 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const originalVisibility = element.style.visibility;
         const originalDisplay = element.style.display;
 
-        element.style.visibility = 'hidden';
-        element.style.display = ''; // Ensure display is not 'none'
-        element.style.height = 'auto'; 
+        // Ensure element is visible and display is not 'none' for scrollHeight calculation
+        element.style.visibility = 'hidden'; // Keep it hidden to avoid flicker
+        element.style.display = ''; // Remove 'none' if present
+
+        element.style.height = 'auto'; // Reset height to recalculate
         element.style.overflowY = 'hidden'; // Prevent scrollbars from affecting scrollHeight
 
         let newHeight = element.scrollHeight;
         
-        element.style.height = `${Math.max(30, newHeight)}px`;
+        // Apply the new height, ensuring a minimum height if desired (e.g., 30px)
+        element.style.height = `${Math.max(30, newHeight)}px`; // Example min-height
         
+        // Restore original properties
         element.style.visibility = originalVisibility;
         element.style.display = originalDisplay;
-        element.style.overflowY = 'visible'; // Or 'hidden' depending on desired final state for print
+        element.style.overflowY = 'visible'; // Or 'hidden' or original value
     }
   };
 
@@ -54,12 +58,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     setIsDownloadingPdf(true);
     
-    // Ensure all textareas in the live form are expanded before cloning
-    // This is less critical now with onclone handling, but good for consistency
     const textareasInOriginalForm = formElement.querySelectorAll('textarea');
     textareasInOriginalForm.forEach(ta => autoGrowSpecificTextarea(ta as HTMLTextAreaElement));
     
-    // Give browser time to apply auto-growth if any visual change is expected prior to clone
     await new Promise(resolve => setTimeout(resolve, 500)); 
 
     const originalBodyBackgroundColor = document.body.style.backgroundColor;
@@ -77,7 +78,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (documentClone) => {
             const clonedFormElement = documentClone.getElementById('acta-form-card');
             if (clonedFormElement) {
-                // Make sure no parent element is unexpectedly clipping content
                 let parent: HTMLElement | null = clonedFormElement;
                 while(parent && parent !== documentClone.body) {
                     parent.style.overflow = 'visible';
@@ -93,25 +93,35 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 clonedInputsAndTextareas.forEach(clonedElUntyped => {
                     const clonedEl = clonedElUntyped as HTMLInputElement | HTMLTextAreaElement;
                     const originalEl = document.getElementById(clonedEl.id) as HTMLInputElement | HTMLTextAreaElement | null;
+                    
                     if (originalEl) {
-                        clonedEl.disabled = false; 
+                        clonedEl.disabled = false; // Ensure not disabled for rendering
                         clonedEl.style.visibility = 'visible';
-                        clonedEl.style.opacity = '1'; 
+                        clonedEl.style.opacity = '1';
                         clonedEl.style.setProperty('color', 'black', 'important');
-                        clonedEl.style.backgroundColor = 'white';
-                        clonedEl.style.border = '1px solid #cccccc';
-                        clonedEl.style.setProperty('-webkit-text-fill-color', 'black', 'important');
-
+                        clonedEl.style.setProperty('-webkit-text-fill-color', 'black', 'important'); // For WebKit
+                        clonedEl.style.backgroundColor = 'white'; // Ensure background doesn't hide text
+                        clonedEl.style.border = '1px solid #cccccc'; // Ensure border is visible
+                        clonedEl.style.fontFamily = 'Arial, Helvetica, sans-serif'; // Use a generic font
+                        clonedEl.style.fontSize = '12px'; // Use an explicit font size, text-xs is 12px
 
                         if (clonedEl.tagName === 'TEXTAREA') {
-                            clonedEl.value = originalEl.value;
-                            clonedEl.textContent = originalEl.value; 
-                            (clonedEl as HTMLTextAreaElement).placeholder = '';
-                            autoGrowSpecificTextarea(clonedEl as HTMLTextAreaElement);
+                            const originalTextarea = originalEl as HTMLTextAreaElement;
+                            clonedEl.value = originalTextarea.value;
+                            clonedEl.textContent = originalTextarea.value; // Important for textareas
+                            (clonedEl as HTMLTextAreaElement).placeholder = ''; // Clear placeholder
+
+                            // Auto-grow logic for cloned textarea
+                            clonedEl.style.overflowY = 'hidden'; // Temporarily for scrollHeight calc
+                            clonedEl.style.height = 'auto';
+                            clonedEl.style.height = `${Math.max(30, clonedEl.scrollHeight)}px`;
+                            clonedEl.style.overflowY = 'visible';
+
                         } else if (clonedEl.tagName === 'INPUT') {
-                            clonedEl.value = originalEl.value;
-                            clonedEl.setAttribute('value', originalEl.value); 
-                            (clonedEl as HTMLInputElement).placeholder = ''; 
+                            const originalInput = originalEl as HTMLInputElement;
+                            clonedEl.value = originalInput.value;
+                            clonedEl.setAttribute('value', originalInput.value); // Set attribute too
+                            (clonedEl as HTMLInputElement).placeholder = ''; // Clear placeholder
                         }
                     }
                 });
@@ -162,7 +172,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const canvasAspectRatio = canvasActualWidth / canvasActualHeight;
 
-      const margin = 10; 
+      const margin = 10; // 1 cm margin
       
       const imageWidthInPdf = pdfPageWidth - (2 * margin);
       const totalImageHeightInPdf = imageWidthInPdf / canvasAspectRatio;
@@ -239,4 +249,3 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   );
 }
     
-
