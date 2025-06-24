@@ -8,7 +8,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -33,6 +33,7 @@ const navConfig = [
     ]
   },
   { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, admin: true },
+  { href: '/remisiones', label: 'Remisiones', icon: Truck, admin: true },
 ];
 
 
@@ -127,7 +128,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <SidebarHeader>
            <div className="flex h-14 items-center justify-center p-2">
              <Link href="/">
-                <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo-light.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" />
+                <img src="https://soportemutualser.firebaseapp.com/images/mutualser-logo-light.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" />
                 <Home className="hidden h-6 w-6 text-primary group-data-[collapsible=icon]:block"/>
              </Link>
            </div>

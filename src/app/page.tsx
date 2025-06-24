@@ -3,9 +3,8 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, User, ChevronDown } from 'lucide-react';
+import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, Truck } from 'lucide-react';
 import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -35,6 +34,7 @@ const navConfig = [
     ]
   },
   { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, admin: true, description: 'Visualizar estadísticas y reportes.' },
+  { href: '/remisiones', label: 'Remisiones', icon: Truck, admin: true, description: 'Gestionar remisiones de equipos.' },
 ];
 
 const MenuCard = ({ href, label, icon: Icon, description }: { href: string, label: string, icon: React.ElementType, description: string }) => (
@@ -82,18 +82,21 @@ export default function MainMenuPage() {
 
     const menuItems = useMemo(() => {
         return navConfig
-            .filter(item => item.href !== '/') // Excluir la tarjeta del Menú Principal
-            .filter(item => !item.admin || isAdmin) // Filtrar las secciones principales solo para admin
+            .filter(item => item.href !== '/') 
+            .filter(item => !item.admin || isAdmin)
             .flatMap(item => {
                 if (item.subItems) {
-                    // Para los elementos con submenús, filtrar los sub-elementos que son solo para admin
-                    return item.subItems.filter(sub => !sub.admin || isAdmin);
+                    const filteredSubs = item.subItems.filter(sub => !sub.admin || isAdmin);
+                    // For standard user, only show "Checklist de mantenimientos" card
+                    if (!isAdmin) {
+                        return filteredSubs.filter(sub => sub.href === '/crear-acta');
+                    }
+                    return filteredSubs;
                 }
-                // Para elementos de nivel superior sin submenús (como el Dashboard)
                 return item;
             })
-            .filter(Boolean) // Asegurarse de que no hay nulos
-            .filter(item => item.label !== 'Listado Actas'); // Mantener el filtro para no mostrar tarjetas de listado
+            .filter(Boolean)
+            .filter(item => item.label !== 'Listado Actas');
     }, [isAdmin]);
 
     if (loading || !user) {
