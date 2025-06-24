@@ -121,9 +121,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       <Sidebar>
         <SidebarHeader>
            <div className="flex h-14 items-center justify-center p-2">
-             <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" unoptimized={true} />
-             <Link href="/" className="hidden group-data-[collapsible=icon]:block">
-                <Home className="h-6 w-6 text-primary"/>
+             <Link href="/">
+                <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" unoptimized={true} />
+                <Home className="hidden h-6 w-6 text-primary group-data-[collapsible=icon]:block"/>
              </Link>
            </div>
         </SidebarHeader>
