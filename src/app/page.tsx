@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -102,11 +103,6 @@ export default function DashboardPage() {
               <Button asChild className="w-full justify-start">
                 <Link href="/entrega-retiro-equipos">
                   <PackageOpenIcon className="mr-2 h-5 w-5" /> Nueva Acta (Entrega/Retiro)
-                </Link>
-              </Button>
-              <Button asChild className="w-full justify-start" variant="outline">
-                <Link href="/actas-entrega-retiro">
-                  <History className="mr-2 h-5 w-5" /> Listado de Actas (Entrega/Retiro)
                 </Link>
               </Button>
             </>
