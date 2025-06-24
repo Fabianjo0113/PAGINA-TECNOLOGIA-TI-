@@ -79,7 +79,7 @@ export default function MainMenuPage() {
           </Button>
           
           {isAdmin && (
-            <>
+            <div className="space-y-4 flex flex-col">
               <Button asChild className="w-full justify-start">
                 <Link href="/entrega-retiro-equipos">
                   <PackageOpenIcon className="mr-2 h-5 w-5" /> Nueva Acta (Entrega/Retiro)
@@ -90,7 +90,7 @@ export default function MainMenuPage() {
                   <LayoutDashboard className="mr-2 h-5 w-5" /> Reporte de Actas
                 </Link>
               </Button>
-            </>
+            </div>
           )}
         </CardContent>
         <CardFooter>
