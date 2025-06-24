@@ -67,8 +67,6 @@ export default function DashboardPage() {
     );
   }
 
-  // Si no hay usuario y la carga ha terminado, la redirección de useEffect se encargará.
-  // Devolver null o un loader aquí evita un parpadeo del contenido antes de la redirección.
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
@@ -77,7 +75,6 @@ export default function DashboardPage() {
     );
   }
 
-  // Si el usuario está autenticado, mostrar el menú principal
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-md shadow-xl">
