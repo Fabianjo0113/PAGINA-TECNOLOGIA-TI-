@@ -90,7 +90,8 @@ export default function MainMenuPage() {
             if (item.admin && !isAdmin) return [];
             return item;
         })
-        .filter(Boolean);
+        .filter(Boolean)
+        .filter(item => item.label !== 'Listado Actas'); // Remove the list cards
     }, [isAdmin]);
 
     if (loading || !user) {
