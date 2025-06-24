@@ -8,9 +8,6 @@ import { saveEntregaRetiroActa } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
 import { auth } from '@/lib/firebase';
 
 export default function CreateEntregaRetiroActaPage() {
@@ -78,15 +75,6 @@ export default function CreateEntregaRetiroActaPage() {
   }
 
   return (
-    <div>
-      <div className="container mx-auto py-6 px-4">
-         <Button variant="outline" asChild className="mb-6">
-          <Link href="/">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Menú Principal
-          </Link>
-        </Button>
-      </div>
-      <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
-    </div>
+    <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
   );
 }
