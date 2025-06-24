@@ -25,11 +25,12 @@ interface EntregaRetiroFormProps {
   readOnly?: boolean;
   onSubmit?: (data: EntregaRetiroActaData) => Promise<void>;
   isLoading?: boolean;
+  isEditing?: boolean;
 }
 
 const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
 
-export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false }: EntregaRetiroFormProps) {
+export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
   const form = useForm<EntregaRetiroActaData>({
     resolver: zodResolver(EntregaRetiroActaDataSchema),
     defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -478,15 +479,23 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               </div>
               
               {!readOnly && onSubmit && (
-                 <div className="flex justify-center items-center gap-4 mt-4 print-hide">
-                    <Button type="button" variant="outline" onClick={() => router.push('/actas-entrega-retiro')}>
-                       <Eye className="mr-2 h-4 w-4" /> Ver Actas de Entrega/Retiro
-                    </Button>
-                    <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
-                      {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
-                    </Button>
-                  </div>
+                <div className="flex justify-center items-center gap-4 mt-4 print-hide">
+                  <Button type="button" variant="outline" onClick={() => router.push('/actas-entrega-retiro')}>
+                      <Eye className="mr-2 h-4 w-4" /> Ver Actas de Entrega/Retiro
+                  </Button>
+                  <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
+                    {isLoading ? (
+                      isEditing ? 'Actualizando...' : 'Guardando...'
+                    ) : (
+                      <>
+                        <Save className="mr-2 h-4 w-4" />
+                        {isEditing ? 'Actualizar Acta' : 'Guardar Acta'}
+                      </>
+                    )}
+                  </Button>
+                </div>
               )}
+
 
               <div className="text-center text-xs text-blue-700 font-semibold mt-3">
                 <p>FOR-TIC-07 Versión 02 Aprobado 2019-09-27 | Aprueba: Junta Directiva</p>
@@ -505,5 +514,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     </Form>
   );
 }
-
-    

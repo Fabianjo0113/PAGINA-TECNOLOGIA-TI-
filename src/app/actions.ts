@@ -232,3 +232,31 @@ export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroAc
     return null;
   }
 }
+
+export async function updateEntregaRetiroActa(id: string, data: EntregaRetiroActaData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+  const validation = EntregaRetiroActaDataSchema.safeParse(data);
+  if (!validation.success) {
+    console.error("Validation failed for updating EntregaRetiroActa:", validation.error.issues);
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const docRef = doc(db, 'actasEntregaRetiro', id);
+  
+  try {
+    const { id: schemaId, consecutivo, fechaCreacion, ...payloadToUpdate } = validation.data;
+    await updateDoc(docRef, payloadToUpdate as any); // Use 'as any' to bypass strict type checks on the payload if necessary
+
+    revalidatePath('/actas-entrega-retiro');
+    revalidatePath(`/actas-entrega-retiro/${id}`);
+    revalidatePath(`/actas-entrega-retiro/${id}/edit`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating Entrega/Retiro acta: ", error);
+    let detailedErrorMessage = 'An unknown error occurred during the update.';
+    if (error instanceof Error) {
+        detailedErrorMessage = error.message;
+    }
+    return { error: `Failed to update acta. Details: ${detailedErrorMessage}` };
+  }
+}

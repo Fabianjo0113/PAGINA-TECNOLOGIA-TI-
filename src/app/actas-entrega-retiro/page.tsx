@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Eye, PackageOpenIcon } from 'lucide-react';
+import { Eye, PackageOpenIcon, Pencil } from 'lucide-react';
 import Link from 'next/link';
 
 export default async function ActasEntregaRetiroListPage() {
@@ -52,11 +52,18 @@ export default async function ActasEntregaRetiroListPage() {
                     <TableCell>{acta.cedulaUsuario || 'N/A'}</TableCell>
                     <TableCell>{acta.tipoActa || 'N/A'}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/actas-entrega-retiro/${acta.id}`}>
-                          <Eye className="mr-2 h-4 w-4" /> Ver
-                        </Link>
-                      </Button>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/actas-entrega-retiro/${acta.id}`}>
+                            <Eye className="mr-2 h-4 w-4" /> Ver
+                          </Link>
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/actas-entrega-retiro/${acta.id}/edit`}>
+                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                          </Link>
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
