@@ -24,7 +24,8 @@ export default function DashboardPage() {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        setIsAdmin(currentUser.email === ADMIN_EMAIL);
+        // Fix: Use toLowerCase() for case-insensitive comparison
+        setIsAdmin(currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase());
       } else {
         setIsAdmin(false);
       }
@@ -68,6 +69,7 @@ export default function DashboardPage() {
   }
 
   if (!user) {
+    // This state is briefly visible during redirection, so a loader is appropriate.
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
