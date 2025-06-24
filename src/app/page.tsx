@@ -20,25 +20,30 @@ export default function DashboardPage() {
   const [loadingAuth, setLoadingAuth] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
+  // Effect to handle Firebase auth state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      if (currentUser) {
-        // Fix: Use toLowerCase() for case-insensitive comparison
-        setIsAdmin(currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase());
-      } else {
-        setIsAdmin(false);
-      }
       setLoadingAuth(false);
     });
     // Cleanup subscription on unmount
     return () => unsubscribe();
   }, []);
 
+  // Effect to handle logic after authentication check is complete
   useEffect(() => {
-    // Solo redirigir si la carga de autenticación ha terminado y no hay usuario
-    if (!loadingAuth && !user) {
+    // Wait until auth state is determined
+    if (loadingAuth) {
+      return;
+    }
+
+    if (!user) {
+      // If no user, redirect to login
       router.push('/login');
+    } else {
+      // If there is a user, check if they are admin
+      const adminCheck = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      setIsAdmin(adminCheck);
     }
   }, [user, loadingAuth, router]);
 
