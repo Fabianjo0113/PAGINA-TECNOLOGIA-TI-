@@ -7,13 +7,14 @@ import { format, addMonths, isPast, differenceInDays } from 'date-fns';
 import { Eye, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export default async function ActasListPage() {
   const actas = await getActas();
 
   const getStatus = (fechaCreacion: Date | string) => {
     if (!fechaCreacion) {
-      return { text: 'N/A', variant: 'outline' as const, date: 'N/A' };
+      return { text: 'N/A', variant: 'outline' as const, date: 'N/A', colorClass: 'bg-gray-400', badgeClass: '' };
     }
     const fecha = new Date(fechaCreacion);
     const proximoMantenimiento = addMonths(fecha, 6);
@@ -22,12 +23,12 @@ export default async function ActasListPage() {
     const proximoMantenimientoStr = format(proximoMantenimiento, 'dd/MM/yyyy');
 
     if (isPast(proximoMantenimiento)) {
-      return { text: 'Vencido', variant: 'destructive' as const, date: proximoMantenimientoStr };
+      return { text: 'Vencido', variant: 'destructive' as const, date: proximoMantenimientoStr, colorClass: 'bg-red-500', badgeClass: '' };
     }
     if (diasParaVencer <= 30) {
-      return { text: 'Próximo', variant: 'secondary' as const, date: proximoMantenimientoStr };
+      return { text: 'Próximo', variant: 'secondary' as const, date: proximoMantenimientoStr, colorClass: 'bg-yellow-400', badgeClass: 'bg-yellow-100 text-yellow-800 border-transparent hover:bg-yellow-200' };
     }
-    return { text: 'OK', variant: 'outline' as const, date: proximoMantenimientoStr };
+    return { text: 'OK', variant: 'outline' as const, date: proximoMantenimientoStr, colorClass: 'bg-green-500', badgeClass: 'bg-green-100 text-green-800 border-green-200 hover:bg-green-200' };
   };
 
   return (
@@ -73,8 +74,9 @@ export default async function ActasListPage() {
                       </TableCell>
                        <TableCell>
                         <div className="flex items-center gap-2">
+                          <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
                           <span>{status.date}</span>
-                          {status.text !== 'OK' && <Badge variant={status.variant}>{status.text}</Badge>}
+                          <Badge variant={status.variant} className={status.badgeClass}>{status.text}</Badge>
                         </div>
                       </TableCell>
                       <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
