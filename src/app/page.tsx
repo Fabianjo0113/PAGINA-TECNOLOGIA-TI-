@@ -11,15 +11,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { useToast } from "@/hooks/use-toast";
 import { LogOut, FilePlus, ListChecks, LayoutDashboard, Loader2, PackageOpenIcon, History } from 'lucide-react';
 
+const ADMIN_EMAIL = 'soportemutualser@gmail.com';
+
 export default function DashboardPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        setIsAdmin(currentUser.email === ADMIN_EMAIL);
+      } else {
+        setIsAdmin(false);
+      }
       setLoadingAuth(false);
     });
     // Cleanup subscription on unmount
@@ -85,21 +93,26 @@ export default function DashboardPage() {
               <FilePlus className="mr-2 h-5 w-5" /> Nueva Acta (Mantenimiento)
             </Link>
           </Button>
-          <Button asChild className="w-full justify-start">
-            <Link href="/entrega-retiro-equipos">
-              <PackageOpenIcon className="mr-2 h-5 w-5" /> Nueva Acta (Entrega/Retiro)
-            </Link>
-          </Button>
-          <Button asChild className="w-full justify-start" variant="outline">
-            <Link href="/actas">
-              <ListChecks className="mr-2 h-5 w-5" /> Listado de Actas (Mantenimiento)
-            </Link>
-          </Button>
-           <Button asChild className="w-full justify-start" variant="outline">
-            <Link href="/actas-entrega-retiro">
-              <History className="mr-2 h-5 w-5" /> Listado de Actas (Entrega/Retiro)
-            </Link>
-          </Button>
+          
+          {isAdmin && (
+            <>
+              <Button asChild className="w-full justify-start">
+                <Link href="/entrega-retiro-equipos">
+                  <PackageOpenIcon className="mr-2 h-5 w-5" /> Nueva Acta (Entrega/Retiro)
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/actas">
+                  <ListChecks className="mr-2 h-5 w-5" /> Listado de Actas (Mantenimiento)
+                </Link>
+              </Button>
+              <Button asChild className="w-full justify-start" variant="outline">
+                <Link href="/actas-entrega-retiro">
+                  <History className="mr-2 h-5 w-5" /> Listado de Actas (Entrega/Retiro)
+                </Link>
+              </Button>
+            </>
+          )}
         </CardContent>
         <CardFooter>
           <Button variant="ghost" className="w-full text-destructive hover:text-destructive hover:bg-destructive/10 justify-start" onClick={handleLogout}>
