@@ -9,43 +9,28 @@ import { auth } from '@/lib/firebase';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, FilePlus, ListChecks, LayoutDashboard, Loader2, PackageOpenIcon, History } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpenIcon } from 'lucide-react';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
-export default function DashboardPage() {
+export default function MainMenuPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
 
-  // Effect to handle Firebase auth state changes
+  // Effect to handle Firebase auth state changes and redirection
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setLoadingAuth(false);
+      if (!currentUser) {
+        router.push('/login');
+      }
     });
     // Cleanup subscription on unmount
     return () => unsubscribe();
-  }, []);
-
-  // Effect to handle logic after authentication check is complete
-  useEffect(() => {
-    // Wait until auth state is determined
-    if (loadingAuth) {
-      return;
-    }
-
-    if (!user) {
-      // If no user, redirect to login
-      router.push('/login');
-    } else {
-      // If there is a user, check if they are admin
-      const adminCheck = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      setIsAdmin(adminCheck);
-    }
-  }, [user, loadingAuth, router]);
+  }, [router]);
 
   const handleLogout = async () => {
     try {
@@ -65,7 +50,8 @@ export default function DashboardPage() {
     }
   };
 
-  if (loadingAuth) {
+  // Show a loader while authentication is in progress or if there's no user yet (during redirect)
+  if (loadingAuth || !user) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -73,14 +59,8 @@ export default function DashboardPage() {
     );
   }
 
-  if (!user) {
-    // This state is briefly visible during redirection, so a loader is appropriate.
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    );
-  }
+  // Calculate admin status directly on render to avoid state timing issues
+  const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
