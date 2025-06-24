@@ -6,27 +6,25 @@ import { getEntregaRetiroActa, updateEntregaRetiroActa } from '@/app/actions';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
-import { useRouter, notFound } from 'next/navigation';
+import { useRouter, notFound, useParams } from 'next/navigation';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
-interface EditPageProps {
-  params: {
-    id: string;
-  };
-}
-
-export default function EditEntregaRetiroActaPage({ params }: EditPageProps) {
+export default function EditEntregaRetiroActaPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const params = useParams();
+  const id = params.id as string;
+
   const [isLoading, setIsLoading] = useState(false);
   const [initialData, setInitialData] = useState<(EntregaRetiroActaData & { id: string }) | null>(null);
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
     async function fetchActa() {
-      const acta = await getEntregaRetiroActa(params.id);
+      if (!id) return;
+      const acta = await getEntregaRetiroActa(id);
       if (!acta) {
         notFound();
       } else {
@@ -35,19 +33,19 @@ export default function EditEntregaRetiroActaPage({ params }: EditPageProps) {
       setLoadingData(false);
     }
     fetchActa();
-  }, [params.id]);
+  }, [id]);
 
   const handleSubmit = async (data: EntregaRetiroActaData) => {
     setIsLoading(true);
-    const result = await updateEntregaRetiroActa(params.id, data);
+    const result = await updateEntregaRetiroActa(id, data);
     setIsLoading(false);
 
     if (result.success) {
       toast({
         title: "Acta Actualizada",
-        description: `El acta ${initialData?.consecutivo || params.id} ha sido actualizada correctamente.`,
+        description: `El acta ${initialData?.consecutivo || id} ha sido actualizada correctamente.`,
       });
-      router.push(`/actas-entrega-retiro/${params.id}`);
+      router.push(`/actas-entrega-retiro/${id}`);
     } else {
       toast({
         title: "Error al Actualizar",
