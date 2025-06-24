@@ -478,11 +478,14 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               </div>
               
               {!readOnly && onSubmit && (
-                <div className="flex justify-center items-center gap-4 mt-4 print-hide">
-                  <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
-                    {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
-                  </Button>
-                </div>
+                 <div className="flex justify-center items-center gap-4 mt-4 print-hide">
+                    <Button type="button" variant="outline" onClick={() => router.push('/actas-entrega-retiro')}>
+                       <Eye className="mr-2 h-4 w-4" /> Ver Actas de Entrega/Retiro
+                    </Button>
+                    <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
+                      {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
+                    </Button>
+                  </div>
               )}
 
               <div className="text-center text-xs text-blue-700 font-semibold mt-3">
@@ -502,3 +505,5 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     </Form>
   );
 }
+
+    
