@@ -21,7 +21,7 @@ const navConfig = [
     label: 'Actas Mantenimiento',
     icon: FileText,
     subItems: [
-      { href: '/crear-acta', label: 'Nueva Acta', icon: FilePlus, description: 'Crear un nuevo checklist de mantenimiento.' },
+      { href: '/crear-acta', label: 'Checklist de mantenimientos', icon: FilePlus, description: 'Crear un nuevo checklist de mantenimiento.' },
       { href: '/actas', label: 'Listado Actas', icon: List, admin: true, description: 'Consultar las actas de mantenimiento existentes.' },
     ]
   },
@@ -30,7 +30,7 @@ const navConfig = [
     icon: Package,
     admin: true,
     subItems: [
-      { href: '/entrega-retiro-equipos', label: 'Nueva Acta', icon: PackageOpen, description: 'Registrar una entrega o retiro de equipo.' },
+      { href: '/entrega-retiro-equipos', label: 'Acta de entrega y retiro de equipo', icon: PackageOpen, description: 'Registrar una entrega o retiro de equipo.' },
       { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List, admin: true, description: 'Consultar las actas de entrega/retiro.' },
     ]
   },
@@ -106,7 +106,7 @@ export default function MainMenuPage() {
         <div className="flex flex-col min-h-screen bg-gray-50">
             <header className="sticky top-0 z-20 flex justify-between items-center p-4 bg-white/80 backdrop-blur-lg border-b">
                 <div className="flex items-center gap-4">
-                   <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={34} className="object-contain" />
+                   <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={34} className="object-contain" unoptimized={true} />
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="text-sm text-muted-foreground hidden sm:inline">{user.email}</span>
@@ -117,7 +117,7 @@ export default function MainMenuPage() {
             </header>
             <main className="flex-grow container mx-auto p-4 sm:p-6 md:p-8">
                 <div className="text-center mb-8 flex flex-col items-center">
-                  <Image src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia de T.I. Logo" width={100} height={100} className="object-contain mb-4" />
+                  <Image src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia de T.I. Logo" width={100} height={100} className="object-contain mb-4" unoptimized={true}/>
                   <h1 className="text-3xl font-bold tracking-tight text-foreground">Gerencia de T.I.</h1>
                   <p className="text-muted-foreground mt-2">Selecciona una opción para comenzar.</p>
                 </div>
