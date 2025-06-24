@@ -14,10 +14,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, ScanLine } from 'lucide-react';
+import { Eye, Save, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
-import { SignatureAnalysisModal } from '@/components/signature-analysis-modal';
 import { useToast } from "@/hooks/use-toast";
 
 interface ActaFormProps {
@@ -118,13 +117,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const recibiSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
 
-  const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
-  const [signatureToAnalyzeUri, setSignatureToAnalyzeUri] = useState<string | undefined>(undefined);
-  const [_analyzingSignatureFor, setAnalyzingSignatureFor] = useState<'recibi' | 'entrega' | null>(null);
-
-  const [recibiSignaturePreviewUrl, setRecibiSignaturePreviewUrl] = useState<string | undefined>(initialData?.firmaRecibiFirma);
-  const [entregaSignaturePreviewUrl, setEntregaSignaturePreviewUrl] = useState<string | undefined>(initialData?.firmaEntregaFirma);
-
   useEffect(() => {
     // console.log("ActaForm component rendered. ReadOnly:", readOnly);
   }, [initialData, readOnly]);
@@ -149,22 +141,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     }
   };
 
-  const openSignatureAnalysisModal = (type: 'recibi' | 'entrega') => {
-    const canvasRef = type === 'recibi' ? recibiSignatureCanvasRef : entregaSignatureCanvasRef;
-    const dataUri = canvasRef.current?.toDataURL();
-    if (dataUri) {
-      setSignatureToAnalyzeUri(dataUri);
-      setAnalyzingSignatureFor(type);
-      setIsAnalysisModalOpen(true);
-    } else {
-      toast({
-        title: "Lienzo Vacío",
-        description: "Por favor, dibuje una firma antes de analizar.",
-        variant: "destructive",
-      });
-    }
-  };
-  
   const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
     if (element) {
       element.style.height = 'auto'; 
@@ -174,16 +150,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
-    if (initialData?.firmaRecibiFirma) {
-      setRecibiSignaturePreviewUrl(initialData.firmaRecibiFirma);
-    } else {
-      setRecibiSignaturePreviewUrl(undefined);
-    }
-    if (initialData?.firmaEntregaFirma) {
-      setEntregaSignaturePreviewUrl(initialData.firmaEntregaFirma);
-    } else {
-      setEntregaSignaturePreviewUrl(undefined);
-    }
 
     const timer = setTimeout(() => {
         const novedadTextarea = document.getElementById('novedadEncontradaTextarea') as HTMLTextAreaElement;
@@ -197,32 +163,12 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
   }, [initialData, form, readOnly]);
 
-  const handleRecibiDrawEnd = useCallback((isEmpty: boolean) => {
-    if (!isEmpty) {
-      const url = recibiSignatureCanvasRef.current?.toDataURL();
-      setRecibiSignaturePreviewUrl(url);
-    } else {
-      setRecibiSignaturePreviewUrl(undefined);
-    }
-  }, []);
-
-  const handleEntregaDrawEnd = useCallback((isEmpty: boolean) => {
-    if (!isEmpty) {
-      const url = entregaSignatureCanvasRef.current?.toDataURL();
-      setEntregaSignaturePreviewUrl(url);
-    } else {
-      setEntregaSignaturePreviewUrl(undefined);
-    }
-  }, []);
-
   const handleRecibiClear = () => {
     recibiSignatureCanvasRef.current?.clear();
-    setRecibiSignaturePreviewUrl(undefined); 
   };
 
   const handleEntregaClear = () => {
     entregaSignatureCanvasRef.current?.clear();
-    setEntregaSignaturePreviewUrl(undefined); 
   };
 
   return (
@@ -472,20 +418,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                       height={150} 
                                       className="rounded-md border-input"
                                       initialDataURL={initialData?.firmaRecibiFirma}
-                                      onDrawEnd={handleRecibiDrawEnd}
                                     />
-                                    {recibiSignaturePreviewUrl && (
-                                      <div className="mt-2">
-                                        <p className="text-xs text-muted-foreground mb-1">Vista previa:</p>
-                                        <Image src={recibiSignaturePreviewUrl} alt="Vista previa Firma Recibí" width={200} height={100} className="object-contain border rounded-md bg-white" unoptimized={true} />
-                                      </div>
-                                    )}
                                     <div className="flex gap-2">
                                       <Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}>
                                         <Trash2 className="mr-1 h-3 w-3" /> Limpiar
-                                      </Button>
-                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('recibi')} disabled={!recibiSignaturePreviewUrl}>
-                                        <ScanLine className="mr-1 h-3 w-3" /> Analizar
                                       </Button>
                                     </div>
                                   </div>
@@ -511,20 +447,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                       height={150} 
                                       className="rounded-md border-input"
                                       initialDataURL={initialData?.firmaEntregaFirma}
-                                      onDrawEnd={handleEntregaDrawEnd}
                                     />
-                                    {entregaSignaturePreviewUrl && (
-                                      <div className="mt-2">
-                                        <p className="text-xs text-muted-foreground mb-1">Vista previa:</p>
-                                        <Image src={entregaSignaturePreviewUrl} alt="Vista previa Firma Entrega" width={200} height={100} className="object-contain border rounded-md bg-white" unoptimized={true} />
-                                      </div>
-                                    )}
                                      <div className="flex gap-2">
                                       <Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}>
                                         <Trash2 className="mr-1 h-3 w-3" /> Limpiar
-                                      </Button>
-                                      <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('entrega')} disabled={!entregaSignaturePreviewUrl}>
-                                        <ScanLine className="mr-1 h-3 w-3" /> Analizar
                                       </Button>
                                     </div>
                                   </div>
@@ -554,13 +480,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
           </Card>
         </div>
       </form>
-      {isAnalysisModalOpen && signatureToAnalyzeUri && (
-        <SignatureAnalysisModal
-          isOpen={isAnalysisModalOpen}
-          onClose={() => setIsAnalysisModalOpen(false)}
-          signatureDataUri={signatureToAnalyzeUri}
-        />
-      )}
     </Form>
   );
 }

@@ -14,10 +14,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Eye, Save, Trash2, ScanLine, PlusCircle, Trash } from 'lucide-react';
+import { Eye, Save, Trash2, PlusCircle, Trash } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
-import { SignatureAnalysisModal } from '@/components/signature-analysis-modal';
 import { useToast } from "@/hooks/use-toast";
 
 interface EntregaRetiroFormProps {
@@ -46,16 +45,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
   const entregadoPorSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const recibidoPorSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
 
-  const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
-  const [signatureToAnalyzeUri, setSignatureToAnalyzeUri] = useState<string | undefined>(undefined);
-  
-  const [entregadoPorSignaturePreviewUrl, setEntregadoPorSignaturePreviewUrl] = useState<string | undefined>(initialData?.entregadoPorFirma);
-  const [recibidoPorSignaturePreviewUrl, setRecibidoPorSignaturePreviewUrl] = useState<string | undefined>(initialData?.recibidoPorFirma);
-
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
-    setEntregadoPorSignaturePreviewUrl(initialData?.entregadoPorFirma);
-    setRecibidoPorSignaturePreviewUrl(initialData?.recibidoPorFirma);
   }, [initialData, form]);
 
   const handleFormSubmit = async (formDataFromHook: EntregaRetiroActaData) => {
@@ -73,37 +64,12 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     }
   };
   
-  const openSignatureAnalysisModal = (type: 'entregado' | 'recibido') => {
-    const canvasRef = type === 'entregado' ? entregadoPorSignatureCanvasRef : recibidoPorSignatureCanvasRef;
-    const dataUri = canvasRef.current?.toDataURL();
-    if (dataUri) {
-      setSignatureToAnalyzeUri(dataUri);
-      setIsAnalysisModalOpen(true);
-    } else {
-      toast({
-        title: "Lienzo Vacío",
-        description: "Por favor, dibuje una firma antes de analizar.",
-        variant: "destructive",
-      });
-    }
+  const handleClearEntregadoSignature = () => {
+    entregadoPorSignatureCanvasRef.current?.clear();
   };
 
-  const handleDrawEnd = useCallback((signatureType: 'entregado' | 'recibido') => (isEmpty: boolean) => {
-    const canvasRef = signatureType === 'entregado' ? entregadoPorSignatureCanvasRef : recibidoPorSignatureCanvasRef;
-    const setPreviewUrl = signatureType === 'entregado' ? setEntregadoPorSignaturePreviewUrl : setRecibidoPorSignaturePreviewUrl;
-    if (!isEmpty) {
-      const url = canvasRef.current?.toDataURL();
-      setPreviewUrl(url);
-    } else {
-      setPreviewUrl(undefined);
-    }
-  }, []);
-
-  const handleClearSignature = (signatureType: 'entregado' | 'recibido') => () => {
-    const canvasRef = signatureType === 'entregado' ? entregadoPorSignatureCanvasRef : recibidoPorSignatureCanvasRef;
-    const setPreviewUrl = signatureType === 'entregado' ? setEntregadoPorSignaturePreviewUrl : setRecibidoPorSignaturePreviewUrl;
-    canvasRef.current?.clear();
-    setPreviewUrl(undefined); 
+  const handleClearRecibidoSignature = () => {
+    recibidoPorSignatureCanvasRef.current?.clear();
   };
   
   const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
@@ -439,12 +405,9 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                         width={280} height={100} 
                         className="rounded-md border-input"
                         initialDataURL={initialData?.entregadoPorFirma}
-                        onDrawEnd={handleDrawEnd('entregado')}
                       />
-                      {entregadoPorSignaturePreviewUrl && <Image src={entregadoPorSignaturePreviewUrl} alt="Vista previa Firma Entregado" width={150} height={60} className="object-contain border rounded-md bg-white" unoptimized={true} />}
                       <div className="flex gap-1">
-                        <Button type="button" variant="outline" size="sm" onClick={handleClearSignature('entregado')} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('entregado')} disabled={!entregadoPorSignaturePreviewUrl} className="h-6 px-1.5 py-0.5 text-xxs"><ScanLine className="mr-1 h-2.5 w-2.5" /> Analizar</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={handleClearEntregadoSignature} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
                       </div>
                     </div>
                   ) : <p className="text-xs text-muted-foreground p-1">No hay firma.</p>}
@@ -466,12 +429,9 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                         width={280} height={100} 
                         className="rounded-md border-input"
                         initialDataURL={initialData?.recibidoPorFirma}
-                        onDrawEnd={handleDrawEnd('recibido')}
                       />
-                      {recibidoPorSignaturePreviewUrl && <Image src={recibidoPorSignaturePreviewUrl} alt="Vista previa Firma Recibido" width={150} height={60} className="object-contain border rounded-md bg-white" unoptimized={true} />}
                       <div className="flex gap-1">
-                        <Button type="button" variant="outline" size="sm" onClick={handleClearSignature('recibido')} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => openSignatureAnalysisModal('recibido')} disabled={!recibidoPorSignaturePreviewUrl} className="h-6 px-1.5 py-0.5 text-xxs"><ScanLine className="mr-1 h-2.5 w-2.5" /> Analizar</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={handleClearRecibidoSignature} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
                       </div>
                     </div>
                   ) : <p className="text-xs text-muted-foreground p-1">No hay firma.</p>}
@@ -504,13 +464,6 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
           </Card>
         </div>
       </form>
-      {isAnalysisModalOpen && signatureToAnalyzeUri && (
-        <SignatureAnalysisModal
-          isOpen={isAnalysisModalOpen}
-          onClose={() => setIsAnalysisModalOpen(false)}
-          signatureDataUri={signatureToAnalyzeUri}
-        />
-      )}
     </Form>
   );
 }
