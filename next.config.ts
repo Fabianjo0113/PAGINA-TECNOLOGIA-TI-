@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'soportemutualser.firebaseapp.com',
         port: '',
-        pathname: '/images/**',
+        pathname: '/**',
       }
     ],
   },

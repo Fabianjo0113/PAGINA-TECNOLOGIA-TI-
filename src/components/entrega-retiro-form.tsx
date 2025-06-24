@@ -103,10 +103,10 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             <CardHeader className="bg-blue-600 p-3 rounded-t-lg">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <Image id="logo-icontec-er" src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" unoptimized={true}/>
-                  <Image id="logo-iqnet-er" src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" unoptimized={true}/>
+                  <Image id="logo-icontec-er" src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm"/>
+                  <Image id="logo-iqnet-er" src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm"/>
                 </div>
-                <Image id="logo-mutualser-er" src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={30} className="object-contain" unoptimized={true}/>
+                <Image id="logo-mutualser-er" src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={30} className="object-contain"/>
               </div>
               <CardTitle className="text-center text-white text-base sm:text-lg md:text-xl font-bold mt-2">
                 FORMATO ACTA DE ENTREGA O RETIRO DE EQUIPOS DE CÓMPUTO
