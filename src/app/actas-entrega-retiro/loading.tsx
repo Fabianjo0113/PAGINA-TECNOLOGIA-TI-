@@ -8,18 +8,18 @@ export default function ActasEntregaRetiroListLoading() {
     <div className="container mx-auto py-10 px-4">
       <div className="flex justify-between items-center mb-8">
         <Skeleton className="h-9 w-1/3" />
-        <Skeleton className="h-10 w-48" /> {/* Adjusted width for new button text */}
+        <Skeleton className="h-10 w-48" />
       </div>
       <Card>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead><Skeleton className="h-5 w-24" /></TableHead> 
+                <TableHead><Skeleton className="h-5 w-24" /></TableHead>
                 <TableHead><Skeleton className="h-5 w-32" /></TableHead>
                 <TableHead><Skeleton className="h-5 w-32" /></TableHead>
                 <TableHead><Skeleton className="h-5 w-20" /></TableHead>
-                <TableHead><Skeleton className="h-5 w-20" /></TableHead> {/* Tipo Acta */}
+                <TableHead><Skeleton className="h-5 w-20" /></TableHead>
                 <TableHead className="text-right"><Skeleton className="h-5 w-16 ml-auto" /></TableHead>
               </TableRow>
             </TableHeader>

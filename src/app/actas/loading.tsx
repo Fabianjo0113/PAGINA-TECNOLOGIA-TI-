@@ -15,7 +15,7 @@ export default function ActasListLoading() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead><Skeleton className="h-5 w-24" /></TableHead> 
+                <TableHead><Skeleton className="h-5 w-24" /></TableHead>
                 <TableHead><Skeleton className="h-5 w-32" /></TableHead>
                 <TableHead><Skeleton className="h-5 w-32" /></TableHead>
                 <TableHead><Skeleton className="h-5 w-20" /></TableHead>
