@@ -2,7 +2,6 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
 import { analyzeSignature, type SignatureAnalysisOutput } from '@/ai/flows/signature-analysis';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -65,7 +64,7 @@ export function SignatureAnalysisModal({ isOpen, onClose, signatureDataUri }: Si
         </DialogHeader>
         <div className="mt-4 space-y-4">
           <div className="border p-2 rounded-md flex justify-center bg-gray-50">
-            <Image src={signatureDataUri} alt="Firma Analizada" width={250} height={125} className="object-contain" />
+            <img src={signatureDataUri} alt="Firma Analizada" width={250} height={125} className="object-contain" />
           </div>
 
           {isLoading && (

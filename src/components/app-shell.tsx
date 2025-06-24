@@ -9,7 +9,6 @@ import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package } from 'lucide-react';
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -128,7 +127,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <SidebarHeader>
            <div className="flex h-14 items-center justify-center p-2">
              <Link href="/">
-                <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo-light.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" unoptimized={true} />
+                <img src="https://soportemutualser.firebaseapp.com/images/mutualser-logo-light.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" />
                 <Home className="hidden h-6 w-6 text-primary group-data-[collapsible=icon]:block"/>
              </Link>
            </div>
