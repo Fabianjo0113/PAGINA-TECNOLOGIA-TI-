@@ -43,7 +43,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [openMenus, setOpenMenus] = useState<string[]>([]);
+  const [openMenus, setOpenMenus] = useState<string | null>(null);
 
   // Auth state listener
   useEffect(() => {
@@ -81,14 +81,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     const activeParent = navItems.find(item => 
         item?.subItems?.some(sub => getIsActive(sub.href))
     );
-    if (activeParent && !openMenus.includes(activeParent.label)) {
-      setOpenMenus(prev => [...prev, activeParent.label]);
+    if (activeParent && openMenus !== activeParent.label) {
+      setOpenMenus(activeParent.label);
     }
   }, [pathname, navItems]);
 
   const toggleMenu = (label: string) => {
     setOpenMenus(prev => 
-        prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]
+        prev === label ? null : label
     );
   };
 
@@ -137,22 +137,20 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       <SidebarMenuButton onClick={() => toggleMenu(item.label)} tooltip={item.label} isActive={item.subItems.some(si => getIsActive(si.href))}>
                         <item.icon />
                         <span>{item.label}</span>
-                        <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus.includes(item.label) && "rotate-180")} />
+                        <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-180")} />
                       </SidebarMenuButton>
-                      {openMenus.includes(item.label) && (
-                        <SidebarMenuSub>
-                          {item.subItems.map(subItem => (
-                            <SidebarMenuSubItem key={subItem.href}>
-                              <SidebarMenuSubButton asChild isActive={getIsActive(subItem.href)}>
-                                <Link href={subItem.href}>
-                                  <subItem.icon className="h-4 w-4" />
-                                  <span>{subItem.label}</span>
-                                </Link>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      )}
+                      <SidebarMenuSub data-state={openMenus === item.label ? 'open' : 'closed'}>
+                        {item.subItems.map(subItem => (
+                          <SidebarMenuSubItem key={subItem.href}>
+                            <SidebarMenuSubButton asChild isActive={getIsActive(subItem.href)}>
+                              <Link href={subItem.href}>
+                                <subItem.icon className="h-4 w-4" />
+                                <span>{subItem.label}</span>
+                              </Link>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
                     </>
                   ) : (
                     <SidebarMenuButton asChild isActive={getIsActive(item.href!)} tooltip={item.label}>
