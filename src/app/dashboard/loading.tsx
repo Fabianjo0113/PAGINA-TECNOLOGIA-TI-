@@ -11,7 +11,7 @@ export default function DashboardLoading() {
       </div>
 
       {/* Stats Cards Skeleton */}
-      <div className="grid gap-4 md:grid-cols-3 mb-8">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
         {[...Array(3)].map((_, i) => (
           <Card key={i}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -25,6 +25,18 @@ export default function DashboardLoading() {
             </CardContent>
           </Card>
         ))}
+      </div>
+
+      {/* Chart Card Skeleton */}
+      <div className="grid gap-4 md:grid-cols-1">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-1/2" />
+          </CardHeader>
+          <CardContent className="flex items-center justify-center p-6">
+            <Skeleton className="h-[300px] w-[300px] rounded-full" />
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
