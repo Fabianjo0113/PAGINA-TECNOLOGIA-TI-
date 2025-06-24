@@ -7,11 +7,35 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home } from 'lucide-react';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package } from 'lucide-react';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+
+const navConfig = [
+  { href: '/', label: 'Menú Principal', icon: Home },
+  {
+    label: 'Actas Mantenimiento',
+    icon: FileText,
+    subItems: [
+      { href: '/crear-acta', label: 'Nueva Acta', icon: FilePlus },
+      { href: '/actas', label: 'Listado Actas', icon: List, admin: true },
+    ]
+  },
+  {
+    label: 'Actas Entrega/Retiro',
+    icon: Package,
+    admin: true,
+    subItems: [
+      { href: '/entrega-retiro-equipos', label: 'Nueva Acta', icon: PackageOpen },
+      { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List, admin: true },
+    ]
+  },
+  { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, admin: true },
+];
+
 
 const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
@@ -19,6 +43,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [openMenus, setOpenMenus] = useState<string[]>([]);
 
   // Auth state listener
   useEffect(() => {
@@ -29,22 +54,54 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
   
-  // Routes that don't need the sidebar
   const publicRoutes = useMemo(() => ['/login', '/signup'], []);
 
-  // Auth guard effect
+  const isAdmin = user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+  const navItems = useMemo(() => {
+    return navConfig
+        .filter(item => !item.admin || isAdmin) 
+        .map(item => {
+            if (item.subItems) {
+                const filteredSubItems = item.subItems.filter(sub => !sub.admin || isAdmin);
+                if (filteredSubItems.length === 0) return null;
+                return { ...item, subItems: filteredSubItems };
+            }
+            return item;
+        })
+        .filter(Boolean) as (typeof navConfig[number] & { subItems?: typeof navConfig[number]['subItems'] })[];
+  }, [isAdmin]);
+
+  const getIsActive = (href: string) => {
+    if (href === '/') return pathname === href;
+    return pathname.startsWith(href);
+  };
+  
+  useEffect(() => {
+    const activeParent = navItems.find(item => 
+        item?.subItems?.some(sub => getIsActive(sub.href))
+    );
+    if (activeParent && !openMenus.includes(activeParent.label)) {
+      setOpenMenus(prev => [...prev, activeParent.label]);
+    }
+  }, [pathname, navItems]);
+
+  const toggleMenu = (label: string) => {
+    setOpenMenus(prev => 
+        prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]
+    );
+  };
+
   useEffect(() => {
     if (!loading && !user && !publicRoutes.includes(pathname)) {
       router.push('/login');
     }
   }, [loading, user, pathname, router, publicRoutes]);
   
-  // Render children directly for public routes
   if (publicRoutes.includes(pathname)) {
     return <>{children}</>;
   }
 
-  // Render loader while auth state is resolving or if user is not yet available
   if (loading || !user) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
@@ -57,26 +114,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     await signOut(auth);
     toast({ title: "Sesión Cerrada", description: "Has cerrado sesión exitosamente." });
     router.push('/login');
-  };
-
-  const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-  const navItems = [
-    { href: '/', label: 'Menú Principal', icon: Home },
-    { href: '/crear-acta', label: 'Acta Mantenimiento', icon: FilePlus },
-    { href: '/actas', label: 'Listado Mantenimiento', icon: List, admin: true },
-    { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, admin: true },
-    { href: '/actas-entrega-retiro', label: 'Listado Entrega/Retiro', icon: List, admin: true },
-    { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, admin: true },
-  ].filter(item => !item.admin || isAdmin);
-  
-  const getIsActive = (href: string) => {
-    if (href === '/') {
-      return pathname === href;
-    }
-    // For nested routes, we check if the pathname starts with the href.
-    // e.g., /actas/123 should make the /actas link active.
-    return pathname.startsWith(href);
   };
 
   return (
@@ -93,14 +130,40 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <SidebarContent>
           <SidebarMenu>
             {navItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton asChild isActive={getIsActive(item.href)} tooltip={item.label}>
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              item && (
+                <SidebarMenuItem key={item.label}>
+                  {item.subItems ? (
+                    <>
+                      <SidebarMenuButton onClick={() => toggleMenu(item.label)} tooltip={item.label} isActive={item.subItems.some(si => getIsActive(si.href))}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                        <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus.includes(item.label) && "rotate-180")} />
+                      </SidebarMenuButton>
+                      {openMenus.includes(item.label) && (
+                        <SidebarMenuSub>
+                          {item.subItems.map(subItem => (
+                            <SidebarMenuSubItem key={subItem.href}>
+                              <SidebarMenuSubButton asChild isActive={getIsActive(subItem.href)}>
+                                <Link href={subItem.href}>
+                                  <subItem.icon className="h-4 w-4" />
+                                  <span>{subItem.label}</span>
+                                </Link>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ))}
+                        </SidebarMenuSub>
+                      )}
+                    </>
+                  ) : (
+                    <SidebarMenuButton asChild isActive={getIsActive(item.href!)} tooltip={item.label}>
+                      <Link href={item.href!}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  )}
+                </SidebarMenuItem>
+              )
             ))}
           </SidebarMenu>
         </SidebarContent>
