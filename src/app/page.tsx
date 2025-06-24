@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { useToast } from "@/hooks/use-toast";
 import { LogOut, FilePlus, ListChecks, LayoutDashboard, Loader2, PackageOpenIcon, History } from 'lucide-react';
 
-const ADMIN_EMAIL = 'soportemutualser@gmail.com';
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 export default function DashboardPage() {
   const router = useRouter();
