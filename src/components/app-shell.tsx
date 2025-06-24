@@ -1,8 +1,8 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -127,7 +127,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <SidebarHeader>
            <div className="flex h-14 items-center justify-center p-2">
              <Link href="/">
-                <img src="https://soportemutualser.firebaseapp.com/images/mutualser-logo-light.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" />
+                <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo-light.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" />
                 <Home className="hidden h-6 w-6 text-primary group-data-[collapsible=icon]:block"/>
              </Link>
            </div>

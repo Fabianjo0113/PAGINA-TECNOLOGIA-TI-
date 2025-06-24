@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -17,6 +16,7 @@ import { Eye, Save, Trash2, PlusCircle, Trash } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
+import Image from 'next/image';
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -102,10 +102,10 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             <CardHeader className="bg-blue-600 p-3 rounded-t-lg">
               <div className="flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <img id="logo-icontec-er" src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" />
-                  <img id="logo-iqnet-er" src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" />
+                  <Image id="logo-icontec-er" src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" />
+                  <Image id="logo-iqnet-er" src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" />
                 </div>
-                <img id="logo-mutualser-er" src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
+                <Image id="logo-mutualser-er" src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
               </div>
               <CardTitle className="text-center text-white text-base sm:text-lg md:text-xl font-bold mt-2">
                 FORMATO ACTA DE ENTREGA O RETIRO DE EQUIPOS DE CÓMPUTO
@@ -396,7 +396,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                   )} />
                   <Label className="text-xs font-semibold">Firma:</Label>
                   {readOnly && initialData?.entregadoPorFirma ? (
-                    <img src={initialData.entregadoPorFirma} alt="Firma Entregado Por" width={200} height={100} className="object-contain border rounded-md bg-white" />
+                    <Image src={initialData.entregadoPorFirma} alt="Firma Entregado Por" width={200} height={100} className="object-contain border rounded-md bg-white" />
                   ) : !readOnly ? (
                     <div className="space-y-1">
                       <SignatureCanvas 
@@ -420,7 +420,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                   )} />
                   <Label className="text-xs font-semibold">Firma:</Label>
                    {readOnly && initialData?.recibidoPorFirma ? (
-                    <img src={initialData.recibidoPorFirma} alt="Firma Recibido Por" width={200} height={100} className="object-contain border rounded-md bg-white" />
+                    <Image src={initialData.recibidoPorFirma} alt="Firma Recibido Por" width={200} height={100} className="object-contain border rounded-md bg-white" />
                   ) : !readOnly ? (
                     <div className="space-y-1">
                       <SignatureCanvas 

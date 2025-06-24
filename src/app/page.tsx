@@ -1,8 +1,8 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, User, ChevronDown } from 'lucide-react';
 import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
@@ -105,7 +105,7 @@ export default function MainMenuPage() {
         <div className="flex flex-col min-h-screen bg-gray-50">
             <header className="sticky top-0 z-20 flex justify-between items-center p-4 bg-white/80 backdrop-blur-lg border-b">
                 <div className="flex items-center gap-4">
-                   <img src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={34} className="object-contain" />
+                   <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={34} className="object-contain" />
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="text-sm text-muted-foreground hidden sm:inline">{user.email}</span>
@@ -116,7 +116,7 @@ export default function MainMenuPage() {
             </header>
             <main className="flex-grow container mx-auto p-4 sm:p-6 md:p-8">
                 <div className="text-center mb-8 flex flex-col items-center">
-                  <img src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia de T.I. Logo" width={100} height={100} className="object-contain mb-4"/>
+                  <Image src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia de T.I. Logo" width={100} height={100} className="object-contain mb-4"/>
                   <h1 className="text-3xl font-bold tracking-tight text-foreground">Gerencia de T.I.</h1>
                   <p className="text-muted-foreground mt-2">Selecciona una opción para comenzar.</p>
                 </div>
