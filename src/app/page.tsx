@@ -105,6 +105,11 @@ export default function DashboardPage() {
                   <PackageOpenIcon className="mr-2 h-5 w-5" /> Nueva Acta (Entrega/Retiro)
                 </Link>
               </Button>
+               <Button asChild className="w-full justify-start">
+                <Link href="/dashboard">
+                  <History className="mr-2 h-5 w-5" /> Historial de Actas
+                </Link>
+              </Button>
             </>
           )}
         </CardContent>
