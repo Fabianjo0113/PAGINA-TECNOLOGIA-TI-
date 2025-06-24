@@ -299,4 +299,3 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     </div>
   );
 }
-
