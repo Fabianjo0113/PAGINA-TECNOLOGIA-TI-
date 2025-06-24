@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -116,8 +115,9 @@ export default function MainMenuPage() {
                 </div>
             </header>
             <main className="flex-grow container mx-auto p-4 sm:p-6 md:p-8">
-                <div className="text-center mb-8">
-                  <h1 className="text-3xl font-bold tracking-tight text-foreground">¡Bienvenido a SignEase!</h1>
+                <div className="text-center mb-8 flex flex-col items-center">
+                  <Image src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia de T.I. Logo" width={100} height={100} className="object-contain mb-4" unoptimized={true} />
+                  <h1 className="text-3xl font-bold tracking-tight text-foreground">Gerencia de T.I.</h1>
                   <p className="text-muted-foreground mt-2">Selecciona una opción para comenzar.</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -127,7 +127,7 @@ export default function MainMenuPage() {
                 </div>
             </main>
              <footer className="text-center p-4 text-xs text-muted-foreground border-t bg-white">
-                Mutualser SignEase | Todos los derechos reservados.
+                Gerencia de T.I. | Todos los derechos reservados.
             </footer>
         </div>
     );

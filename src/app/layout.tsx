@@ -4,8 +4,8 @@ import { Toaster } from "@/components/ui/toaster";
 import AppShell from '@/components/app-shell';
 
 export const metadata: Metadata = {
-  title: 'SignEase',
-  description: 'Aplicación para dibujar y validar firmas digitalmente.',
+  title: 'Gerencia de T.I.',
+  description: 'Aplicación para la gestión de actas de la Gerencia de T.I.',
 };
 
 export default function RootLayout({
