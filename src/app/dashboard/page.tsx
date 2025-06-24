@@ -2,26 +2,12 @@
 import { getActas, getEntregaRetiroActas } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format } from 'date-fns';
-import { ArrowLeft, Eye, FileText, Package } from 'lucide-react';
+import { ArrowLeft, FileText, Package } from 'lucide-react';
 import Link from 'next/link';
 
 export default async function DashboardPage() {
   const maintenanceActas = await getActas();
   const deliveryActas = await getEntregaRetiroActas();
-
-  const allActas = [
-    ...maintenanceActas.map(acta => ({ ...acta, type: 'Mantenimiento', link: `/actas/${acta.id}` })),
-    ...deliveryActas.map(acta => ({ ...acta, type: 'Entrega/Retiro', link: `/actas-entrega-retiro/${acta.id}`, cedula: acta.cedulaUsuario }))
-  ];
-
-  // Sort all actas by creation date, descending
-  allActas.sort((a, b) => {
-    const dateA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
-    const dateB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
-    return dateB - dateA;
-  });
 
   const totalMaintenance = maintenanceActas.length;
   const totalDelivery = deliveryActas.length;
@@ -68,51 +54,6 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Combined History Table */}
-      <h2 className="text-2xl font-bold mb-4">Historial de Movimientos Recientes</h2>
-      <Card>
-        <CardContent className="p-0">
-          {allActas.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tipo de Acta</TableHead>
-                  <TableHead>Consecutivo</TableHead>
-                  <TableHead>Fecha Creación</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Cédula</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {allActas.slice(0, 50).map((acta) => ( // Show recent 50
-                  <TableRow key={`${acta.type}-${acta.id}`}>
-                    <TableCell>{acta.type}</TableCell>
-                    <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
-                    <TableCell>
-                      {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                    </TableCell>
-                    <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
-                    <TableCell>{acta.cedula || 'N/A'}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={acta.link}>
-                          <Eye className="mr-2 h-4 w-4" /> Ver
-                        </Link>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="p-6 text-center text-muted-foreground">
-              No se han registrado movimientos.
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }
