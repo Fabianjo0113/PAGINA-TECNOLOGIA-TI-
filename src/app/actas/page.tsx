@@ -11,7 +11,7 @@ export default async function ActasListPage() {
   const actas = await getActas();
 
   return (
-    <div className="container mx-auto py-10 px-4">
+    <div className="w-full">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Listado de Actas</h1>
         <Button asChild>

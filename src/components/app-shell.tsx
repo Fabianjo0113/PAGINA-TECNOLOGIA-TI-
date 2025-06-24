@@ -84,7 +84,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     if (activeParent && openMenus !== activeParent.label) {
       setOpenMenus(activeParent.label);
     }
-  }, [pathname, navItems]);
+  }, [pathname, navItems, openMenus]);
 
   const toggleMenu = (label: string) => {
     setOpenMenus(prev => 
@@ -115,6 +115,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     toast({ title: "Sesión Cerrada", description: "Has cerrado sesión exitosamente." });
     router.push('/login');
   };
+  
+  // For the main menu page, we don't render the sidebar, as it has its own layout.
+  if (pathname === '/') {
+    return <>{children}</>;
+  }
+
 
   return (
     <SidebarProvider>
@@ -122,7 +128,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <SidebarHeader>
            <div className="flex h-14 items-center justify-center p-2">
              <Link href="/">
-                <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" unoptimized={true} />
+                <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo-light.png" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" unoptimized={true} />
                 <Home className="hidden h-6 w-6 text-primary group-data-[collapsible=icon]:block"/>
              </Link>
            </div>
@@ -180,7 +186,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <header className="sticky top-0 z-10 flex h-14 items-center justify-end border-b bg-background px-4 md:hidden">
           <SidebarTrigger />
         </header>
-        {children}
+        <main className="p-4 sm:p-6 md:p-8">
+            {children}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

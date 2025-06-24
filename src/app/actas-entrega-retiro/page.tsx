@@ -11,7 +11,7 @@ export default async function ActasEntregaRetiroListPage() {
   const actas = await getEntregaRetiroActas();
 
   return (
-    <div className="container mx-auto py-10 px-4">
+    <div className="w-full">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Listado de Actas (Entrega/Retiro)</h1>
         <Button asChild>
