@@ -107,7 +107,7 @@ export default function DashboardPage() {
               </Button>
                <Button asChild className="w-full justify-start">
                 <Link href="/dashboard">
-                  <History className="mr-2 h-5 w-5" /> Historial de Actas
+                  <LayoutDashboard className="mr-2 h-5 w-5" /> Reporte de Actas
                 </Link>
               </Button>
             </>
