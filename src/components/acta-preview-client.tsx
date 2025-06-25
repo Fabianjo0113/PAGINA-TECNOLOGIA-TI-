@@ -144,6 +144,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
         clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
+        
+        const signatureButtons = Array.from(elementToProcess.querySelectorAll('button')) as HTMLButtonElement[];
+        signatureButtons.forEach(button => {
+            if(button.textContent?.includes('Limpiar')){
+                 button.style.display = 'none';
+            }
+        });
       };
 
       const canvas = await html2canvas(formCardElement, {
@@ -257,6 +264,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
         clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
+        
+        const signatureButtons = Array.from(elementToProcess.querySelectorAll('button')) as HTMLButtonElement[];
+        signatureButtons.forEach(button => {
+            if(button.textContent?.includes('Limpiar')){
+                 button.style.display = 'none';
+            }
+        });
       };
       
       const canvas = await html2canvas(formCardElement, {
