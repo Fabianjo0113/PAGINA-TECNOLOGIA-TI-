@@ -29,32 +29,24 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
   
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
     const images = Array.from(element.getElementsByTagName('img'));
-    if (images.length === 0) return Promise.resolve();
-    
-    const imagePromises = images.map(img => {
-        return new Promise<void>((resolve) => {
-            if (!img.src || img.src.startsWith('data:')) return resolve();
-            if (img.complete && img.naturalHeight !== 0) return resolve();
-            
-            let eventHandlersAttached = false;
-            const timeoutDuration = 10000;
-            const cleanup = () => { clearTimeout(timeoutId); img.removeEventListener('load', handleLoad); img.removeEventListener('error', handleError); };
-            const handleLoad = () => { if (eventHandlersAttached) { cleanup(); resolve(); } };
-            const handleError = () => { if (eventHandlersAttached) { cleanup(); resolve(); } };
-            const timeoutId = setTimeout(() => { if (eventHandlersAttached) { cleanup(); resolve(); } }, timeoutDuration);
-            
-            img.addEventListener('load', handleLoad);
-            img.addEventListener('error', handleError);
-            eventHandlersAttached = true;
-            
-            if (img.complete) {
-                cleanup();
-                if (img.naturalHeight !== 0) resolve();
-                else resolve();
-            }
+    const promises = images
+      .filter(img => img.src && !img.src.startsWith('data:')) // only wait for non-data URLs
+      .map(img => {
+        if (img.complete && img.naturalHeight !== 0) {
+          return Promise.resolve();
+        }
+        return new Promise<void>(resolve => {
+          img.onload = () => resolve();
+          img.onerror = () => {
+            console.error(`Could not load image: ${img.src}`);
+            resolve(); // Don't block PDF generation
+          };
         });
-    });
-    try { await Promise.all(imagePromises); } catch (error) { console.error("waitForImagesToLoad error:", error); }
+      });
+
+    if (promises.length > 0) {
+      await Promise.all(promises);
+    }
   }, []);
 
   const handleDownloadPdf = async () => {
@@ -174,8 +166,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     setIsProcessing(true);
     setGeneratedLink(null);
     setHasCopied(false);
-
     setIsEmailDialogOpen(false);
+
     toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
 
     await new Promise(resolve => setTimeout(resolve, 500));
@@ -350,7 +342,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                             <DialogHeader>
                               <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
                               <DialogDescription>
-                                Se generará un enlace seguro para compartir el PDF. Ingresa el correo del destinatario para pre-rellenar el email.
+                                Se generará un enlace seguro para compartir el PDF. Ingresa el correo del destinatario.
                               </DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
