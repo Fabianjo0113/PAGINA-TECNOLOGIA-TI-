@@ -165,7 +165,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
             
                 <div className="space-y-4 pt-4">
                     <FormLabel className="font-semibold">Tipos de Ítems en Remisión (Seleccione uno o más):</FormLabel>
-                    <div className="space-y-3 pl-1">
+                    <div className="flex flex-row items-center flex-wrap gap-8 pl-1 pt-2">
                         <FormField control={form.control} name="tiposItems.equipos" render={({ field }) => (
                              <FormItem className="flex items-center space-x-3">
                                 <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} /></FormControl>
