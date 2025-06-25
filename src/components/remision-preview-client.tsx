@@ -75,6 +75,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     });
 
     try {
+      await document.fonts.ready;
       await waitForImagesToLoad(formElement);
 
       const onCloneDocumentSetup = (documentClone: Document) => {
@@ -194,6 +195,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     });
 
     try {
+        await document.fonts.ready;
         await waitForImagesToLoad(formElement);
 
         const onCloneDocumentSetup = (documentClone: Document) => {

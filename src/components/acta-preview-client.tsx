@@ -105,6 +105,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     });
 
     try {
+      await document.fonts.ready;
       await waitForImagesToLoad(formCardElement); 
       
       const onCloneDocumentSetup = (documentClone: Document) => {
@@ -227,6 +228,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         return { el: ta, height: originalHeight };
       });
   
+      await document.fonts.ready;
       await waitForImagesToLoad(formCardElement);
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('acta-form-card');
