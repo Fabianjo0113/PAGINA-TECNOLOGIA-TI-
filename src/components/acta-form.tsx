@@ -481,71 +481,83 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               </div>
 
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Recibí a conformidad */}
-                  <div className="space-y-1">
-                    <h3 className="font-semibold text-sm text-center bg-gray-100 p-1.5 rounded-sm">Recibí a conformidad:</h3>
-                    <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="text-xs">Nombre Completo</FormLabel>
-                            <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl>
-                        </FormItem>
-                    )} />
-                    <div>
-                        <Label className="text-xs">Firma</Label>
-                        {readOnly ? (
+                <div className="space-y-2">
+                  {/* Recibí a conformidad Row */}
+                  <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                    <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
+                      <span className="text-center">Recibí a conformidad:</span>
+                    </div>
+                    
+                    <div className="border rounded-md p-1">
+                      <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
+                          <FormItem className="h-full">
+                              <FormControl className="h-full">
+                                  <Input placeholder="Nombre Completo" {...field} value={field.value || ''} disabled={readOnly} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
+                              </FormControl>
+                          </FormItem>
+                      )} />
+                    </div>
+
+                    <div className="border rounded-md p-1 flex flex-col items-center justify-center">
+                      {readOnly ? (
                           initialData?.firmaRecibiFirma ? (
-                            <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain border rounded-md bg-white mt-1" />
-                          ) : <p className="text-xs text-muted-foreground p-2 mt-1">No hay firma.</p>
-                        ) : (
-                          <div className="space-y-1 mt-1">
-                            <SignatureCanvas 
-                              ref={recibiSignatureCanvasRef} 
-                              width={300} 
-                              height={100}
-                              className="rounded-md border-input"
-                              initialDataURL={initialData?.firmaRecibiFirma}
-                            />
-                            <div className="flex gap-2">
-                              <Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}>
-                                <Trash2 className="mr-1 h-3 w-3" /> Limpiar
-                              </Button>
-                            </div>
+                          <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain bg-white max-h-full" />
+                          ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
+                      ) : (
+                          <div className="space-y-1">
+                              <SignatureCanvas 
+                                  ref={recibiSignatureCanvasRef} 
+                                  width={300} 
+                                  height={100}
+                                  className="rounded-md"
+                                  initialDataURL={initialData?.firmaRecibiFirma}
+                              />
+                              <div className="flex justify-center gap-2">
+                                  <Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}>
+                                  <Trash2 className="mr-1 h-3 w-3" /> Limpiar
+                                  </Button>
+                              </div>
                           </div>
-                        )}
+                      )}
                     </div>
                   </div>
 
-                  {/* Entrega a conformidad */}
-                  <div className="space-y-1">
-                      <h3 className="font-semibold text-sm text-center bg-gray-100 p-1.5 rounded-sm">Entrega a conformidad:</h3>
-                      <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
-                          <FormItem>
-                              <FormLabel className="text-xs">Nombre Completo</FormLabel>
-                              <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-7 text-xs w-full"/></FormControl>
-                          </FormItem>
-                      )} />
-                      <div>
-                          <Label className="text-xs">Firma</Label>
+                  {/* Entrega a conformidad Row */}
+                  <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                      <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
+                          <span className="text-center">Entrega a conformidad:</span>
+                      </div>
+                      
+                      <div className="border rounded-md p-1">
+                          <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
+                              <FormItem className="h-full">
+                                  <FormControl className="h-full">
+                                      <Input placeholder="Nombre Completo" {...field} value={field.value || ''} disabled={readOnly} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
+                                  </FormControl>
+                              </FormItem>
+                          )} />
+                      </div>
+                      
+                      <div className="border rounded-md p-1 flex flex-col items-center justify-center">
                           {readOnly ? (
-                            initialData?.firmaEntregaFirma ? (
-                              <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain border rounded-md bg-white mt-1" />
-                            ) : <p className="text-xs text-muted-foreground p-2 mt-1">No hay firma.</p>
+                              initialData?.firmaEntregaFirma ? (
+                              <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain bg-white max-h-full" />
+                              ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
                           ) : (
-                            <div className="space-y-1 mt-1">
-                              <SignatureCanvas 
-                                ref={entregaSignatureCanvasRef} 
-                                width={300} 
-                                height={100}
-                                className="rounded-md border-input"
-                                initialDataURL={initialData?.firmaEntregaFirma}
-                              />
-                               <div className="flex gap-2">
-                                <Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}>
-                                  <Trash2 className="mr-1 h-3 w-3" /> Limpiar
-                                </Button>
+                              <div className="space-y-1">
+                                  <SignatureCanvas 
+                                      ref={entregaSignatureCanvasRef} 
+                                      width={300} 
+                                      height={100}
+                                      className="rounded-md"
+                                      initialDataURL={initialData?.firmaEntregaFirma}
+                                  />
+                                  <div className="flex justify-center gap-2">
+                                      <Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}>
+                                      <Trash2 className="mr-1 h-3 w-3" /> Limpiar
+                                      </Button>
+                                  </div>
                               </div>
-                            </div>
                           )}
                       </div>
                   </div>
