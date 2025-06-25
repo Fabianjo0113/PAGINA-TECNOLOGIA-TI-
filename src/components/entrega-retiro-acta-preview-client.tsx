@@ -32,7 +32,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
     const images = Array.from(element.getElementsByTagName('img'));
     const promises = images
-      .filter(img => img.src && (!img.complete || img.naturalHeight === 0))
+      .filter(img => img.src && !img.complete)
       .map(img => new Promise<void>(resolve => {
           const timeout = setTimeout(() => {
               console.warn(`Image loading timed out: ${img.src}`);
@@ -57,7 +57,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
   const handleDownloadPdf = async () => {
     const formCardElement = document.getElementById('entrega-retiro-form-card');
-    
     if (!formCardElement) {
       toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
       return;
@@ -81,41 +80,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('entrega-retiro-form-card');
         if (!elementToProcess) return;
-
-        const originalElementsWithBg = formCardElement.querySelectorAll('[class*="bg-"]');
-        const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
-        originalElementsWithBg.forEach((originalEl, index) => {
-          if (clonedElementsWithBg[index]) {
-            const bgColor = window.getComputedStyle(originalEl).backgroundColor;
-            if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
-              (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
-            }
-          }
-        });
-        
-        const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
-        const textInputFields = Array.from(documentClone.querySelectorAll(inputSelectors)) as HTMLInputElement[];
-        textInputFields.forEach((input) => {
-            const div = documentClone.createElement('div');
-            div.textContent = input.value;
-            const s = window.getComputedStyle(input);
-            div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:${s.alignItems === 'normal' ? 'center' : s.alignItems};box-sizing:border-box;background-color:transparent;`;
-            input.parentNode?.replaceChild(div, input);
-        });
-
-        const clonedTextareas = Array.from(documentClone.querySelectorAll('textarea')) as HTMLTextAreaElement[];
-        clonedTextareas.forEach((textarea) => {
-            const div = documentClone.createElement('div');
-            div.textContent = textarea.value;
-            div.style.whiteSpace = 'pre-wrap';
-            const s = window.getComputedStyle(textarea);
-            div.style.cssText = `width:${s.width};min-height:${s.height};height:${textarea.scrollHeight > parseFloat(s.height) ? `${textarea.scrollHeight}px` : s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:transparent;`;
-            textarea.parentNode?.replaceChild(div, textarea);
-        });
-
-        const clonedCheckboxes = Array.from(documentClone.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
-        clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
-        
         const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
         allButtonsInCard.forEach(button => {
             (button as HTMLElement).style.display = 'none';
@@ -177,67 +141,34 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       return;
     }
 
-    setIsGeneratingLink(true);
-    setGeneratedLink(null);
-    setHasCopied(false);
     setIsEmailDialogOpen(false);
-    
+    setIsGeneratingLink(true);
     toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
     
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const formCardElement = document.getElementById('entrega-retiro-form-card');
+    if (!formCardElement) {
+        toast({ title: "Error", description: "No se encontró el elemento del formulario.", variant: "destructive" });
+        setIsGeneratingLink(false);
+        return;
+    }
+
+    const textareas = Array.from(formCardElement.querySelectorAll('textarea'));
+    const originalTextareaHeights: {el: HTMLTextAreaElement, height: string}[] = [];
+    textareas.forEach(ta => {
+        originalTextareaHeights.push({el: ta, height: ta.style.height});
+        ta.style.height = 'auto';
+        ta.style.height = `${ta.scrollHeight}px`;
+    });
 
     try {
-        const formCardElement = document.getElementById('entrega-retiro-form-card');
-        if (!formCardElement) throw new Error("No se encontró el elemento del formulario.");
-
-        const textareas = Array.from(formCardElement.querySelectorAll('textarea'));
-        const originalTextareaHeights = textareas.map(ta => {
-          const originalHeight = ta.style.height;
-          ta.style.height = 'auto';
-          ta.style.height = `${ta.scrollHeight}px`;
-          return { el: ta, height: originalHeight };
-        });
-
         await document.fonts.ready;
         await waitForImagesToLoad(formCardElement);
+        
         const onCloneDocumentSetup = (documentClone: Document) => {
             const elementToProcess = documentClone.getElementById('entrega-retiro-form-card');
             if (!elementToProcess) return;
-
-            const originalElementsWithBg = formCardElement.querySelectorAll('[class*="bg-"]');
-            const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
-            originalElementsWithBg.forEach((originalEl, index) => {
-              if (clonedElementsWithBg[index]) {
-                const bgColor = window.getComputedStyle(originalEl).backgroundColor;
-                if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
-                  (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
-                }
-              }
-            });
-            
-            const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
-            const textInputFields = Array.from(documentClone.querySelectorAll(inputSelectors)) as HTMLInputElement[];
-            textInputFields.forEach((input) => {
-                const div = documentClone.createElement('div');
-                div.textContent = input.value;
-                const s = window.getComputedStyle(input);
-                div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:${s.alignItems === 'normal' ? 'center' : s.alignItems};box-sizing:border-box;background-color:transparent;`;
-                input.parentNode?.replaceChild(div, input);
-            });
-
-            const clonedTextareas = Array.from(documentClone.querySelectorAll('textarea')) as HTMLTextAreaElement[];
-            clonedTextareas.forEach((textarea) => {
-                const div = documentClone.createElement('div');
-                div.textContent = textarea.value;
-                div.style.whiteSpace = 'pre-wrap';
-                const s = window.getComputedStyle(textarea);
-                div.style.cssText = `width:${s.width};min-height:${s.height};height:${textarea.scrollHeight > parseFloat(s.height) ? `${textarea.scrollHeight}px` : s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:transparent;`;
-                textarea.parentNode?.replaceChild(div, textarea);
-            });
-
-            const clonedCheckboxes = Array.from(documentClone.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
-            clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
-            
             const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
             allButtonsInCard.forEach(button => {
                 (button as HTMLElement).style.display = 'none';
@@ -246,10 +177,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         const canvas = await html2canvas(formCardElement, {
             scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
             onclone: onCloneDocumentSetup
-        });
-
-        originalTextareaHeights.forEach(({ el, height }) => {
-            el.style.height = height;
         });
 
         const imgData = canvas.toDataURL('image/png', 1.0);
@@ -298,6 +225,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             variant: "destructive",
         });
     } finally {
+        originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
         setIsGeneratingLink(false);
     }
   };
@@ -343,7 +271,15 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
               )}
             </Button>
             <Button variant="outline" onClick={openEmailDialog} disabled={isDownloading || isGeneratingLink}>
-              <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
+              {isGeneratingLink ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
+                  </>
+              )}
             </Button>
              <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
               <DialogContent className="sm:max-w-md">

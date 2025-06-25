@@ -31,7 +31,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
     const images = Array.from(element.getElementsByTagName('img'));
     const promises = images
-      .filter(img => img.src && (!img.complete || img.naturalHeight === 0))
+      .filter(img => img.src && !img.complete)
       .map(img => new Promise<void>(resolve => {
           const timeout = setTimeout(() => {
               console.warn(`Image loading timed out: ${img.src}`);
@@ -78,41 +78,6 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('remision-form');
         if (!elementToProcess) return;
-
-        const originalElementsWithBg = formElement.querySelectorAll('[class*="bg-"]');
-        const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
-        originalElementsWithBg.forEach((originalEl, index) => {
-            if (clonedElementsWithBg[index]) {
-                const bgColor = window.getComputedStyle(originalEl).backgroundColor;
-                if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
-                    (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
-                }
-            }
-        });
-        
-        const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
-        const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
-        textInputFields.forEach((input) => {
-            const div = documentClone.createElement('div');
-            div.textContent = input.value;
-            const s = window.getComputedStyle(input);
-            div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border: 1px solid #ccc; font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:center;box-sizing:border-box;background-color:#f9f9f9;`;
-            input.parentNode?.replaceChild(div, input);
-        });
-    
-        const clonedTextareas = Array.from(elementToProcess.querySelectorAll('textarea'));
-        clonedTextareas.forEach((textarea) => {
-            const div = documentClone.createElement('div');
-            div.textContent = textarea.value;
-            div.style.whiteSpace = 'pre-wrap';
-            const s = window.getComputedStyle(textarea);
-            div.style.cssText = `width:${s.width};min-height:${s.height};height:auto;padding:${s.padding};margin:${s.margin};border:1px solid #ccc;font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:#f9f9f9;`;
-            textarea.parentNode?.replaceChild(div, textarea);
-        });
-    
-        const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]'));
-        clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', (c as HTMLInputElement).checked ? '#333' : 'white', 'important'); });
-    
         const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
         allButtonsInCard.forEach(button => {
             (button as HTMLElement).style.display = 'none';
@@ -168,18 +133,15 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       return;
     }
 
-    setIsGeneratingLink(true);
-    setGeneratedLink(null);
-    setHasCopied(false);
     setIsEmailDialogOpen(false);
-
+    setIsGeneratingLink(true);
     toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
 
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 100));
 
     const formElement = document.getElementById('remision-form');
     if (!formElement) {
-        toast({ title: "Error", description: "No se encontró el formulario para generar el PDF.", variant: "destructive" });
+        toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
         setIsGeneratingLink(false);
         return;
     }
@@ -198,41 +160,6 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         const onCloneDocumentSetup = (documentClone: Document) => {
           const elementToProcess = documentClone.getElementById('remision-form');
           if (!elementToProcess) return;
-
-          const originalElementsWithBg = formElement.querySelectorAll('[class*="bg-"]');
-          const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
-          originalElementsWithBg.forEach((originalEl, index) => {
-              if (clonedElementsWithBg[index]) {
-                  const bgColor = window.getComputedStyle(originalEl).backgroundColor;
-                  if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
-                      (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
-                  }
-              }
-          });
-          
-          const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
-          const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
-          textInputFields.forEach((input) => {
-              const div = documentClone.createElement('div');
-              div.textContent = input.value;
-              const s = window.getComputedStyle(input);
-              div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border: 1px solid #ccc; font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:center;box-sizing:border-box;background-color:#f9f9f9;`;
-              input.parentNode?.replaceChild(div, input);
-          });
-      
-          const clonedTextareas = Array.from(elementToProcess.querySelectorAll('textarea'));
-          clonedTextareas.forEach((textarea) => {
-              const div = documentClone.createElement('div');
-              div.textContent = textarea.value;
-              div.style.whiteSpace = 'pre-wrap';
-              const s = window.getComputedStyle(textarea);
-              div.style.cssText = `width:${s.width};min-height:${s.height};height:auto;padding:${s.padding};margin:${s.margin};border:1px solid #ccc;font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:#f9f9f9;`;
-              textarea.parentNode?.replaceChild(div, textarea);
-          });
-      
-          const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]'));
-          clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', (c as HTMLInputElement).checked ? '#333' : 'white', 'important'); });
-      
           const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
           allButtonsInCard.forEach(button => {
               (button as HTMLElement).style.display = 'none';
@@ -338,7 +265,15 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                     )}
                     </Button>
                     <Button variant="outline" onClick={openEmailDialog} disabled={isDownloading || isGeneratingLink}>
-                        <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
+                        {isGeneratingLink ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Enviando...
+                            </>
+                        ) : (
+                            <>
+                                <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
+                            </>
+                        )}
                     </Button>
                     <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
                       <DialogContent className="sm:max-w-md">
