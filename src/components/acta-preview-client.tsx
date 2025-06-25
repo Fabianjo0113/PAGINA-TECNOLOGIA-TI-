@@ -9,6 +9,9 @@ import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -17,6 +20,8 @@ interface ActaPreviewClientProps {
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('');
 
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
     const images = Array.from(element.getElementsByTagName('img'));
@@ -102,13 +107,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const elementToProcess = documentClone.getElementById('acta-form-card');
         if (!elementToProcess) return;
 
-        // Apply computed background colors
         const originalElementsWithBg = formCardElement.querySelectorAll('[class*="bg-"]');
         const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
         originalElementsWithBg.forEach((originalEl, index) => {
           if (clonedElementsWithBg[index]) {
             const bgColor = window.getComputedStyle(originalEl).backgroundColor;
-            if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') { // Ensure it's not transparent
+            if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
               (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
             }
           }
@@ -187,20 +191,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     }
   };
 
-  const handleSendEmail = async () => {
-    toast({
-      title: "Preparando Correo...",
-      description: "Primero se descargará el PDF. Luego, podrás adjuntarlo al correo que se abrirá.",
-    });
+  const handlePrepareAndSendEmail = async () => {
+    if (!recipientEmail || !recipientEmail.includes('@')) {
+      toast({
+        title: "Correo no válido",
+        description: "Por favor, ingrese una dirección de correo electrónico válida.",
+        variant: "destructive",
+      });
+      return;
+    }
 
+    setIsEmailDialogOpen(false);
     await handleDownloadPdf();
 
     const subject = `Acta de Mantenimiento: ${acta.consecutivo || acta.id}`;
     const body = `Hola,\n\nEl acta de mantenimiento con consecutivo ${acta.consecutivo || acta.id} se ha descargado y está lista para ser adjuntada a este correo.\n\nPor favor, busca el archivo en tu carpeta de descargas.\n\nSaludos.`;
-    const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const mailtoLink = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
     setTimeout(() => {
         window.location.href = mailtoLink;
+        setRecipientEmail('');
     }, 500);
   };
 
@@ -227,9 +237,42 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 </>
               )}
             </Button>
-             <Button onClick={handleSendEmail} variant="outline" disabled={isDownloadingPdf}>
-                <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
-            </Button>
+             <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" disabled={isDownloadingPdf}>
+                    <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
+                    <DialogDescription>
+                      Ingresa el correo del destinatario. Se descargará el PDF localmente y se abrirá tu cliente de correo para que lo adjuntes.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="email" className="text-right">
+                            Correo
+                        </Label>
+                        <Input
+                            id="email"
+                            type="email"
+                            placeholder="destinatario@ejemplo.com"
+                            className="col-span-3"
+                            value={recipientEmail}
+                            onChange={(e) => setRecipientEmail(e.target.value)}
+                        />
+                    </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => { setIsEmailDialogOpen(false); setRecipientEmail(''); }}>Cancelar</Button>
+                  <Button onClick={handlePrepareAndSendEmail} disabled={isDownloadingPdf}>
+                    {isDownloadingPdf ? 'Generando...' : 'Enviar'}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
       </div>
