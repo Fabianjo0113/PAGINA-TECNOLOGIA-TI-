@@ -73,6 +73,13 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     };
     onSubmit(finalData);
   };
+  
+  const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
+    if (element) {
+      element.style.height = 'auto'; 
+      element.style.height = `${element.scrollHeight}px`;
+    }
+  };
 
   return (
     <Form {...form}>
@@ -214,7 +221,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                                 </Button>
                             )}
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-start">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                            <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
                                 <FormItem className="md:col-span-2 space-y-1">
                                     <FormLabel>Serial/No.Parte/Documento</FormLabel>
@@ -225,17 +232,31 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                            <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
                                <FormItem className="md:col-span-1 space-y-1">
                                    <FormLabel>Cantidad</FormLabel>
-                                   <FormControl><Input type="number" {...field} min="1" disabled={readOnly} /></FormControl>
+                                   <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" disabled={readOnly} /></FormControl>
                                    <FormMessage />
                                </FormItem>
                            )} />
-                           <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
-                               <FormItem className="md:col-span-3 space-y-1">
-                                   <FormLabel>Descripción</FormLabel>
-                                   <FormControl><Input {...field} placeholder="Descripción detallada del elemento" disabled={readOnly} /></FormControl>
-                                   <FormMessage />
-                               </FormItem>
-                           )} />
+                        </div>
+                         <div className="space-y-1">
+                            <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Descripción</FormLabel>
+                                    <FormControl>
+                                      <Textarea 
+                                        {...field} 
+                                        placeholder="Descripción detallada del elemento" 
+                                        disabled={readOnly}
+                                        className="resize-none"
+                                        onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
+                                        ref={(e) => {
+                                          field.ref(e);
+                                          if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);}
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
                         </div>
                     </div>
                 ))}
