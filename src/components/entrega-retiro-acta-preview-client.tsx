@@ -118,11 +118,9 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         const clonedCheckboxes = Array.from(documentClone.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
         clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
         
-        const signatureButtons = Array.from(documentClone.querySelectorAll('button')) as HTMLButtonElement[];
-        signatureButtons.forEach(button => {
-            if(button.textContent?.includes('Analizar') || button.textContent?.includes('Limpiar')){
-                 button.style.display = 'none';
-            }
+        const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
+        allButtonsInCard.forEach(button => {
+            (button as HTMLElement).style.display = 'none';
         });
       };
 
@@ -237,11 +235,9 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             const clonedCheckboxes = Array.from(documentClone.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
             clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
             
-            const signatureButtons = Array.from(documentClone.querySelectorAll('button')) as HTMLButtonElement[];
-            signatureButtons.forEach(button => {
-                if(button.textContent?.includes('Analizar') || button.textContent?.includes('Limpiar')){
-                    button.style.display = 'none';
-                }
+            const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
+            allButtonsInCard.forEach(button => {
+                (button as HTMLElement).style.display = 'none';
             });
         };
         const canvas = await html2canvas(formCardElement, {

@@ -145,11 +145,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
         clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
         
-        const signatureButtons = Array.from(elementToProcess.querySelectorAll('button')) as HTMLButtonElement[];
-        signatureButtons.forEach(button => {
-            if(button.textContent?.includes('Limpiar')){
-                 button.style.display = 'none';
-            }
+        const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
+        allButtonsInCard.forEach(button => {
+            (button as HTMLElement).style.display = 'none';
         });
       };
 
@@ -217,7 +215,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const formCardElement = document.getElementById('acta-form-card');
       if (!formCardElement) throw new Error("No se encontró el elemento del formulario.");
   
-      // Temporarily adjust textareas for full content capture
       const textareas = Array.from(formCardElement.querySelectorAll('textarea'));
       const originalTextareaHeights = textareas.map(ta => {
         const originalHeight = ta.style.height;
@@ -265,11 +262,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
         clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
         
-        const signatureButtons = Array.from(elementToProcess.querySelectorAll('button')) as HTMLButtonElement[];
-        signatureButtons.forEach(button => {
-            if(button.textContent?.includes('Limpiar')){
-                 button.style.display = 'none';
-            }
+        const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
+        allButtonsInCard.forEach(button => {
+            (button as HTMLElement).style.display = 'none';
         });
       };
       
@@ -278,7 +273,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         onclone: (doc) => onCloneDocumentSetup(doc)
       });
   
-      // Restore original textarea heights
       originalTextareaHeights.forEach(({ el, height }) => {
         el.style.height = height;
       });

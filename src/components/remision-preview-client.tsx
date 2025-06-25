@@ -115,8 +115,9 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]'));
         clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', (c as HTMLInputElement).checked ? '#333' : 'white', 'important'); });
     
-        Array.from(documentClone.querySelectorAll('button')).forEach(button => {
-          if(button.textContent?.includes('Limpiar')) button.style.display = 'none';
+        const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
+        allButtonsInCard.forEach(button => {
+            (button as HTMLElement).style.display = 'none';
         });
       };
 
@@ -229,8 +230,9 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
           const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]'));
           clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', (c as HTMLInputElement).checked ? '#333' : 'white', 'important'); });
       
-          Array.from(documentClone.querySelectorAll('button')).forEach(button => {
-            if(button.textContent?.includes('Limpiar')) button.style.display = 'none';
+          const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
+          allButtonsInCard.forEach(button => {
+              (button as HTMLElement).style.display = 'none';
           });
         };
 
