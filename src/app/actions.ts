@@ -89,6 +89,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
         id: doc.id,
         ...data,
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
       } as ActaData & { id: string };
     });
     return actas;
@@ -109,6 +110,7 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
         id: docSnap.id,
         ...data,
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
       } as ActaData & { id: string };
     } else {
       return null;
