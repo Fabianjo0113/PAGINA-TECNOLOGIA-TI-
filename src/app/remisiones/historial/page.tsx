@@ -1,0 +1,68 @@
+
+import { getRemisiones } from '@/app/actions';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { format } from 'date-fns';
+import { Eye, PlusCircle } from 'lucide-react';
+import Link from 'next/link';
+
+export default async function RemisionesHistorialPage() {
+  const remisiones = await getRemisiones();
+
+  return (
+    <div className="w-full">
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold">Historial de Remisiones</h1>
+        <Button asChild>
+          <Link href="/remisiones">
+            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Remisión
+          </Link>
+        </Button>
+      </div>
+
+      {remisiones.length === 0 ? (
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-center text-muted-foreground">No hay remisiones guardadas todavía.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Consecutivo</TableHead>
+                  <TableHead>Fecha Solicitud</TableHead>
+                  <TableHead>Origen</TableHead>
+                  <TableHead>Destino</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {remisiones.map((remision) => (
+                  <TableRow key={remision.id}>
+                    <TableCell>{remision.consecutivo || 'N/A'}</TableCell>
+                    <TableCell>
+                      {remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud), "dd/MM/yyyy") : 'N/A'}
+                    </TableCell>
+                    <TableCell>{remision.origen || 'N/A'}</TableCell>
+                    <TableCell>{remision.destino || 'N/A'}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/remisiones/${remision.id}`}>
+                          <Eye className="mr-2 h-4 w-4" /> Ver
+                        </Link>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

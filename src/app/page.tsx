@@ -34,7 +34,15 @@ const navConfig = [
     ]
   },
   { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, admin: true, description: 'Visualizar estadísticas y reportes.' },
-  { href: '/remisiones', label: 'Remisiones', icon: Truck, admin: true, description: 'Gestionar remisiones de equipos.' },
+  {
+    label: 'Remisiones',
+    icon: Truck,
+    admin: true,
+    subItems: [
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, description: 'Crear y enviar una nueva remisión.' },
+      { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List, description: 'Consultar remisiones existentes.' }
+    ]
+  }
 ];
 
 const MenuCard = ({ href, label, icon: Icon, description }: { href: string, label: string, icon: React.ElementType, description: string }) => (

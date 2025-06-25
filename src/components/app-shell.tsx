@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -33,7 +34,15 @@ const navConfig = [
     ]
   },
   { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, admin: true },
-  { href: '/remisiones', label: 'Remisiones', icon: Truck, admin: true },
+  {
+    label: 'Remisiones',
+    icon: Truck,
+    admin: true,
+    subItems: [
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
+      { href: '/remisiones/historial', label: 'Historial', icon: List },
+    ]
+  }
 ];
 
 
