@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { EntregaRetiroActaData } from '@/lib/schema';
@@ -168,11 +167,21 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     }
   };
 
-  const handleSendEmail = () => {
+  const handleSendEmail = async () => {
+    toast({
+      title: "Preparando Correo...",
+      description: "Primero se descargará el PDF. Luego, podrás adjuntarlo al correo que se abrirá.",
+    });
+
+    await handleDownloadPdf();
+
     const subject = `Acta de Entrega/Retiro: ${acta.consecutivo || acta.id}`;
-    const body = `Hola,\n\nEste es un borrador para enviar el acta de entrega/retiro con consecutivo ${acta.consecutivo || acta.id}.\n\nPor favor, primero descarga el PDF usando el botón "Descargar PDF" y luego adjúntalo a este correo antes de enviarlo.\n\nSaludos.`;
+    const body = `Hola,\n\nEl acta de Entrega/Retiro con consecutivo ${acta.consecutivo || acta.id} se ha descargado y está lista para ser adjuntada a este correo.\n\nPor favor, busca el archivo en tu carpeta de descargas.\n\nSaludos.`;
     const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailtoLink;
+
+    setTimeout(() => {
+        window.location.href = mailtoLink;
+    }, 500);
   };
 
 
@@ -197,7 +206,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
                 </>
               )}
             </Button>
-             <Button onClick={handleSendEmail} variant="outline">
+             <Button onClick={handleSendEmail} variant="outline" disabled={isDownloadingPdf}>
                 <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
             </Button>
           </div>

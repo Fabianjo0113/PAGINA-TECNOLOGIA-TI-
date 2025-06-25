@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
@@ -156,11 +155,21 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     }
   };
 
-  const handleSendEmail = () => {
+  const handleSendEmail = async () => {
+    toast({
+      title: "Preparando Correo...",
+      description: "Primero se descargará el PDF. Luego, podrás adjuntarlo al correo que se abrirá.",
+    });
+
+    await handleDownloadPdf();
+
     const subject = `Remisión: ${remision.consecutivo || remision.id}`;
-    const body = `Hola,\n\nEste es un borrador para enviar la remisión con consecutivo ${remision.consecutivo || remision.id}.\n\nPor favor, primero descarga el PDF usando el botón "Descargar PDF" y luego adjúntalo a este correo antes de enviarlo.\n\nSaludos.`;
+    const body = `Hola,\n\nLa remisión con consecutivo ${remision.consecutivo || remision.id} se ha descargado y está lista para ser adjuntada a este correo.\n\nPor favor, busca el archivo en tu carpeta de descargas.\n\nSaludos.`;
     const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailtoLink;
+
+    setTimeout(() => {
+        window.location.href = mailtoLink;
+    }, 500);
   };
 
   return (
@@ -187,7 +196,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                         </>
                     )}
                     </Button>
-                    <Button onClick={handleSendEmail} variant="outline">
+                    <Button onClick={handleSendEmail} variant="outline" disabled={isDownloadingPdf}>
                       <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
                     </Button>
                 </div>
