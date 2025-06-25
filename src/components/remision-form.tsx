@@ -304,7 +304,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4 border p-4 rounded-md bg-gray-50/50">
+                <div className="space-y-2 border p-4 rounded-md bg-gray-50/50">
                     <h3 className="font-semibold text-center text-gray-700">ENTREGA</h3>
                     <FormField control={form.control} name="entregaNombre" render={({ field }) => (
                         <FormItem><FormLabel>Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre de quien entrega" disabled={readOnly} /></FormControl><FormMessage /></FormItem>
@@ -315,16 +315,16 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <FormItem>
                         <FormLabel>Firma</FormLabel>
                         {readOnly && initialData?.entregaFirma ? (
-                            <Image src={initialData.entregaFirma} alt="Firma Entrega" width={300} height={150} className="object-contain border rounded-md" unoptimized/>
+                            <Image src={initialData.entregaFirma} alt="Firma Entrega" width={300} height={100} className="object-contain border rounded-md" unoptimized/>
                         ) : !readOnly ? (
                             <>
-                                <SignatureCanvas ref={entregaSignatureCanvasRef} initialDataURL={initialData?.entregaFirma} width={300} height={150} className="w-full h-auto aspect-[2/1] rounded-md border-input" />
+                                <SignatureCanvas ref={entregaSignatureCanvasRef} initialDataURL={initialData?.entregaFirma} width={300} height={100} className="w-full h-auto aspect-[3/1] rounded-md border-input" />
                                 <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => entregaSignatureCanvasRef.current?.clear()}><Trash2 className="mr-2 h-3 w-3" />Limpiar</Button>
                             </>
                         ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>}
                     </FormItem>
                 </div>
-                <div className="space-y-4 border p-4 rounded-md bg-gray-50/50">
+                <div className="space-y-2 border p-4 rounded-md bg-gray-50/50">
                     <h3 className="font-semibold text-center text-gray-700">RECIBE</h3>
                     <FormField control={form.control} name="recibeNombre" render={({ field }) => (
                         <FormItem><FormLabel>Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre de quien recibe" disabled={readOnly} /></FormControl><FormMessage /></FormItem>
@@ -335,10 +335,10 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <FormItem>
                         <FormLabel>Firma</FormLabel>
                         {readOnly && initialData?.recibeFirma ? (
-                            <Image src={initialData.recibeFirma} alt="Firma Recibe" width={300} height={150} className="object-contain border rounded-md" unoptimized/>
+                            <Image src={initialData.recibeFirma} alt="Firma Recibe" width={300} height={100} className="object-contain border rounded-md" unoptimized/>
                         ) : !readOnly ? (
                             <>
-                                <SignatureCanvas ref={recibeSignatureCanvasRef} initialDataURL={initialData?.recibeFirma} width={300} height={150} className="w-full h-auto aspect-[2/1] rounded-md border-input" />
+                                <SignatureCanvas ref={recibeSignatureCanvasRef} initialDataURL={initialData?.recibeFirma} width={300} height={100} className="w-full h-auto aspect-[3/1] rounded-md border-input" />
                                 <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => recibeSignatureCanvasRef.current?.clear()}><Trash2 className="mr-2 h-3 w-3" />Limpiar</Button>
                             </>
                         ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>}
