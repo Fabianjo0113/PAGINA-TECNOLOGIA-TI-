@@ -143,9 +143,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       return;
     }
 
-    setIsEmailDialogOpen(false);
     setIsGeneratingLink(true);
-    toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
     
     await new Promise(resolve => setTimeout(resolve, 100));
 
@@ -153,6 +151,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     if (!formCardElement) {
         toast({ title: "Error", description: "No se encontró el elemento del formulario.", variant: "destructive" });
         setIsGeneratingLink(false);
+        setIsEmailDialogOpen(false);
         return;
     }
 
@@ -219,7 +218,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
         setGeneratedLink(result.url);
         toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
-        setIsEmailDialogOpen(true);
 
     } catch (error) {
         console.error('Error en el flujo de correo:', error);
@@ -228,6 +226,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             description: error instanceof Error ? error.message : "Ocurrió un error inesperado.",
             variant: "destructive",
         });
+        setIsEmailDialogOpen(false);
     } finally {
         originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
         setIsGeneratingLink(false);
@@ -263,7 +262,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             </Link>
           </Button>
           <div className="flex gap-2">
-            <Button onClick={handleDownloadPdf} disabled={isDownloading || isGeneratingLink}>
+            <Button onClick={handleDownloadPdf} disabled={isDownloading}>
               {isDownloading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
@@ -274,20 +273,24 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
                 </>
               )}
             </Button>
-            <Button variant="outline" onClick={openEmailDialog} disabled={isDownloading || isGeneratingLink}>
-              {isGeneratingLink ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Enviando...
-                  </>
-                ) : (
-                  <>
-                    <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
-                  </>
-              )}
+            <Button variant="outline" onClick={openEmailDialog}>
+                <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
             </Button>
              <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
               <DialogContent className="sm:max-w-md">
-                {!generatedLink ? (
+                {isGeneratingLink ? (
+                  <div className="py-8">
+                    <DialogHeader>
+                      <DialogTitle className="text-center">Generando Enlace...</DialogTitle>
+                      <DialogDescription className="text-center">
+                        Por favor espere mientras se procesa y sube el PDF.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex items-center justify-center p-8">
+                      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                    </div>
+                  </div>
+                ) : !generatedLink ? (
                   <>
                     <DialogHeader>
                       <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
@@ -303,8 +306,8 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
                     </div>
                     <DialogFooter>
                       <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cancelar</Button>
-                      <Button onClick={handleEmailFlow} disabled={isGeneratingLink}>
-                        {isGeneratingLink ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generando...</> : "Generar Enlace"}
+                      <Button onClick={handleEmailFlow}>
+                        Generar Enlace
                       </Button>
                     </DialogFooter>
                   </>
