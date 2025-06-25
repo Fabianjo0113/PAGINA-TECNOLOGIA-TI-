@@ -123,27 +123,25 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
 
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const pageMargin = 5;
+      const pdfWidth = pdf.internal.pageSize.getWidth() - (pageMargin * 2);
+      const pdfHeight = pdf.internal.pageSize.getHeight() - (pageMargin * 2);
       
       const imgProps = pdf.getImageProperties(imgData);
-      const imgRatio = imgProps.height / imgProps.width;
-      const totalPdfHeight = pdfWidth * imgRatio;
-
-      let position = 0;
-      let heightLeft = totalPdfHeight;
-      const pageMargin = 10;
-      const effectivePageHeight = pdfHeight - (2 * pageMargin);
-
-      pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2*pageMargin), totalPdfHeight);
-      heightLeft -= effectivePageHeight;
-
-      while (heightLeft > 0) {
-        position -= effectivePageHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2 * pageMargin), totalPdfHeight);
-        heightLeft -= effectivePageHeight;
+      const imgRatio = imgProps.width / imgProps.height;
+      
+      let finalImgWidth = pdfWidth;
+      let finalImgHeight = pdfWidth / imgRatio;
+      
+      if (finalImgHeight > pdfHeight) {
+          finalImgHeight = pdfHeight;
+          finalImgWidth = finalImgHeight * imgRatio;
       }
+
+      const xOffset = pageMargin + (pdfWidth - finalImgWidth) / 2;
+      const yOffset = pageMargin;
+
+      pdf.addImage(imgData, 'PNG', xOffset, yOffset, finalImgWidth, finalImgHeight);
       
       const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
       pdf.save(`remision-${safeConsecutivo}.pdf`);
