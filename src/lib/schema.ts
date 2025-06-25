@@ -219,8 +219,8 @@ export const RemisionDataSchema = z.object({
   fechaCreacion: z.date().optional(),
   
   fechaSolicitud: z.date().optional().default(new Date()),
-  origen: z.string().trim().min(1, { message: 'El origen es requerido.' }),
-  destino: z.string().trim().min(1, { message: 'El destino es requerido.' }),
+  origen: z.string().trim().min(1, { message: 'El origen es requerido.' }).optional().default(''),
+  destino: z.string().trim().min(1, { message: 'El destino es requerido.' }).optional().default(''),
   
   tiposItems: z.object({
     equipos: z.boolean().optional().default(false),
