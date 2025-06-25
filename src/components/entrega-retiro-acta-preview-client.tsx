@@ -4,7 +4,7 @@
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -168,6 +168,13 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     }
   };
 
+  const handleSendEmail = () => {
+    const subject = `Acta de Entrega/Retiro: ${acta.consecutivo || acta.id}`;
+    const body = `Hola,\n\nEste es un borrador para enviar el acta de entrega/retiro con consecutivo ${acta.consecutivo || acta.id}.\n\nPor favor, primero descarga el PDF usando el botón "Descargar PDF" y luego adjúntalo a este correo antes de enviarlo.\n\nSaludos.`;
+    const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailtoLink;
+  };
+
 
   return (
     <div className="entrega-retiro-acta-preview-container">
@@ -178,17 +185,22 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
               <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
             </Link>
           </Button>
-          <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
-            {isDownloadingPdf ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
-              </>
-            ) : (
-              <>
-                <Download className="mr-2 h-4 w-4" /> Descargar PDF
-              </>
-            )}
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
+              {isDownloadingPdf ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 h-4 w-4" /> Descargar PDF
+                </>
+              )}
+            </Button>
+             <Button onClick={handleSendEmail} variant="outline">
+                <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
+            </Button>
+          </div>
         </div>
       </div>
       <EntregaRetiroForm initialData={acta} readOnly={true} />

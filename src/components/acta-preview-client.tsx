@@ -4,7 +4,7 @@
 import type { ActaData } from '@/lib/schema';
 import { ActaForm } from '@/components/acta-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -188,6 +188,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     }
   };
 
+  const handleSendEmail = () => {
+    const subject = `Acta de Mantenimiento: ${acta.consecutivo || acta.id}`;
+    const body = `Hola,\n\nEste es un borrador para enviar el acta de mantenimiento con consecutivo ${acta.consecutivo || acta.id}.\n\nPor favor, primero descarga el PDF usando el botón "Descargar PDF" y luego adjúntalo a este correo antes de enviarlo.\n\nSaludos.`;
+    const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailtoLink;
+  };
+
   const initialDataWithDateConversion = { ...acta, };
 
   return (
@@ -210,6 +217,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                   <Download className="mr-2 h-4 w-4" /> Descargar PDF
                 </>
               )}
+            </Button>
+             <Button onClick={handleSendEmail} variant="outline">
+                <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
             </Button>
           </div>
         </div>

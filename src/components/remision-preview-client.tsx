@@ -4,7 +4,7 @@
 import type { RemisionData } from '@/lib/schema';
 import { RemisionForm } from '@/components/remision-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -156,6 +156,13 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     }
   };
 
+  const handleSendEmail = () => {
+    const subject = `Remisión: ${remision.consecutivo || remision.id}`;
+    const body = `Hola,\n\nEste es un borrador para enviar la remisión con consecutivo ${remision.consecutivo || remision.id}.\n\nPor favor, primero descarga el PDF usando el botón "Descargar PDF" y luego adjúntalo a este correo antes de enviarlo.\n\nSaludos.`;
+    const mailtoLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailtoLink;
+  };
+
   return (
     <div className="remision-preview-container">
         <div className="container mx-auto py-6 px-4 print-hide">
@@ -179,6 +186,9 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                         <Download className="mr-2 h-4 w-4" /> Descargar PDF
                         </>
                     )}
+                    </Button>
+                    <Button onClick={handleSendEmail} variant="outline">
+                      <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
                     </Button>
                 </div>
             </div>
