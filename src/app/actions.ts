@@ -6,6 +6,30 @@ import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type Entreg
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { storage } from '@/lib/firebase';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+
+
+export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
+  if (!pdfDataUri.startsWith('data:application/pdf;base64,')) {
+    return { error: 'Invalid PDF data URI format.' };
+  }
+
+  try {
+    const storageRef = ref(storage, `generated-pdfs/${fileName}`);
+    
+    // Upload the base64 string
+    const snapshot = await uploadString(storageRef, pdfDataUri, 'data_url');
+    
+    // Get the public download URL
+    const downloadUrl = await getDownloadURL(snapshot.ref);
+    
+    return { url: downloadUrl };
+  } catch (error: any) {
+    console.error("Error uploading PDF to Firebase Storage: ", error);
+    return { error: `Failed to upload PDF. Details: ${error.message}` };
+  }
+}
 
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
@@ -58,7 +82,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
         if (firebaseErrorCode === 'not-found' || firebaseErrorCode === '5') {
             detailedErrorMessage = 'Firestore resource not found (Code: 5). This could be due to incorrect paths, missing documents expected by the operation, or insufficient permissions making resources appear as not found. Please check Firestore security rules and ensure the Firestore API is correctly configured for your project.';
         } else if (firebaseErrorCode === 'permission-denied' || firebaseErrorCode === '7') {
-            let rawErrorDetails = '';
+             let rawErrorDetails = '';
             try {
                 rawErrorDetails = JSON.stringify(error, Object.getOwnPropertyNames(error));
             } catch (e) {

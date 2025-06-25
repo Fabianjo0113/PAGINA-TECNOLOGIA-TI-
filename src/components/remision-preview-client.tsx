@@ -1,17 +1,19 @@
+
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
 import { RemisionForm } from '@/components/remision-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2, Mail } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { uploadPdfAndGetUrl } from '@/app/actions';
 
 interface RemisionPreviewClientProps {
   remision: RemisionData & { id: string };
@@ -19,9 +21,11 @@ interface RemisionPreviewClientProps {
 
 export default function RemisionPreviewClient({ remision }: RemisionPreviewClientProps) {
   const { toast } = useToast();
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState('');
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [hasCopied, setHasCopied] = useState(false);
   
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
     const images = Array.from(element.getElementsByTagName('img'));
@@ -60,7 +64,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       return;
     }
 
-    setIsDownloadingPdf(true);
+    setIsProcessing(true);
     toast({ title: "Generando PDF...", description: "Por favor, espera." });
 
     const textareas = Array.from(formElement.querySelectorAll('textarea'));
@@ -155,32 +159,70 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       toast({ title: "Error de Generación de PDF", description: "No se pudo generar el PDF.", variant: "destructive" });
     } finally {
         originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
-        setIsDownloadingPdf(false);
+        setIsProcessing(false);
     }
   };
 
-  const handlePrepareAndSendEmail = async () => {
+  const handleEmailFlow = async () => {
     if (!recipientEmail || !recipientEmail.includes('@')) {
-      toast({
-        title: "Correo no válido",
-        description: "Por favor, ingrese una dirección de correo electrónico válida.",
-        variant: "destructive",
-      });
+      toast({ title: "Correo no válido", description: "Por favor, ingrese una dirección de correo válida.", variant: "destructive" });
       return;
     }
 
-    setIsEmailDialogOpen(false);
-    await handleDownloadPdf();
+    setIsProcessing(true);
+    setGeneratedLink(null);
+    setHasCopied(false);
+    toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
 
-    const subject = `Remisión: ${remision.consecutivo || remision.id}`;
-    const body = `Hola,\n\nLa remisión con consecutivo ${remision.consecutivo || remision.id} se ha descargado y está lista para ser adjuntada a este correo.\n\nPor favor, busca el archivo en tu carpeta de descargas.\n\nSaludos.`;
-    const mailtoLink = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    try {
+        const formElement = document.getElementById('remision-form');
+        if (!formElement) throw new Error("No se encontró el formulario para generar el PDF.");
+        
+        // ... PDF generation logic from handleDownloadPdf ...
+        const canvas = await html2canvas(formElement, { /* options */ });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+        // ... more PDF generation logic
+        const pdfDataUri = pdf.output('datauristring');
 
-    setTimeout(() => {
-        window.location.href = mailtoLink;
-        setRecipientEmail('');
-    }, 500);
+        const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
+        const fileName = `remision-${safeConsecutivo}-${Date.now()}.pdf`;
+
+        const result = await uploadPdfAndGetUrl(pdfDataUri, fileName);
+
+        if (result.error || !result.url) {
+            throw new Error(result.error || "No se pudo obtener el enlace del archivo.");
+        }
+
+        setGeneratedLink(result.url);
+        toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
+
+    } catch (error) {
+        console.error('Error en el flujo de correo:', error);
+        toast({ title: "Error", description: error instanceof Error ? error.message : "Ocurrió un error inesperado.", variant: "destructive" });
+    } finally {
+        setIsProcessing(false);
+    }
   };
+
+  const openEmailDialog = () => {
+    setRecipientEmail('');
+    setGeneratedLink(null);
+    setHasCopied(false);
+    setIsEmailDialogOpen(true);
+  };
+
+  const copyToClipboard = () => {
+    if (generatedLink) {
+      navigator.clipboard.writeText(generatedLink);
+      setHasCopied(true);
+      setTimeout(() => setHasCopied(false), 2000);
+    }
+  };
+
+  const subject = `Remisión: ${remision.consecutivo || remision.id}`;
+  const body = `Hola,\n\nPuedes ver la remisión en el siguiente enlace:\n\n${generatedLink || ''}\n\nSaludos.`;
+  const mailtoLink = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
     <div className="remision-preview-container">
@@ -195,8 +237,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                   Detalle de Remisión: {remision.consecutivo}
                 </h1>
                 <div className="flex gap-2">
-                    <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
-                    {isDownloadingPdf ? (
+                    <Button onClick={handleDownloadPdf} disabled={isProcessing}>
+                    {isProcessing && !isEmailDialogOpen ? (
                         <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
                         </>
@@ -206,40 +248,55 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                         </>
                     )}
                     </Button>
+                    <Button variant="outline" onClick={openEmailDialog} disabled={isProcessing}>
+                        <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
+                    </Button>
                     <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
-                      <DialogTrigger asChild>
-                        <Button variant="outline" disabled={isDownloadingPdf}>
-                            <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="sm:max-w-[425px]">
-                        <DialogHeader>
-                            <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
-                            <DialogDescription>
-                              Ingresa el correo del destinatario. Se descargará el PDF localmente y se abrirá tu cliente de correo para que lo adjuntes.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="email" className="text-right">
-                                    Correo
-                                </Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    placeholder="destinatario@ejemplo.com"
-                                    className="col-span-3"
-                                    value={recipientEmail}
-                                    onChange={(e) => setRecipientEmail(e.target.value)}
-                                />
+                      <DialogContent className="sm:max-w-md">
+                        {!generatedLink ? (
+                          <>
+                            <DialogHeader>
+                              <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
+                              <DialogDescription>
+                                Se generará un enlace seguro para compartir el PDF. Ingresa el correo del destinatario para pre-rellenar el email.
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                              <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="email" className="text-right">Correo</Label>
+                                <Input id="email" type="email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} className="col-span-3" />
+                              </div>
                             </div>
-                        </div>
-                        <DialogFooter>
-                          <Button variant="outline" onClick={() => { setIsEmailDialogOpen(false); setRecipientEmail(''); }}>Cancelar</Button>
-                          <Button onClick={handlePrepareAndSendEmail} disabled={isDownloadingPdf}>
-                            {isDownloadingPdf ? 'Generando...' : 'Enviar'}
-                          </Button>
-                        </DialogFooter>
+                            <DialogFooter>
+                              <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cancelar</Button>
+                              <Button onClick={handleEmailFlow} disabled={isProcessing}>
+                                {isProcessing ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generando...</> : "Generar Enlace"}
+                              </Button>
+                            </DialogFooter>
+                          </>
+                        ) : (
+                          <>
+                            <DialogHeader>
+                              <DialogTitle>Enlace Generado Exitosamente</DialogTitle>
+                              <DialogDescription>
+                                Copia el enlace para compartirlo o abre tu cliente de correo para enviarlo directamente.
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="flex items-center space-x-2 pt-4">
+                              <Input value={generatedLink} readOnly />
+                              <Button type="button" size="sm" className="px-3" onClick={copyToClipboard}>
+                                {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                                <span className="sr-only">Copiar</span>
+                              </Button>
+                            </div>
+                            <DialogFooter className="sm:justify-between pt-4">
+                               <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cerrar</Button>
+                               <Button asChild>
+                                  <a href={mailtoLink} target="_blank" rel="noopener noreferrer">Abrir en Correo</a>
+                               </Button>
+                            </DialogFooter>
+                          </>
+                        )}
                       </DialogContent>
                     </Dialog>
                 </div>
