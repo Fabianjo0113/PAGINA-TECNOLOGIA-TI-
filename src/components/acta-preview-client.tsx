@@ -83,6 +83,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       await document.fonts.ready;
       await waitForImagesToLoad(formCardElement); 
       
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('acta-form-card');
         if (!elementToProcess) return;
@@ -171,6 +173,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     try {
       await document.fonts.ready;
       await waitForImagesToLoad(formCardElement);
+      
+      await new Promise(resolve => setTimeout(resolve, 100));
       
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('acta-form-card');

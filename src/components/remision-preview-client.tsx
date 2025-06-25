@@ -75,6 +75,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       await document.fonts.ready;
       await waitForImagesToLoad(formElement);
 
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('remision-form');
         if (!elementToProcess) return;
@@ -156,6 +158,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     try {
         await document.fonts.ready;
         await waitForImagesToLoad(formElement);
+
+        await new Promise(resolve => setTimeout(resolve, 100));
 
         const onCloneDocumentSetup = (documentClone: Document) => {
           const elementToProcess = documentClone.getElementById('remision-form');

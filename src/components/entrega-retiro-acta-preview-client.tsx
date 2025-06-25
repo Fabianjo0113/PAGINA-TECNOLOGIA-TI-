@@ -77,6 +77,8 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       await document.fonts.ready;
       await waitForImagesToLoad(formCardElement);
 
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('entrega-retiro-form-card');
         if (!elementToProcess) return;
@@ -166,6 +168,8 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         await document.fonts.ready;
         await waitForImagesToLoad(formCardElement);
         
+        await new Promise(resolve => setTimeout(resolve, 100));
+
         const onCloneDocumentSetup = (documentClone: Document) => {
             const elementToProcess = documentClone.getElementById('entrega-retiro-form-card');
             if (!elementToProcess) return;
