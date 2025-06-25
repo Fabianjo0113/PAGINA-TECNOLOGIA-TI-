@@ -2,23 +2,16 @@
 import { z } from 'zod';
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
-const EquipoDeviceDataSchema = z.object({
+export const EquiposEnum = [
+  "ESCRITORIO", "PORTATIL", "MONITOR", "IMPRESORA", "ESCANER", "TELEFONO", "SWITCH", "ATRIL_DIGITURNO", "PANTALLA"
+] as const;
+
+export const EquipoItemSchema = z.object({
+  tipo: z.enum(EquiposEnum),
   modelo: z.string().trim().optional().default(''),
   serial: z.string().trim().optional().default(''),
   placa: z.string().trim().optional().default(''),
 });
-
-const EquiposEnum = [
-  "ESCRITORIO", "PORTATIL", "MONITOR", "IMPRESORA", "ESCANER", "TELEFONO", "SWITCH", "ATRIL_DIGITURNO", "PANTALLA"
-] as const;
-
-type EquipoKey = typeof EquiposEnum[number];
-
-const EquiposSchema = z.object(
-  Object.fromEntries(
-    EquiposEnum.map(key => [key, EquipoDeviceDataSchema.default({ modelo: '', serial: '', placa: '' })])
-  ) as Record<EquipoKey, z.ZodDefault<typeof EquipoDeviceDataSchema>>
-);
 
 
 const ComponentesEnum = ["Disco", "Memoria", "Teclado", "Mouse", "Base", "Adaptador", "Otros"] as const;
@@ -86,9 +79,7 @@ export const ActaDataSchema = z.object({
   piso: z.string().trim().optional().default(''),
   tel: z.string().trim().optional().default(''),
   
-  equipos: EquiposSchema.default(Object.fromEntries(
-    EquiposEnum.map(key => [key, { modelo: '', serial: '', placa: '' }])
-  ) as Record<EquipoKey, { modelo: string, serial: string, placa: string }> ),
+  equipos: z.array(EquipoItemSchema).optional().default([]),
   
   componentes: ComponentesSchema.default(Object.fromEntries(
     ComponentesEnum.map(key => [key, false])
@@ -120,7 +111,6 @@ export const ActaDataSchema = z.object({
 export type ActaData = z.infer<typeof ActaDataSchema>;
 
 export { 
-  EquiposEnum,
   ComponentesEnum,
 };
 

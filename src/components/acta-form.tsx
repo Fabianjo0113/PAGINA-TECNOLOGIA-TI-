@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { useForm, Controller, UseFormReturn } from 'react-hook-form';
+import { useForm, Controller, UseFormReturn, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +23,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -121,6 +123,13 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
   const recibiSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+  
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "equipos",
+  });
+  const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
+
 
   useEffect(() => {
     // console.log("ActaForm component rendered. ReadOnly:", readOnly);
@@ -303,29 +312,87 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               </section>
 
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
+                <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-4 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
+                
+                {!readOnly && (
+                    <div className="flex items-center gap-2 mb-4">
+                        <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
+                            <SelectTrigger className="w-full sm:w-[280px] h-8 text-xs">
+                                <SelectValue placeholder="Seleccione un tipo de equipo" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                <SelectLabel>Tipos de Equipo</SelectLabel>
+                                {EquiposEnum.map(equipo => (
+                                    <SelectItem key={equipo} value={equipo}>
+                                    {equipo.replace(/_/g, ' ')}
+                                    </SelectItem>
+                                ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                if (selectedEquipo) {
+                                    append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' });
+                                    setSelectedEquipo('');
+                                }
+                            }}
+                            disabled={!selectedEquipo}
+                            className="h-8 text-xs"
+                        >
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Agregar
+                        </Button>
+                    </div>
+                )}
+
                 <div className="overflow-x-auto">
-                  <Table className="min-w-full">
-                    <TableBody>
-                      {EquiposEnum.map((item) => (
-                        <TableRow key={item} className="[&_td]:p-1 [&_td]:h-9">
-                          <TableCell className="font-medium border w-[20%] text-xs bg-gray-50">{item.replace(/_/g, ' ')}</TableCell>
-                          <TableCell className="border w-[30%]">
-                            <FormField control={form.control} name={`equipos.${item}.modelo` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input id={`equipos_${item}_modelo`} {...field} value={field.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs min-w-[12rem]"/></FormControl></FormItem> )} />
-                          </TableCell>
-                          <TableCell className="border w-[30%]">
-                             <FormField control={form.control} name={`equipos.${item}.serial` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input id={`equipos_${item}_serial`} {...field} value={field.value || ''} placeholder="Serial" disabled={readOnly} className="h-7 text-xs min-w-[18rem]"/></FormControl></FormItem> )} />
-                          </TableCell>
-                          <TableCell className="border w-[20%]">
-                            <FormField control={form.control} name={`equipos.${item}.placa` as any} render={({ field }) => (
-                              <FormItem><FormControl><Input id={`equipos_${item}_placa`} {...field} value={field.value || ''} placeholder="Placa" disabled={readOnly} className="h-7 text-xs min-w-[10rem]"/></FormControl></FormItem> )} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                    <Table className="min-w-full">
+                        <TableHeader>
+                            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
+                                <TableHead className="w-[150px] border text-xs">Tipo</TableHead>
+                                <TableHead className="border text-xs">Modelo</TableHead>
+                                <TableHead className="border text-xs">Serial</TableHead>
+                                <TableHead className="border text-xs">Placa</TableHead>
+                                {!readOnly && <TableHead className="w-[50px] border text-xs text-center">Acción</TableHead>}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {fields.map((field, index) => (
+                                <TableRow key={field.id} className="[&_td]:p-1 [&_td]:h-10">
+                                    <TableCell className="font-medium border text-xs bg-gray-50">{field.tipo.replace(/_/g, ' ')}</TableCell>
+                                    <TableCell className="border">
+                                        <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (
+                                            <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                    </TableCell>
+                                    <TableCell className="border">
+                                        <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
+                                            <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Serial" disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                    </TableCell>
+                                    <TableCell className="border">
+                                        <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (
+                                            <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Placa" disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                    </TableCell>
+                                     {!readOnly && (
+                                        <TableCell className="border text-center">
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-7 w-7">
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                            </Button>
+                                        </TableCell>
+                                    )}
+                                </TableRow>
+                            ))}
+                             {fields.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={readOnly ? 4 : 5} className="text-center text-muted-foreground h-24">
+                                        No se han agregado equipos.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
                 </div>
               </section>
               
