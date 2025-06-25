@@ -18,23 +18,49 @@ interface RemisionPreviewClientProps {
 export default function RemisionPreviewClient({ remision }: RemisionPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-  const letterheadUrl = 'https://soportemutualser.firebaseapp.com/images/formato-acta-membrete.png';
+  
+  const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
+    const images = Array.from(element.getElementsByTagName('img'));
+    if (images.length === 0) return Promise.resolve();
+    
+    const imagePromises = images.map(img => {
+        return new Promise<void>((resolve) => {
+            if (!img.src || img.src.startsWith('data:')) return resolve();
+            if (img.complete && img.naturalHeight !== 0) return resolve();
+            
+            let eventHandlersAttached = false;
+            const timeoutDuration = 10000;
+            const cleanup = () => { clearTimeout(timeoutId); img.removeEventListener('load', handleLoad); img.removeEventListener('error', handleError); };
+            const handleLoad = () => { if (eventHandlersAttached) { cleanup(); resolve(); } };
+            const handleError = () => { if (eventHandlersAttached) { cleanup(); resolve(); } };
+            const timeoutId = setTimeout(() => { if (eventHandlersAttached) { cleanup(); resolve(); } }, timeoutDuration);
+            
+            img.addEventListener('load', handleLoad);
+            img.addEventListener('error', handleError);
+            eventHandlersAttached = true;
+            
+            if (img.complete) {
+                cleanup();
+                if (img.naturalHeight !== 0) resolve();
+                else resolve();
+            }
+        });
+    });
+    try { await Promise.all(imagePromises); } catch (error) { console.error("waitForImagesToLoad error:", error); }
+  }, []);
+
 
   const onCloneDocumentSetup = useCallback((documentClone: Document) => {
     const elementToProcess = documentClone.getElementById('remision-form');
     if (!elementToProcess) return;
     
-    elementToProcess.style.backgroundColor = 'transparent';
-    const elementsWithBg = Array.from(elementToProcess.querySelectorAll('.bg-gray-50, .bg-gray-50\\/50, .bg-white, .bg-card, .bg-background'));
-    elementsWithBg.forEach(el => { (el as HTMLElement).style.backgroundColor = 'transparent'; });
-
     const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
     const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
     textInputFields.forEach((input) => {
         const div = documentClone.createElement('div');
         div.textContent = input.value;
         const s = window.getComputedStyle(input);
-        div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:${s.alignItems === 'normal' ? 'center' : s.alignItems};box-sizing:border-box;background-color:transparent;`;
+        div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border: 1px solid #ccc; font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:center;box-sizing:border-box;background-color:#f9f9f9;`;
         input.parentNode?.replaceChild(div, input);
     });
 
@@ -44,7 +70,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         div.textContent = textarea.value;
         div.style.whiteSpace = 'pre-wrap';
         const s = window.getComputedStyle(textarea);
-        div.style.cssText = `width:${s.width};min-height:${s.height};height:${textarea.scrollHeight > parseFloat(s.height) ? `${textarea.scrollHeight}px` : s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:transparent;`;
+        div.style.cssText = `width:${s.width};min-height:${s.height};height:auto;padding:${s.padding};margin:${s.margin};border:1px solid #ccc;font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:#f9f9f9;`;
         textarea.parentNode?.replaceChild(div, textarea);
     });
 
@@ -74,69 +100,38 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     });
 
     try {
-      const letterheadImgData = await new Promise<string>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-              const canvas = document.createElement('canvas');
-              canvas.width = img.width;
-              canvas.height = img.height;
-              const ctx = canvas.getContext('2d');
-              if (!ctx) return reject('Failed to get canvas context');
-              ctx.drawImage(img, 0, 0);
-              resolve(canvas.toDataURL('image/png'));
-          };
-          img.onerror = () => reject(new Error('No se pudo cargar el membrete para el PDF.'));
-          img.src = letterheadUrl;
-      });
+      await waitForImagesToLoad(formElement);
 
       const canvas = await html2canvas(formElement, {
         scale: 2,
         useCORS: true,
-        backgroundColor: null,
+        backgroundColor: '#ffffff',
         logging: false,
         onclone: (doc) => onCloneDocumentSetup(doc),
       });
 
-      const contentImgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'a4');
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const contentImgProps = pdf.getImageProperties(contentImgData);
-      const contentImgHeight = (contentImgProps.height * pdfWidth) / contentImgProps.width;
-      let heightLeft = contentImgHeight;
-      let position = 0;
       
-      const margin = 15;
-      const contentPdfWidth = pdfWidth - margin * 2;
-      const contentPdfHeight = (contentImgProps.height * contentPdfWidth) / contentImgProps.width;
+      const imgProps = pdf.getImageProperties(imgData);
+      const imgRatio = imgProps.height / imgProps.width;
+      const totalPdfHeight = pdfWidth * imgRatio;
 
-      let renderedHeight = 0;
-      let page = 1;
-      while (renderedHeight < contentPdfHeight) {
-          if (page > 1) pdf.addPage();
-          
-          pdf.addImage(letterheadImgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+      let position = 0;
+      let heightLeft = totalPdfHeight;
+      const pageMargin = 10;
+      const effectivePageHeight = pdfHeight - (2 * pageMargin);
 
-          const pageHeight = pdf.internal.pageSize.getHeight() - margin * 2;
-          const sliceHeight = Math.min(pageHeight, contentPdfHeight - renderedHeight);
+      pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2*pageMargin), totalPdfHeight);
+      heightLeft -= effectivePageHeight;
 
-          const tempCanvas = document.createElement('canvas');
-          const alreadyRenderedPx = (renderedHeight / contentPdfHeight) * contentImgProps.height;
-          const sliceHeightPx = (sliceHeight / contentPdfHeight) * contentImgProps.height;
-          
-          tempCanvas.width = contentImgProps.width;
-          tempCanvas.height = sliceHeightPx;
-          const ctx = tempCanvas.getContext('2d');
-
-          if(ctx) {
-            ctx.drawImage(canvas, 0, alreadyRenderedPx, contentImgProps.width, sliceHeightPx, 0, 0, contentImgProps.width, sliceHeightPx);
-            const sliceDataUrl = tempCanvas.toDataURL('image/png');
-            pdf.addImage(sliceDataUrl, 'PNG', margin, margin, contentPdfWidth, sliceHeight);
-          }
-          
-          renderedHeight += sliceHeight;
-          page++;
+      while (heightLeft > 0) {
+        position -= effectivePageHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2 * pageMargin), totalPdfHeight);
+        heightLeft -= effectivePageHeight;
       }
       
       const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;

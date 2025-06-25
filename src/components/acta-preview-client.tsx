@@ -72,10 +72,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   
   const handleDownloadPdf = async () => {
     const formCardElement = document.getElementById('acta-form-card');
-    const headerElement = document.getElementById('acta-form-header');
-    const letterheadUrl = 'https://soportemutualser.firebaseapp.com/images/formato-acta-membrete.png';
-
-    if (!formCardElement || !headerElement) {
+    
+    if (!formCardElement) {
       toast({
         title: "Error",
         description: "No se encontró el elemento del formulario para generar el PDF.",
@@ -99,41 +97,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     });
 
     try {
-      const letterheadImgData = await new Promise<string>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-              const canvas = document.createElement('canvas');
-              canvas.width = img.width;
-              canvas.height = img.height;
-              const ctx = canvas.getContext('2d');
-              if (!ctx) return reject('Failed to get canvas context');
-              ctx.drawImage(img, 0, 0);
-              resolve(canvas.toDataURL('image/png'));
-          };
-          img.onerror = () => reject(new Error('No se pudo cargar el membrete para el PDF.'));
-          img.src = letterheadUrl;
-      });
-      
       await waitForImagesToLoad(formCardElement); 
       
-      const onCloneDocumentSetup = (documentClone: Document, targetElementId?: string) => {
-        const elementToProcess = targetElementId ? documentClone.getElementById(targetElementId) : documentClone.body;
+      const onCloneDocumentSetup = (documentClone: Document) => {
+        const elementToProcess = documentClone.getElementById('acta-form-card');
         if (!elementToProcess) return;
-
-        elementToProcess.style.backgroundColor = 'transparent';
-        elementToProcess.style.boxShadow = 'none';
-        elementToProcess.style.border = 'none';
         
-        const elementsWithBg = Array.from(elementToProcess.querySelectorAll('.bg-gray-50, .bg-gray-100, .bg-gray-200, .bg-gray-300, .bg-white, .bg-card, .bg-background'));
-        elementsWithBg.forEach(el => { (el as HTMLElement).style.backgroundColor = 'transparent'; });
-        
-        const logoIdsToHide = ['logo-icontec', 'logo-iqnet', 'logo-mutualser'];
-        logoIdsToHide.forEach(id => {
-          const logoElement = elementToProcess.querySelector(`#${id}`) as HTMLElement | null;
-          if (logoElement) logoElement.style.display = 'none';
-        });
-
         const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
         const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
         textInputFields.forEach((input) => {
@@ -158,68 +127,33 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
       };
 
-      const headerCanvas = await html2canvas(headerElement, {
-        scale: 2, useCORS: true, allowTaint: false, backgroundColor: null, logging: false,
-        onclone: (doc) => onCloneDocumentSetup(doc, 'acta-form-header')
+      const canvas = await html2canvas(formCardElement, {
+        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
+        onclone: (doc) => onCloneDocumentSetup(doc)
       });
-      const headerImgData = headerCanvas.toDataURL('image/png', 1.0);
       
-      const pdf = new jsPDF('p', 'mm', 'legal'); 
-      const pdfPageWidth = pdf.internal.pageSize.getWidth();
-      const pdfPageHeight = pdf.internal.pageSize.getHeight();
-
-      const headerImgProps = pdf.getImageProperties(headerImgData);
-      const headerPdfRenderHeight = (headerImgProps.height * pdfPageWidth) / headerImgProps.width;
-
-      const fullCardCanvas = await html2canvas(formCardElement, { 
-        scale: 2, useCORS: true, allowTaint: false, backgroundColor: null, logging: false,
-        onclone: (doc) => onCloneDocumentSetup(doc, 'acta-form-card')
-      });
-      const fullCardImgProps = pdf.getImageProperties(fullCardCanvas); 
+      const imgData = canvas.toDataURL('image/png', 1.0);
+      const pdf = new jsPDF('p', 'a4'); 
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
       
-      const headerHeightInFullCardCanvas_px = headerImgProps.height; 
-      const contentStartYInFullCardCanvas_px = headerHeightInFullCardCanvas_px;
-      const contentHeightInFullCardCanvas_px = fullCardImgProps.height - contentStartYInFullCardCanvas_px;
-      const totalContentHeightInPdfUnits = (contentHeightInFullCardCanvas_px * pdfPageWidth) / fullCardImgProps.width;
-      
-      const BOTTOM_MARGIN_MM = 20; 
-      let renderedContentHeightInPdfUnits = 0; 
-      let pageCount = 0;
+      const imgProps = pdf.getImageProperties(imgData);
+      const imgRatio = imgProps.height / imgProps.width;
+      const totalPdfHeight = pdfWidth * imgRatio;
 
-      while (renderedContentHeightInPdfUnits < totalContentHeightInPdfUnits) {
-        pageCount++;
-        if (pageCount > 1) {
-          pdf.addPage();
-        }
-        
-        pdf.addImage(letterheadImgData, 'PNG', 0, 0, pdfPageWidth, pdfPageHeight, undefined, 'FAST');
-        pdf.addImage(headerImgData, 'PNG', 0, 0, pdfPageWidth, headerPdfRenderHeight, undefined, 'FAST');
-        
-        const mainContentRenderStartYonPdfPage = headerPdfRenderHeight; 
-        const availableHeightForContentOnPdfPage = pdfPageHeight - mainContentRenderStartYonPdfPage - BOTTOM_MARGIN_MM;
+      let position = 0;
+      let heightLeft = totalPdfHeight;
+      const pageMargin = 10;
+      const effectivePageHeight = pdfHeight - (2 * pageMargin);
 
-        if (availableHeightForContentOnPdfPage <= 0) break; 
-        
-        const sliceHeightForThisPage_pdfUnits = Math.min(availableHeightForContentOnPdfPage, totalContentHeightInPdfUnits - renderedContentHeightInPdfUnits);
-        const sliceHeightForThisPage_px = (sliceHeightForThisPage_pdfUnits / totalContentHeightInPdfUnits) * contentHeightInFullCardCanvas_px;
-        const alreadyRenderedContentPortion_px = (renderedContentHeightInPdfUnits / totalContentHeightInPdfUnits) * contentHeightInFullCardCanvas_px;
-        const srcY_px = contentStartYInFullCardCanvas_px + alreadyRenderedContentPortion_px;
-        
-        if (sliceHeightForThisPage_px <= 0) break;
+      pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2*pageMargin), totalPdfHeight);
+      heightLeft -= effectivePageHeight;
 
-        const tempSliceCanvas = document.createElement('canvas');
-        tempSliceCanvas.width = fullCardImgProps.width; 
-        tempSliceCanvas.height = Math.max(1, sliceHeightForThisPage_px); 
-        const sliceCtx = tempSliceCanvas.getContext('2d');
-
-        if (sliceCtx) {
-          sliceCtx.drawImage(fullCardCanvas, 0, srcY_px, fullCardImgProps.width, sliceHeightForThisPage_px, 0, 0, fullCardImgProps.width, sliceHeightForThisPage_px);
-          const pageSliceImgData = tempSliceCanvas.toDataURL('image/png', 1.0);
-          pdf.addImage(pageSliceImgData, 'PNG', 0, mainContentRenderStartYonPdfPage, pdfPageWidth, sliceHeightForThisPage_pdfUnits, undefined, 'FAST');
-          renderedContentHeightInPdfUnits += sliceHeightForThisPage_pdfUnits;
-        } else {
-            break;
-        }
+      while (heightLeft > 0) {
+        position -= effectivePageHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2 * pageMargin), totalPdfHeight);
+        heightLeft -= effectivePageHeight;
       }
       
       const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
