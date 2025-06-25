@@ -76,9 +76,7 @@ export const ActaDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(), // Added by the server during saveActa
   fechaCreacion: z.date().optional(),
-  ano: z.string().max(4).optional().default(''),
-  mes: z.string().max(2).optional().default(''),
-  dia: z.string().max(2).optional().default(''),
+  fechaMantenimiento: z.date().optional().default(new Date()),
   nombreUsuario: z.string().trim().optional().default(''),
   cedula: z.string().trim().optional().default(''),
   semestre: z.string().trim().optional().default(''),

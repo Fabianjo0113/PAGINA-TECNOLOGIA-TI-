@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -12,11 +13,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2 } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
@@ -203,29 +209,45 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 <div className="grid grid-cols-1 md:grid-cols-7 gap-3 md:gap-4 items-end">
                   <div className="md:col-span-2">
                     <Label className="font-semibold text-sm">FECHA</Label>
-                    <div className="grid grid-cols-3 gap-2 border p-2 rounded-sm mt-1 bg-gray-50">
-                      <FormField control={form.control} name="ano" render={({ field }) => (
+                    <FormField
+                      control={form.control}
+                      name="fechaMantenimiento"
+                      render={({ field }) => (
                         <FormItem>
-                          <FormLabel htmlFor="ano" className="text-xs text-gray-600 block mb-0.5">AÑO</FormLabel>
-                          <FormControl><Input id="ano" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                          <Popover>
+                            <PopoverTrigger asChild disabled={readOnly}>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal h-8 text-xs mt-1 bg-gray-50 border",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es })
+                                  ) : (
+                                    <span>Seleccione una fecha</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value ? new Date(field.value) : undefined}
+                                onSelect={field.onChange}
+                                initialFocus
+                                locale={es}
+                                disabled={readOnly}
+                              />
+                            </PopoverContent>
+                          </Popover>
                           <FormMessage />
                         </FormItem>
-                      )} />
-                      <FormField control={form.control} name="mes" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel htmlFor="mes" className="text-xs text-gray-600 block mb-0.5">MES</FormLabel>
-                          <FormControl><Input id="mes" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                           <FormMessage />
-                        </FormItem>
-                      )} />
-                      <FormField control={form.control} name="dia" render={({ field }) => (
-                        <FormItem>
-                          <FormLabel htmlFor="dia" className="text-xs text-gray-600 block mb-0.5">DIA</FormLabel>
-                          <FormControl><Input id="dia" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                           <FormMessage />
-                        </FormItem>
-                      )} />
-                    </div>
+                      )}
+                    />
                   </div>
                   <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
                     <FormItem className="md:col-span-3">
