@@ -209,7 +209,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     setIsProcessing(true);
     setGeneratedLink(null);
     setHasCopied(false);
+
+    setIsEmailDialogOpen(false);
     toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
+    
+    await new Promise(resolve => setTimeout(resolve, 500));
   
     try {
       const formCardElement = document.getElementById('acta-form-card');
@@ -312,6 +316,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   
       setGeneratedLink(result.url);
       toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
+      setIsEmailDialogOpen(true);
     } catch (error) {
       console.error('Error en el flujo de correo:', error);
       toast({

@@ -173,7 +173,11 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     setIsProcessing(true);
     setGeneratedLink(null);
     setHasCopied(false);
+
+    setIsEmailDialogOpen(false);
     toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
+
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     const formElement = document.getElementById('remision-form');
     if (!formElement) {
@@ -280,6 +284,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
 
         setGeneratedLink(result.url);
         toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
+        setIsEmailDialogOpen(true);
 
     } catch (error) {
         console.error('Error en el flujo de correo:', error);

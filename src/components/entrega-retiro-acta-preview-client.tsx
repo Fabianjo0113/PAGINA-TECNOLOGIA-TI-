@@ -182,7 +182,11 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     setIsProcessing(true);
     setGeneratedLink(null);
     setHasCopied(false);
+
+    setIsEmailDialogOpen(false);
     toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
+    
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     try {
         const formCardElement = document.getElementById('entrega-retiro-form-card');
@@ -285,6 +289,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
         setGeneratedLink(result.url);
         toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
+        setIsEmailDialogOpen(true);
 
     } catch (error) {
         console.error('Error en el flujo de correo:', error);
