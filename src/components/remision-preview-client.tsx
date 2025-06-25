@@ -174,16 +174,74 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     setHasCopied(false);
     toast({ title: "Procesando...", description: "Generando y subiendo el PDF. Por favor espere.", });
 
+    const formElement = document.getElementById('remision-form');
+    if (!formElement) {
+        toast({ title: "Error", description: "No se encontró el formulario para generar el PDF.", variant: "destructive" });
+        setIsProcessing(false);
+        return;
+    }
+
+    const textareas = Array.from(formElement.querySelectorAll('textarea'));
+    const originalTextareaHeights = textareas.map(ta => ({ el: ta, height: ta.style.height }));
+    textareas.forEach(ta => {
+        ta.style.height = 'auto';
+        ta.style.height = `${ta.scrollHeight}px`;
+    });
+
     try {
-        const formElement = document.getElementById('remision-form');
-        if (!formElement) throw new Error("No se encontró el formulario para generar el PDF.");
-        
+        await waitForImagesToLoad(formElement);
+
+        const onCloneDocumentSetup = (documentClone: Document) => {
+          const elementToProcess = documentClone.getElementById('remision-form');
+          if (!elementToProcess) return;
+
+          const originalElementsWithBg = formElement.querySelectorAll('[class*="bg-"]');
+          const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
+          originalElementsWithBg.forEach((originalEl, index) => {
+              if (clonedElementsWithBg[index]) {
+                  const bgColor = window.getComputedStyle(originalEl).backgroundColor;
+                  if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
+                      (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
+                  }
+              }
+          });
+          
+          const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
+          const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
+          textInputFields.forEach((input) => {
+              const div = documentClone.createElement('div');
+              div.textContent = input.value;
+              const s = window.getComputedStyle(input);
+              div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border: 1px solid #ccc; font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:center;box-sizing:border-box;background-color:#f9f9f9;`;
+              input.parentNode?.replaceChild(div, input);
+          });
+      
+          const clonedTextareas = Array.from(elementToProcess.querySelectorAll('textarea'));
+          clonedTextareas.forEach((textarea) => {
+              const div = documentClone.createElement('div');
+              div.textContent = textarea.value;
+              div.style.whiteSpace = 'pre-wrap';
+              const s = window.getComputedStyle(textarea);
+              div.style.cssText = `width:${s.width};min-height:${s.height};height:auto;padding:${s.padding};margin:${s.margin};border:1px solid #ccc;font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:#f9f9f9;`;
+              textarea.parentNode?.replaceChild(div, textarea);
+          });
+      
+          const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]'));
+          clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', (c as HTMLInputElement).checked ? '#333' : 'white', 'important'); });
+      
+          Array.from(documentClone.querySelectorAll('button')).forEach(button => {
+            if(button.textContent?.includes('Limpiar')) button.style.display = 'none';
+          });
+        };
+
         const canvas = await html2canvas(formElement, {
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
             logging: false,
+            onclone: (doc) => onCloneDocumentSetup(doc),
         });
+
         const imgData = canvas.toDataURL('image/png');
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
         
@@ -206,9 +264,9 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         const yOffset = pageMargin;
 
         pdf.addImage(imgData, 'PNG', xOffset, yOffset, finalImgWidth, finalImgHeight);
-
+        
         const pdfDataUri = pdf.output('datauristring');
-
+        
         const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
         const fileName = `remision-${safeConsecutivo}-${Date.now()}.pdf`;
 
@@ -225,6 +283,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         console.error('Error en el flujo de correo:', error);
         toast({ title: "Error", description: error instanceof Error ? error.message : "Ocurrió un error inesperado.", variant: "destructive" });
     } finally {
+        originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
         setIsProcessing(false);
     }
   };
