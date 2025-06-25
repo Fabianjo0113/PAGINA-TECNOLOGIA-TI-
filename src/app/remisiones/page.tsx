@@ -1,50 +1,57 @@
 
 "use client";
 
-import React, { useState } from 'react';
+import React, { useRef } from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2 } from 'lucide-react';
+import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 
-interface Item {
-    id: number;
-    serial: string;
-    cantidad: number;
-    descripcion: string;
-}
+const defaultValues = RemisionDataSchema.parse({});
 
 export default function RemisionesPage() {
-  const [date, setDate] = useState<Date | undefined>(new Date("2025-06-25T00:00:00"));
-  const [items, setItems] = useState<Item[]>([{ id: 1, serial: '', cantidad: 1, descripcion: '' }]);
-  const [nextId, setNextId] = useState(2);
+  const form = useForm<RemisionData>({
+    resolver: zodResolver(RemisionDataSchema),
+    defaultValues,
+  });
 
-  const handleAddItem = () => {
-    setItems([...items, { id: nextId, serial: '', cantidad: 1, descripcion: '' }]);
-    setNextId(nextId + 1);
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "elementos",
+  });
+  
+  const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+  const recibeSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+
+  const onSubmit = (data: RemisionData) => {
+    const entregaFirma = entregaSignatureCanvasRef.current?.toDataURL();
+    const recibeFirma = recibeSignatureCanvasRef.current?.toDataURL();
+    
+    const finalData = {
+        ...data,
+        entregaFirma,
+        recibeFirma,
+    };
+    console.log("Remisión Data:", finalData);
+    // Here you would call a server action to save the data
+    // e.g., await saveRemision(finalData);
   };
-
-  const handleRemoveItem = (idToRemove: number) => {
-    if (items.length > 1) {
-        setItems(items.filter(item => item.id !== idToRemove));
-    }
-  };
-
-  const handleItemChange = (id: number, field: keyof Omit<Item, 'id'>, value: string | number) => {
-    setItems(items.map(item => item.id === id ? { ...item, [field]: value } : item));
-  };
-
 
   return (
-    <div className="w-full space-y-8">
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-8">
         <h1 className="text-3xl font-bold">Remisiones</h1>
         
         <Card className="w-full">
@@ -59,81 +66,106 @@ export default function RemisionesPage() {
                     {/* Left Column */}
                     <div className="space-y-6">
                         <div className="space-y-2">
-                            <Label htmlFor="consecutivo">Consecutivo</Label>
-                            <Input id="consecutivo" value="REM-027" disabled className="bg-lime-50/50 border-stone-200" />
+                            <FormLabel>Consecutivo</FormLabel>
+                            <Input value="REM-XXX" disabled className="bg-lime-50/50 border-stone-200" />
                             <p className="text-xs text-muted-foreground">
-                                Número sugerido. El consecutivo final se asigna al generar la remisión.
+                                El consecutivo final se asigna al generar la remisión.
                             </p>
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="origen" className="flex items-center gap-1.5 text-slate-600">
-                                <MapPin className="h-4 w-4" /> Oficina Origen
-                            </Label>
-                            <Input id="origen" placeholder="Ej: EL CARMEN DE BOLIVAR" />
-                        </div>
+                        <FormField
+                          control={form.control}
+                          name="origen"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="flex items-center gap-1.5 text-slate-600"><MapPin className="h-4 w-4" />Oficina Origen</FormLabel>
+                              <FormControl><Input {...field} placeholder="Ej: EL CARMEN DE BOLIVAR" /></FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                     </div>
                     {/* Right Column */}
                     <div className="space-y-6">
-                        <div className="space-y-2">
-                            <Label htmlFor="fechaSolicitud">Fecha Solicitud</Label>
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                <Button
-                                    id="fechaSolicitud"
-                                    variant={"outline"}
-                                    className={cn(
-                                    "w-full justify-start text-left font-normal",
-                                    !date && "text-muted-foreground"
-                                    )}
-                                >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {date ? format(date, "dd 'de' MMMM 'de' yyyy", { locale: es }) : <span>Seleccione una fecha</span>}
-                                </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                <Calendar
-                                    mode="single"
-                                    selected={date}
-                                    onSelect={setDate}
-                                    initialFocus
-                                    locale={es}
-                                />
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="destino" className="flex items-center gap-1.5 text-slate-600">
-                                <MapPin className="h-4 w-4" /> Destino
-                            </Label>
-                            <Input id="destino" placeholder="Ej: CONCEPCION CARTAGENA" className="border-primary ring-offset-2 ring-primary focus-visible:ring-1" />
-                        </div>
+                         <FormField
+                            control={form.control}
+                            name="fechaSolicitud"
+                            render={({ field }) => (
+                                <FormItem className="flex flex-col">
+                                <FormLabel>Fecha Solicitud</FormLabel>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                    <FormControl>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                                "w-full pl-3 text-left font-normal",
+                                                !field.value && "text-muted-foreground"
+                                            )}
+                                        >
+                                            {field.value ? (
+                                                format(field.value, "dd 'de' MMMM 'de' yyyy", { locale: es })
+                                            ) : (
+                                                <span>Seleccione una fecha</span>
+                                            )}
+                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                        </Button>
+                                    </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        mode="single"
+                                        selected={field.value}
+                                        onSelect={field.onChange}
+                                        initialFocus
+                                        locale={es}
+                                    />
+                                    </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="destino"
+                          render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="flex items-center gap-1.5 text-slate-600"><MapPin className="h-4 w-4" />Destino</FormLabel>
+                                <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA" className="border-primary ring-offset-2 ring-primary focus-visible:ring-1" /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                     </div>
                 </div>
             
                 <div className="space-y-4 pt-4">
-                    <Label className="font-semibold">Tipos de Ítems en Remisión (Seleccione uno o más):</Label>
+                    <FormLabel className="font-semibold">Tipos de Ítems en Remisión (Seleccione uno o más):</FormLabel>
                     <div className="space-y-3 pl-1">
-                    <div className="flex items-center space-x-3">
-                        <Checkbox id="equipos" />
-                        <Label htmlFor="equipos" className="font-normal flex items-center gap-2 cursor-pointer text-slate-700">
-                        <Computer className="h-4 w-4 text-slate-500" />
-                        Equipos de Oficina
-                        </Label>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                        <Checkbox id="facturas" />
-                        <Label htmlFor="facturas" className="font-normal flex items-center gap-2 cursor-pointer text-slate-700">
-                        <Receipt className="h-4 w-4 text-slate-500" />
-                        Facturas
-                        </Label>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                        <Checkbox id="otros" />
-                        <Label htmlFor="otros" className="font-normal flex items-center gap-2 cursor-pointer text-slate-700">
-                        <FilePenLine className="h-4 w-4 text-slate-500" />
-                        Otros
-                        </Label>
-                    </div>
+                        <FormField control={form.control} name="tiposItems.equipos" render={({ field }) => (
+                             <FormItem className="flex items-center space-x-3">
+                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                <FormLabel className="font-normal flex items-center gap-2 cursor-pointer text-slate-700">
+                                    <Computer className="h-4 w-4 text-slate-500" /> Equipos de Oficina
+                                </FormLabel>
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="tiposItems.facturas" render={({ field }) => (
+                             <FormItem className="flex items-center space-x-3">
+                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                <FormLabel className="font-normal flex items-center gap-2 cursor-pointer text-slate-700">
+                                    <Receipt className="h-4 w-4 text-slate-500" /> Facturas
+                                </FormLabel>
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name="tiposItems.otros" render={({ field }) => (
+                            <FormItem className="flex items-center space-x-3">
+                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                <FormLabel className="font-normal flex items-center gap-2 cursor-pointer text-slate-700">
+                                    <FilePenLine className="h-4 w-4 text-slate-500" /> Otros
+                                </FormLabel>
+                            </FormItem>
+                        )} />
                     </div>
                 </div>
             </CardContent>
@@ -147,33 +179,42 @@ export default function RemisionesPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-                {items.map((item, index) => (
-                    <div key={item.id} className="border p-4 rounded-md relative space-y-4 bg-gray-50/50">
+                {fields.map((field, index) => (
+                    <div key={field.id} className="border p-4 rounded-md relative space-y-4 bg-gray-50/50">
                         <div className="flex justify-between items-center">
-                            <Label className="font-semibold text-base text-gray-700">Elemento {index + 1}</Label>
-                            {items.length > 1 && (
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveItem(item.id)}>
+                            <FormLabel className="font-semibold text-base text-gray-700">Elemento {index + 1}</FormLabel>
+                            {fields.length > 1 && (
+                                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(index)}>
                                     <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                             )}
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div className="md:col-span-2 space-y-2">
-                                <Label htmlFor={`serial-${item.id}`}>Serial/No.Parte/Documento</Label>
-                                <Input id={`serial-${item.id}`} value={item.serial} onChange={(e) => handleItemChange(item.id, 'serial', e.target.value)} placeholder="Serial o identificación" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor={`cantidad-${item.id}`}>Cantidad</Label>
-                                <Input id={`cantidad-${item.id}`} type="number" value={item.cantidad} onChange={(e) => handleItemChange(item.id, 'cantidad', parseInt(e.target.value) || 0)} min="1" />
-                            </div>
+                           <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
+                                <FormItem className="md:col-span-2 space-y-2">
+                                    <FormLabel>Serial/No.Parte/Documento</FormLabel>
+                                    <FormControl><Input {...field} placeholder="Serial o identificación" /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                           <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
+                               <FormItem className="space-y-2">
+                                   <FormLabel>Cantidad</FormLabel>
+                                   <FormControl><Input type="number" {...field} min="1" /></FormControl>
+                                   <FormMessage />
+                               </FormItem>
+                           )} />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor={`descripcion-${item.id}`}>Descripción</Label>
-                            <Textarea id={`descripcion-${item.id}`} value={item.descripcion} onChange={(e) => handleItemChange(item.id, 'descripcion', e.target.value)} placeholder="Descripción detallada del elemento" />
-                        </div>
+                        <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
+                           <FormItem className="space-y-2">
+                               <FormLabel>Descripción</FormLabel>
+                               <FormControl><Textarea {...field} placeholder="Descripción detallada del elemento" /></FormControl>
+                               <FormMessage />
+                           </FormItem>
+                       )} />
                     </div>
                 ))}
-                <Button variant="outline" onClick={handleAddItem}>
+                <Button type="button" variant="outline" onClick={() => append({ serial: '', cantidad: 1, descripcion: '' })}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Agregar Elemento
                 </Button>
@@ -188,13 +229,58 @@ export default function RemisionesPage() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <Textarea placeholder="Observaciones adicionales sobre la remisión" rows={4} />
+                <FormField control={form.control} name="observaciones" render={({ field }) => (
+                    <FormItem>
+                        <FormControl><Textarea {...field} placeholder="Observaciones adicionales sobre la remisión" rows={4} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+            </CardContent>
+        </Card>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center font-semibold" style={{color: 'hsl(var(--primary))'}}>
+                    <UserCheck className="mr-2 h-5 w-5" />
+                    Firmas de Entrega y Recepción
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4 border p-4 rounded-md bg-gray-50/50">
+                    <h3 className="font-semibold text-center text-gray-700">ENTREGA</h3>
+                    <FormField control={form.control} name="entregaNombre" render={({ field }) => (
+                        <FormItem><FormLabel>Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre de quien entrega" /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="entregaCC" render={({ field }) => (
+                        <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} placeholder="Cédula de quien entrega" /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormItem>
+                        <FormLabel>Firma</FormLabel>
+                        <SignatureCanvas ref={entregaSignatureCanvasRef} width={300} height={150} className="w-full h-auto aspect-[2/1] rounded-md border-input" />
+                        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => entregaSignatureCanvasRef.current?.clear()}><Trash2 className="mr-2 h-3 w-3" />Limpiar</Button>
+                    </FormItem>
+                </div>
+                <div className="space-y-4 border p-4 rounded-md bg-gray-50/50">
+                    <h3 className="font-semibold text-center text-gray-700">RECIBE</h3>
+                    <FormField control={form.control} name="recibeNombre" render={({ field }) => (
+                        <FormItem><FormLabel>Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre de quien recibe" /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="recibeCC" render={({ field }) => (
+                        <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} placeholder="Cédula de quien recibe" /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormItem>
+                        <FormLabel>Firma</FormLabel>
+                        <SignatureCanvas ref={recibeSignatureCanvasRef} width={300} height={150} className="w-full h-auto aspect-[2/1] rounded-md border-input" />
+                        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => recibeSignatureCanvasRef.current?.clear()}><Trash2 className="mr-2 h-3 w-3" />Limpiar</Button>
+                    </FormItem>
+                </div>
             </CardContent>
         </Card>
 
         <div className="flex justify-end">
-            <Button size="lg">Generar Remisión</Button>
+            <Button size="lg" type="submit">Generar Remisión</Button>
         </div>
-    </div>
+      </form>
+    </Form>
   );
 }

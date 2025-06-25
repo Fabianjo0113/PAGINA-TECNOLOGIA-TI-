@@ -202,3 +202,43 @@ export const EntregaRetiroActaDataSchema = z.object({
 });
 
 export type EntregaRetiroActaData = z.infer<typeof EntregaRetiroActaDataSchema>;
+
+// --- Nueva Schema para Remisiones ---
+
+export const ItemRemisionSchema = z.object({
+  serial: z.string().optional().default(''),
+  cantidad: z.coerce.number().min(1).default(1),
+  descripcion: z.string().optional().default(''),
+});
+export type ItemRemision = z.infer<typeof ItemRemisionSchema>;
+
+
+export const RemisionDataSchema = z.object({
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  fechaCreacion: z.date().optional(),
+  
+  fechaSolicitud: z.date().optional().default(new Date()),
+  origen: z.string().trim().min(1, { message: 'El origen es requerido.' }),
+  destino: z.string().trim().min(1, { message: 'El destino es requerido.' }),
+  
+  tiposItems: z.object({
+    equipos: z.boolean().optional().default(false),
+    facturas: z.boolean().optional().default(false),
+    otros: z.boolean().optional().default(false),
+  }).default({ equipos: false, facturas: false, otros: false }),
+
+  elementos: z.array(ItemRemisionSchema).min(1, { message: "Debe haber al menos un elemento en la remisión." }).default([{ serial: '', cantidad: 1, descripcion: '' }]),
+  
+  observaciones: z.string().trim().optional().default(''),
+  
+  entregaNombre: z.string().trim().optional().default(''),
+  entregaCC: z.string().trim().optional().default(''),
+  entregaFirma: z.string().optional().default(''),
+  
+  recibeNombre: z.string().trim().optional().default(''),
+  recibeCC: z.string().trim().optional().default(''),
+  recibeFirma: z.string().optional().default(''),
+});
+
+export type RemisionData = z.infer<typeof RemisionDataSchema>;

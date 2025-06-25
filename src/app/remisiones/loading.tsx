@@ -84,6 +84,17 @@ export default function RemisionesLoading() {
         </CardContent>
       </Card>
       
+      {/* Skeleton for "Firmas" card */}
+      <Card>
+        <CardHeader>
+            <Skeleton className="h-7 w-1/2" />
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Skeleton className="h-64 w-full rounded-md" />
+            <Skeleton className="h-64 w-full rounded-md" />
+        </CardContent>
+      </Card>
+
       {/* Skeleton for submit button */}
       <div className="flex justify-end">
         <Skeleton className="h-12 w-48" />
