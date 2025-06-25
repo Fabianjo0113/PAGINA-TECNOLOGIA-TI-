@@ -52,7 +52,7 @@ const TaskTableComponent = ({
       <div className="overflow-x-auto">
         <Table className="min-w-full">
           <TableHeader>
-            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
+            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-8">
               <TableHead className="border text-xs">Descripción</TableHead>
               <TableHead className="w-[70px] border text-center text-xs">APLICA</TableHead>
               <TableHead className="w-[70px] border text-center text-xs">NO APLICA</TableHead>
@@ -62,7 +62,7 @@ const TaskTableComponent = ({
             {tasks.map((task) => {
               const taskKey = sanitizeTaskKey(task) as any;
               return (
-                <TableRow key={task} className="[&_td]:p-1 [&_td]:h-10">
+                <TableRow key={task} className="[&_td]:p-1 [&_td]:h-9">
                   <TableCell className="font-medium border text-xs">{task}</TableCell>
                   <TableCell className="border text-center">
                     <FormField
@@ -191,7 +191,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
           <Card id="acta-form-card" className="w-full max-w-5xl shadow-2xl rounded-lg">
             <CardHeader id="acta-form-header" className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-2 sm:gap-3">
                   <Image id="logo-icontec" src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" />
                   <Image id="logo-iqnet" src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={50} height={50} className="object-contain" />
@@ -201,7 +201,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <p className="text-xs text-muted-foreground mt-1">Atención sin tanta vuelta</p>
                 </div>
               </div>
-              <div className="mt-3 md:mt-4 text-center">
+              <div className="mt-2 text-center">
                 <p className="text-xs text-gray-500">SC-CER12220 CO-SC-CER12220</p>
                 <h1 className="text-base sm:text-lg md:text-xl font-bold text-gray-800 bg-gray-300 p-2 mt-1 rounded-md">
                   FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
@@ -213,9 +213,9 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </h1>
               </div>
             </CardHeader>
-            <CardContent className="p-3 md:p-6 space-y-4 md:space-y-6">
+            <CardContent className="p-3 md:p-6 space-y-3">
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <div className="grid grid-cols-1 md:grid-cols-7 gap-3 md:gap-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-7 gap-x-3 gap-y-2 items-end">
                   <div className="md:col-span-2">
                     <Label className="font-semibold text-sm">FECHA</Label>
                     <FormField
@@ -273,37 +273,37 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="semestre" render={({ field }) => (
-                    <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                    <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="semestre" className="text-xs text-gray-600 block mb-0.5">Semestre:</FormLabel>
                       <FormControl><Input id="semestre" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="cargo" render={({ field }) => (
-                    <FormItem className="md:col-span-3 mt-2 md:mt-0">
+                    <FormItem className="md:col-span-3">
                       <FormLabel htmlFor="cargo" className="text-xs text-gray-600 block mb-0.5">Cargo:</FormLabel>
                       <FormControl><Input id="cargo" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="nivel" render={({ field }) => (
-                     <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                     <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="nivel" className="text-xs text-gray-600 block mb-0.5">Nivel:</FormLabel>
                       <FormControl><Input id="nivel" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="sede" render={({ field }) => (
-                    <FormItem className="md:col-span-3 mt-2 md:mt-0">
+                    <FormItem className="md:col-span-3">
                       <FormLabel htmlFor="sede" className="text-xs text-gray-600 block mb-0.5">Sede:</FormLabel>
                       <FormControl><Input id="sede" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="piso" render={({ field }) => (
-                    <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                    <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="piso" className="text-xs text-gray-600 block mb-0.5">Piso:</FormLabel>
                       <FormControl><Input id="piso" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                    <FormField control={form.control} name="tel" render={({ field }) => (
-                    <FormItem className="md:col-span-2 mt-2 md:mt-0">
+                    <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="tel" className="text-xs text-gray-600 block mb-0.5">Tel:</FormLabel>
                       <FormControl><Input id="tel" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
                     </FormItem>
@@ -312,10 +312,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               </section>
 
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-4 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
+                <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
                 
                 {!readOnly && (
-                    <div className="flex items-center gap-2 mb-4">
+                    <div className="flex items-center gap-2 mb-2">
                         <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
                             <SelectTrigger className="w-full sm:w-[280px] h-8 text-xs">
                                 <SelectValue placeholder="Seleccione un tipo de equipo" />
@@ -351,7 +351,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 <div className="overflow-x-auto">
                     <Table className="min-w-full">
                         <TableHeader>
-                            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-9">
+                            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-8">
                                 <TableHead className="w-[150px] border text-xs">Tipo</TableHead>
                                 <TableHead className="border text-xs">Modelo</TableHead>
                                 <TableHead className="border text-xs">Serial</TableHead>
@@ -361,7 +361,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         </TableHeader>
                         <TableBody>
                             {fields.map((field, index) => (
-                                <TableRow key={field.id} className="[&_td]:p-1 [&_td]:h-10">
+                                <TableRow key={field.id} className="[&_td]:p-1 [&_td]:h-9">
                                     <TableCell className="font-medium border text-xs bg-gray-50">{field.tipo.replace(/_/g, ' ')}</TableCell>
                                     <TableCell className="border">
                                         <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (
@@ -399,7 +399,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               <div className="print-break-before">
                 <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                    <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
-                   <div className="flex flex-wrap gap-x-6 gap-y-3 p-2 items-center justify-start">
+                   <div className="flex flex-wrap gap-x-4 gap-y-2 p-2 items-center justify-start">
                       {ComponentesEnum.map(comp => (
                         <FormField
                           key={comp}
@@ -437,7 +437,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         {...field} 
                         value={field.value || ''} 
                         disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[40px] resize-none" 
+                        className="mt-1 text-xs min-h-[36px] resize-none" 
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => {
                           field.ref(e);
@@ -464,7 +464,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         {...field} 
                         value={field.value || ''} 
                         disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[40px] resize-none"
+                        className="mt-1 text-xs min-h-[36px] resize-none"
                         onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
                         ref={(e) => {
                           field.ref(e);
@@ -477,9 +477,9 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               </div>
 
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Recibí a conformidad */}
-                  <div className="space-y-2">
+                  <div className="space-y-1">
                     <h3 className="font-semibold text-sm text-center bg-gray-100 p-1.5 rounded-sm">Recibí a conformidad:</h3>
                     <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
                         <FormItem>
@@ -494,7 +494,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain border rounded-md bg-white mt-1" />
                           ) : <p className="text-xs text-muted-foreground p-2 mt-1">No hay firma.</p>
                         ) : (
-                          <div className="space-y-2 mt-1">
+                          <div className="space-y-1 mt-1">
                             <SignatureCanvas 
                               ref={recibiSignatureCanvasRef} 
                               width={300} 
@@ -513,7 +513,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   </div>
 
                   {/* Entrega a conformidad */}
-                  <div className="space-y-2">
+                  <div className="space-y-1">
                       <h3 className="font-semibold text-sm text-center bg-gray-100 p-1.5 rounded-sm">Entrega a conformidad:</h3>
                       <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
                           <FormItem>
@@ -528,7 +528,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                               <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain border rounded-md bg-white mt-1" />
                             ) : <p className="text-xs text-muted-foreground p-2 mt-1">No hay firma.</p>
                           ) : (
-                            <div className="space-y-2 mt-1">
+                            <div className="space-y-1 mt-1">
                               <SignatureCanvas 
                                 ref={entregaSignatureCanvasRef} 
                                 width={300} 
@@ -559,7 +559,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               )}
 
-              <div className="text-center text-xs text-blue-700 font-semibold mt-4 md:mt-6">
+              <div className="text-center text-xs text-blue-700 font-semibold mt-4">
                 <p>FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva</p>
               </div>
             </CardContent>
