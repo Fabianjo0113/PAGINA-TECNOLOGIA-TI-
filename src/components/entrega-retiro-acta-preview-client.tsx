@@ -22,30 +22,29 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
     const images = Array.from(element.getElementsByTagName('img'));
-    if (images.length === 0) {
-        return Promise.resolve();
-    }
+    if (images.length === 0) return Promise.resolve();
+    
     const imagePromises = images.map(img => {
         return new Promise<void>((resolve) => {
-            if (!img.src || img.src.startsWith('data:')) {
-                resolve();
-                return;
-            }
-            if (img.complete) {
-                if (img.naturalHeight !== 0 && img.naturalWidth !== 0) resolve();
-                else resolve(); // Potentially failed
-                return;
-            }
+            if (!img.src || img.src.startsWith('data:')) return resolve();
+            if (img.complete && img.naturalHeight !== 0) return resolve();
+            
             let eventHandlersAttached = false;
             const timeoutDuration = 10000;
             const cleanup = () => { clearTimeout(timeoutId); img.removeEventListener('load', handleLoad); img.removeEventListener('error', handleError); };
-            const handleLoad = () => { if (!eventHandlersAttached) return; cleanup(); resolve(); };
-            const handleError = () => { if (!eventHandlersAttached) return; cleanup(); resolve(); }; // Resolve on error too
-            const timeoutId = setTimeout(() => { if (!eventHandlersAttached) return; cleanup(); resolve(); }, timeoutDuration); // Resolve on timeout
+            const handleLoad = () => { if (eventHandlersAttached) { cleanup(); resolve(); } };
+            const handleError = () => { if (eventHandlersAttached) { cleanup(); resolve(); } };
+            const timeoutId = setTimeout(() => { if (eventHandlersAttached) { cleanup(); resolve(); } }, timeoutDuration);
+            
             img.addEventListener('load', handleLoad);
             img.addEventListener('error', handleError);
             eventHandlersAttached = true;
-            if (img.complete) { cleanup(); if (img.naturalHeight !== 0 && img.naturalWidth !== 0) resolve(); else resolve(); }
+            
+            if (img.complete) {
+                cleanup();
+                if (img.naturalHeight !== 0) resolve();
+                else resolve();
+            }
         });
     });
     try { await Promise.all(imagePromises); } catch (error) { console.error("waitForImagesToLoad error:", error); }
@@ -53,19 +52,16 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
   const handleDownloadPdf = async () => {
     const formCardElement = document.getElementById('entrega-retiro-form-card');
-    const headerElement = formCardElement?.querySelector('.bg-blue-600.rounded-t-lg') as HTMLElement | null; // Targets the CardHeader
+    const headerElement = formCardElement?.querySelector('.bg-blue-600.rounded-t-lg') as HTMLElement | null;
+    const letterheadUrl = 'https://soportemutualser.firebaseapp.com/images/formato-acta-membrete.png';
 
-    if (!formCardElement) {
-      toast({ title: "Error", description: "No se encontró el formulario para generar el PDF. (ID: entrega-retiro-form-card)", variant: "destructive" });
-      return;
-    }
-    if (!headerElement) {
-      toast({ title: "Error", description: "No se encontró el encabezado del formulario para generar el PDF.", variant: "destructive" });
+    if (!formCardElement || !headerElement) {
+      toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
       return;
     }
 
     setIsDownloadingPdf(true);
-    toast({ title: "Generando PDF...", description: "Por favor, espera mientras se crea el documento." });
+    toast({ title: "Generando PDF...", description: "Por favor, espera." });
 
     const textareas = Array.from(formCardElement.querySelectorAll('textarea'));
     const originalTextareaHeights: {el: HTMLTextAreaElement, height: string}[] = [];
@@ -76,31 +72,39 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     });
 
     try {
+      const letterheadImgData = await new Promise<string>((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width;
+              canvas.height = img.height;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) return reject('Failed to get canvas context');
+              ctx.drawImage(img, 0, 0);
+              resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => reject(new Error('No se pudo cargar el membrete para el PDF.'));
+          img.src = letterheadUrl;
+      });
+
       await waitForImagesToLoad(formCardElement);
 
       const onCloneDocumentSetup = (documentClone: Document) => {
-        // Hide specific logos for PDF
+        const elementToProcess = documentClone.getElementById('entrega-retiro-form-card');
+        if (!elementToProcess) return;
+
+        elementToProcess.style.backgroundColor = 'transparent';
+        elementToProcess.style.boxShadow = 'none';
+        elementToProcess.style.border = 'none';
+        
+        const elementsWithBg = Array.from(elementToProcess.querySelectorAll('.bg-gray-50, .bg-gray-100, .bg-gray-200, .bg-gray-300, .bg-blue-600, .bg-white, .bg-card, .bg-background'));
+        elementsWithBg.forEach(el => { (el as HTMLElement).style.backgroundColor = 'transparent'; });
+        
         const logoIdsToHide = ['logo-icontec-er', 'logo-iqnet-er', 'logo-mutualser-er'];
         logoIdsToHide.forEach(id => {
           const logoElement = documentClone.getElementById(id) as HTMLElement | null;
-          if (logoElement) {
-            logoElement.style.display = 'none';
-          }
-        });
-        
-        const vigiladoText = documentClone.querySelector('.absolute.right-0.top-1\\/2') as HTMLElement | null;
-        if(vigiladoText) {
-            vigiladoText.style.display = 'none';
-        }
-
-        const clonedImages = Array.from(documentClone.getElementsByTagName('img'));
-        clonedImages.forEach((img) => {
-            const originalSrc = img.getAttribute('src');
-            if (originalSrc && (originalSrc.startsWith('http://') || originalSrc.startsWith('https://'))) {
-                img.crossOrigin = 'anonymous';
-            }
-            img.style.setProperty('display', 'block', 'important');
-            img.style.setProperty('visibility', 'visible', 'important');
+          if (logoElement) logoElement.style.display = 'none';
         });
 
         const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
@@ -108,21 +112,8 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         textInputFields.forEach((input) => {
             const div = documentClone.createElement('div');
             div.textContent = input.value;
-            const computedStyle = window.getComputedStyle(input);
-            div.style.cssText = input.style.cssText;
-            div.style.width = computedStyle.width;
-            div.style.height = computedStyle.height;
-            div.style.padding = computedStyle.padding;
-            div.style.margin = computedStyle.margin;
-            div.style.border = computedStyle.border;
-            div.style.fontSize = computedStyle.fontSize;
-            div.style.fontFamily = computedStyle.fontFamily;
-            div.style.lineHeight = computedStyle.lineHeight;
-            div.style.color = computedStyle.color;
-            div.style.backgroundColor = computedStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || computedStyle.backgroundColor === 'transparent' ? 'white' : computedStyle.backgroundColor;
-            div.style.display = 'flex';
-            div.style.alignItems = computedStyle.alignItems === 'normal' ? 'center' : computedStyle.alignItems;
-            div.style.boxSizing = 'border-box';
+            const s = window.getComputedStyle(input);
+            div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:${s.alignItems === 'normal' ? 'center' : s.alignItems};box-sizing:border-box;background-color:transparent;`;
             input.parentNode?.replaceChild(div, input);
         });
 
@@ -131,36 +122,14 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             const div = documentClone.createElement('div');
             div.textContent = textarea.value;
             div.style.whiteSpace = 'pre-wrap';
-            const computedStyle = window.getComputedStyle(textarea);
-            div.style.cssText = textarea.style.cssText;
-            div.style.width = computedStyle.width;
-            div.style.minHeight = computedStyle.height;
-            div.style.height = textarea.scrollHeight > parseFloat(computedStyle.height) ? `${textarea.scrollHeight}px` : computedStyle.height;
-            div.style.padding = computedStyle.padding;
-            div.style.margin = computedStyle.margin;
-            div.style.border = computedStyle.border;
-            div.style.fontSize = computedStyle.fontSize;
-            div.style.fontFamily = computedStyle.fontFamily;
-            div.style.lineHeight = computedStyle.lineHeight;
-            div.style.color = computedStyle.color;
-            div.style.backgroundColor = computedStyle.backgroundColor === 'rgba(0, 0, 0, 0)' || computedStyle.backgroundColor === 'transparent' ? 'white' : computedStyle.backgroundColor;
-            div.style.boxSizing = 'border-box';
+            const s = window.getComputedStyle(textarea);
+            div.style.cssText = `width:${s.width};min-height:${s.height};height:${textarea.scrollHeight > parseFloat(s.height) ? `${textarea.scrollHeight}px` : s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:transparent;`;
             textarea.parentNode?.replaceChild(div, textarea);
         });
 
         const clonedCheckboxes = Array.from(documentClone.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
-        clonedCheckboxes.forEach((checkbox) => {
-            checkbox.style.setProperty('appearance', 'none', 'important');
-            checkbox.style.setProperty('-webkit-appearance', 'none', 'important');
-            checkbox.style.setProperty('width', '10px', 'important');
-            checkbox.style.setProperty('height', '10px', 'important');
-            checkbox.style.setProperty('border', '1px solid #333', 'important');
-            checkbox.style.setProperty('background-color', checkbox.checked ? '#333' : 'white', 'important');
-            checkbox.style.setProperty('margin', '2px', 'important');
-            checkbox.style.setProperty('vertical-align', 'middle', 'important');
-        });
+        clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
         
-        // Hide signature analysis buttons for PDF
         const signatureButtons = Array.from(documentClone.querySelectorAll('button')) as HTMLButtonElement[];
         signatureButtons.forEach(button => {
             if(button.textContent?.includes('Analizar') || button.textContent?.includes('Limpiar')){
@@ -170,7 +139,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       };
 
       const headerCanvas = await html2canvas(headerElement, {
-        scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false,
+        scale: 2, useCORS: true, allowTaint: false, backgroundColor: null, logging: false,
         onclone: onCloneDocumentSetup
       });
       const headerImgData = headerCanvas.toDataURL('image/png', 1.0);
@@ -183,7 +152,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       const headerPdfRenderHeight = (headerImgProps.height * pdfPageWidth) / headerImgProps.width;
 
       const fullCardCanvas = await html2canvas(formCardElement, {
-        scale: 2, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false,
+        scale: 2, useCORS: true, allowTaint: false, backgroundColor: null, logging: false,
         onclone: onCloneDocumentSetup
       });
       const fullCardImgProps = pdf.getImageProperties(fullCardCanvas);
@@ -199,26 +168,17 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
       while (renderedContentHeightInPdfUnits < totalContentHeightInPdfUnits) {
         pageCount++;
-        if (pageCount > 1) {
-          pdf.addPage();
-        }
+        if (pageCount > 1) pdf.addPage();
 
+        pdf.addImage(letterheadImgData, 'PNG', 0, 0, pdfPageWidth, pdfPageHeight, undefined, 'FAST');
         pdf.addImage(headerImgData, 'PNG', 0, 0, pdfPageWidth, headerPdfRenderHeight, undefined, 'FAST');
 
         const mainContentRenderStartYonPdfPage = headerPdfRenderHeight;
         const availableHeightForContentOnPdfPage = pdfPageHeight - mainContentRenderStartYonPdfPage - BOTTOM_MARGIN_MM;
 
-        if (availableHeightForContentOnPdfPage <= 0) {
-          console.warn("Not enough space for content after header and margins on page", pageCount);
-          break;
-        }
-
-        const remainingContentToRender_pdfUnits = totalContentHeightInPdfUnits - renderedContentHeightInPdfUnits;
-        const sliceHeightForThisPage_pdfUnits = Math.min(
-          availableHeightForContentOnPdfPage,
-          remainingContentToRender_pdfUnits
-        );
-
+        if (availableHeightForContentOnPdfPage <= 0) break;
+        
+        const sliceHeightForThisPage_pdfUnits = Math.min(availableHeightForContentOnPdfPage, totalContentHeightInPdfUnits - renderedContentHeightInPdfUnits);
         const sliceHeightForThisPage_px = (sliceHeightForThisPage_pdfUnits / totalContentHeightInPdfUnits) * contentHeightInFullCardCanvas_px;
         const alreadyRenderedContentPortion_px = (renderedContentHeightInPdfUnits / totalContentHeightInPdfUnits) * contentHeightInFullCardCanvas_px;
         const srcY_px = contentStartYInFullCardCanvas_px + alreadyRenderedContentPortion_px;
@@ -231,23 +191,11 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         const sliceCtx = tempSliceCanvas.getContext('2d');
 
         if (sliceCtx) {
-          sliceCtx.drawImage(
-            fullCardCanvas,
-            0, srcY_px,
-            fullCardImgProps.width, sliceHeightForThisPage_px,
-            0, 0,
-            fullCardImgProps.width, sliceHeightForThisPage_px
-          );
+          sliceCtx.drawImage(fullCardCanvas, 0, srcY_px, fullCardImgProps.width, sliceHeightForThisPage_px, 0, 0, fullCardImgProps.width, sliceHeightForThisPage_px);
           const pageSliceImgData = tempSliceCanvas.toDataURL('image/png', 1.0);
-          pdf.addImage(
-            pageSliceImgData, 'PNG',
-            0, mainContentRenderStartYonPdfPage,
-            pdfPageWidth, sliceHeightForThisPage_pdfUnits,
-            undefined, 'FAST'
-          );
+          pdf.addImage(pageSliceImgData, 'PNG', 0, mainContentRenderStartYonPdfPage, pdfPageWidth, sliceHeightForThisPage_pdfUnits, undefined, 'FAST');
           renderedContentHeightInPdfUnits += sliceHeightForThisPage_pdfUnits;
         } else {
-            console.error("Failed to get context for temporary slice canvas");
             break;
         }
       }
@@ -263,7 +211,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       console.error('Error al generar PDF para Acta Entrega/Retiro:', error);
       toast({
         title: "Error de Generación de PDF",
-        description: error instanceof Error ? error.message : "No se pudo generar el PDF. Revise la consola.",
+        description: error instanceof Error ? error.message : "No se pudo generar el PDF.",
         variant: "destructive",
       });
     } finally {
