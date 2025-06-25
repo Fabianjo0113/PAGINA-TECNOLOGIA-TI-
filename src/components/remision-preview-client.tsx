@@ -92,6 +92,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         backgroundColor: '#ffffff',
         logging: false,
         onclone: (doc) => onCloneDocumentSetup(doc),
+        scrollX: 0,
+        scrollY: 0,
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -175,6 +177,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
             backgroundColor: '#ffffff',
             logging: false,
             onclone: (doc) => onCloneDocumentSetup(doc),
+            scrollX: 0,
+            scrollY: 0,
         });
 
         const imgData = canvas.toDataURL('image/png');

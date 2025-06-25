@@ -90,7 +90,9 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
       const canvas = await html2canvas(formCardElement, {
         scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
-        onclone: onCloneDocumentSetup
+        onclone: onCloneDocumentSetup,
+        scrollX: 0,
+        scrollY: 0,
       });
 
       const imgData = canvas.toDataURL('image/png', 1.0);
@@ -179,7 +181,9 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         };
         const canvas = await html2canvas(formCardElement, {
             scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
-            onclone: onCloneDocumentSetup
+            onclone: onCloneDocumentSetup,
+            scrollX: 0,
+            scrollY: 0,
         });
 
         const imgData = canvas.toDataURL('image/png', 1.0);
