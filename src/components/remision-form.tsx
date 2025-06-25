@@ -75,7 +75,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="w-full space-y-8">
+      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="w-full space-y-8" id="remision-form">
         
         <Card className="w-full">
             <CardHeader>
@@ -283,7 +283,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <FormItem>
                         <FormLabel>Firma</FormLabel>
                         {readOnly && initialData?.entregaFirma ? (
-                            <Image src={initialData.entregaFirma} alt="Firma Entrega" width={300} height={150} className="object-contain border rounded-md" />
+                            <Image src={initialData.entregaFirma} alt="Firma Entrega" width={300} height={150} className="object-contain border rounded-md" unoptimized/>
                         ) : !readOnly ? (
                             <>
                                 <SignatureCanvas ref={entregaSignatureCanvasRef} initialDataURL={initialData?.entregaFirma} width={300} height={150} className="w-full h-auto aspect-[2/1] rounded-md border-input" />
@@ -303,7 +303,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <FormItem>
                         <FormLabel>Firma</FormLabel>
                         {readOnly && initialData?.recibeFirma ? (
-                            <Image src={initialData.recibeFirma} alt="Firma Recibe" width={300} height={150} className="object-contain border rounded-md" />
+                            <Image src={initialData.recibeFirma} alt="Firma Recibe" width={300} height={150} className="object-contain border rounded-md" unoptimized/>
                         ) : !readOnly ? (
                             <>
                                 <SignatureCanvas ref={recibeSignatureCanvasRef} initialDataURL={initialData?.recibeFirma} width={300} height={150} className="w-full h-auto aspect-[2/1] rounded-md border-input" />
