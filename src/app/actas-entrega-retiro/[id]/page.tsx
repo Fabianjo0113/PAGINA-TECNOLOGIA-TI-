@@ -17,7 +17,15 @@ export default async function ActaEntregaRetiroPreviewPage({ params }: ActaEntre
     notFound();
   }
   
+  // The `fechaCreacion` field is a Date object, which is not serializable.
+  // We must convert it to a primitive type (like an ISO string) before passing
+  // it to the client-side `DynamicEntregaRetiroPreviewLoader`.
+  const serializableActa = {
+    ...acta,
+    fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion).toISOString() : undefined,
+  };
+
   return (
-    <DynamicEntregaRetiroPreviewLoader acta={acta as EntregaRetiroActaData & { id: string }} />
+    <DynamicEntregaRetiroPreviewLoader acta={serializableActa as EntregaRetiroActaData & { id: string }} />
   );
 }
