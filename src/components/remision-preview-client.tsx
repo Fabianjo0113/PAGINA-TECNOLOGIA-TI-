@@ -178,11 +178,35 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         const formElement = document.getElementById('remision-form');
         if (!formElement) throw new Error("No se encontró el formulario para generar el PDF.");
         
-        // ... PDF generation logic from handleDownloadPdf ...
-        const canvas = await html2canvas(formElement, { /* options */ });
+        const canvas = await html2canvas(formElement, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            logging: false,
+        });
         const imgData = canvas.toDataURL('image/png');
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-        // ... more PDF generation logic
+        
+        const pageMargin = 5;
+        const pdfWidth = pdf.internal.pageSize.getWidth() - (pageMargin * 2);
+        const pdfHeight = pdf.internal.pageSize.getHeight() - (pageMargin * 2);
+        
+        const imgProps = pdf.getImageProperties(imgData);
+        const imgRatio = imgProps.width / imgProps.height;
+        
+        let finalImgWidth = pdfWidth;
+        let finalImgHeight = pdfWidth / imgRatio;
+        
+        if (finalImgHeight > pdfHeight) {
+            finalImgHeight = pdfHeight;
+            finalImgWidth = finalImgHeight * imgRatio;
+        }
+
+        const xOffset = pageMargin + (pdfWidth - finalImgWidth) / 2;
+        const yOffset = pageMargin;
+
+        pdf.addImage(imgData, 'PNG', xOffset, yOffset, finalImgWidth, finalImgHeight);
+
         const pdfDataUri = pdf.output('datauristring');
 
         const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;

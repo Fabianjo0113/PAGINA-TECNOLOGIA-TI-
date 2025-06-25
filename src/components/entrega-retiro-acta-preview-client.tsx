@@ -200,7 +200,49 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
         await waitForImagesToLoad(formCardElement);
         const onCloneDocumentSetup = (documentClone: Document) => {
-            // Logic from handleDownloadPdf's onClone
+            const elementToProcess = documentClone.getElementById('entrega-retiro-form-card');
+            if (!elementToProcess) return;
+
+            const originalElementsWithBg = formCardElement.querySelectorAll('[class*="bg-"]');
+            const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
+            originalElementsWithBg.forEach((originalEl, index) => {
+              if (clonedElementsWithBg[index]) {
+                const bgColor = window.getComputedStyle(originalEl).backgroundColor;
+                if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
+                  (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
+                }
+              }
+            });
+            
+            const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
+            const textInputFields = Array.from(documentClone.querySelectorAll(inputSelectors)) as HTMLInputElement[];
+            textInputFields.forEach((input) => {
+                const div = documentClone.createElement('div');
+                div.textContent = input.value;
+                const s = window.getComputedStyle(input);
+                div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:${s.alignItems === 'normal' ? 'center' : s.alignItems};box-sizing:border-box;background-color:transparent;`;
+                input.parentNode?.replaceChild(div, input);
+            });
+
+            const clonedTextareas = Array.from(documentClone.querySelectorAll('textarea')) as HTMLTextAreaElement[];
+            clonedTextareas.forEach((textarea) => {
+                const div = documentClone.createElement('div');
+                div.textContent = textarea.value;
+                div.style.whiteSpace = 'pre-wrap';
+                const s = window.getComputedStyle(textarea);
+                div.style.cssText = `width:${s.width};min-height:${s.height};height:${textarea.scrollHeight > parseFloat(s.height) ? `${textarea.scrollHeight}px` : s.height};padding:${s.padding};margin:${s.margin};border:${s.border};font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:transparent;`;
+                textarea.parentNode?.replaceChild(div, textarea);
+            });
+
+            const clonedCheckboxes = Array.from(documentClone.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[];
+            clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', c.checked ? '#333' : 'white', 'important'); });
+            
+            const signatureButtons = Array.from(documentClone.querySelectorAll('button')) as HTMLButtonElement[];
+            signatureButtons.forEach(button => {
+                if(button.textContent?.includes('Analizar') || button.textContent?.includes('Limpiar')){
+                    button.style.display = 'none';
+                }
+            });
         };
         const canvas = await html2canvas(formCardElement, {
             scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
@@ -213,7 +255,27 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
         const imgData = canvas.toDataURL('image/png', 1.0);
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-        // PDF generation logic from handleDownloadPdf
+        
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const imgProps = pdf.getImageProperties(imgData);
+        const imgRatio = imgProps.height / imgProps.width;
+        const totalPdfHeight = pdfWidth * imgRatio;
+        let position = 0;
+        let heightLeft = totalPdfHeight;
+        const pageMargin = 10;
+        const effectivePageHeight = pdfHeight - (2 * pageMargin);
+
+        pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2*pageMargin), totalPdfHeight);
+        heightLeft -= effectivePageHeight;
+
+        while (heightLeft > 0) {
+            position -= effectivePageHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', pageMargin, position + pageMargin, pdfWidth - (2 * pageMargin), totalPdfHeight);
+            heightLeft -= effectivePageHeight;
+        }
+
         const pdfDataUri = pdf.output('datauristring');
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
