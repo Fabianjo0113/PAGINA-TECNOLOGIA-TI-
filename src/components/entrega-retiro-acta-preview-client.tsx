@@ -94,6 +94,18 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         scrollX: 0,
         scrollY: 0,
       });
+      
+      if (canvas.width === 0 || canvas.height === 0) {
+        console.error("PDF Generation Error: html2canvas returned a zero-sized canvas.");
+        toast({
+          title: "Error de Generación de PDF",
+          description: "No se pudo capturar el contenido del formulario. Intente de nuevo.",
+          variant: "destructive",
+        });
+        setIsDownloading(false);
+        originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
+        return;
+      }
 
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
@@ -153,7 +165,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     if (!formCardElement) {
         toast({ title: "Error", description: "No se encontró el elemento del formulario.", variant: "destructive" });
         setIsGeneratingLink(false);
-        setIsEmailDialogOpen(false);
         return;
     }
 
@@ -185,6 +196,11 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             scrollX: 0,
             scrollY: 0,
         });
+        
+        if (canvas.width === 0 || canvas.height === 0) {
+            console.error("PDF Generation Error: html2canvas returned a zero-sized canvas.");
+            throw new Error("No se pudo capturar el contenido del formulario para generar el PDF.");
+        }
 
         const imgData = canvas.toDataURL('image/png', 1.0);
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
@@ -230,10 +246,12 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             description: error instanceof Error ? error.message : "Ocurrió un error inesperado.",
             variant: "destructive",
         });
-        setIsEmailDialogOpen(false);
+        setIsGeneratingLink(false);
     } finally {
         originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
-        setIsGeneratingLink(false);
+        if (!generatedLink) {
+          setIsGeneratingLink(false);
+        }
     }
   };
 
