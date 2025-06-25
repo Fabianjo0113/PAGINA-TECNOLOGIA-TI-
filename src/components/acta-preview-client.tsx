@@ -102,6 +102,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const onCloneDocumentSetup = (documentClone: Document) => {
         const elementToProcess = documentClone.getElementById('acta-form-card');
         if (!elementToProcess) return;
+
+        // Apply computed background colors
+        const originalElementsWithBg = formCardElement.querySelectorAll('[class*="bg-"]');
+        const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
+        originalElementsWithBg.forEach((originalEl, index) => {
+          if (clonedElementsWithBg[index]) {
+            const bgColor = window.getComputedStyle(originalEl).backgroundColor;
+            if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') { // Ensure it's not transparent
+              (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
+            }
+          }
+        });
         
         const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
         const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
@@ -133,7 +145,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       });
       
       const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       

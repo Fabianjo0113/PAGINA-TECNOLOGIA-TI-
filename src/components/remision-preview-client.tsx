@@ -49,39 +49,6 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     try { await Promise.all(imagePromises); } catch (error) { console.error("waitForImagesToLoad error:", error); }
   }, []);
 
-
-  const onCloneDocumentSetup = useCallback((documentClone: Document) => {
-    const elementToProcess = documentClone.getElementById('remision-form');
-    if (!elementToProcess) return;
-    
-    const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
-    const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
-    textInputFields.forEach((input) => {
-        const div = documentClone.createElement('div');
-        div.textContent = input.value;
-        const s = window.getComputedStyle(input);
-        div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border: 1px solid #ccc; font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:center;box-sizing:border-box;background-color:#f9f9f9;`;
-        input.parentNode?.replaceChild(div, input);
-    });
-
-    const clonedTextareas = Array.from(elementToProcess.querySelectorAll('textarea'));
-    clonedTextareas.forEach((textarea) => {
-        const div = documentClone.createElement('div');
-        div.textContent = textarea.value;
-        div.style.whiteSpace = 'pre-wrap';
-        const s = window.getComputedStyle(textarea);
-        div.style.cssText = `width:${s.width};min-height:${s.height};height:auto;padding:${s.padding};margin:${s.margin};border:1px solid #ccc;font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:#f9f9f9;`;
-        textarea.parentNode?.replaceChild(div, textarea);
-    });
-
-    const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]'));
-    clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', (c as HTMLInputElement).checked ? '#333' : 'white', 'important'); });
-
-    Array.from(documentClone.querySelectorAll('button')).forEach(button => {
-      if(button.textContent?.includes('Limpiar')) button.style.display = 'none';
-    });
-  }, []);
-
   const handleDownloadPdf = async () => {
     const formElement = document.getElementById('remision-form');
     if (!formElement) {
@@ -102,6 +69,50 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     try {
       await waitForImagesToLoad(formElement);
 
+      const onCloneDocumentSetup = (documentClone: Document) => {
+        const elementToProcess = documentClone.getElementById('remision-form');
+        if (!elementToProcess) return;
+
+        // Apply computed background colors
+        const originalElementsWithBg = formElement.querySelectorAll('[class*="bg-"]');
+        const clonedElementsWithBg = elementToProcess.querySelectorAll('[class*="bg-"]');
+        originalElementsWithBg.forEach((originalEl, index) => {
+            if (clonedElementsWithBg[index]) {
+                const bgColor = window.getComputedStyle(originalEl).backgroundColor;
+                if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)') {
+                    (clonedElementsWithBg[index] as HTMLElement).style.backgroundColor = bgColor;
+                }
+            }
+        });
+        
+        const inputSelectors = 'input[type="text"], input[type="email"], input[type="number"], input[type="date"], input:not([type="checkbox"]):not([type="radio"])';
+        const textInputFields = Array.from(elementToProcess.querySelectorAll(inputSelectors)) as HTMLInputElement[];
+        textInputFields.forEach((input) => {
+            const div = documentClone.createElement('div');
+            div.textContent = input.value;
+            const s = window.getComputedStyle(input);
+            div.style.cssText = `width:${s.width};height:${s.height};padding:${s.padding};margin:${s.margin};border: 1px solid #ccc; font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};display:flex;align-items:center;box-sizing:border-box;background-color:#f9f9f9;`;
+            input.parentNode?.replaceChild(div, input);
+        });
+    
+        const clonedTextareas = Array.from(elementToProcess.querySelectorAll('textarea'));
+        clonedTextareas.forEach((textarea) => {
+            const div = documentClone.createElement('div');
+            div.textContent = textarea.value;
+            div.style.whiteSpace = 'pre-wrap';
+            const s = window.getComputedStyle(textarea);
+            div.style.cssText = `width:${s.width};min-height:${s.height};height:auto;padding:${s.padding};margin:${s.margin};border:1px solid #ccc;font-size:${s.fontSize};font-family:${s.fontFamily};line-height:${s.lineHeight};color:${s.color};box-sizing:border-box;background-color:#f9f9f9;`;
+            textarea.parentNode?.replaceChild(div, textarea);
+        });
+    
+        const clonedCheckboxes = Array.from(elementToProcess.querySelectorAll('input[type="checkbox"]'));
+        clonedCheckboxes.forEach((c) => { c.style.setProperty('background-color', (c as HTMLInputElement).checked ? '#333' : 'white', 'important'); });
+    
+        Array.from(documentClone.querySelectorAll('button')).forEach(button => {
+          if(button.textContent?.includes('Limpiar')) button.style.display = 'none';
+        });
+      };
+
       const canvas = await html2canvas(formElement, {
         scale: 2,
         useCORS: true,
@@ -111,7 +122,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       });
 
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
