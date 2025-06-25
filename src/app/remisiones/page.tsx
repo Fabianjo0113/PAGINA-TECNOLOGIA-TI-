@@ -19,12 +19,27 @@ import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 
-const defaultValues = RemisionDataSchema.parse({});
-
 export default function RemisionesPage() {
   const form = useForm<RemisionData>({
     resolver: zodResolver(RemisionDataSchema),
-    defaultValues,
+    defaultValues: {
+      fechaSolicitud: new Date(),
+      origen: '',
+      destino: '',
+      tiposItems: {
+        equipos: false,
+        facturas: false,
+        otros: false,
+      },
+      elementos: [{ serial: '', cantidad: 1, descripcion: '' }],
+      observaciones: '',
+      entregaNombre: '',
+      entregaCC: '',
+      entregaFirma: '',
+      recibeNombre: '',
+      recibeCC: '',
+      recibeFirma: '',
+    },
   });
 
   const { fields, append, remove } = useFieldArray({
