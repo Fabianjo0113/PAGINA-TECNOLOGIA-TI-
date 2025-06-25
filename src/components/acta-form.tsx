@@ -215,21 +215,21 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </CardHeader>
             <CardContent className="p-3 md:p-6 space-y-3">
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <div className="grid grid-cols-1 md:grid-cols-7 gap-x-3 gap-y-2 items-end">
-                  <div className="md:col-span-2">
-                    <Label className="font-semibold text-sm">FECHA</Label>
-                    <FormField
-                      control={form.control}
-                      name="fechaMantenimiento"
-                      render={({ field }) => (
-                        <FormItem>
+                <div className="grid grid-cols-1 md:grid-cols-7 gap-x-4 gap-y-3 items-center">
+                  <FormField
+                    control={form.control}
+                    name="fechaMantenimiento"
+                    render={({ field }) => (
+                      <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
+                        <FormLabel className="font-semibold text-sm shrink-0">FECHA</FormLabel>
+                        <div className="w-full space-y-1">
                           <Popover>
                             <PopoverTrigger asChild disabled={readOnly}>
                               <FormControl>
                                 <Button
                                   variant={"outline"}
                                   className={cn(
-                                    "w-full pl-3 text-left font-normal h-8 text-xs mt-1 bg-gray-50 border",
+                                    "w-full pl-3 text-left font-normal h-8 text-xs bg-gray-50 border",
                                     !field.value && "text-muted-foreground"
                                   )}
                                 >
@@ -254,58 +254,62 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             </PopoverContent>
                           </Popover>
                           <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
                   <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
-                    <FormItem className="md:col-span-3">
-                      <FormLabel htmlFor="nombreUsuario" className="text-xs text-gray-600 block mb-0.5">Nombre de Usuario:</FormLabel>
-                      <FormControl><Input id="nombreUsuario" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                       <FormMessage />
+                    <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
+                       <FormLabel className="text-xs text-gray-600 shrink-0">Nombre de Usuario:</FormLabel>
+                       <div className="w-full space-y-1">
+                          <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                          <FormMessage />
+                       </div>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="cedula" render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                      <FormLabel htmlFor="cedula" className="text-xs text-gray-600 block mb-0.5">Cedula:</FormLabel>
-                      <FormControl><Input id="cedula" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
-                       <FormMessage />
+                    <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
+                      <FormLabel className="text-xs text-gray-600 shrink-0">Cedula:</FormLabel>
+                      <div className="w-full space-y-1">
+                        <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                        <FormMessage />
+                      </div>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="semestre" render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                      <FormLabel htmlFor="semestre" className="text-xs text-gray-600 block mb-0.5">Semestre:</FormLabel>
-                      <FormControl><Input id="semestre" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
+                      <FormLabel className="text-xs text-gray-600 shrink-0">Semestre:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="cargo" render={({ field }) => (
-                    <FormItem className="md:col-span-3">
-                      <FormLabel htmlFor="cargo" className="text-xs text-gray-600 block mb-0.5">Cargo:</FormLabel>
-                      <FormControl><Input id="cargo" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
+                      <FormLabel className="text-xs text-gray-600 shrink-0">Cargo:</FormLabel>
+                       <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="nivel" render={({ field }) => (
-                     <FormItem className="md:col-span-2">
-                      <FormLabel htmlFor="nivel" className="text-xs text-gray-600 block mb-0.5">Nivel:</FormLabel>
-                      <FormControl><Input id="nivel" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                   <FormField control={form.control} name="nivel" render={({ field }) => (
+                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
+                      <FormLabel className="text-xs text-gray-600 shrink-0">Nivel:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="sede" render={({ field }) => (
-                    <FormItem className="md:col-span-3">
-                      <FormLabel htmlFor="sede" className="text-xs text-gray-600 block mb-0.5">Sede:</FormLabel>
-                      <FormControl><Input id="sede" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
+                      <FormLabel className="text-xs text-gray-600 shrink-0">Sede:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="piso" render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                      <FormLabel htmlFor="piso" className="text-xs text-gray-600 block mb-0.5">Piso:</FormLabel>
-                      <FormControl><Input id="piso" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
+                      <FormLabel className="text-xs text-gray-600 shrink-0">Piso:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
                     </FormItem>
                   )} />
                    <FormField control={form.control} name="tel" render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                      <FormLabel htmlFor="tel" className="text-xs text-gray-600 block mb-0.5">Tel:</FormLabel>
-                      <FormControl><Input id="tel" {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                    <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
+                      <FormLabel className="text-xs text-gray-600 shrink-0">Tel:</FormLabel>
+                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
                     </FormItem>
                   )} />
                 </div>
