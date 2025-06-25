@@ -21,7 +21,8 @@ interface ActaPreviewClientProps {
 
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState('');
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
@@ -30,22 +31,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
     const images = Array.from(element.getElementsByTagName('img'));
     const promises = images
-      .filter(img => img.src && !img.src.startsWith('data:')) // only wait for non-data URLs
-      .map(img => {
-        if (img.complete && img.naturalHeight !== 0) {
-          return Promise.resolve();
-        }
-        return new Promise<void>(resolve => {
-          img.onload = () => resolve();
-          img.onerror = () => {
-            console.error(`Could not load image: ${img.src}`);
-            resolve(); // Don't block PDF generation
+      .filter(img => img.src && (!img.complete || img.naturalHeight === 0))
+      .map(img => new Promise<void>(resolve => {
+          const timeout = setTimeout(() => {
+              console.warn(`Image loading timed out: ${img.src}`);
+              resolve();
+          }, 5000);
+
+          img.onload = () => {
+              clearTimeout(timeout);
+              resolve();
           };
-        });
-      });
+          img.onerror = () => {
+              clearTimeout(timeout);
+              console.error(`Could not load image: ${img.src}`);
+              resolve();
+          };
+      }));
 
     if (promises.length > 0) {
-      await Promise.all(promises);
+        await Promise.all(promises);
     }
   }, []);
 
@@ -61,7 +66,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       return;
     }
   
-    setIsProcessing(true);
+    setIsDownloading(true);
     toast({
       title: "Generando PDF...",
       description: "Por favor, espera mientras se crea el documento.",
@@ -168,7 +173,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       });
     } finally {
         originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
-        setIsProcessing(false);
+        setIsDownloading(false);
     }
   };
 
@@ -178,7 +183,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       return;
     }
   
-    setIsProcessing(true);
+    setIsGeneratingLink(true);
     setGeneratedLink(null);
     setHasCopied(false);
     setIsEmailDialogOpen(false);
@@ -298,7 +303,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         variant: "destructive",
       });
     } finally {
-      setIsProcessing(false);
+      setIsGeneratingLink(false);
     }
   };
 
@@ -333,8 +338,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             </Link>
           </Button>
           <div className="flex gap-2">
-            <Button onClick={handleDownloadPdf} disabled={isProcessing}>
-              {isProcessing && !isEmailDialogOpen ? (
+            <Button onClick={handleDownloadPdf} disabled={isDownloading || isGeneratingLink}>
+              {isDownloading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
                 </>
@@ -344,7 +349,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 </>
               )}
             </Button>
-            <Button variant="outline" onClick={openEmailDialog} disabled={isProcessing}>
+            <Button variant="outline" onClick={openEmailDialog} disabled={isDownloading || isGeneratingLink}>
                 <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
             </Button>
             <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
@@ -365,8 +370,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     </div>
                     <DialogFooter>
                       <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cancelar</Button>
-                      <Button onClick={handleEmailFlow} disabled={isProcessing}>
-                        {isProcessing ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generando...</> : "Generar Enlace"}
+                      <Button onClick={handleEmailFlow} disabled={isGeneratingLink}>
+                        {isGeneratingLink ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generando...</> : "Generar Enlace"}
                       </Button>
                     </DialogFooter>
                   </>
