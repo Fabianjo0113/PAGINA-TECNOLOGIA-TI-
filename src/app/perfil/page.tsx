@@ -23,6 +23,7 @@ export default function PerfilPage() {
   const [lastName, setLastName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [location, setLocation] = useState('Obteniendo ubicación...');
+  const [coordinates, setCoordinates] = useState('Obteniendo coordenadas...');
 
   const router = useRouter();
   const { toast } = useToast();
@@ -70,6 +71,7 @@ export default function PerfilPage() {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
           const { latitude, longitude } = position.coords;
+          setCoordinates(`Lat: ${latitude.toFixed(4)}, Lon: ${longitude.toFixed(4)}`);
           try {
             // Using Nominatim for reverse geocoding (OpenStreetMap)
             const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`);
@@ -85,24 +87,25 @@ export default function PerfilPage() {
         },
         (error) => {
           console.error("Geolocation error:", error);
+          let locationError = "Error desconocido al obtener la ubicación.";
           switch(error.code) {
             case error.PERMISSION_DENIED:
-              setLocation("Permiso de ubicación denegado.");
+              locationError = "Permiso de ubicación denegado.";
               break;
             case error.POSITION_UNAVAILABLE:
-              setLocation("Información de ubicación no disponible.");
+              locationError = "Información de ubicación no disponible.";
               break;
             case error.TIMEOUT:
-              setLocation("Se agotó el tiempo para obtener la ubicación.");
-              break;
-            default:
-              setLocation("Error desconocido al obtener la ubicación.");
+              locationError = "Se agotó el tiempo para obtener la ubicación.";
               break;
           }
+          setLocation(locationError);
+          setCoordinates("No disponible");
         }
       );
     } else {
       setLocation("La geolocalización no es compatible con este navegador.");
+      setCoordinates("No disponible");
     }
   }, []);
 
@@ -194,9 +197,15 @@ export default function PerfilPage() {
                 <Label htmlFor="telefono">Teléfono</Label>
                 <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono"/>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="ubicacion">Ubicación</Label>
-                <Input id="ubicacion" value={location} placeholder="Obteniendo ubicación..." disabled />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="ubicacion">Ubicación</Label>
+                  <Input id="ubicacion" value={location} placeholder="Obteniendo ubicación..." disabled />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="coordenadas">Coordenadas</Label>
+                  <Input id="coordenadas" value={coordinates} placeholder="Obteniendo coordenadas..." disabled />
+                </div>
               </div>
             </div>
 
