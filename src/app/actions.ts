@@ -51,9 +51,10 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
       consecutivoFormattedForToast = consecutivoFormatted; 
 
-      const serials = validation.data.equipos
+      const serials = (validation.data.equipos
         ?.map(eq => eq.serial?.trim())
-        .filter((s): s is string => !!s && s.length > 0) || [];
+        .filter((s): s is string => !!s && s.length > 0) || [])
+        .map(s => s.toLowerCase());
 
       const actaPayload = {
         ...validation.data,
@@ -158,7 +159,7 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
     const actasCollection = collection(db, 'actas');
     const q = query(
       actasCollection,
-      where('serials', 'array-contains', serial.trim()),
+      where('serials', 'array-contains', serial.trim().toLowerCase()),
       orderBy('fechaCreacion', 'desc'),
       limit(1)
     );
