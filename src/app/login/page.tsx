@@ -10,23 +10,33 @@ import { z } from 'zod';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { LogIn } from 'lucide-react';
+import { User, Lock, Eye, EyeOff } from 'lucide-react';
+import Image from 'next/image';
 
 const loginSchema = z.object({
-  email: z.string().email({ message: "Por favor ingrese un correo válido." }),
+  email: z.string().min(1, { message: "El usuario es requerido." }),
   password: z.string().min(1, { message: "La contraseña es requerida." }),
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
+const MicrosoftIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg viewBox="0 0 21 21" height="1.2em" width="1.2em" {...props} className="mr-2">
+      <path fill="#f25022" d="M1 1h9v9H1z" />
+      <path fill="#00a4ef" d="M1 11h9v9H1z" />
+      <path fill="#7fba00" d="M11 1h9v9h-9z" />
+      <path fill="#ffb900" d="M11 11h9v9h-9z" />
+    </svg>
+);
+
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -39,6 +49,7 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
     try {
+      // Assuming 'email' field from form corresponds to 'username' which is an email
       await signInWithEmailAndPassword(auth, data.email, data.password);
       toast({
         title: "Inicio de Sesión Exitoso",
@@ -48,13 +59,7 @@ export default function LoginPage() {
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión.";
       if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        errorMessage = "Correo electrónico o contraseña incorrectos.";
-      } else if (error.code === 'auth/invalid-email') {
-        errorMessage = "El formato del correo electrónico no es válido.";
-      } else if (error.code === 'auth/api-key-not-valid') {
-        errorMessage = "La clave API de Firebase no es válida. Verifica la configuración en tu archivo .env.local y REINICIA TU SERVIDOR. Consulta la consola para ver qué clave se está utilizando.";
-      } else if (error.code === 'auth/operation-not-allowed') {
-        errorMessage = "El inicio de sesión con Email/Password no está habilitado en Firebase. Por favor, actívalo en la consola de Firebase.";
+        errorMessage = "Usuario o contraseña incorrectos.";
       }
       console.error("Login error:", error);
       toast({
@@ -67,27 +72,34 @@ export default function LoginPage() {
     }
   };
 
+  const handleMicrosoftLogin = () => {
+    toast({
+        title: "Función no implementada",
+        description: "El inicio de sesión con Microsoft no está disponible actualmente.",
+        variant: "default",
+    });
+  };
+
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-md shadow-xl">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold flex items-center justify-center">
-            <LogIn className="mr-2 h-6 w-6" /> Iniciar Sesión
-            </CardTitle>
-          <CardDescription>Accede a tu cuenta para continuar.</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="min-h-screen bg-[#E9F2FA] flex items-center justify-center p-4 font-sans">
+      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden my-8">
+        
+        {/* Left Side: Form */}
+        <div className="p-8 sm:p-12 flex flex-col justify-center">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Correo Electrónico</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="tu@correo.com" {...field} />
-                    </FormControl>
+                    <FormLabel className="font-semibold text-gray-700">Usuario</FormLabel>
+                    <div className="relative mt-1">
+                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                      <FormControl>
+                         <Input placeholder="Usuario" {...field} className="pl-10 h-12" />
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -97,29 +109,78 @@ export default function LoginPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Contraseña</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
-                    </FormControl>
+                    <FormLabel className="font-semibold text-gray-700">Contraseña</FormLabel>
+                     <div className="relative mt-1">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                        <FormControl>
+                            <Input type={showPassword ? 'text' : 'password'} placeholder="Contraseña" {...field} className="pl-10 pr-10 h-12" />
+                        </FormControl>
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                            {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Ingresando..." : "Ingresar"}
-              </Button>
+              <div className="pt-4">
+                <Button type="submit" className="w-full bg-[#00529A] hover:bg-[#00417A] h-12 text-base font-bold" disabled={isLoading}>
+                    {isLoading ? "Ingresando..." : "Ingresar"}
+                </Button>
+              </div>
             </form>
           </Form>
-        </CardContent>
-        <CardFooter className="flex flex-col items-center space-y-2">
-          <p className="text-sm text-muted-foreground">
-            ¿No tienes una cuenta?{' '}
-            <Link href="/signup" className="font-medium text-primary hover:underline">
-              Regístrate aquí
-            </Link>
-          </p>
-        </CardFooter>
-      </Card>
+
+          <div className="flex items-center my-6">
+            <hr className="flex-grow border-gray-200" />
+            <span className="mx-4 text-sm text-gray-400">O</span>
+            <hr className="flex-grow border-gray-200" />
+          </div>
+
+          <FormField
+              name="ingresarConMicrosoft"
+              render={() => (
+                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                    <FormControl>
+                        <Button variant="outline" className="w-auto h-12 border-gray-300" onClick={handleMicrosoftLogin}>
+                            <MicrosoftIcon />
+                            Ingresar con Microsoft
+                        </Button>
+                    </FormControl>
+                </FormItem>
+              )}
+          />
+        </div>
+
+        {/* Right Side: Image and Promo */}
+        <div className="hidden lg:block relative bg-[#F6FBFF] p-12">
+            <div className="absolute top-8 left-8">
+                 <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
+            </div>
+            <div className="absolute top-8 right-8">
+                 <Image data-ai-hint="company logo" src="https://placehold.co/150x40.png" alt="Gestión Humana Logo" width={150} height={40} className="object-contain" />
+            </div>
+
+            <div className="relative z-20 flex flex-col justify-center h-full">
+                <div className="bg-[#00529A] text-white p-8 rounded-xl shadow-lg -ml-24">
+                    <h2 className="text-3xl font-bold mb-4 leading-tight">¡Inicia la formulación y aprobación de METAS 2025!</h2>
+                    <p className="text-white/90 text-sm mb-6">Estimado colaborador, ya está disponible en Smart People este fundamental proceso que nos permite alinear esfuerzos, promover la mejora continua y asegurar el cumplimiento de nuestros compromisos institucionales; por lo que tu participación activa será clave para construir un plan sólido y coherente con nuestra misión.</p>
+                    <div className="flex justify-between items-end">
+                        <h3 className="text-2xl font-bold">¡CONTAMOS CONTIGO!</h3>
+                        <Image data-ai-hint="rocket" src="https://placehold.co/100x100.png" alt="Rocket" width={80} height={80} />
+                    </div>
+                </div>
+            </div>
+
+            <div className="absolute bottom-0 right-0 z-10">
+               <Image data-ai-hint="business person" src="https://placehold.co/400x550.png" alt="Colaborador" width={400} height={550} className="object-contain object-bottom" />
+            </div>
+
+            <div className="absolute bottom-8 right-8 z-30">
+                 <Image data-ai-hint="company logo" src="https://placehold.co/100x40.png" alt="Estrategia Logo" width={100} height={40} className="object-contain" />
+            </div>
+        </div>
+      </div>
     </div>
   );
 }
