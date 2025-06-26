@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { onAuthStateChanged, updateProfile, type User } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase'; // Import db
+import { doc, getDoc, setDoc } from 'firebase/firestore'; // Import firestore functions
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -27,7 +28,7 @@ export default function PerfilPage() {
   const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
         
@@ -38,7 +39,24 @@ export default function PerfilPage() {
         
         setFirstName(initialFirstName);
         setLastName(initialLastName);
-        setPhoneNumber(currentUser.phoneNumber || '');
+        
+        // Fetch phone number from Firestore
+        try {
+            const userDocRef = doc(db, 'users', currentUser.uid);
+            const userDocSnap = await getDoc(userDocRef);
+            if (userDocSnap.exists()) {
+                const userData = userDocSnap.data();
+                setPhoneNumber(userData.phoneNumber || '');
+            } else {
+                // If no profile yet, phone number from auth (if any), else empty
+                setPhoneNumber(currentUser.phoneNumber || '');
+            }
+        } catch (error) {
+            console.error("Error fetching user profile data:", error);
+            // Fallback to auth data if firestore fails
+            setPhoneNumber(currentUser.phoneNumber || '');
+        }
+
       } else {
         router.push('/login');
       }
@@ -95,17 +113,18 @@ export default function PerfilPage() {
     setIsSaving(true);
     try {
       const newDisplayName = `${firstName} ${lastName}`.trim();
+      // Update display name in Firebase Auth
       await updateProfile(user, {
         displayName: newDisplayName,
       });
 
-      // To update the phone number, you would typically store it in a Firestore 
-      // document associated with the user UID, as direct updates are complex.
-      // For this example, we'll just update the display name.
+      // Update phone number in Firestore
+      const userDocRef = doc(db, "users", user.uid);
+      await setDoc(userDocRef, { phoneNumber: phoneNumber }, { merge: true });
 
       toast({
         title: "Perfil Actualizado",
-        description: "Tu nombre ha sido actualizado correctamente.",
+        description: "Tus datos han sido actualizados correctamente.",
       });
     } catch (error: any) {
       console.error("Error updating profile: ", error);
