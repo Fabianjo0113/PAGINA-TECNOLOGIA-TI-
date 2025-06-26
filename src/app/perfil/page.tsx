@@ -45,9 +45,9 @@ export default function PerfilPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -158,14 +158,11 @@ export default function PerfilPage() {
       });
 
       const userDocRef = doc(db, "users", user.uid);
-      const dataToSave: { phoneNumber: string; location: string; cargo?: string } = {
-        phoneNumber, 
+      const dataToSave: { phoneNumber: string; location: string; cargo: string; } = {
+        phoneNumber,
         location,
+        cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI'
       };
-
-      if (isAdmin) {
-        dataToSave.cargo = cargo;
-      }
 
       await setDoc(userDocRef, dataToSave, { merge: true });
 
@@ -177,7 +174,7 @@ export default function PerfilPage() {
       setInitialData({ // Update initial data to new saved state
         firstName,
         lastName,
-        cargo,
+        cargo: dataToSave.cargo,
         phoneNumber,
         location,
         photoURL,
