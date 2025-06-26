@@ -222,6 +222,7 @@ export default function PerfilPage() {
                 <Label htmlFor="ubicacion">Ubicación</Label>
                 <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" />
               </div>
+
             </div>
           </CardContent>
           <CardFooter className="flex justify-end pt-4">
