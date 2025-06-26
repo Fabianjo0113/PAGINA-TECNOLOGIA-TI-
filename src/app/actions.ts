@@ -49,23 +49,18 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       }
 
       const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
-      consecutivoFormattedForToast = consecutivoFormatted; 
-
-      // Destructure to ensure we don't carry over a 'serials' field from the input
-      const { serials: _serialsFromInput, ...payload } = validation.data;
-
-      const computedSerials = (payload.equipos
-        ?.map(eq => eq.serial?.trim())
-        .filter((s): s is string => !!s && s.length > 0) || [])
-        .map(s => s.toLowerCase());
+      consecutivoFormattedForToast = consecutivoFormatted;
 
       const actaPayload = {
-        ...payload,
-        serials: computedSerials, // Explicitly set the computed serials array for querying
+        ...validation.data,
+        serials: (validation.data.equipos
+          ?.map(eq => eq.serial?.trim())
+          .filter((s): s is string => !!s && s.length > 0) || [])
+          .map(s => s.toLowerCase()),
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
       };
-
+      
       const newActaRef = doc(collection(db, 'actas'));
       transaction.set(newActaRef, actaPayload);
 
