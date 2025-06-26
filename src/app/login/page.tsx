@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -83,12 +84,15 @@ export default function LoginPage() {
         description: `Bienvenido de nuevo, ${user.displayName || user.email}!`,
       });
       router.push('/');
-    } catch (error: any) {
+    } catch (error: any)
+{
       let errorMessage = "Ocurrió un error al iniciar sesión con Microsoft.";
       if (error.code === 'auth/account-exists-with-different-credential') {
         errorMessage = "Ya existe una cuenta con este correo, pero con un método de inicio de sesión diferente.";
       } else if (error.code === 'auth/popup-closed-by-user') {
         errorMessage = "La ventana de inicio de sesión fue cerrada antes de completar el proceso.";
+      } else if (error.code === 'auth/unauthorized-domain') {
+          errorMessage = "Este dominio no está autorizado para operaciones de OAuth. Por favor, añádelo a la lista de dominios autorizados en la consola de Firebase.";
       }
       console.error("Microsoft login error:", error);
       toast({
@@ -169,10 +173,10 @@ export default function LoginPage() {
         {/* Right Side: Image and Promo */}
         <div className="hidden lg:flex flex-col items-center justify-center relative bg-[#F6FBFF] p-12">
             <div className="absolute top-8 left-8">
-                 <img src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
+                 <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
             </div>
             <div className="text-center">
-                <img src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupport-ti-logo.png?alt=media" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
+                <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupport-ti-logo.png?alt=media" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
             </div>
         </div>
       </div>
