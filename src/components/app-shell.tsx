@@ -9,10 +9,11 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -237,7 +238,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>
+      <div className="relative flex min-h-svh flex-1 flex-col bg-background peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))] md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow">
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
             {/* Left Group */}
             <div className="flex items-center gap-6">
@@ -262,10 +263,25 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                             <ChevronDown className="h-3 w-3 ml-0.5" />
                         </div>
                     </button>
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
-                        <Settings className="h-5 w-5" />
-                        <span>Configuración</span>
-                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
+                            <Settings className="h-5 w-5" />
+                            <span>Configuración</span>
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="text-foreground">
+                        <DropdownMenuLabel>Configuración</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="cursor-pointer">
+                           <div className="bg-muted rounded-full p-1 mr-2">
+                            <UserIcon className="h-4 w-4 text-muted-foreground" />
+                           </div>
+                          <span>Mi perfil</span>
+                          <ChevronRight className="ml-auto h-4 w-4" />
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
                         <Bell className="h-5 w-5" />
                         <span>Notificaciones</span>
@@ -291,7 +307,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <main className="flex-1 p-4 sm:p-6 md:p-8">
             {children}
         </main>
-      </SidebarInset>
+      </div>
     </SidebarProvider>
   );
 };
