@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   images: {
-    domains: ['placehold.co', 'soportemutualser.firebaseapp.com'],
+    domains: ['placehold.co', 'soportemutualser.firebaseapp.com', 'firebasestorage.googleapis.com'],
   },
 };
 

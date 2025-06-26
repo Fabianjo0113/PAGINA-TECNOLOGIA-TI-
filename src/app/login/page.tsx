@@ -169,10 +169,10 @@ export default function LoginPage() {
         {/* Right Side: Image and Promo */}
         <div className="hidden lg:flex flex-col items-center justify-center relative bg-[#F6FBFF] p-12">
             <div className="absolute top-8 left-8">
-                 <img src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
+                 <img src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
             </div>
             <div className="text-center">
-                <img src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
+                <img src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupport-ti-logo.png?alt=media" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
             </div>
         </div>
       </div>

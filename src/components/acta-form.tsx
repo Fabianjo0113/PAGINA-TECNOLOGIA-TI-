@@ -193,11 +193,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             <CardHeader id="acta-form-header" className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-2 sm:gap-3">
-                  <Image id="logo-icontec" src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" />
-                  <Image id="logo-iqnet" src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={50} height={50} className="object-contain" />
+                  <Image id="logo-icontec" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" />
+                  <Image id="logo-iqnet" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={50} height={50} className="object-contain" />
                 </div>
                 <div className="text-right">
-                  <Image id="logo-mutualser" src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={100} height={34} className="object-contain" />
+                  <Image id="logo-mutualser" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={100} height={34} className="object-contain" />
                   <p className="text-xs text-muted-foreground mt-1">Atención sin tanta vuelta</p>
                 </div>
               </div>

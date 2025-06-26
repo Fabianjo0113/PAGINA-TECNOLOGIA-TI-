@@ -89,10 +89,10 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
             <CardHeader className="p-4">
                 <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2">
-                        <Image src="https://soportemutualser.firebaseapp.com/images/icontec-iso-9001-logo.png" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain" />
-                        <Image src="https://soportemutualser.firebaseapp.com/images/iqnet-certified-logo.png" alt="IQNet Logo" width={40} height={40} className="object-contain" />
+                        <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain" />
+                        <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={40} height={40} className="object-contain" />
                     </div>
-                     <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
+                     <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
                 </div>
                  <CardTitle className="flex items-center font-semibold text-center justify-center pt-2" style={{color: 'hsl(var(--primary))'}}>
                     <FileText className="mr-2 h-5 w-5" />
