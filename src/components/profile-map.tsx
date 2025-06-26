@@ -1,11 +1,10 @@
-
 "use client";
 
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import type { LatLngExpression } from 'leaflet';
-import { useEffect } from 'react';
+import { useEffect, memo } from 'react';
 
 // Fix for default icon issue with webpack
 import iconUrl from 'leaflet/dist/images/marker-icon.png';
@@ -35,7 +34,7 @@ function ChangeView({ center }: { center: LatLngExpression }) {
   return null;
 }
 
-const ProfileMap = ({ position }: ProfileMapProps) => {
+const ProfileMap = memo(({ position }: ProfileMapProps) => {
   return (
     <MapContainer center={position} zoom={15} scrollWheelZoom={false} style={{ height: '250px', width: '100%', borderRadius: 'var(--radius)' }}>
         <ChangeView center={position} />
@@ -46,6 +45,8 @@ const ProfileMap = ({ position }: ProfileMapProps) => {
         <Marker position={position}></Marker>
     </MapContainer>
   );
-};
+});
+
+ProfileMap.displayName = 'ProfileMap';
 
 export default ProfileMap;
