@@ -158,7 +158,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             form.setValue('piso', acta.piso || '', { shouldValidate: true });
             form.setValue('tel', acta.tel || '', { shouldValidate: true });
 
-            const equipoData = acta.equipos?.find(e => e.serial === serial);
+            const equipoData = acta.equipos?.find(e => e.serial?.toLowerCase() === serial.toLowerCase());
             if (equipoData) {
                 if (!form.getValues(`equipos.${index}.modelo`)) {
                     form.setValue(`equipos.${index}.modelo`, equipoData.modelo || '');
