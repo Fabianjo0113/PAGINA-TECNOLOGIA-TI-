@@ -181,7 +181,6 @@ export default function LoginPage() {
                     <p className="text-white/90 text-sm mb-6">Estimado colaborador, ya está disponible en Smart People este fundamental proceso que nos permite alinear esfuerzos, promover la mejora continua y asegurar el cumplimiento de nuestros compromisos institucionales; por lo que tu participación activa será clave para construir un plan sólido y coherente con nuestra misión.</p>
                     <div className="flex justify-between items-end">
                         <h3 className="text-2xl font-bold">¡CONTAMOS CONTIGO!</h3>
-                        <Image data-ai-hint="rocket" src="https://placehold.co/100x100.png" alt="Rocket" width={80} height={80} />
                     </div>
                 </div>
             </div>
