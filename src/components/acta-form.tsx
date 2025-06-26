@@ -151,7 +151,9 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         if (acta) {
             form.setValue('nombreUsuario', acta.nombreUsuario || '', { shouldValidate: true });
             form.setValue('cedula', acta.cedula || '', { shouldValidate: true });
+            form.setValue('semestre', acta.semestre || '', { shouldValidate: true });
             form.setValue('cargo', acta.cargo || '', { shouldValidate: true });
+            form.setValue('nivel', acta.nivel || '', { shouldValidate: true });
             form.setValue('sede', acta.sede || '', { shouldValidate: true });
             form.setValue('piso', acta.piso || '', { shouldValidate: true });
             form.setValue('tel', acta.tel || '', { shouldValidate: true });
