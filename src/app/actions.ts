@@ -157,11 +157,10 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
   try {
     const actasCollection = collection(db, 'actas');
+    // This query does not need a composite index because it only filters, it doesn't order.
     const q = query(
       actasCollection,
-      where('serials', 'array-contains', serial.trim().toLowerCase()),
-      orderBy('fechaCreacion', 'desc'),
-      limit(1)
+      where('serials', 'array-contains', serial.trim().toLowerCase())
     );
     const querySnapshot = await getDocs(q);
 
@@ -169,14 +168,27 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
       return null;
     }
 
-    const docSnap = querySnapshot.docs[0];
-    const data = docSnap.data();
-    return {
-      id: docSnap.id,
-      ...data,
-      fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-      fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
-    } as ActaData & { id: string };
+    // Map results and sort them on the server to find the latest one.
+    const actas = querySnapshot.docs
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+          fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+        } as ActaData & { id: string };
+      })
+      .sort((a, b) => {
+        // Defensively get time to avoid errors if fechaCreacion is missing
+        const timeA = a.fechaCreacion?.getTime() ?? 0;
+        const timeB = b.fechaCreacion?.getTime() ?? 0;
+        return timeB - timeA;
+      });
+    
+    // The first element is the most recent one.
+    return actas[0];
+
   } catch (error) {
     console.error("Error fetching acta by serial: ", error);
     return null;
