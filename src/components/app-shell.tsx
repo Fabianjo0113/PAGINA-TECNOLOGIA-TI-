@@ -211,7 +211,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter className="p-4 mt-auto">
-          <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fkactus-hcm-logo-white.png?alt=media" alt="Kactus HCM Logo" width={100} height={25} className="object-contain mx-auto" />
           <SidebarMenu>
             <SidebarMenuItem>
                <SidebarMenuButton onClick={handleLogout} tooltip="Cerrar Sesión" className="mt-2">
@@ -235,3 +234,4 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+    
