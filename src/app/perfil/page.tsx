@@ -19,7 +19,8 @@ export default function PerfilPage() {
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   
-  const [displayName, setDisplayName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
 
   const router = useRouter();
@@ -29,7 +30,14 @@ export default function PerfilPage() {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
-        setDisplayName(currentUser.displayName || '');
+        
+        const name = currentUser.displayName || '';
+        const firstSpaceIndex = name.indexOf(' ');
+        const initialFirstName = firstSpaceIndex === -1 ? name : name.substring(0, firstSpaceIndex);
+        const initialLastName = firstSpaceIndex === -1 ? '' : name.substring(firstSpaceIndex + 1);
+        
+        setFirstName(initialFirstName);
+        setLastName(initialLastName);
         setPhoneNumber(currentUser.phoneNumber || '');
       } else {
         router.push('/login');
@@ -45,10 +53,9 @@ export default function PerfilPage() {
 
     setIsSaving(true);
     try {
+      const newDisplayName = `${firstName} ${lastName}`.trim();
       await updateProfile(user, {
-        displayName: displayName,
-        // Firebase Auth natively supports phoneNumber, but it's a more complex
-        // process involving verification, so we'll just update displayName for now.
+        displayName: newDisplayName,
       });
 
       // To update the phone number, you would typically store it in a Firestore 
@@ -78,6 +85,8 @@ export default function PerfilPage() {
   if (!user) {
     return null;
   }
+  
+  const getDisplayName = () => `${firstName} ${lastName}`.trim();
 
   const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -95,22 +104,28 @@ export default function PerfilPage() {
           <CardContent className="space-y-6">
             <div className="flex items-center space-x-4">
               <Avatar className="h-20 w-20">
-                <AvatarImage src={user.photoURL || undefined} alt={displayName || 'Avatar'} />
+                <AvatarImage src={user.photoURL || undefined} alt={getDisplayName() || 'Avatar'} />
                 <AvatarFallback>
-                  {getInitials(displayName)}
+                  {getInitials(getDisplayName())}
                 </AvatarFallback>
               </Avatar>
               <div>
-                <h2 className="text-xl font-bold">{displayName || 'Usuario'}</h2>
+                <h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2>
                 <p className="text-sm text-muted-foreground">{user.email}</p>
               </div>
             </div>
             
             <div className="space-y-4">
-               <div className="space-y-2">
-                <Label htmlFor="displayName">Nombre Completo</Label>
-                <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-              </div>
+               <div className="grid grid-cols-2 gap-4">
+                 <div className="space-y-2">
+                   <Label htmlFor="firstName">Nombres</Label>
+                   <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+                 </div>
+                 <div className="space-y-2">
+                   <Label htmlFor="lastName">Apellidos</Label>
+                   <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+                 </div>
+               </div>
                <div className="space-y-2">
                 <Label htmlFor="email">Correo Electrónico</Label>
                 <Input id="email" type="email" value={user.email || ''} disabled />
