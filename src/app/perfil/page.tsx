@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { onAuthStateChanged, updateProfile, type User } from 'firebase/auth';
 import { auth, db, storage } from '@/lib/firebase';
@@ -17,6 +16,7 @@ import { Loader2, Save, Camera, Pencil } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from '@/components/ui/skeleton';
+import type { LatLngExpression } from 'leaflet';
 
 const ProfileMap = dynamic(() => import('@/components/profile-map'), {
   ssr: false,
@@ -217,6 +217,13 @@ export default function PerfilPage() {
     }
   };
 
+  const position = useMemo<LatLngExpression | null>(() => {
+    if (coordinates) {
+      return [coordinates.lat, coordinates.lng];
+    }
+    return null;
+  }, [coordinates]);
+
   if (loading) {
     return <PerfilLoading />;
   }
@@ -317,7 +324,7 @@ export default function PerfilPage() {
                 </div>
               </div>
               <div className="pt-2">
-                  {coordinates && <ProfileMap position={[coordinates.lat, coordinates.lng]} />}
+                  {position && <ProfileMap position={position} />}
               </div>
             </div>
           </CardContent>
