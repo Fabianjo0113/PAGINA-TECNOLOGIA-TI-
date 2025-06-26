@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -74,7 +75,6 @@ export default function PerfilPage() {
           case error.TIMEOUT: locationError = "Se agotó el tiempo para obtener la ubicación."; break;
         }
         setLocation(locationError);
-        setCoordinates(null);
       }
     );
   };
