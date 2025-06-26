@@ -36,6 +36,7 @@ export default function PerfilPage() {
   const [location, setLocation] = useState('');
   // Default to a central location. It will be updated by the user's actual location.
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number }>({ lat: 4.60971, lng: -74.08175 });
+  const [mapKey, setMapKey] = useState(Date.now());
 
   const [isLocationEditable, setIsLocationEditable] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -136,6 +137,11 @@ export default function PerfilPage() {
     });
     return () => unsubscribe();
   }, [router]);
+  
+  useEffect(() => {
+    setMapKey(Date.now());
+  }, [coordinates]);
+
 
   const handleLocationBlur = async () => {
       if (!isLocationEditable || !location) return;
@@ -320,7 +326,7 @@ export default function PerfilPage() {
                   <Input id="coordenadas" value={coordinatesString} disabled />
                 </div>
               </div>
-              <div className="pt-2">
+              <div className="pt-2" key={mapKey}>
                  <ProfileMap position={position} />
               </div>
             </div>
