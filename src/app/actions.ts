@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
@@ -51,8 +51,13 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
       consecutivoFormattedForToast = consecutivoFormatted; 
 
+      const serials = validation.data.equipos
+        ?.map(eq => eq.serial?.trim())
+        .filter((s): s is string => !!s && s.length > 0) || [];
+
       const actaPayload = {
         ...validation.data,
+        serials,
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
       };
@@ -141,6 +146,38 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
     }
   } catch (error) {
     console.error("Error fetching acta: ", error);
+    return null;
+  }
+}
+
+export async function findLatestActaBySerial(serial: string): Promise<(ActaData & { id: string }) | null> {
+  if (!serial || serial.trim() === '') {
+    return null;
+  }
+  try {
+    const actasCollection = collection(db, 'actas');
+    const q = query(
+      actasCollection,
+      where('serials', 'array-contains', serial.trim()),
+      orderBy('fechaCreacion', 'desc'),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const docSnap = querySnapshot.docs[0];
+    const data = docSnap.data();
+    return {
+      id: docSnap.id,
+      ...data,
+      fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+    } as ActaData & { id: string };
+  } catch (error) {
+    console.error("Error fetching acta by serial: ", error);
     return null;
   }
 }

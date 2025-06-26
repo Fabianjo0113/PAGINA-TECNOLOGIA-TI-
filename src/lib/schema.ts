@@ -68,6 +68,7 @@ const createTasksSchema = (tasks: string[]) => z.object(
 export const ActaDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(), // Added by the server during saveActa
+  serials: z.array(z.string()).optional(), // For easy querying by serial
   fechaCreacion: z.date().optional(),
   fechaMantenimiento: z.date().optional().default(new Date()),
   nombreUsuario: z.string().trim().optional().default(''),

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -12,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +24,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { findLatestActaBySerial } from '@/app/actions';
 
 
 interface ActaFormProps {
@@ -129,7 +131,63 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     name: "equipos",
   });
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
+  const [isSearchingSerial, setIsSearchingSerial] = useState(false);
 
+
+  const handleSearchBySerial = async (index: number) => {
+    const serial = form.getValues(`equipos.${index}.serial`);
+    if (!serial || serial.trim() === '') {
+        toast({
+            title: "Serial Vacío",
+            description: "Por favor, ingrese un número de serial para buscar.",
+            variant: "destructive",
+        });
+        return;
+    }
+
+    setIsSearchingSerial(true);
+    try {
+        const acta = await findLatestActaBySerial(serial);
+        if (acta) {
+            form.setValue('nombreUsuario', acta.nombreUsuario || '', { shouldValidate: true });
+            form.setValue('cedula', acta.cedula || '', { shouldValidate: true });
+            form.setValue('cargo', acta.cargo || '', { shouldValidate: true });
+            form.setValue('sede', acta.sede || '', { shouldValidate: true });
+            form.setValue('piso', acta.piso || '', { shouldValidate: true });
+            form.setValue('tel', acta.tel || '', { shouldValidate: true });
+
+            const equipoData = acta.equipos?.find(e => e.serial === serial);
+            if (equipoData) {
+                if (!form.getValues(`equipos.${index}.modelo`)) {
+                    form.setValue(`equipos.${index}.modelo`, equipoData.modelo || '');
+                }
+                if (!form.getValues(`equipos.${index}.placa`)) {
+                    form.setValue(`equipos.${index}.placa`, equipoData.placa || '');
+                }
+            }
+
+            toast({
+                title: "Datos Encontrados",
+                description: `Se cargaron los datos del acta ${acta.consecutivo} para el usuario ${acta.nombreUsuario}.`,
+            });
+        } else {
+            toast({
+                title: "No se encontraron datos",
+                description: "No se encontró ningún acta anterior con ese número de serial.",
+                variant: "default",
+            });
+        }
+    } catch (error) {
+        console.error("Error searching by serial:", error);
+        toast({
+            title: "Error de Búsqueda",
+            description: "Ocurrió un error al buscar el serial.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsSearchingSerial(false);
+    }
+  };
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
@@ -372,8 +430,26 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                             <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem> )} />
                                     </TableCell>
                                     <TableCell className="border">
-                                        <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
-                                            <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Serial" disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                        <div className="flex items-center gap-1">
+                                            <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
+                                                <FormItem className="flex-grow">
+                                                    <FormControl><Input {...formField} value={formField.value || ''} placeholder="Serial" disabled={readOnly || isSearchingSerial} className="h-7 text-xs"/></FormControl>
+                                                </FormItem> 
+                                            )} />
+                                            {!readOnly && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="h-7 w-7 shrink-0"
+                                                    onClick={() => handleSearchBySerial(index)}
+                                                    disabled={isSearchingSerial}
+                                                    title="Buscar datos por serial"
+                                                >
+                                                    {isSearchingSerial ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                                </Button>
+                                            )}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="border">
                                         <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (
