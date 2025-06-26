@@ -34,7 +34,8 @@ export default function PerfilPage() {
   const [cargo, setCargo] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [location, setLocation] = useState('');
-  const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
+  // Default to a central location. It will be updated by the user's actual location.
+  const [coordinates, setCoordinates] = useState<{ lat: number; lng: number }>({ lat: 4.60971, lng: -74.08175 });
 
   const [isLocationEditable, setIsLocationEditable] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -216,11 +217,8 @@ export default function PerfilPage() {
     }
   };
 
-  const position = useMemo<LatLngExpression | null>(() => {
-    if (coordinates) {
-      return [coordinates.lat, coordinates.lng];
-    }
-    return null;
+  const position = useMemo<LatLngExpression>(() => {
+    return [coordinates.lat, coordinates.lng];
   }, [coordinates]);
 
   if (loading) {
@@ -323,13 +321,7 @@ export default function PerfilPage() {
                 </div>
               </div>
               <div className="pt-2">
-                  {position ? (
-                     <ProfileMap position={position} />
-                  ) : (
-                    <div className="h-[250px] w-full rounded-md bg-muted flex items-center justify-center text-muted-foreground">
-                        Buscando ubicación para mostrar en el mapa...
-                    </div>
-                  )}
+                 <ProfileMap position={position} />
               </div>
             </div>
           </CardContent>

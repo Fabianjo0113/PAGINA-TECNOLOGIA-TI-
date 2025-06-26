@@ -26,7 +26,7 @@ interface ProfileMapProps {
   position: LatLngExpression;
 }
 
-// Component to fly to new position
+// Component to fly to new position when props change
 function ChangeView({ center }: { center: LatLngExpression }) {
   const map = useMap();
   useEffect(() => {
@@ -36,13 +36,8 @@ function ChangeView({ center }: { center: LatLngExpression }) {
 }
 
 const ProfileMap = ({ position }: ProfileMapProps) => {
-  // Using the position as a key forces React to re-create the MapContainer
-  // component when the position changes, which avoids the "Map container is
-  // already initialized" error.
-  const mapKey = Array.isArray(position) ? position.join(',') : 'default-map-key';
-
   return (
-    <MapContainer key={mapKey} center={position} zoom={15} scrollWheelZoom={false} style={{ height: '250px', width: '100%', borderRadius: 'var(--radius)' }}>
+    <MapContainer center={position} zoom={15} scrollWheelZoom={false} style={{ height: '250px', width: '100%', borderRadius: 'var(--radius)' }}>
         <ChangeView center={position} />
         <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
