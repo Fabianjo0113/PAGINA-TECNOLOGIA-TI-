@@ -9,9 +9,10 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -44,6 +45,17 @@ const navConfig = [
   }
 ];
 
+const getDisplayName = (user: User | null): string => {
+    if (!user) return 'Usuario';
+    if (user.displayName) {
+        return user.displayName.toUpperCase();
+    }
+    if (user.email) {
+        // Fallback to email username, capitalized
+        return user.email.split('@')[0].toUpperCase();
+    }
+    return 'USUARIO';
+};
 
 const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
@@ -226,10 +238,57 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-end border-b bg-background px-4 md:hidden">
-          <SidebarTrigger />
+        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
+            {/* Left Group */}
+            <div className="flex items-center gap-6">
+                <SidebarTrigger className="md:hidden" />
+                <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
+                    <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                </div>
+                <div className="hidden md:block">
+                    <p className="font-semibold uppercase" style={{ color: '#5cb85c' }}>
+                        Hola, {getDisplayName(user)}
+                    </p>
+                </div>
+            </div>
+
+            {/* Right Group */}
+            <div className="flex items-center gap-4">
+                <div className="hidden md:flex items-center gap-5 text-xs font-semibold" style={{ color: '#5cb85c' }}>
+                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                        <Users className="h-5 w-5" />
+                        <div className="flex items-center">
+                            <span>Colaborador</span>
+                            <ChevronDown className="h-3 w-3 ml-0.5" />
+                        </div>
+                    </button>
+                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                        <Settings className="h-5 w-5" />
+                        <span>Configuración</span>
+                    </button>
+                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                        <Bell className="h-5 w-5" />
+                        <span>Notificaciones</span>
+                    </button>
+                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                        <Layers className="h-5 w-5" />
+                        <span>Más</span>
+                    </button>
+                    <button onClick={handleLogout} className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                        <LogOut className="h-5 w-5" />
+                        <span>Salir</span>
+                    </button>
+                </div>
+
+                {/* Mobile Logout/User Menu */}
+                <div className="md:hidden">
+                    <Button onClick={handleLogout} variant="ghost" size="icon">
+                        <LogOut className="h-5 w-5 text-gray-600" />
+                    </Button>
+                </div>
+            </div>
         </header>
-        <main className="p-4 sm:p-6 md:p-8">
+        <main className="flex-1 p-4 sm:p-6 md:p-8">
             {children}
         </main>
       </SidebarInset>
@@ -238,4 +297,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-    
