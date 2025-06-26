@@ -2,26 +2,35 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { onAuthStateChanged, updateProfile, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import PerfilLoading from './loading';
+import { useToast } from "@/hooks/use-toast";
 
 export default function PerfilPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  
+  const [displayName, setDisplayName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+
   const router = useRouter();
+  const { toast } = useToast();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
+        setDisplayName(currentUser.displayName || '');
+        setPhoneNumber(currentUser.phoneNumber || '');
       } else {
         router.push('/login');
       }
@@ -29,6 +38,38 @@ export default function PerfilPage() {
     });
     return () => unsubscribe();
   }, [router]);
+
+  const handleSaveChanges = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    setIsSaving(true);
+    try {
+      await updateProfile(user, {
+        displayName: displayName,
+        // Firebase Auth natively supports phoneNumber, but it's a more complex
+        // process involving verification, so we'll just update displayName for now.
+      });
+
+      // To update the phone number, you would typically store it in a Firestore 
+      // document associated with the user UID, as direct updates are complex.
+      // For this example, we'll just update the display name.
+
+      toast({
+        title: "Perfil Actualizado",
+        description: "Tu nombre ha sido actualizado correctamente.",
+      });
+    } catch (error: any) {
+      console.error("Error updating profile: ", error);
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el perfil. " + error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   if (loading) {
     return <PerfilLoading />;
@@ -46,49 +87,61 @@ export default function PerfilPage() {
   return (
     <div className="flex justify-center items-start pt-8">
       <Card className="w-full max-w-2xl">
-        <CardHeader>
-          <CardTitle>Mi Perfil</CardTitle>
-          <CardDescription>Gestiona tu información personal y de seguridad.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center space-x-4">
-            <Avatar className="h-20 w-20">
-              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || 'Avatar'} />
-              <AvatarFallback>
-                {getInitials(user.displayName)}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <h2 className="text-xl font-bold">{user.displayName || 'Usuario'}</h2>
-              <p className="text-sm text-muted-foreground">{user.email}</p>
+        <form onSubmit={handleSaveChanges}>
+          <CardHeader>
+            <CardTitle>Mi Perfil</CardTitle>
+            <CardDescription>Gestiona tu información personal y de seguridad.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex items-center space-x-4">
+              <Avatar className="h-20 w-20">
+                <AvatarImage src={user.photoURL || undefined} alt={displayName || 'Avatar'} />
+                <AvatarFallback>
+                  {getInitials(displayName)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <h2 className="text-xl font-bold">{displayName || 'Usuario'}</h2>
+                <p className="text-sm text-muted-foreground">{user.email}</p>
+              </div>
             </div>
-          </div>
-          
-          <div className="space-y-4">
-             <div className="space-y-2">
-              <Label htmlFor="displayName">Nombre Completo</Label>
-              <Input id="displayName" value={user.displayName || ''} disabled />
+            
+            <div className="space-y-4">
+               <div className="space-y-2">
+                <Label htmlFor="displayName">Nombre Completo</Label>
+                <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="email">Correo Electrónico</Label>
+                <Input id="email" type="email" value={user.email || ''} disabled />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="telefono">Teléfono</Label>
+                <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono"/>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ubicacion">Ubicación</Label>
+                <Input id="ubicacion" placeholder="Añade tu ubicación" disabled />
+              </div>
             </div>
-             <div className="space-y-2">
-              <Label htmlFor="email">Correo Electrónico</Label>
-              <Input id="email" type="email" value={user.email || ''} disabled />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="telefono">Teléfono</Label>
-              <Input id="telefono" value={user.phoneNumber || 'No disponible'} disabled />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ubicacion">Ubicación</Label>
-              <Input id="ubicacion" value={'No disponible'} disabled />
-            </div>
-          </div>
 
-          <div className="flex justify-end pt-4">
-            <Button variant="outline" disabled>
-              Cambiar Contraseña (Próximamente)
+          </CardContent>
+          <CardFooter className="flex justify-end pt-4">
+             <Button type="submit" disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Guardando...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  Guardar Cambios
+                </>
+              )}
             </Button>
-          </div>
-        </CardContent>
+          </CardFooter>
+        </form>
       </Card>
     </div>
   );
