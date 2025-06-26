@@ -44,6 +44,7 @@ export default function PerfilPage() {
 
   const router = useRouter();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const fetchCurrentLocation = async () => {
     if (!navigator.geolocation) {
