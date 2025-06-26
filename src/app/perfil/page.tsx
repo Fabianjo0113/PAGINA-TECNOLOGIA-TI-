@@ -149,8 +149,7 @@ export default function PerfilPage() {
               setCoordinates({ lat: parseFloat(lat), lng: parseFloat(lon) });
               toast({ title: "Ubicación Actualizada", description: "Las coordenadas del mapa se han actualizado." });
           } else {
-              setCoordinates(null);
-              toast({ title: "No se encontraron coordenadas", description: "No se pudo encontrar la ubicación especificada.", variant: 'destructive' });
+              toast({ title: "No se encontraron coordenadas", description: "No se pudo encontrar la ubicación especificada. El mapa no se ha actualizado.", variant: 'destructive' });
           }
       } catch (error) {
           console.error("Geocoding error:", error);
@@ -324,7 +323,13 @@ export default function PerfilPage() {
                 </div>
               </div>
               <div className="pt-2">
-                  {position && <ProfileMap position={position} />}
+                  {position ? (
+                     <ProfileMap position={position} />
+                  ) : (
+                    <div className="h-[250px] w-full rounded-md bg-muted flex items-center justify-center text-muted-foreground">
+                        Buscando ubicación para mostrar en el mapa...
+                    </div>
+                  )}
               </div>
             </div>
           </CardContent>
