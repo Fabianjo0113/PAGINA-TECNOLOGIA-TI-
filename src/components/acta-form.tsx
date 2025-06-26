@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -31,6 +30,7 @@ interface ActaFormProps {
   readOnly?: boolean;
   onSubmit?: (data: ActaData) => Promise<void>;
   isLoading?: boolean;
+  userNameForSignature?: string;
 }
 
 const TaskTableComponent = ({ 
@@ -113,7 +113,7 @@ const TaskTableComponent = ({
 // Generate a fully defaulted object once
 const defaultFormValues = ActaDataSchema.parse({});
 
-export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false }: ActaFormProps) {
+export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
     defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -130,10 +130,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   });
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
 
-
-  useEffect(() => {
-    // console.log("ActaForm component rendered. ReadOnly:", readOnly);
-  }, [initialData, readOnly]);
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
@@ -165,6 +161,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
 
+    if (!readOnly && userNameForSignature) {
+      form.setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
+    }
+
     const timer = setTimeout(() => {
         const novedadTextarea = document.getElementById('novedadEncontradaTextarea') as HTMLTextAreaElement;
         autoGrowTextarea(novedadTextarea);
@@ -175,7 +175,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
     return () => clearTimeout(timer);
 
-  }, [initialData, form, readOnly]);
+  }, [initialData, form, readOnly, userNameForSignature]);
 
   const handleRecibiClear = () => {
     recibiSignatureCanvasRef.current?.clear();

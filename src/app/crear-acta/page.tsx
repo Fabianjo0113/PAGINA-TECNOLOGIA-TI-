@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -9,15 +8,21 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { auth } from '@/lib/firebase'; // Import auth
+import type { User } from 'firebase/auth';
 
 export default function CreateActaPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   useEffect(() => {
-    setIsMounted(true);
+    const unsubscribe = auth.onAuthStateChanged(user => {
+      setCurrentUser(user);
+      setIsMounted(true);
+    });
+    return () => unsubscribe();
   }, []);
 
   const handleSubmit = async (data: ActaData) => {
@@ -77,6 +82,10 @@ export default function CreateActaPage() {
   }
 
   return (
-    <ActaForm onSubmit={handleSubmit} isLoading={isLoading} />
+    <ActaForm 
+      onSubmit={handleSubmit} 
+      isLoading={isLoading} 
+      userNameForSignature={currentUser?.displayName || ''} 
+    />
   );
 }
