@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -13,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { User, Lock, Eye, EyeOff } from 'lucide-react';
-import Image from 'next/image';
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: "El usuario es requerido." }),
@@ -169,10 +169,10 @@ export default function LoginPage() {
         {/* Right Side: Image and Promo */}
         <div className="hidden lg:flex flex-col items-center justify-center relative bg-[#F6FBFF] p-12">
             <div className="absolute top-8 left-8">
-                 <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
+                 <img src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
             </div>
             <div className="text-center">
-                <Image src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
+                <img src="https://soportemutualser.firebaseapp.com/images/support-ti-logo.png" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
             </div>
         </div>
       </div>
