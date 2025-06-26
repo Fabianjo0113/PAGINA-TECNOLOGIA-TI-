@@ -1,16 +1,18 @@
+
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, updateProfile, type User } from 'firebase/auth';
-import { auth, db } from '@/lib/firebase'; // Import db
-import { doc, getDoc, setDoc } from 'firebase/firestore'; // Import firestore functions
+import { auth, db, storage } from '@/lib/firebase'; // Import storage
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'; // Import storage functions
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, Camera } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
 
@@ -24,6 +26,11 @@ export default function PerfilPage() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [location, setLocation] = useState('Obteniendo ubicación...');
   const [coordinates, setCoordinates] = useState('Obteniendo coordenadas...');
+
+  // New state for image handling
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const router = useRouter();
   const { toast } = useToast();
@@ -40,6 +47,7 @@ export default function PerfilPage() {
         
         setFirstName(initialFirstName);
         setLastName(initialLastName);
+        setImagePreview(currentUser.photoURL); // Set initial preview
         
         // Fetch phone number from Firestore
         try {
@@ -49,12 +57,10 @@ export default function PerfilPage() {
                 const userData = userDocSnap.data();
                 setPhoneNumber(userData.phoneNumber || '');
             } else {
-                // If no profile yet, phone number from auth (if any), else empty
                 setPhoneNumber(currentUser.phoneNumber || '');
             }
         } catch (error) {
             console.error("Error fetching user profile data:", error);
-            // Fallback to auth data if firestore fails
             setPhoneNumber(currentUser.phoneNumber || '');
         }
 
@@ -109,16 +115,35 @@ export default function PerfilPage() {
     }
   }, []);
 
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+  
   const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
 
     setIsSaving(true);
     try {
+      let photoURL = user.photoURL;
+      // Upload new image if selected
+      if (imageFile) {
+        toast({ title: "Subiendo imagen...", description: "Por favor espera." });
+        const storageRef = ref(storage, `profile-pictures/${user.uid}/${imageFile.name}`);
+        await uploadBytes(storageRef, imageFile);
+        photoURL = await getDownloadURL(storageRef);
+      }
+
       const newDisplayName = `${firstName} ${lastName}`.trim();
-      // Update display name in Firebase Auth
+      
+      // Update profile in Firebase Auth
       await updateProfile(user, {
         displayName: newDisplayName,
+        photoURL: photoURL,
       });
 
       // Update phone number in Firestore
@@ -129,6 +154,9 @@ export default function PerfilPage() {
         title: "Perfil Actualizado",
         description: "Tus datos han sido actualizados correctamente.",
       });
+      // Optionally update user state to reflect changes immediately
+      setUser(auth.currentUser);
+
     } catch (error: any) {
       console.error("Error updating profile: ", error);
       toast({
@@ -138,6 +166,7 @@ export default function PerfilPage() {
       });
     } finally {
       setIsSaving(false);
+      setImageFile(null); // Reset file state
     }
   };
 
@@ -166,12 +195,29 @@ export default function PerfilPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex items-center space-x-4">
-              <Avatar className="h-20 w-20">
-                <AvatarImage src={user.photoURL || undefined} alt={getDisplayName() || 'Avatar'} />
-                <AvatarFallback>
-                  {getInitials(getDisplayName())}
-                </AvatarFallback>
-              </Avatar>
+               <div className="relative group">
+                <Avatar className="h-20 w-20">
+                  <AvatarImage src={imagePreview || undefined} alt={getDisplayName() || 'Avatar'} />
+                  <AvatarFallback>
+                    {getInitials(getDisplayName())}
+                  </AvatarFallback>
+                </Avatar>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer"
+                  aria-label="Cambiar foto de perfil"
+                >
+                  <Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" />
+                </button>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImageChange}
+                  className="hidden"
+                  accept="image/png, image/jpeg"
+                />
+              </div>
               <div>
                 <h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2>
                 <p className="text-sm text-muted-foreground">{user.email}</p>
