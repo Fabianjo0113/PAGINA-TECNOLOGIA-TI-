@@ -171,17 +171,6 @@ export default function LoginPage() {
             <div className="absolute top-8 left-8">
                  <Image src="https://soportemutualser.firebaseapp.com/images/mutualser-logo.png" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
             </div>
-            <div className="absolute top-8 right-8">
-                 <Image data-ai-hint="company logo" src="https://placehold.co/150x40.png" alt="Gestión Humana Logo" width={150} height={40} className="object-contain" />
-            </div>
-
-            <div className="absolute bottom-0 right-0 z-10">
-               <Image data-ai-hint="business person" src="https://placehold.co/400x550.png" alt="Colaborador" width={400} height={550} className="object-contain object-bottom" />
-            </div>
-
-            <div className="absolute bottom-8 right-8 z-30">
-                 <Image data-ai-hint="company logo" src="https://placehold.co/100x40.png" alt="Estrategia Logo" width={100} height={40} className="object-contain" />
-            </div>
         </div>
       </div>
     </div>
