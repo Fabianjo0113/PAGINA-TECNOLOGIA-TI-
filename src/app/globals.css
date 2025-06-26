@@ -47,13 +47,13 @@ body {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
 
-    --sidebar-background: 222.2 84% 4.9%; /* Dark Blue */
+    --sidebar-background: 221 44% 41%; /* Mockup Blue */
     --sidebar-foreground: 210 40% 98%; /* White */
     --sidebar-primary: 210 40% 98%;
-    --sidebar-primary-foreground: 222.2 84% 4.9%;
-    --sidebar-accent: 217.2 32.6% 17.5%; /* Darker Blue */
+    --sidebar-primary-foreground: 221 44% 41%;
+    --sidebar-accent: 221 44% 51%; /* Lighter Blue for Accent */
     --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-border: 221 44% 51%;
     --sidebar-ring: 224.3 76.3% 48%;
   }
   .dark {

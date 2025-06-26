@@ -9,13 +9,13 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const navConfig = [
-  { href: '/', label: 'Menú Principal', icon: Home },
   {
     label: 'Actas Mantenimiento',
     icon: FileText,
@@ -33,7 +33,6 @@ const navConfig = [
       { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List, admin: true },
     ]
   },
-  { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, admin: true },
   {
     label: 'Remisiones',
     icon: Truck,
@@ -54,7 +53,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [openMenus, setOpenMenus] = useState<string | null>(null);
 
-  // Auth state listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
@@ -125,7 +123,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     router.push('/login');
   };
   
-  // For the main menu page, we don't render the sidebar, as it has its own layout.
   if (pathname === '/') {
     return <>{children}</>;
   }
@@ -134,14 +131,46 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader>
-           <div className="flex h-14 items-center justify-center p-2">
-             <Link href="/">
-                <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo-light.png?alt=media" alt="Mutualser Logo" width={120} height={34} className="object-contain group-data-[collapsible=icon]:hidden" />
-                <Home className="hidden h-6 w-6 text-primary group-data-[collapsible=icon]:block"/>
-             </Link>
-           </div>
+        <SidebarHeader className="bg-white items-center justify-center py-2">
+           <Link href="/">
+                <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+           </Link>
         </SidebarHeader>
+
+        <div className="flex justify-between items-center p-2 text-sidebar-foreground">
+          <div className='flex items-center gap-3'>
+            <div className="bg-white rounded-full p-1.5">
+                <UserIcon className="h-6 w-6 text-[hsl(var(--sidebar-background))]" />
+            </div>
+            <div>
+                <p className="font-bold text-sm leading-tight">Soporte TI</p>
+                <p className="text-xs opacity-80">{user.email}</p>
+            </div>
+          </div>
+          <button className='opacity-70 hover:opacity-100'>
+             <ChevronsLeft className="h-5 w-5" />
+          </button>
+        </div>
+        
+        <div className="flex justify-around items-center text-center text-sidebar-foreground p-3 border-y border-sidebar-border/50">
+            <Link href="/" className="flex flex-col items-center gap-1 hover:text-white">
+                <Home className="h-5 w-5" />
+                <span className="text-xs font-medium">Inicio</span>
+            </Link>
+            <Link href="/dashboard" className="flex flex-col items-center gap-1 hover:text-white">
+                <LayoutDashboard className="h-5 w-5" />
+                <span className="text-xs font-medium">Reportes</span>
+            </Link>
+            <div className="flex flex-col items-center gap-1 text-sidebar-foreground/50 cursor-not-allowed">
+                <KeyRound className="h-5 w-5" />
+                <span className="text-xs font-medium">Permisos</span>
+            </div>
+        </div>
+
+        <div className="p-3">
+          <Input placeholder="Buscar" className="bg-white/90 text-black placeholder:text-gray-500 h-9" />
+        </div>
+
         <SidebarContent>
           <SidebarMenu>
             {navItems.map((item) => (
@@ -149,17 +178,18 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <SidebarMenuItem key={item.label}>
                   {item.subItems ? (
                     <>
-                      <SidebarMenuButton onClick={() => toggleMenu(item.label)} tooltip={item.label} isActive={item.subItems.some(si => getIsActive(si.href))}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                        <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-180")} />
+                      <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={item.subItems.some(si => getIsActive(si.href))} className="justify-between">
+                        <div className="flex gap-2 items-center">
+                            <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label ? "rotate-0" : "-rotate-90")} />
+                            <span>{item.label}</span>
+                        </div>
+                        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-180")} />
                       </SidebarMenuButton>
-                      <SidebarMenuSub data-state={openMenus === item.label ? 'open' : 'closed'}>
+                      <SidebarMenuSub data-state={openMenus === item.label ? 'open' : 'closed'} className="border-sidebar-border/50">
                         {item.subItems.map(subItem => (
                           <SidebarMenuSubItem key={subItem.href}>
                             <SidebarMenuSubButton asChild isActive={getIsActive(subItem.href)}>
                               <Link href={subItem.href}>
-                                <subItem.icon className="h-4 w-4" />
                                 <span>{subItem.label}</span>
                               </Link>
                             </SidebarMenuSubButton>
@@ -168,10 +198,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       </SidebarMenuSub>
                     </>
                   ) : (
-                    <SidebarMenuButton asChild isActive={getIsActive(item.href!)} tooltip={item.label}>
-                      <Link href={item.href!}>
-                        <item.icon />
-                        <span>{item.label}</span>
+                    <SidebarMenuButton asChild isActive={getIsActive(item.href!)}>
+                      <Link href={item.href!} className="justify-between">
+                        {item.label}
+                        <ChevronDown className="-rotate-90 h-4 w-4" />
                       </Link>
                     </SidebarMenuButton>
                   )}
@@ -180,10 +210,11 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             ))}
           </SidebarMenu>
         </SidebarContent>
-        <SidebarFooter>
+        <SidebarFooter className="p-4 mt-auto">
+          <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fkactus-hcm-logo-white.png?alt=media" alt="Kactus HCM Logo" width={100} height={25} className="object-contain mx-auto" />
           <SidebarMenu>
             <SidebarMenuItem>
-               <SidebarMenuButton onClick={handleLogout} tooltip="Cerrar Sesión">
+               <SidebarMenuButton onClick={handleLogout} tooltip="Cerrar Sesión" className="mt-2">
                   <LogOut />
                   <span>Cerrar Sesión</span>
                 </SidebarMenuButton>
