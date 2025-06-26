@@ -273,12 +273,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       <DropdownMenuContent align="end" className="text-foreground">
                         <DropdownMenuLabel>Configuración</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="cursor-pointer">
-                           <div className="bg-muted rounded-full p-1 mr-2">
-                            <UserIcon className="h-4 w-4 text-muted-foreground" />
-                           </div>
-                          <span>Mi perfil</span>
-                          <ChevronRight className="ml-auto h-4 w-4" />
+                        <DropdownMenuItem asChild className="cursor-pointer">
+                           <Link href="/perfil">
+                               <div className="bg-muted rounded-full p-1 mr-2">
+                                <UserIcon className="h-4 w-4 text-muted-foreground" />
+                               </div>
+                              <span>Mi perfil</span>
+                              <ChevronRight className="ml-auto h-4 w-4" />
+                           </Link>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
