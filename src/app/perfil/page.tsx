@@ -1,19 +1,27 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { onAuthStateChanged, updateProfile, type User } from 'firebase/auth';
-import { auth, db, storage } from '@/lib/firebase'; // Import storage
+import { auth, db, storage } from '@/lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'; // Import storage functions
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Camera } from 'lucide-react';
+import { Loader2, Save, Camera, Pencil } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from '@/components/ui/skeleton';
+
+const ProfileMap = dynamic(() => import('@/components/profile-map'), {
+  ssr: false,
+  loading: () => <Skeleton className="h-[250px] w-full rounded-md" />,
+});
 
 export default function PerfilPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -24,16 +32,52 @@ export default function PerfilPage() {
   const [lastName, setLastName] = useState('');
   const [cargo, setCargo] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [location, setLocation] = useState('Obteniendo ubicación...');
-  const [coordinates, setCoordinates] = useState('Obteniendo coordenadas...');
+  const [location, setLocation] = useState('');
+  const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(null);
 
-  // New state for image handling
+  const [isLocationEditable, setIsLocationEditable] = useState(false);
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const router = useRouter();
   const { toast } = useToast();
+  
+  const fetchCurrentLocation = async () => {
+    if (!navigator.geolocation) {
+        setLocation("Geolocalización no soportada.");
+        return;
+    }
+
+    setLocation("Obteniendo ubicación...");
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        setCoordinates({ lat: latitude, lng: longitude });
+        try {
+          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`);
+          if (!response.ok) throw new Error('Servicio de geocodificación no disponible.');
+          const data = await response.json();
+          setLocation(data.display_name || 'Ubicación desconocida');
+        } catch (error) {
+          console.error("Error fetching reverse geocoding data:", error);
+          setLocation("No se pudo obtener la dirección.");
+        }
+      },
+      (error) => {
+        let locationError = "Error al obtener ubicación.";
+        switch(error.code) {
+          case error.PERMISSION_DENIED: locationError = "Permiso de ubicación denegado."; break;
+          case error.POSITION_UNAVAILABLE: locationError = "Información de ubicación no disponible."; break;
+          case error.TIMEOUT: locationError = "Se agotó el tiempo para obtener la ubicación."; break;
+        }
+        setLocation(locationError);
+        setCoordinates(null);
+      }
+    );
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -41,30 +85,27 @@ export default function PerfilPage() {
         setUser(currentUser);
         
         const name = currentUser.displayName || '';
-        const nameParts = name.split(' ').filter(part => part); // Filter out empty strings from multiple spaces
+        const nameParts = name.split(' ').filter(part => part);
         let initialFirstName = '';
         let initialLastName = '';
 
         if (nameParts.length <= 1) {
           initialFirstName = name;
         } else if (nameParts.length === 2) {
-          // Assume "First Last"
           initialFirstName = nameParts[0];
           initialLastName = nameParts[1];
         } else if (nameParts.length === 3) {
-          // Assume "First Middle Last" -> "First" "Middle Last"
           initialFirstName = nameParts[0];
           initialLastName = nameParts.slice(1).join(' ');
-        } else { // 4 or more parts, assume "First First Last Last"
+        } else {
           initialFirstName = nameParts.slice(0, 2).join(' ');
           initialLastName = nameParts.slice(2).join(' ');
         }
         
         setFirstName(initialFirstName);
         setLastName(initialLastName);
-        setImagePreview(currentUser.photoURL); // Set initial preview
+        setImagePreview(currentUser.photoURL);
         
-        // Fetch additional user data from Firestore
         try {
             const userDocRef = doc(db, 'users', currentUser.uid);
             const userDocSnap = await getDoc(userDocRef);
@@ -72,14 +113,21 @@ export default function PerfilPage() {
                 const userData = userDocSnap.data();
                 setPhoneNumber(userData.phoneNumber || '');
                 setCargo(userData.cargo || '');
+                if (userData.location && userData.coordinates) {
+                  setLocation(userData.location);
+                  setCoordinates(userData.coordinates);
+                } else {
+                  await fetchCurrentLocation();
+                }
             } else {
                 setPhoneNumber(currentUser.phoneNumber || '');
+                await fetchCurrentLocation();
             }
         } catch (error) {
             console.error("Error fetching user profile data:", error);
             setPhoneNumber(currentUser.phoneNumber || '');
+            await fetchCurrentLocation();
         }
-
       } else {
         router.push('/login');
       }
@@ -88,48 +136,29 @@ export default function PerfilPage() {
     return () => unsubscribe();
   }, [router]);
 
-  useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          setCoordinates(`Lat: ${latitude.toFixed(4)}, Lon: ${longitude.toFixed(4)}`);
-          try {
-            // Using Nominatim for reverse geocoding (OpenStreetMap)
-            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`);
-            if (!response.ok) {
-              throw new Error('El servicio de geocodificación no está disponible.');
-            }
-            const data = await response.json();
-            setLocation(data.display_name || 'Ubicación desconocida');
-          } catch (error) {
-            console.error("Error fetching reverse geocoding data:", error);
-            setLocation("No se pudo obtener la dirección.");
+  const handleLocationBlur = async () => {
+      if (!isLocationEditable || !location) return;
+
+      setIsGeocoding(true);
+      try {
+          const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1`);
+          if (!response.ok) throw new Error('Servicio de geocodificación no disponible.');
+          const data = await response.json();
+          if (data && data.length > 0) {
+              const { lat, lon } = data[0];
+              setCoordinates({ lat: parseFloat(lat), lng: parseFloat(lon) });
+              toast({ title: "Ubicación Actualizada", description: "Las coordenadas del mapa se han actualizado." });
+          } else {
+              setCoordinates(null);
+              toast({ title: "No se encontraron coordenadas", description: "No se pudo encontrar la ubicación especificada.", variant: 'destructive' });
           }
-        },
-        (error) => {
-          console.error("Geolocation error:", error);
-          let locationError = "Error desconocido al obtener la ubicación.";
-          switch(error.code) {
-            case error.PERMISSION_DENIED:
-              locationError = "Permiso de ubicación denegado.";
-              break;
-            case error.POSITION_UNAVAILABLE:
-              locationError = "Información de ubicación no disponible.";
-              break;
-            case error.TIMEOUT:
-              locationError = "Se agotó el tiempo para obtener la ubicación.";
-              break;
-          }
-          setLocation(locationError);
-          setCoordinates("No disponible");
-        }
-      );
-    } else {
-      setLocation("La geolocalización no es compatible con este navegador.");
-      setCoordinates("No disponible");
-    }
-  }, []);
+      } catch (error) {
+          console.error("Geocoding error:", error);
+          toast({ title: "Error de Geocodificación", description: "No se pudo buscar la dirección.", variant: 'destructive' });
+      } finally {
+          setIsGeocoding(false);
+      }
+  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -146,7 +175,6 @@ export default function PerfilPage() {
     setIsSaving(true);
     try {
       let photoURL = user.photoURL;
-      // Upload new image if selected
       if (imageFile) {
         toast({ title: "Subiendo imagen...", description: "Por favor espera." });
         const storageRef = ref(storage, `profile-pictures/${user.uid}/${imageFile.name}`);
@@ -156,22 +184,25 @@ export default function PerfilPage() {
 
       const newDisplayName = `${firstName} ${lastName}`.trim();
       
-      // Update profile in Firebase Auth
       await updateProfile(user, {
         displayName: newDisplayName,
         photoURL: photoURL,
       });
 
-      // Update phone number and cargo in Firestore
       const userDocRef = doc(db, "users", user.uid);
-      await setDoc(userDocRef, { phoneNumber: phoneNumber, cargo: cargo }, { merge: true });
+      await setDoc(userDocRef, { 
+        phoneNumber, 
+        cargo,
+        location,
+        coordinates
+      }, { merge: true });
 
       toast({
         title: "Perfil Actualizado",
         description: "Tus datos han sido actualizados correctamente.",
       });
-      // Optionally update user state to reflect changes immediately
       setUser(auth.currentUser);
+      setIsLocationEditable(false);
 
     } catch (error: any) {
       console.error("Error updating profile: ", error);
@@ -182,7 +213,7 @@ export default function PerfilPage() {
       });
     } finally {
       setIsSaving(false);
-      setImageFile(null); // Reset file state
+      setImageFile(null);
     }
   };
 
@@ -200,6 +231,8 @@ export default function PerfilPage() {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
+
+  const coordinatesString = coordinates ? `Lat: ${coordinates.lat.toFixed(4)}, Lon: ${coordinates.lng.toFixed(4)}` : 'No disponible';
 
   return (
     <div className="flex justify-center items-start pt-8">
@@ -267,16 +300,26 @@ export default function PerfilPage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="ubicacion">Ubicación</Label>
-                  <Input id="ubicacion" value={location} placeholder="Obteniendo ubicación..." disabled />
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="ubicacion">Ubicación</Label>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setIsLocationEditable(!isLocationEditable)} className="h-8 -mr-2">
+                        <Pencil className="h-3 w-3 mr-2" /> {isLocationEditable ? 'Bloquear' : 'Editar'}
+                    </Button>
+                  </div>
+                  <div className="relative">
+                    <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} onBlur={handleLocationBlur} disabled={!isLocationEditable || isGeocoding} placeholder="Tu dirección" />
+                    {isGeocoding && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin" />}
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="coordenadas">Coordenadas</Label>
-                  <Input id="coordenadas" value={coordinates} placeholder="Obteniendo coordenadas..." disabled />
+                  <Input id="coordenadas" value={coordinatesString} disabled />
                 </div>
               </div>
+              <div className="pt-2">
+                  {coordinates && <ProfileMap position={[coordinates.lat, coordinates.lng]} />}
+              </div>
             </div>
-
           </CardContent>
           <CardFooter className="flex justify-end pt-4">
              <Button type="submit" disabled={isSaving}>

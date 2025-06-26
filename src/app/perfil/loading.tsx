@@ -54,6 +54,9 @@ export default function PerfilLoading() {
               </div>
             </div>
           </div>
+          <div className="pt-2">
+            <Skeleton className="h-[250px] w-full rounded-md" />
+          </div>
           <div className="flex justify-end pt-4">
             <Skeleton className="h-10 w-48" />
           </div>
