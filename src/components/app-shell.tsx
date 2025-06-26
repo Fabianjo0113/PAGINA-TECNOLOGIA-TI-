@@ -88,10 +88,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     const activeParent = navItems.find(item => 
         item?.subItems?.some(sub => getIsActive(sub.href))
     );
-    if (activeParent && openMenus !== activeParent.label) {
+    if (activeParent) {
       setOpenMenus(activeParent.label);
     }
-  }, [pathname, navItems, openMenus]);
+  }, [pathname, navItems]);
 
   const toggleMenu = (label: string) => {
     setOpenMenus(prev => 
@@ -180,7 +180,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     <>
                       <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={item.subItems.some(si => getIsActive(si.href))} className="justify-between">
                         <div className="flex gap-2 items-center">
-                            <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label ? "rotate-0" : "-rotate-90")} />
+                            <item.icon className="h-4 w-4 shrink-0" />
                             <span>{item.label}</span>
                         </div>
                         <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-180")} />
@@ -190,6 +190,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                           <SidebarMenuSubItem key={subItem.href}>
                             <SidebarMenuSubButton asChild isActive={getIsActive(subItem.href)}>
                               <Link href={subItem.href}>
+                                <subItem.icon/>
                                 <span>{subItem.label}</span>
                               </Link>
                             </SidebarMenuSubButton>
@@ -200,7 +201,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                   ) : (
                     <SidebarMenuButton asChild isActive={getIsActive(item.href!)}>
                       <Link href={item.href!} className="justify-between">
-                        {item.label}
+                        <div className="flex gap-2 items-center">
+                          <item.icon className="h-4 w-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </div>
                         <ChevronDown className="-rotate-90 h-4 w-4" />
                       </Link>
                     </SidebarMenuButton>
