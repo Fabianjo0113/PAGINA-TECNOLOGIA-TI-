@@ -160,12 +160,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
             const equipoData = acta.equipos?.find(e => e.serial?.toLowerCase() === serial.toLowerCase());
             if (equipoData) {
-                if (!form.getValues(`equipos.${index}.modelo`)) {
-                    form.setValue(`equipos.${index}.modelo`, equipoData.modelo || '');
-                }
-                if (!form.getValues(`equipos.${index}.placa`)) {
-                    form.setValue(`equipos.${index}.placa`, equipoData.placa || '');
-                }
+                form.setValue(`equipos.${index}.modelo`, equipoData.modelo || '', { shouldValidate: true });
+                form.setValue(`equipos.${index}.placa`, equipoData.placa || '', { shouldValidate: true });
             }
 
             toast({
