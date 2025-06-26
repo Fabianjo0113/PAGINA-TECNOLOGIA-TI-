@@ -14,8 +14,8 @@ import Link from 'next/link';
 export default function EditEntregaRetiroActaPage() {
   const { toast } = useToast();
   const router = useRouter();
-  const params = useParams();
-  const id = params.id as string;
+  const params = useParams<{ id: string }>();
+  const id = params.id;
 
   const [isLoading, setIsLoading] = useState(false);
   const [initialData, setInitialData] = useState<(EntregaRetiroActaData & { id: string }) | null>(null);
