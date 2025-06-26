@@ -12,21 +12,36 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Camera } from 'lucide-react';
+import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
+
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 export default function PerfilPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  
+  const [isEditing, setIsEditing] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // State for form fields
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [cargo, setCargo] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [location, setLocation] = useState('');
   
+  // State to hold initial data for cancellation
+  const [initialData, setInitialData] = useState({
+    firstName: '',
+    lastName: '',
+    cargo: '',
+    phoneNumber: '',
+    location: '',
+    photoURL: null as string | null,
+  });
+
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -39,6 +54,9 @@ export default function PerfilPage() {
       if (currentUser) {
         setUser(currentUser);
         
+        const currentUserIsAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        setIsAdmin(currentUserIsAdmin);
+
         const name = currentUser.displayName || '';
         const nameParts = name.split(' ').filter(part => part);
         let initialFirstName = '';
@@ -57,24 +75,50 @@ export default function PerfilPage() {
           initialLastName = nameParts.slice(2).join(' ');
         }
         
-        setFirstName(initialFirstName);
-        setLastName(initialLastName);
         setImagePreview(currentUser.photoURL);
         
         try {
             const userDocRef = doc(db, 'users', currentUser.uid);
             const userDocSnap = await getDoc(userDocRef);
+
+            let profileData = {
+                phoneNumber: currentUser.phoneNumber || '',
+                cargo: '',
+                location: '',
+            };
+
             if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
-                setPhoneNumber(userData.phoneNumber || '');
-                setCargo(userData.cargo || '');
-                setLocation(userData.location || '');
-            } else {
-                setPhoneNumber(currentUser.phoneNumber || '');
+                profileData.phoneNumber = userData.phoneNumber || '';
+                profileData.cargo = userData.cargo || '';
+                profileData.location = userData.location || '';
             }
+
+            if (!currentUserIsAdmin) {
+                profileData.cargo = 'AUXILIAR DE SERVICIO TI';
+            }
+            
+            setFirstName(initialFirstName);
+            setLastName(initialLastName);
+            setPhoneNumber(profileData.phoneNumber);
+            setCargo(profileData.cargo);
+            setLocation(profileData.location);
+
+            setInitialData({
+                firstName: initialFirstName,
+                lastName: initialLastName,
+                cargo: profileData.cargo,
+                phoneNumber: profileData.phoneNumber,
+                location: profileData.location,
+                photoURL: currentUser.photoURL,
+            });
+
         } catch (error) {
             console.error("Error fetching user profile data:", error);
             setPhoneNumber(currentUser.phoneNumber || '');
+            if (!currentUserIsAdmin) {
+                setCargo('AUXILIAR DE SERVICIO TI');
+            }
         }
       } else {
         router.push('/login');
@@ -114,17 +158,32 @@ export default function PerfilPage() {
       });
 
       const userDocRef = doc(db, "users", user.uid);
-      await setDoc(userDocRef, { 
+      const dataToSave: { phoneNumber: string; location: string; cargo?: string } = {
         phoneNumber, 
-        cargo,
         location,
-      }, { merge: true });
+      };
+
+      if (isAdmin) {
+        dataToSave.cargo = cargo;
+      }
+
+      await setDoc(userDocRef, dataToSave, { merge: true });
 
       toast({
         title: "Perfil Actualizado",
         description: "Tus datos han sido actualizados correctamente.",
       });
-      setUser(auth.currentUser);
+      setUser(auth.currentUser); // Refresh user state
+      setInitialData({ // Update initial data to new saved state
+        firstName,
+        lastName,
+        cargo,
+        phoneNumber,
+        location,
+        photoURL,
+      });
+      setIsEditing(false);
+      setImageFile(null);
 
     } catch (error: any) {
       console.error("Error updating profile: ", error);
@@ -135,8 +194,18 @@ export default function PerfilPage() {
       });
     } finally {
       setIsSaving(false);
-      setImageFile(null);
     }
+  };
+  
+  const handleCancel = () => {
+    setFirstName(initialData.firstName);
+    setLastName(initialData.lastName);
+    setCargo(initialData.cargo);
+    setPhoneNumber(initialData.phoneNumber);
+    setLocation(initialData.location);
+    setImagePreview(initialData.photoURL);
+    setImageFile(null);
+    setIsEditing(false);
   };
 
   if (loading) {
@@ -171,21 +240,25 @@ export default function PerfilPage() {
                     {getInitials(getDisplayName())}
                   </AvatarFallback>
                 </Avatar>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer"
-                  aria-label="Cambiar foto de perfil"
-                >
-                  <Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" />
-                </button>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleImageChange}
-                  className="hidden"
-                  accept="image/png, image/jpeg"
-                />
+                {isEditing && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer"
+                      aria-label="Cambiar foto de perfil"
+                    >
+                      <Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" />
+                    </button>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={handleImageChange}
+                      className="hidden"
+                      accept="image/png, image/jpeg"
+                    />
+                  </>
+                )}
               </div>
               <div>
                 <h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2>
@@ -197,17 +270,17 @@ export default function PerfilPage() {
                <div className="grid grid-cols-2 gap-4">
                  <div className="space-y-2">
                    <Label htmlFor="firstName">Nombres</Label>
-                   <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+                   <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} />
                  </div>
                  <div className="space-y-2">
                    <Label htmlFor="lastName">Apellidos</Label>
-                   <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+                   <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} />
                  </div>
                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="cargo">Cargo</Label>
-                        <Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa"/>
+                        <Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="email">Correo Electrónico</Label>
@@ -216,29 +289,41 @@ export default function PerfilPage() {
                 </div>
               <div className="space-y-2">
                 <Label htmlFor="telefono">Teléfono</Label>
-                <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono"/>
+                <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ubicacion">Ubicación</Label>
-                <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" />
+                <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
               </div>
-
             </div>
           </CardContent>
-          <CardFooter className="flex justify-end pt-4">
-             <Button type="submit" disabled={isSaving}>
-              {isSaving ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Guardando...
-                </>
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" />
-                  Guardar Cambios
-                </>
-              )}
-            </Button>
+          <CardFooter className="flex justify-end pt-4 gap-2">
+            {!isEditing ? (
+              <Button type="button" onClick={() => setIsEditing(true)}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Editar Perfil
+              </Button>
+            ) : (
+              <>
+                <Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}>
+                    <X className="mr-2 h-4 w-4" />
+                    Cancelar
+                </Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Guardando...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="mr-2 h-4 w-4" />
+                      Guardar Cambios
+                    </>
+                  )}
+                </Button>
+              </>
+            )}
           </CardFooter>
         </form>
       </Card>
