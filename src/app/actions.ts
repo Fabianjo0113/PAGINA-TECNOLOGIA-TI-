@@ -51,14 +51,17 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       const consecutivoFormatted = `ACTA-${String(nextConsecutivoValue).padStart(5, '0')}`;
       consecutivoFormattedForToast = consecutivoFormatted; 
 
-      const serials = (validation.data.equipos
+      // Destructure to ensure we don't carry over a 'serials' field from the input
+      const { serials: _serialsFromInput, ...payload } = validation.data;
+
+      const computedSerials = (payload.equipos
         ?.map(eq => eq.serial?.trim())
         .filter((s): s is string => !!s && s.length > 0) || [])
         .map(s => s.toLowerCase());
 
       const actaPayload = {
-        ...validation.data,
-        serials,
+        ...payload,
+        serials: computedSerials, // Explicitly set the computed serials array for querying
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
       };
@@ -157,7 +160,8 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
   try {
     const actasCollection = collection(db, 'actas');
-    // This query does not need a composite index because it only filters, it doesn't order.
+    // The query now only filters by the serial, which is more robust
+    // and doesn't require a special composite index in Firestore.
     const q = query(
       actasCollection,
       where('serials', 'array-contains', serial.trim().toLowerCase())
@@ -168,7 +172,8 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
       return null;
     }
 
-    // Map results and sort them on the server to find the latest one.
+    // Since the query can return multiple actas, we sort them here in the code
+    // to find the most recent one based on its creation date.
     const actas = querySnapshot.docs
       .map(doc => {
         const data = doc.data();
@@ -183,10 +188,10 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
         // Defensively get time to avoid errors if fechaCreacion is missing
         const timeA = a.fechaCreacion?.getTime() ?? 0;
         const timeB = b.fechaCreacion?.getTime() ?? 0;
-        return timeB - timeA;
+        return timeB - timeA; // Sort descending (newest first)
       });
     
-    // The first element is the most recent one.
+    // The first element after sorting is the most recent one.
     return actas[0];
 
   } catch (error) {
