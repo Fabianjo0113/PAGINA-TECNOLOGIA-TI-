@@ -175,16 +175,6 @@ export default function LoginPage() {
                  <Image data-ai-hint="company logo" src="https://placehold.co/150x40.png" alt="Gestión Humana Logo" width={150} height={40} className="object-contain" />
             </div>
 
-            <div className="relative z-20 flex flex-col justify-center h-full">
-                <div className="bg-[#00529A] text-white p-8 rounded-xl shadow-lg -ml-24">
-                    <h2 className="text-3xl font-bold mb-4 leading-tight">¡Inicia la formulación y aprobación de METAS 2025!</h2>
-                    <p className="text-white/90 text-sm mb-6">Estimado colaborador, ya está disponible en Smart People este fundamental proceso que nos permite alinear esfuerzos, promover la mejora continua y asegurar el cumplimiento de nuestros compromisos institucionales; por lo que tu participación activa será clave para construir un plan sólido y coherente con nuestra misión.</p>
-                    <div className="flex justify-between items-end">
-                        <h3 className="text-2xl font-bold">¡CONTAMOS CONTIGO!</h3>
-                    </div>
-                </div>
-            </div>
-
             <div className="absolute bottom-0 right-0 z-10">
                <Image data-ai-hint="business person" src="https://placehold.co/400x550.png" alt="Colaborador" width={400} height={550} className="object-contain object-bottom" />
             </div>
