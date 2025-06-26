@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -22,6 +21,7 @@ export default function PerfilPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [location, setLocation] = useState('Obteniendo ubicación...');
 
   const router = useRouter();
   const { toast } = useToast();
@@ -46,6 +46,47 @@ export default function PerfilPage() {
     });
     return () => unsubscribe();
   }, [router]);
+
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          try {
+            // Using Nominatim for reverse geocoding (OpenStreetMap)
+            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`);
+            if (!response.ok) {
+              throw new Error('El servicio de geocodificación no está disponible.');
+            }
+            const data = await response.json();
+            setLocation(data.display_name || 'Ubicación desconocida');
+          } catch (error) {
+            console.error("Error fetching reverse geocoding data:", error);
+            setLocation("No se pudo obtener la dirección.");
+          }
+        },
+        (error) => {
+          console.error("Geolocation error:", error);
+          switch(error.code) {
+            case error.PERMISSION_DENIED:
+              setLocation("Permiso de ubicación denegado.");
+              break;
+            case error.POSITION_UNAVAILABLE:
+              setLocation("Información de ubicación no disponible.");
+              break;
+            case error.TIMEOUT:
+              setLocation("Se agotó el tiempo para obtener la ubicación.");
+              break;
+            default:
+              setLocation("Error desconocido al obtener la ubicación.");
+              break;
+          }
+        }
+      );
+    } else {
+      setLocation("La geolocalización no es compatible con este navegador.");
+    }
+  }, []);
 
   const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +177,7 @@ export default function PerfilPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ubicacion">Ubicación</Label>
-                <Input id="ubicacion" placeholder="Añade tu ubicación" disabled />
+                <Input id="ubicacion" value={location} placeholder="Obteniendo ubicación..." disabled />
               </div>
             </div>
 
