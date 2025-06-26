@@ -41,9 +41,24 @@ export default function PerfilPage() {
         setUser(currentUser);
         
         const name = currentUser.displayName || '';
-        const firstSpaceIndex = name.indexOf(' ');
-        const initialFirstName = firstSpaceIndex === -1 ? name : name.substring(0, firstSpaceIndex);
-        const initialLastName = firstSpaceIndex === -1 ? '' : name.substring(firstSpaceIndex + 1);
+        const nameParts = name.split(' ').filter(part => part); // Filter out empty strings from multiple spaces
+        let initialFirstName = '';
+        let initialLastName = '';
+
+        if (nameParts.length <= 1) {
+          initialFirstName = name;
+        } else if (nameParts.length === 2) {
+          // Assume "First Last"
+          initialFirstName = nameParts[0];
+          initialLastName = nameParts[1];
+        } else if (nameParts.length === 3) {
+          // Assume "First Middle Last" -> "First" "Middle Last"
+          initialFirstName = nameParts[0];
+          initialLastName = nameParts.slice(1).join(' ');
+        } else { // 4 or more parts, assume "First First Last Last"
+          initialFirstName = nameParts.slice(0, 2).join(' ');
+          initialLastName = nameParts.slice(2).join(' ');
+        }
         
         setFirstName(initialFirstName);
         setLastName(initialLastName);
