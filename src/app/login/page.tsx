@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, OAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,12 +71,34 @@ export default function LoginPage() {
     }
   };
 
-  const handleMicrosoftLogin = () => {
-    toast({
-        title: "Función no implementada",
-        description: "El inicio de sesión con Microsoft no está disponible actualmente.",
-        variant: "default",
-    });
+  const handleMicrosoftLogin = async () => {
+    setIsLoading(true);
+    try {
+      const provider = new OAuthProvider('microsoft.com');
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      toast({
+        title: "Inicio de Sesión Exitoso",
+        description: `Bienvenido de nuevo, ${user.displayName || user.email}!`,
+      });
+      router.push('/');
+    } catch (error: any) {
+      let errorMessage = "Ocurrió un error al iniciar sesión con Microsoft.";
+      if (error.code === 'auth/account-exists-with-different-credential') {
+        errorMessage = "Ya existe una cuenta con este correo, pero con un método de inicio de sesión diferente.";
+      } else if (error.code === 'auth/popup-closed-by-user') {
+        errorMessage = "La ventana de inicio de sesión fue cerrada antes de completar el proceso.";
+      }
+      console.error("Microsoft login error:", error);
+      toast({
+        title: "Error de Inicio de Sesión",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -135,7 +157,7 @@ export default function LoginPage() {
               </div>
 
               <div className="flex justify-center">
-                <Button type="button" variant="outline" className="w-auto h-12 border-gray-300" onClick={handleMicrosoftLogin}>
+                <Button type="button" variant="outline" className="w-auto h-12 border-gray-300" onClick={handleMicrosoftLogin} disabled={isLoading}>
                     <MicrosoftIcon />
                     Ingresar con Microsoft
                 </Button>
