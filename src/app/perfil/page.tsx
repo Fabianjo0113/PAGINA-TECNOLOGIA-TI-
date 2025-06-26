@@ -23,6 +23,7 @@ export default function PerfilPage() {
   
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [cargo, setCargo] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [location, setLocation] = useState('Obteniendo ubicación...');
   const [coordinates, setCoordinates] = useState('Obteniendo coordenadas...');
@@ -49,13 +50,14 @@ export default function PerfilPage() {
         setLastName(initialLastName);
         setImagePreview(currentUser.photoURL); // Set initial preview
         
-        // Fetch phone number from Firestore
+        // Fetch additional user data from Firestore
         try {
             const userDocRef = doc(db, 'users', currentUser.uid);
             const userDocSnap = await getDoc(userDocRef);
             if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
                 setPhoneNumber(userData.phoneNumber || '');
+                setCargo(userData.cargo || '');
             } else {
                 setPhoneNumber(currentUser.phoneNumber || '');
             }
@@ -146,9 +148,9 @@ export default function PerfilPage() {
         photoURL: photoURL,
       });
 
-      // Update phone number in Firestore
+      // Update phone number and cargo in Firestore
       const userDocRef = doc(db, "users", user.uid);
-      await setDoc(userDocRef, { phoneNumber: phoneNumber }, { merge: true });
+      await setDoc(userDocRef, { phoneNumber: phoneNumber, cargo: cargo }, { merge: true });
 
       toast({
         title: "Perfil Actualizado",
@@ -235,6 +237,10 @@ export default function PerfilPage() {
                    <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} />
                  </div>
                </div>
+               <div className="space-y-2">
+                <Label htmlFor="cargo">Cargo</Label>
+                <Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa"/>
+              </div>
                <div className="space-y-2">
                 <Label htmlFor="email">Correo Electrónico</Label>
                 <Input id="email" type="email" value={user.email || ''} disabled />
