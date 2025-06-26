@@ -73,6 +73,14 @@ export default function PerfilPage() {
               <Label htmlFor="email">Correo Electrónico</Label>
               <Input id="email" type="email" value={user.email || ''} disabled />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="telefono">Teléfono</Label>
+              <Input id="telefono" value={user.phoneNumber || 'No disponible'} disabled />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="ubicacion">Ubicación</Label>
+              <Input id="ubicacion" value={'No disponible'} disabled />
+            </div>
           </div>
 
           <div className="flex justify-end pt-4">
