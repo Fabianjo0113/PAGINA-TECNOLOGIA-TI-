@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -128,28 +127,21 @@ export default function LoginPage() {
                     {isLoading ? "Ingresando..." : "Ingresar"}
                 </Button>
               </div>
+              
+              <div className="flex items-center my-6">
+                <hr className="flex-grow border-gray-200" />
+                <span className="mx-4 text-sm text-gray-400">O</span>
+                <hr className="flex-grow border-gray-200" />
+              </div>
+
+              <div className="flex justify-center">
+                <Button type="button" variant="outline" className="w-auto h-12 border-gray-300" onClick={handleMicrosoftLogin}>
+                    <MicrosoftIcon />
+                    Ingresar con Microsoft
+                </Button>
+              </div>
             </form>
           </Form>
-
-          <div className="flex items-center my-6">
-            <hr className="flex-grow border-gray-200" />
-            <span className="mx-4 text-sm text-gray-400">O</span>
-            <hr className="flex-grow border-gray-200" />
-          </div>
-
-          <FormField
-              name="ingresarConMicrosoft"
-              render={() => (
-                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                    <FormControl>
-                        <Button variant="outline" className="w-auto h-12 border-gray-300" onClick={handleMicrosoftLogin}>
-                            <MicrosoftIcon />
-                            Ingresar con Microsoft
-                        </Button>
-                    </FormControl>
-                </FormItem>
-              )}
-          />
         </div>
 
         {/* Right Side: Image and Promo */}
