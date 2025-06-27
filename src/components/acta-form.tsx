@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -209,7 +210,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         placa: '',
     });
     
-    setSelectedEquipo('');
     setIsScannerOpen(false);
   }, [append, selectedEquipo, toast]);
 
