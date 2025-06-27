@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from 'react';
-import { Html5QrcodeScanner, type QrCodeSuccessCallback } from 'html5-qrcode';
+import { useEffect, useRef, useState } from 'react';
+import { Html5QrcodeScanner, Html5Qrcode, type QrCodeSuccessCallback } from 'html5-qrcode';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 
 interface QrScannerProps {
   isOpen: boolean;
@@ -12,54 +14,63 @@ interface QrScannerProps {
 
 const QrScanner = ({ isOpen, onClose, onScanSuccess }: QrScannerProps) => {
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const readerId = "html5qr-code-full-region";
 
   useEffect(() => {
-    if (isOpen && !scannerRef.current && document.getElementById(readerId)) {
-      const scanner = new Html5QrcodeScanner(
-        readerId,
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-          supportedScanTypes: [],
-        },
-        /* verbose= */ false
-      );
-
-      const successCallback: QrCodeSuccessCallback = (decodedText, decodedResult) => {
-        if (scannerRef.current) {
-          scannerRef.current.clear().catch(error => {
-            console.error("Failed to clear html5-qrcode-scanner on success.", error);
-          });
-          scannerRef.current = null;
-        }
-        onScanSuccess(decodedText);
-      };
-
-      const errorCallback = (errorMessage: string) => {
-        // This callback is called frequently, so we typically ignore it.
-        // console.warn(`QR Code scan error: ${errorMessage}`);
-      };
-
-      scanner.render(successCallback, errorCallback);
-      scannerRef.current = scanner;
+    if (!isOpen) {
+      return;
     }
-  }, [isOpen, onScanSuccess]);
+    
+    setCameraError(null); // Reset error on open
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
+    // Request camera permission explicitly to provide better feedback
+    Html5Qrcode.getCameras().then(cameras => {
+      if (cameras && cameras.length) {
+        // --- Initialize scanner only if camera is available ---
+        const scanner = new Html5QrcodeScanner(
+          readerId,
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            supportedScanTypes: [],
+          },
+          /* verbose= */ false
+        );
+        scannerRef.current = scanner;
+
+        const successCallback: QrCodeSuccessCallback = (decodedText, decodedResult) => {
+            onScanSuccess(decodedText);
+        };
+
+        const errorCallback = (errorMessage: string) => { /* ignore */ };
+
+        scanner.render(successCallback, errorCallback);
+        // --- End of initialization ---
+      } else {
+        setCameraError("No se encontraron cámaras o el permiso fue denegado. Por favor, asegúrate de que tu navegador tiene acceso a la cámara.");
+      }
+    }).catch(err => {
+      console.error("Error getting cameras:", err);
+      setCameraError("Error al acceder a la cámara. Por favor, verifica los permisos de tu navegador.");
+    });
+
+
+    // Cleanup function when isOpen becomes false or component unmounts
+    return () => {
       if (scannerRef.current) {
         scannerRef.current.clear().catch(error => {
-          console.error("Failed to clear html5-qrcode-scanner on close.", error);
+          // This can fail if the scanner is already closing, so we can often ignore this error.
+          // console.error("Failed to clear html5-qrcode-scanner on cleanup.", error);
         });
         scannerRef.current = null;
       }
-      onClose();
-    }
-  };
+    };
+  }, [isOpen, onScanSuccess]);
+
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+    <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Escanear Código</DialogTitle>
@@ -67,7 +78,15 @@ const QrScanner = ({ isOpen, onClose, onScanSuccess }: QrScannerProps) => {
             Apunta la cámara al código QR o de barras.
           </DialogDescription>
         </DialogHeader>
-        <div id={readerId} style={{ width: '100%' }}></div>
+        {cameraError ? (
+          <Alert variant="destructive" className="mt-4">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Error de Cámara</AlertTitle>
+            <AlertDescription>{cameraError}</AlertDescription>
+          </Alert>
+        ) : (
+          <div id={readerId} style={{ width: '100%' }}></div>
+        )}
       </DialogContent>
     </Dialog>
   );
