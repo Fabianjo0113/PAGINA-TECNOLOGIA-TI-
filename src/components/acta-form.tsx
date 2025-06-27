@@ -24,6 +24,7 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findLatestActaBySerial } from '@/app/actions';
+import QrScanner from '@/components/qr-scanner';
 
 
 interface ActaFormProps {
@@ -137,6 +138,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   });
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearchingSerial, setIsSearchingSerial] = useState(false);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
 
   const handleSearchBySerial = async (index: number) => {
@@ -163,7 +165,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             form.setValue('piso', acta.piso || '', { shouldValidate: true });
             form.setValue('tel', acta.tel || '', { shouldValidate: true });
 
-            const equipoData = acta.equipos?.find(e => e.serial?.toLowerCase() === serial.toLowerCase());
+            const equipoData = acta.equipos?.find(e => e.serial?.trim().toLowerCase() === serial.trim().toLowerCase());
             if (equipoData) {
                 form.setValue(`equipos.${index}.modelo`, equipoData.modelo || '', { shouldValidate: true });
                 form.setValue(`equipos.${index}.placa`, equipoData.placa || '', { shouldValidate: true });
@@ -191,6 +193,25 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         setIsSearchingSerial(false);
     }
   };
+  
+  const handleScanSuccess = useCallback((decodedText: string) => {
+    toast({
+        title: "Código Escaneado",
+        description: `Valor: ${decodedText}`,
+    });
+    
+    const tipoEquipo = selectedEquipo || 'ESCRITORIO';
+    
+    append({
+        tipo: tipoEquipo,
+        serial: decodedText,
+        modelo: '',
+        placa: '',
+    });
+    
+    setSelectedEquipo('');
+    setIsScannerOpen(false);
+  }, [append, selectedEquipo, toast]);
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
@@ -419,7 +440,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             type="button"
                             variant="outline"
                             className="h-8 text-xs"
-                            onClick={() => toast({ title: "Próximamente", description: "La funcionalidad de escaneo de códigos estará disponible pronto." })}
+                            onClick={() => setIsScannerOpen(true)}
                         >
                             <QrCode className="mr-2 h-4 w-4" />
                             Escanear Código
@@ -698,6 +719,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </CardContent>
           </Card>
         </div>
+        <QrScanner 
+          isOpen={isScannerOpen}
+          onClose={() => setIsScannerOpen(false)}
+          onScanSuccess={handleScanSuccess}
+        />
       </form>
     </Form>
   );
