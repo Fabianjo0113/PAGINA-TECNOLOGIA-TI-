@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -13,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, QrCode } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -25,7 +24,6 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findLatestActaBySerial } from '@/app/actions';
-import QrScanner from '@/components/qr-scanner';
 
 
 interface ActaFormProps {
@@ -139,7 +137,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   });
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearchingSerial, setIsSearchingSerial] = useState(false);
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
 
   const handleSearchBySerial = async (index: number) => {
@@ -194,24 +191,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         setIsSearchingSerial(false);
     }
   };
-  
-  const handleScanSuccess = useCallback((decodedText: string) => {
-    toast({
-        title: "Código Escaneado",
-        description: `Valor: ${decodedText}`,
-    });
-    
-    const tipoEquipo = selectedEquipo || 'ESCRITORIO';
-    
-    append({
-        tipo: tipoEquipo,
-        serial: decodedText,
-        modelo: '',
-        placa: '',
-    });
-    
-    setIsScannerOpen(false);
-  }, [append, selectedEquipo, toast]);
 
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
@@ -435,15 +414,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         >
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Agregar
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="h-8 text-xs"
-                            onClick={() => setIsScannerOpen(true)}
-                        >
-                            <QrCode className="mr-2 h-4 w-4" />
-                            Escanear Código
                         </Button>
                     </div>
                 )}
@@ -719,11 +689,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </CardContent>
           </Card>
         </div>
-        <QrScanner 
-          isOpen={isScannerOpen}
-          onClose={() => setIsScannerOpen(false)}
-          onScanSuccess={handleScanSuccess}
-        />
       </form>
     </Form>
   );
