@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save } from 'lucide-react';
+import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save, Check } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -105,7 +105,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <div className="space-y-3">
                         <div className="space-y-1">
                             <FormLabel className="text-xs">Consecutivo</FormLabel>
-                            <Input value={initialData?.consecutivo || "REM-XXX"} disabled className="bg-lime-50/50 border-stone-200 h-8 text-xs" />
+                            <p className="flex items-center h-8 text-xs p-2 bg-lime-50/50 border-stone-200 border rounded-md">{initialData?.consecutivo || "REM-XXX"}</p>
                             <p className="text-xs text-muted-foreground">
                                 El consecutivo final se asigna al generar la remisión.
                             </p>
@@ -116,7 +116,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                           render={({ field }) => (
                             <FormItem className="space-y-1">
                               <FormLabel className="flex items-center gap-1.5 text-slate-600 text-xs"><MapPin className="h-4 w-4" />Oficina Origen</FormLabel>
-                              <FormControl><Input {...field} placeholder="Ej: EL CARMEN DE BOLIVAR" disabled={readOnly} className="h-8 text-xs" /></FormControl>
+                              {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: EL CARMEN DE BOLIVAR" className="h-8 text-xs" /></FormControl>}
                               <FormMessage />
                             </FormItem>
                           )}
@@ -130,36 +130,41 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                             render={({ field }) => (
                                 <FormItem className="flex flex-col space-y-1">
                                 <FormLabel className="text-xs">Fecha Solicitud</FormLabel>
-                                <Popover>
-                                    <PopoverTrigger asChild disabled={readOnly}>
-                                    <FormControl>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn(
-                                                "w-full pl-3 text-left font-normal h-8 text-xs",
-                                                !field.value && "text-muted-foreground"
-                                            )}
-                                        >
-                                            {field.value ? (
-                                                format(field.value, "dd 'de' MMMM 'de' yyyy", { locale: es })
-                                            ) : (
-                                                <span>Seleccione una fecha</span>
-                                            )}
-                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                        </Button>
-                                    </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar
-                                        mode="single"
-                                        selected={field.value}
-                                        onSelect={field.onChange}
-                                        initialFocus
-                                        locale={es}
-                                        disabled={readOnly}
-                                    />
-                                    </PopoverContent>
-                                </Popover>
+                                {readOnly ? (
+                                    <p className="h-8 text-xs flex items-center">
+                                        {field.value ? format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es }) : 'N/A'}
+                                    </p>
+                                ) : (
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Button
+                                                variant={"outline"}
+                                                className={cn(
+                                                    "w-full pl-3 text-left font-normal h-8 text-xs",
+                                                    !field.value && "text-muted-foreground"
+                                                )}
+                                            >
+                                                {field.value ? (
+                                                    format(field.value, "dd 'de' MMMM 'de' yyyy", { locale: es })
+                                                ) : (
+                                                    <span>Seleccione una fecha</span>
+                                                )}
+                                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar
+                                            mode="single"
+                                            selected={field.value}
+                                            onSelect={field.onChange}
+                                            initialFocus
+                                            locale={es}
+                                        />
+                                        </PopoverContent>
+                                    </Popover>
+                                )}
                                 <FormMessage />
                                 </FormItem>
                             )}
@@ -170,7 +175,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                           render={({ field }) => (
                             <FormItem className="space-y-1">
                                 <FormLabel className="flex items-center gap-1.5 text-slate-600 text-xs"><MapPin className="h-4 w-4" />Destino</FormLabel>
-                                <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA" disabled={readOnly} className="border-primary ring-offset-2 ring-primary focus-visible:ring-1 h-8 text-xs" /></FormControl>
+                                {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA" className="border-primary ring-offset-2 ring-primary focus-visible:ring-1 h-8 text-xs" /></FormControl>}
                                 <FormMessage />
                             </FormItem>
                           )}
@@ -183,7 +188,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <div className="flex flex-row items-center flex-wrap gap-x-6 gap-y-2 pl-1 pt-1">
                         <FormField control={form.control} name="tiposItems.equipos" render={({ field }) => (
                              <FormItem className="flex items-center space-x-2">
-                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} /></FormControl>
+                                {readOnly ? (<div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${field.value ? 'bg-primary border-primary' : 'border-input'}`}><Check className={`h-3 w-3 ${field.value ? 'text-primary-foreground' : 'text-transparent'}`} /></div>) : <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>}
                                 <FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer text-slate-700 text-xs">
                                     <Computer className="h-4 w-4 text-slate-500" /> Equipos de Oficina
                                 </FormLabel>
@@ -191,7 +196,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         )} />
                         <FormField control={form.control} name="tiposItems.facturas" render={({ field }) => (
                              <FormItem className="flex items-center space-x-2">
-                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} /></FormControl>
+                                {readOnly ? (<div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${field.value ? 'bg-primary border-primary' : 'border-input'}`}><Check className={`h-3 w-3 ${field.value ? 'text-primary-foreground' : 'text-transparent'}`} /></div>) : <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>}
                                 <FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer text-slate-700 text-xs">
                                     <Receipt className="h-4 w-4 text-slate-500" /> Facturas
                                 </FormLabel>
@@ -199,7 +204,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         )} />
                         <FormField control={form.control} name="tiposItems.otros" render={({ field }) => (
                             <FormItem className="flex items-center space-x-2">
-                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly} /></FormControl>
+                                {readOnly ? (<div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${field.value ? 'bg-primary border-primary' : 'border-input'}`}><Check className={`h-3 w-3 ${field.value ? 'text-primary-foreground' : 'text-transparent'}`} /></div>) : <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>}
                                 <FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer text-slate-700 text-xs">
                                     <FilePenLine className="h-4 w-4 text-slate-500" /> Otros
                                 </FormLabel>
@@ -235,7 +240,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                                 render={({ field }) => (
                                     <FormItem className="md:col-span-4 space-y-1">
                                         <FormLabel className="text-xs">Serial/No.Parte/Documento</FormLabel>
-                                        <FormControl><Input {...field} placeholder="Serial o identificación" disabled={readOnly} className="h-8 text-xs" /></FormControl>
+                                        {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Serial o identificación" className="h-8 text-xs" /></FormControl>}
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -246,7 +251,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                                 render={({ field }) => (
                                     <FormItem className="md:col-span-2 space-y-1">
                                         <FormLabel className="text-xs">Cantidad</FormLabel>
-                                        <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" disabled={readOnly} className="h-8 text-xs" /></FormControl>
+                                        {readOnly ? <p className="h-8 text-xs flex items-center">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" className="h-8 text-xs" /></FormControl>}
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -257,19 +262,20 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                                 render={({ field }) => (
                                     <FormItem className="md:col-span-6 space-y-1">
                                         <FormLabel className="text-xs">Descripción</FormLabel>
-                                        <FormControl>
-                                            <Textarea
-                                                {...field}
-                                                placeholder="Descripción detallada del elemento"
-                                                disabled={readOnly}
-                                                className="resize-none min-h-[32px] text-xs"
-                                                onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
-                                                ref={(e) => {
-                                                    field.ref(e);
-                                                    if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
-                                                }}
-                                            />
-                                        </FormControl>
+                                        {readOnly ? <p className="text-xs min-h-[32px] whitespace-pre-wrap">{field.value || 'N/A'}</p> :
+                                            <FormControl>
+                                                <Textarea
+                                                    {...field}
+                                                    placeholder="Descripción detallada del elemento"
+                                                    className="resize-none min-h-[32px] text-xs"
+                                                    onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
+                                                    ref={(e) => {
+                                                        field.ref(e);
+                                                        if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
+                                                    }}
+                                                />
+                                            </FormControl>
+                                        }
                                         <FormMessage />
                                     </FormItem>
                                 )}
@@ -296,7 +302,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
             <CardContent className="p-4 pt-0">
                 <FormField control={form.control} name="observaciones" render={({ field }) => (
                     <FormItem>
-                        <FormControl><Textarea {...field} placeholder="Observaciones adicionales sobre la remisión" rows={2} disabled={readOnly} className="text-xs" /></FormControl>
+                        {readOnly ? <p className="text-xs min-h-[40px] whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} placeholder="Observaciones adicionales sobre la remisión" rows={2} className="text-xs" /></FormControl>}
                         <FormMessage />
                     </FormItem>
                 )} />
@@ -314,10 +320,10 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 <div className="space-y-1 border p-2 rounded-md bg-gray-50/50">
                     <h3 className="font-semibold text-center text-gray-700 text-sm">ENTREGA</h3>
                     <FormField control={form.control} name="entregaNombre" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre de quien entrega" disabled={readOnly} className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Nombre de quien entrega" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="entregaCC" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} placeholder="Cédula de quien entrega" disabled={readOnly} className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Cédula</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Cédula de quien entrega" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
                     )} />
                     <FormItem className="space-y-0.5">
                         <FormLabel className="text-xs">Firma</FormLabel>
@@ -334,10 +340,10 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 <div className="space-y-1 border p-2 rounded-md bg-gray-50/50">
                     <h3 className="font-semibold text-center text-gray-700 text-sm">RECIBE</h3>
                     <FormField control={form.control} name="recibeNombre" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre de quien recibe" disabled={readOnly} className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Nombre de quien recibe" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="recibeCC" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} placeholder="Cédula de quien recibe" disabled={readOnly} className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Cédula</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Cédula de quien recibe" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
                     )} />
                     <FormItem className="space-y-0.5">
                         <FormLabel className="text-xs">Firma</FormLabel>

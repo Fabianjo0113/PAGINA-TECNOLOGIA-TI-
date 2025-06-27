@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -13,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, QrCode } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -72,14 +71,17 @@ const TaskTableComponent = ({
                       name={`${fieldNamePrefix}.${taskKey}.aplica` as any}
                       render={({ field }) => (
                         <FormItem className="flex items-center justify-center space-x-0">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              disabled={readOnly}
-                              aria-label={`Aplica ${task}`}
-                            />
-                          </FormControl>
+                          {readOnly ? (
+                            field.value && <Check className="h-4 w-4 text-primary" />
+                          ) : (
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                aria-label={`Aplica ${task}`}
+                              />
+                            </FormControl>
+                          )}
                         </FormItem>
                       )}
                     />
@@ -90,14 +92,17 @@ const TaskTableComponent = ({
                       name={`${fieldNamePrefix}.${taskKey}.noAplica` as any}
                       render={({ field }) => (
                         <FormItem className="flex items-center justify-center space-x-0">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              disabled={readOnly}
-                              aria-label={`No aplica ${task}`}
-                            />
-                          </FormControl>
+                           {readOnly ? (
+                            field.value && <Check className="h-4 w-4 text-primary" />
+                          ) : (
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                aria-label={`No aplica ${task}`}
+                              />
+                            </FormControl>
+                          )}
                         </FormItem>
                       )}
                     />
@@ -279,36 +284,41 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                       <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                         <FormLabel className="font-semibold text-sm shrink-0">FECHA</FormLabel>
                         <div className="w-full space-y-1">
-                          <Popover>
-                            <PopoverTrigger asChild disabled={readOnly}>
-                              <FormControl>
-                                <Button
-                                  variant={"outline"}
-                                  className={cn(
-                                    "w-full pl-3 text-left font-normal h-8 text-xs bg-gray-50 border",
-                                    !field.value && "text-muted-foreground"
-                                  )}
-                                >
-                                  {field.value ? (
-                                    format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es })
-                                  ) : (
-                                    <span>Seleccione una fecha</span>
-                                  )}
-                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                              </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <Calendar
-                                mode="single"
-                                selected={field.value ? new Date(field.value) : undefined}
-                                onSelect={field.onChange}
-                                initialFocus
-                                locale={es}
-                                disabled={readOnly}
-                              />
-                            </PopoverContent>
-                          </Popover>
+                          {readOnly ? (
+                             <p className="h-8 text-xs flex items-center p-2 bg-gray-50 border rounded-md w-full">
+                              {field.value ? format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es }) : 'N/A'}
+                            </p>
+                          ) : (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <FormControl>
+                                  <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                      "w-full pl-3 text-left font-normal h-8 text-xs bg-gray-50 border",
+                                      !field.value && "text-muted-foreground"
+                                    )}
+                                  >
+                                    {field.value ? (
+                                      format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es })
+                                    ) : (
+                                      <span>Seleccione una fecha</span>
+                                    )}
+                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                  </Button>
+                                </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                  mode="single"
+                                  selected={field.value ? new Date(field.value) : undefined}
+                                  onSelect={field.onChange}
+                                  initialFocus
+                                  locale={es}
+                                />
+                              </PopoverContent>
+                            </Popover>
+                          )}
                           <FormMessage />
                         </div>
                       </FormItem>
@@ -318,7 +328,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
                        <FormLabel className="text-xs text-gray-600 shrink-0">Nombre de Usuario:</FormLabel>
                        <div className="w-full space-y-1">
-                          <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                          {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl>}
                           <FormMessage />
                        </div>
                     </FormItem>
@@ -327,7 +337,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Cedula:</FormLabel>
                       <div className="w-full space-y-1">
-                        <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs"/></FormControl>
+                        {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl>}
                         <FormMessage />
                       </div>
                     </FormItem>
@@ -335,37 +345,37 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <FormField control={form.control} name="semestre" render={({ field }) => (
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Semestre:</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
+                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="cargo" render={({ field }) => (
                     <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Cargo:</FormLabel>
-                       <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
+                       {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                    <FormField control={form.control} name="nivel" render={({ field }) => (
                      <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Nivel:</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
+                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="sede" render={({ field }) => (
                     <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Sede:</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
+                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="piso" render={({ field }) => (
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Piso:</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
+                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                    <FormField control={form.control} name="tel" render={({ field }) => (
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Tel:</FormLabel>
-                      <FormControl><Input {...field} value={field.value || ''} disabled={readOnly} className="h-8 text-xs w-full"/></FormControl>
+                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                 </div>
@@ -375,7 +385,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
                 
                 {!readOnly && (
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
                         <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
                             <SelectTrigger className="w-full sm:w-[280px] h-8 text-xs">
                                 <SelectValue placeholder="Seleccione un tipo de equipo" />
@@ -405,6 +415,15 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Agregar
                         </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-8 text-xs"
+                            onClick={() => toast({ title: "Próximamente", description: "La funcionalidad de escaneo de códigos estará disponible pronto." })}
+                        >
+                            <QrCode className="mr-2 h-4 w-4" />
+                            Escanear Código
+                        </Button>
                     </div>
                 )}
 
@@ -424,17 +443,19 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                 <TableRow key={field.id} className="[&_td]:p-1 [&_td]:h-9">
                                     <TableCell className="font-medium border text-xs bg-gray-50">{field.tipo.replace(/_/g, ' ')}</TableCell>
                                     <TableCell className="border">
-                                        <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (
-                                            <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Modelo" disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                        {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.modelo`) || 'N/A'}</span> : 
+                                            <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (
+                                                <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Modelo" className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                        }
                                     </TableCell>
                                     <TableCell className="border">
-                                        <div className="flex items-center gap-1">
-                                            <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
-                                                <FormItem className="flex-grow">
-                                                    <FormControl><Input {...formField} value={formField.value || ''} placeholder="Serial" disabled={readOnly || isSearchingSerial} className="h-7 text-xs"/></FormControl>
-                                                </FormItem> 
-                                            )} />
-                                            {!readOnly && (
+                                        {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.serial`) || 'N/A'}</span> :
+                                            <div className="flex items-center gap-1">
+                                                <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
+                                                    <FormItem className="flex-grow">
+                                                        <FormControl><Input {...formField} value={formField.value || ''} placeholder="Serial" disabled={isSearchingSerial} className="h-7 text-xs"/></FormControl>
+                                                    </FormItem> 
+                                                )} />
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -446,12 +467,14 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                                 >
                                                     {isSearchingSerial ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                                                 </Button>
-                                            )}
-                                        </div>
+                                            </div>
+                                        }
                                     </TableCell>
                                     <TableCell className="border">
-                                        <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (
-                                            <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Placa" disabled={readOnly} className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                        {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.placa`) || 'N/A'}</span> :
+                                            <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (
+                                                <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Placa" className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                        }
                                     </TableCell>
                                      {!readOnly && (
                                         <TableCell className="border text-center">
@@ -484,20 +507,30 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                           control={form.control}
                           name={`componentes.${comp}` as any}
                           render={({ field }) => (
-                            <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
-                              <FormControl>
-                                <Checkbox
-                                  checked={!!field.value} // Ensure checked is always boolean
-                                  onCheckedChange={field.onChange}
-                                  disabled={readOnly}
-                                  id={`componente-${comp}`}
-                                  aria-label={comp}
-                                />
-                              </FormControl>
-                              <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none">
-                                {comp}
-                              </FormLabel>
-                            </FormItem>
+                            readOnly ? (
+                              <div className="flex flex-row items-center space-x-1.5 space-y-0">
+                                <div className={`flex items-center justify-center h-4 w-4 shrink-0 rounded-sm border border-primary ${field.value ? 'bg-primary text-primary-foreground' : ''}`}>
+                                  {field.value && <Check className="h-4 w-4" />}
+                                </div>
+                                <label className="text-xs font-normal text-gray-700 leading-none">
+                                  {comp}
+                                </label>
+                              </div>
+                            ) : (
+                              <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
+                                <FormControl>
+                                  <Checkbox
+                                    checked={!!field.value}
+                                    onCheckedChange={field.onChange}
+                                    id={`componente-${comp}`}
+                                    aria-label={comp}
+                                  />
+                                </FormControl>
+                                <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none cursor-pointer">
+                                  {comp}
+                                </FormLabel>
+                              </FormItem>
+                            )
                           )}
                         />
                       ))}
@@ -509,20 +542,23 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
                   <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                     <FormLabel htmlFor="novedadEncontradaTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        id="novedadEncontradaTextarea" 
-                        {...field} 
-                        value={field.value || ''} 
-                        disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[36px] resize-none" 
-                        onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
-                        ref={(e) => {
-                          field.ref(e);
-                          if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);}
-                        }}
-                      />
-                    </FormControl>
+                     {readOnly ? (
+                      <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
+                    ) : (
+                      <FormControl>
+                        <Textarea 
+                          id="novedadEncontradaTextarea" 
+                          {...field} 
+                          value={field.value || ''} 
+                          className="mt-1 text-xs min-h-[36px] resize-none" 
+                          onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
+                          ref={(e) => {
+                            field.ref(e);
+                            if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0);}
+                          }}
+                        />
+                      </FormControl>
+                    )}
                   </FormItem>
                 )} />
               </div>
@@ -536,20 +572,23 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 <FormField control={form.control} name="observaciones" render={({ field }) => (
                   <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                     <FormLabel htmlFor="observacionesTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        id="observacionesTextarea" 
-                        {...field} 
-                        value={field.value || ''} 
-                        disabled={readOnly} 
-                        className="mt-1 text-xs min-h-[36px] resize-none"
-                        onInput={!readOnly ? (e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement) : undefined}
-                        ref={(e) => {
-                          field.ref(e);
-                          if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
-                        }}
-                      />
-                    </FormControl>
+                    {readOnly ? (
+                      <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
+                    ) : (
+                      <FormControl>
+                        <Textarea 
+                          id="observacionesTextarea" 
+                          {...field} 
+                          value={field.value || ''} 
+                          className="mt-1 text-xs min-h-[36px] resize-none"
+                          onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
+                          ref={(e) => {
+                            field.ref(e);
+                            if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
+                          }}
+                        />
+                      </FormControl>
+                    )}
                   </FormItem>
                 )} />
               </div>
@@ -565,9 +604,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <div className="border rounded-md p-1">
                       <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
                           <FormItem className="h-full">
-                              <FormControl className="h-full">
-                                  <Input placeholder="Nombre Completo" {...field} value={field.value || ''} disabled={readOnly} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
-                              </FormControl>
+                              {readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> :
+                                <FormControl className="h-full">
+                                    <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
+                                </FormControl>
+                              }
                           </FormItem>
                       )} />
                     </div>
@@ -605,9 +646,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                       <div className="border rounded-md p-1">
                           <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
                               <FormItem className="h-full">
+                                {readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> :
                                   <FormControl className="h-full">
-                                      <Input placeholder="Nombre Completo" {...field} value={field.value || ''} disabled={readOnly} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
+                                      <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
                                   </FormControl>
+                                }
                               </FormItem>
                           )} />
                       </div>
