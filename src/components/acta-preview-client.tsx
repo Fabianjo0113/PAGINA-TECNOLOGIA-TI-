@@ -73,8 +73,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const margin = 20; // 2cm
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
+      
       const contentWidth = pdfWidth - (margin * 2);
-      const pageContentHeight = pdfHeight - (margin * 2);
+      const contentHeight = pdfHeight - (margin * 2);
 
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
@@ -83,16 +84,35 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       let heightLeft = totalContentHeight;
       let position = 0;
 
+      const addFooterToPage = () => {
+        const footerTextLeft = "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27";
+        const footerTextRight = "Aprueba: Junta Directiva";
+        pdf.setFontSize(8);
+        pdf.setTextColor('#0000FF');
+
+        const lineY = pdfHeight - margin;
+        pdf.setDrawColor(204, 204, 204);
+        pdf.line(margin, lineY, pdfWidth - margin, lineY);
+
+        const textY = lineY + 5;
+        pdf.text(footerTextLeft, margin, textY);
+        
+        const rightTextWidth = pdf.getStringUnitWidth(footerTextRight) * pdf.getFontSize() / pdf.internal.scaleFactor;
+        pdf.text(footerTextRight, pdfWidth - margin - rightTextWidth, textY);
+      };
+
       // Add the first page
       pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, totalContentHeight);
-      heightLeft -= pageContentHeight;
-
+      addFooterToPage();
+      heightLeft -= contentHeight;
+      
       // Add subsequent pages if content overflows
       while (heightLeft > 0) {
-        position -= pageContentHeight;
+        position -= contentHeight;
         pdf.addPage();
         pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
-        heightLeft -= pageContentHeight;
+        addFooterToPage();
+        heightLeft -= contentHeight;
       }
       return pdf;
 

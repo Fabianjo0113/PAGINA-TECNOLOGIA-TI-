@@ -458,7 +458,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               )}
 
 
-              <div className="text-center text-xs text-blue-700 font-semibold mt-3">
+              <div className="text-center text-xs text-blue-700 font-semibold mt-3 pdf-hide">
                 <p>FOR-TIC-07 Versión 02 Aprobado 2019-09-27 | Aprueba: Junta Directiva</p>
               </div>
             </CardContent>

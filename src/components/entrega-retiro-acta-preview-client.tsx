@@ -3,7 +3,7 @@
 
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { EntregaRetiroForm } from '@/components/entrega-retiro-form';
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
@@ -73,8 +73,9 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       const margin = 20; // 2cm
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
+      
       const contentWidth = pdfWidth - (margin * 2);
-      const pageContentHeight = pdfHeight - (margin * 2);
+      const contentHeight = pdfHeight - (margin * 2);
 
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
@@ -83,14 +84,33 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       let heightLeft = totalContentHeight;
       let position = 0;
 
-      pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
-      heightLeft -= pageContentHeight;
+      const addFooterToPage = () => {
+        const footerTextLeft = "FOR-TIC-07 Versión 02 Aprobado 2019-09-27";
+        const footerTextRight = "Aprueba: Junta Directiva";
+        pdf.setFontSize(8);
+        pdf.setTextColor('#0000FF');
+
+        const lineY = pdfHeight - margin;
+        pdf.setDrawColor(204, 204, 204);
+        pdf.line(margin, lineY, pdfWidth - margin, lineY);
+
+        const textY = lineY + 5;
+        pdf.text(footerTextLeft, margin, textY);
+        
+        const rightTextWidth = pdf.getStringUnitWidth(footerTextRight) * pdf.getFontSize() / pdf.internal.scaleFactor;
+        pdf.text(footerTextRight, pdfWidth - margin - rightTextWidth, textY);
+      };
+
+      pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, totalContentHeight);
+      addFooterToPage();
+      heightLeft -= contentHeight;
 
       while (heightLeft > 0) {
-        position -= pageContentHeight;
+        position -= contentHeight;
         pdf.addPage();
         pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
-        heightLeft -= pageContentHeight;
+        addFooterToPage();
+        heightLeft -= contentHeight;
       }
       return pdf;
 
