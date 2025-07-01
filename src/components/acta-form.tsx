@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -163,10 +164,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             form.setValue('tel', acta.tel || '', { shouldValidate: true });
 
             const equipoData = acta.equipos?.find(e => e.serial?.trim().toLowerCase() === serial.trim().toLowerCase());
-            if (equipoData) {
-                form.setValue(`equipos.${index}.modelo`, equipoData.modelo || '', { shouldValidate: true });
-                form.setValue(`equipos.${index}.placa`, equipoData.placa || '', { shouldValidate: true });
-            }
+            
+            form.setValue(`equipos.${index}.modelo`, equipoData?.modelo || '', { shouldValidate: true });
+            form.setValue(`equipos.${index}.placa`, equipoData?.placa || '', { shouldValidate: true });
+
 
             toast({
                 title: "Datos Encontrados",
@@ -275,7 +276,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </CardHeader>
             <CardContent className="p-3 md:p-6 space-y-3">
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <div className="grid grid-cols-1 md:grid-cols-7 gap-x-4 gap-y-3 items-center">
+                <div className="grid grid-cols-1 md:grid-cols-7 gap-x-4 gap-y-1 items-center">
                   <FormField
                     control={form.control}
                     name="fechaMantenimiento"
@@ -380,152 +381,152 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               </section>
 
-              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
-                
-                {!readOnly && (
-                    <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
-                            <SelectTrigger className="w-full sm:w-[280px] h-8 text-xs">
-                                <SelectValue placeholder="Seleccione un tipo de equipo" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                <SelectLabel>Tipos de Equipo</SelectLabel>
-                                {EquiposEnum.map(equipo => (
-                                    <SelectItem key={equipo} value={equipo}>
-                                    {equipo.replace(/_/g, ' ')}
-                                    </SelectItem>
-                                ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                        <Button
-                            type="button"
-                            onClick={() => {
-                                if (selectedEquipo) {
-                                    append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' });
-                                }
-                            }}
-                            disabled={!selectedEquipo}
-                            className="h-8 text-xs"
-                        >
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Agregar
-                        </Button>
-                    </div>
-                )}
-
-                <div className="overflow-x-auto">
-                    <Table className="min-w-full">
-                        <TableHeader>
-                            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-8">
-                                <TableHead className="w-[150px] border text-xs">Tipo</TableHead>
-                                <TableHead className="border text-xs">Modelo</TableHead>
-                                <TableHead className="border text-xs">Serial</TableHead>
-                                <TableHead className="border text-xs">Placa</TableHead>
-                                {!readOnly && <TableHead className="w-[50px] border text-xs text-center">Acción</TableHead>}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {fields.map((field, index) => (
-                                <TableRow key={field.id} className="[&_td]:p-1 [&_td]:h-9">
-                                    <TableCell className="font-medium border text-xs bg-gray-50">{field.tipo.replace(/_/g, ' ')}</TableCell>
-                                    <TableCell className="border">
-                                        {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.modelo`) || 'N/A'}</span> : 
-                                            <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (
-                                                <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Modelo" className="h-7 text-xs"/></FormControl></FormItem> )} />
-                                        }
-                                    </TableCell>
-                                    <TableCell className="border">
-                                        {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.serial`) || 'N/A'}</span> :
-                                            <div className="flex items-center gap-1">
-                                                <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
-                                                    <FormItem className="flex-grow">
-                                                        <FormControl><Input {...formField} value={formField.value || ''} placeholder="Serial" disabled={isSearchingSerial} className="h-7 text-xs"/></FormControl>
-                                                    </FormItem> 
-                                                )} />
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="icon"
-                                                    className="h-7 w-7 shrink-0"
-                                                    onClick={() => handleSearchBySerial(index)}
-                                                    disabled={isSearchingSerial}
-                                                    title="Buscar datos por serial"
-                                                >
-                                                    {isSearchingSerial ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                                                </Button>
-                                            </div>
-                                        }
-                                    </TableCell>
-                                    <TableCell className="border">
-                                        {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.placa`) || 'N/A'}</span> :
-                                            <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (
-                                                <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Placa" className="h-7 text-xs"/></FormControl></FormItem> )} />
-                                        }
-                                    </TableCell>
-                                     {!readOnly && (
-                                        <TableCell className="border text-center">
-                                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-7 w-7">
-                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                            </Button>
-                                        </TableCell>
-                                    )}
-                                </TableRow>
-                            ))}
-                             {fields.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={readOnly ? 4 : 5} className="text-center text-muted-foreground h-24">
-                                        No se han agregado equipos.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
-              </section>
-
-              <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
-                  <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
-                  <div className="flex flex-wrap gap-x-4 gap-y-2 p-2 items-center justify-start">
-                    {ComponentesEnum.map(comp => (
-                      <FormField
-                        key={comp}
-                        control={form.control}
-                        name={`componentes.${comp}` as any}
-                        render={({ field }) => (
-                          readOnly ? (
-                            <div className="flex flex-row items-center space-x-1.5 space-y-0">
-                              <div className={`flex items-center justify-center h-4 w-4 shrink-0 rounded-sm border border-primary ${field.value ? 'bg-primary text-primary-foreground' : ''}`}>
-                                {field.value && <Check className="h-4 w-4" />}
-                              </div>
-                              <label className="text-xs font-normal text-gray-700 leading-none">
-                                {comp}
-                              </label>
-                            </div>
-                          ) : (
-                            <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
-                              <FormControl>
-                                <Checkbox
-                                  checked={!!field.value}
-                                  onCheckedChange={field.onChange}
-                                  id={`componente-${comp}`}
-                                  aria-label={comp}
-                                />
-                              </FormControl>
-                              <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none cursor-pointer">
-                                {comp}
-                              </FormLabel>
-                            </FormItem>
-                          )
-                        )}
-                      />
-                    ))}
-                  </div>
-              </section>
-              
               <div className="prevent-split">
+                <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                  <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
+                  
+                  {!readOnly && (
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
+                              <SelectTrigger className="w-full sm:w-[280px] h-8 text-xs">
+                                  <SelectValue placeholder="Seleccione un tipo de equipo" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectGroup>
+                                  <SelectLabel>Tipos de Equipo</SelectLabel>
+                                  {EquiposEnum.map(equipo => (
+                                      <SelectItem key={equipo} value={equipo}>
+                                      {equipo.replace(/_/g, ' ')}
+                                      </SelectItem>
+                                  ))}
+                                  </SelectGroup>
+                              </SelectContent>
+                          </Select>
+                          <Button
+                              type="button"
+                              onClick={() => {
+                                  if (selectedEquipo) {
+                                      append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' });
+                                  }
+                              }}
+                              disabled={!selectedEquipo}
+                              className="h-8 text-xs"
+                          >
+                              <PlusCircle className="mr-2 h-4 w-4" />
+                              Agregar
+                          </Button>
+                      </div>
+                  )}
+
+                  <div className="overflow-x-auto">
+                      <Table className="min-w-full">
+                          <TableHeader>
+                              <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-8">
+                                  <TableHead className="w-[150px] border text-xs">Tipo</TableHead>
+                                  <TableHead className="border text-xs">Modelo</TableHead>
+                                  <TableHead className="border text-xs">Serial</TableHead>
+                                  <TableHead className="border text-xs">Placa</TableHead>
+                                  {!readOnly && <TableHead className="w-[50px] border text-xs text-center">Acción</TableHead>}
+                              </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                              {fields.map((field, index) => (
+                                  <TableRow key={field.id} className="[&_td]:p-1 [&_td]:h-9">
+                                      <TableCell className="font-medium border text-xs bg-gray-50">{field.tipo.replace(/_/g, ' ')}</TableCell>
+                                      <TableCell className="border">
+                                          {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.modelo`) || 'N/A'}</span> : 
+                                              <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (
+                                                  <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Modelo" className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                          }
+                                      </TableCell>
+                                      <TableCell className="border">
+                                          {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.serial`) || 'N/A'}</span> :
+                                              <div className="flex items-center gap-1">
+                                                  <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
+                                                      <FormItem className="flex-grow">
+                                                          <FormControl><Input {...formField} value={formField.value || ''} placeholder="Serial" disabled={isSearchingSerial} className="h-7 text-xs"/></FormControl>
+                                                      </FormItem> 
+                                                  )} />
+                                                  <Button
+                                                      type="button"
+                                                      variant="outline"
+                                                      size="icon"
+                                                      className="h-7 w-7 shrink-0"
+                                                      onClick={() => handleSearchBySerial(index)}
+                                                      disabled={isSearchingSerial}
+                                                      title="Buscar datos por serial"
+                                                  >
+                                                      {isSearchingSerial ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                                                  </Button>
+                                              </div>
+                                          }
+                                      </TableCell>
+                                      <TableCell className="border">
+                                          {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.placa`) || 'N/A'}</span> :
+                                              <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (
+                                                  <FormItem><FormControl><Input {...formField} value={formField.value || ''} placeholder="Placa" className="h-7 text-xs"/></FormControl></FormItem> )} />
+                                          }
+                                      </TableCell>
+                                      {!readOnly && (
+                                          <TableCell className="border text-center">
+                                              <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-7 w-7">
+                                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                              </Button>
+                                          </TableCell>
+                                      )}
+                                  </TableRow>
+                              ))}
+                              {fields.length === 0 && (
+                                  <TableRow>
+                                      <TableCell colSpan={readOnly ? 4 : 5} className="text-center text-muted-foreground h-24">
+                                          No se han agregado equipos.
+                                      </TableCell>
+                                  </TableRow>
+                              )}
+                          </TableBody>
+                      </Table>
+                  </div>
+                </section>
+
+                <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                    <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 p-2 items-center justify-start">
+                      {ComponentesEnum.map(comp => (
+                        <FormField
+                          key={comp}
+                          control={form.control}
+                          name={`componentes.${comp}` as any}
+                          render={({ field }) => (
+                            readOnly ? (
+                              <div className="flex flex-row items-center space-x-1.5 space-y-0">
+                                <div className={`flex items-center justify-center h-4 w-4 shrink-0 rounded-sm border border-primary ${field.value ? 'bg-primary text-primary-foreground' : ''}`}>
+                                  {field.value && <Check className="h-4 w-4" />}
+                                </div>
+                                <label className="text-xs font-normal text-gray-700 leading-none">
+                                  {comp}
+                                </label>
+                              </div>
+                            ) : (
+                              <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
+                                <FormControl>
+                                  <Checkbox
+                                    checked={!!field.value}
+                                    onCheckedChange={field.onChange}
+                                    id={`componente-${comp}`}
+                                    aria-label={comp}
+                                  />
+                                </FormControl>
+                                <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none cursor-pointer">
+                                  {comp}
+                                </FormLabel>
+                              </FormItem>
+                            )
+                          )}
+                        />
+                      ))}
+                    </div>
+                </section>
+                
                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
                   <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                     <FormLabel htmlFor="novedadEncontradaTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
