@@ -171,8 +171,11 @@ body {
   .remision-preview-container form .text-xs,
   .remision-preview-container form label,
   .remision-preview-container form p {
-    font-size: 8pt !important; /* Smaller font for print */
-    line-height: 1.2 !important;
+    font-size: 8pt !important;
+    line-height: 1.1 !important;
+    padding-top: 1px !important;
+    padding-bottom: 1px !important;
+    margin: 0 !important;
   }
 
   .acta-preview-container form h1,
@@ -181,6 +184,8 @@ body {
   .remision-preview-container form h2,
   .remision-preview-container form h3 {
     font-size: 10pt !important;
+    margin-top: 2px !important;
+    margin-bottom: 2px !important;
   }
 
   .acta-preview-container form .table,

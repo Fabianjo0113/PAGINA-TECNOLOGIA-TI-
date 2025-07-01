@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, QrCode } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -276,7 +276,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </CardHeader>
             <CardContent className="p-3 md:p-6 space-y-3">
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <div className="grid grid-cols-1 md:grid-cols-7 gap-x-4 gap-y-1 items-center">
+                <div className="grid grid-cols-1 md:grid-cols-7 gap-x-4 gap-y-0.5 items-center">
                   <FormField
                     control={form.control}
                     name="fechaMantenimiento"
@@ -285,7 +285,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         <FormLabel className="font-semibold text-sm shrink-0">FECHA</FormLabel>
                         <div className="w-full space-y-1">
                           {readOnly ? (
-                             <p className="h-8 text-xs flex items-center p-2 bg-gray-50 border rounded-md w-full">
+                             <p className="h-7 text-xs flex items-center p-2 bg-gray-50 border rounded-md w-full">
                               {field.value ? format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es }) : 'N/A'}
                             </p>
                           ) : (
@@ -295,7 +295,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                   <Button
                                     variant={"outline"}
                                     className={cn(
-                                      "w-full pl-3 text-left font-normal h-8 text-xs bg-gray-50 border",
+                                      "w-full pl-3 text-left font-normal h-7 text-xs bg-gray-50 border",
                                       !field.value && "text-muted-foreground"
                                     )}
                                   >
@@ -328,7 +328,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
                        <FormLabel className="text-xs text-gray-600 shrink-0">Nombre de Usuario:</FormLabel>
                        <div className="w-full space-y-1">
-                          {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl>}
+                          {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs"/></FormControl>}
                           <FormMessage />
                        </div>
                     </FormItem>
@@ -337,7 +337,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Cedula:</FormLabel>
                       <div className="w-full space-y-1">
-                        {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs"/></FormControl>}
+                        {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs"/></FormControl>}
                         <FormMessage />
                       </div>
                     </FormItem>
@@ -345,37 +345,37 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <FormField control={form.control} name="semestre" render={({ field }) => (
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Semestre:</FormLabel>
-                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
+                      {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="cargo" render={({ field }) => (
                     <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Cargo:</FormLabel>
-                       {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
+                       {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                    <FormField control={form.control} name="nivel" render={({ field }) => (
                      <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Nivel:</FormLabel>
-                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
+                      {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="sede" render={({ field }) => (
                     <FormItem className="md:col-span-3 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Sede:</FormLabel>
-                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
+                      {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="piso" render={({ field }) => (
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Piso:</FormLabel>
-                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
+                      {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                    <FormField control={form.control} name="tel" render={({ field }) => (
                     <FormItem className="md:col-span-2 flex items-center gap-2 space-y-0">
                       <FormLabel className="text-xs text-gray-600 shrink-0">Tel:</FormLabel>
-                      {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-8 text-xs w-full"/></FormControl>}
+                      {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} className="h-7 text-xs w-full"/></FormControl>}
                     </FormItem>
                   )} />
                 </div>
