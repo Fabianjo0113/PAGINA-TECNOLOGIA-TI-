@@ -38,109 +38,86 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
               resolve();
           }, 5000);
 
-          img.onload = () => {
-              clearTimeout(timeout);
-              resolve();
-          };
-          img.onerror = () => {
-              clearTimeout(timeout);
-              console.error(`Could not load image: ${img.src}`);
-              resolve();
-          };
+          img.onload = () => { clearTimeout(timeout); resolve(); };
+          img.onerror = () => { clearTimeout(timeout); console.error(`Could not load image: ${img.src}`); resolve(); };
       }));
-
-    if (promises.length > 0) {
-        await Promise.all(promises);
-    }
+    if (promises.length > 0) await Promise.all(promises);
   }, []);
 
-  const handleDownloadPdf = async () => {
+  const generatePdf = useCallback(async (): Promise<jsPDF | null> => {
     const formElement = document.getElementById('remision-form');
     if (!formElement) {
-      toast({ title: "Error", description: "No se encontró el formulario para generar el PDF (ID: remision-form).", variant: "destructive" });
-      return;
+      toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF (ID: remision-form).", variant: "destructive" });
+      return null;
     }
 
-    setIsDownloading(true);
-    toast({ title: "Generando PDF...", description: "Por favor, espera." });
-
-    const textareas = Array.from(formElement.querySelectorAll('textarea'));
-    const originalTextareaHeights = textareas.map(ta => ({ el: ta, height: ta.style.height }));
-    textareas.forEach(ta => {
-        ta.style.height = 'auto';
-        ta.style.height = `${ta.scrollHeight}px`;
-    });
+    formElement.classList.add('pdf-render-mode');
+    await new Promise(resolve => setTimeout(resolve, 100));
 
     try {
       await document.fonts.ready;
       await waitForImagesToLoad(formElement);
-
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      const onCloneDocumentSetup = (documentClone: Document) => {
-        const elementToProcess = documentClone.getElementById('remision-form');
-        if (!elementToProcess) return;
-        const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
-        allButtonsInCard.forEach(button => {
-            (button as HTMLElement).style.display = 'none';
-        });
-      };
-
       const canvas = await html2canvas(formElement, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        onclone: (doc) => onCloneDocumentSetup(doc),
-        scrollX: 0,
-        scrollY: 0,
+        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
+        scrollX: 0, scrollY: -window.scrollY,
       });
 
       if (canvas.width === 0 || canvas.height === 0) {
-        console.error("PDF Generation Error: html2canvas returned a zero-sized canvas.");
-        toast({
-          title: "Error de Generación de PDF",
-          description: "No se pudo capturar el contenido del formulario. Intente de nuevo.",
-          variant: "destructive",
-        });
-        setIsDownloading(false);
-        originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
-        return;
+        throw new Error("No se pudo capturar el contenido del formulario.");
       }
-
-      const imgData = canvas.toDataURL('image/png');
+      
+      const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-      const pageMargin = 5;
-      const pdfWidth = pdf.internal.pageSize.getWidth() - (pageMargin * 2);
-      const pdfHeight = pdf.internal.pageSize.getHeight() - (pageMargin * 2);
       
+      const margin = 20; // 2cm
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const contentWidth = pdfWidth - (margin * 2);
+      const pageContentHeight = pdfHeight - (margin * 2);
+
       const imgProps = pdf.getImageProperties(imgData);
-      const imgRatio = imgProps.width / imgProps.height;
-      
-      let finalImgWidth = pdfWidth;
-      let finalImgHeight = pdfWidth / imgRatio;
-      
-      if (finalImgHeight > pdfHeight) {
-          finalImgHeight = pdfHeight;
-          finalImgWidth = finalImgHeight * imgRatio;
+      const imgRatio = imgProps.height / imgProps.width;
+      const totalContentHeight = contentWidth * imgRatio;
+
+      let heightLeft = totalContentHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
+      heightLeft -= pageContentHeight;
+
+      while (heightLeft > 0) {
+        position -= pageContentHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
+        heightLeft -= pageContentHeight;
       }
-
-      const xOffset = pageMargin + (pdfWidth - finalImgWidth) / 2;
-      const yOffset = pageMargin;
-
-      pdf.addImage(imgData, 'PNG', xOffset, yOffset, finalImgWidth, finalImgHeight);
-      
-      const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
-      pdf.save(`remision-${safeConsecutivo}.pdf`);
-      toast({ title: "PDF Generado", description: `La remisión ${safeConsecutivo} se ha descargado.` });
+      return pdf;
 
     } catch (error) {
       console.error('Error al generar PDF para Remisión:', error);
       toast({ title: "Error de Generación de PDF", description: "No se pudo generar el PDF.", variant: "destructive" });
+      return null;
     } finally {
-        originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
-        setIsDownloading(false);
+      formElement.classList.remove('pdf-render-mode');
     }
+  }, [waitForImagesToLoad, toast]);
+
+
+  const handleDownloadPdf = async () => {
+    setIsDownloading(true);
+    toast({ title: "Generando PDF...", description: "Por favor, espera." });
+    
+    const pdf = await generatePdf();
+
+    if (pdf) {
+      const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
+      pdf.save(`remision-${safeConsecutivo}.pdf`);
+      toast({ title: "PDF Generado", description: `La remisión ${safeConsecutivo} se ha descargado.` });
+    }
+    
+    setIsDownloading(false);
   };
 
   const handleEmailFlow = async () => {
@@ -150,81 +127,13 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     }
 
     setIsGeneratingLink(true);
-
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    const formElement = document.getElementById('remision-form');
-    if (!formElement) {
-        toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
-        setIsGeneratingLink(false);
-        return;
-    }
-
-    const textareas = Array.from(formElement.querySelectorAll('textarea'));
-    const originalTextareaHeights = textareas.map(ta => ({ el: ta, height: ta.style.height }));
-    textareas.forEach(ta => {
-        ta.style.height = 'auto';
-        ta.style.height = `${ta.scrollHeight}px`;
-    });
-
-    try {
-        await document.fonts.ready;
-        await waitForImagesToLoad(formElement);
-
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        const onCloneDocumentSetup = (documentClone: Document) => {
-          const elementToProcess = documentClone.getElementById('remision-form');
-          if (!elementToProcess) return;
-          const allButtonsInCard = Array.from(elementToProcess.querySelectorAll('button'));
-          allButtonsInCard.forEach(button => {
-              (button as HTMLElement).style.display = 'none';
-          });
-        };
-
-        const canvas = await html2canvas(formElement, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff',
-            logging: false,
-            onclone: (doc) => onCloneDocumentSetup(doc),
-            scrollX: 0,
-            scrollY: 0,
-        });
-
-        if (canvas.width === 0 || canvas.height === 0) {
-            console.error("PDF Generation Error: html2canvas returned a zero-sized canvas.");
-            throw new Error("No se pudo capturar el contenido del formulario para generar el PDF.");
-        }
-
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-        
-        const pageMargin = 5;
-        const pdfWidth = pdf.internal.pageSize.getWidth() - (pageMargin * 2);
-        const pdfHeight = pdf.internal.pageSize.getHeight() - (pageMargin * 2);
-        
-        const imgProps = pdf.getImageProperties(imgData);
-        const imgRatio = imgProps.width / imgProps.height;
-        
-        let finalImgWidth = pdfWidth;
-        let finalImgHeight = pdfWidth / imgRatio;
-        
-        if (finalImgHeight > pdfHeight) {
-            finalImgHeight = pdfHeight;
-            finalImgWidth = finalImgHeight * imgRatio;
-        }
-
-        const xOffset = pageMargin + (pdfWidth - finalImgWidth) / 2;
-        const yOffset = pageMargin;
-
-        pdf.addImage(imgData, 'PNG', xOffset, yOffset, finalImgWidth, finalImgHeight);
-        
+    const pdf = await generatePdf();
+    
+    if (pdf) {
+      try {
         const pdfDataUri = pdf.output('datauristring');
-        
         const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
         const fileName = `remision-${safeConsecutivo}-${Date.now()}.pdf`;
-
         const result = await uploadPdfAndGetUrl(pdfDataUri, fileName);
 
         if (result.error || !result.url) {
@@ -233,17 +142,13 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
 
         setGeneratedLink(result.url);
         toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
-
-    } catch (error) {
+      } catch (error) {
         console.error('Error en el flujo de correo:', error);
         toast({ title: "Error", description: error instanceof Error ? error.message : "Ocurrió un error inesperado.", variant: "destructive" });
-        setIsGeneratingLink(false);
-    } finally {
-        originalTextareaHeights.forEach(({el, height}) => { el.style.height = height; });
-        if (!generatedLink) {
-          setIsGeneratingLink(false);
-        }
+      }
     }
+    
+    setIsGeneratingLink(false);
   };
 
   const openEmailDialog = () => {
@@ -294,7 +199,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                     </Button>
                     <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
                       <DialogContent className="sm:max-w-md">
-                        {isGeneratingLink ? (
+                        {isGeneratingLink && !generatedLink ? (
                             <div className="py-8">
                                 <DialogHeader>
                                 <DialogTitle className="text-center">Generando Enlace...</DialogTitle>
@@ -322,8 +227,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                             </div>
                             <DialogFooter>
                               <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cancelar</Button>
-                              <Button onClick={handleEmailFlow}>
-                                Generar Enlace
+                              <Button onClick={handleEmailFlow} disabled={isGeneratingLink}>
+                                {isGeneratingLink ? 'Generando...' : 'Generar Enlace'}
                               </Button>
                             </DialogFooter>
                           </>

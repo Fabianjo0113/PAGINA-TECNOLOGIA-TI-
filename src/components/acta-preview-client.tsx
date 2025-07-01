@@ -69,24 +69,30 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+      
+      const margin = 20; // 2cm
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      
+      const contentWidth = pdfWidth - (margin * 2);
+      const pageContentHeight = pdfHeight - (margin * 2);
+
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
-      const totalPdfHeight = pdfWidth * imgRatio;
+      const totalContentHeight = contentWidth * imgRatio;
 
+      let heightLeft = totalContentHeight;
       let position = 0;
-      let heightLeft = totalPdfHeight;
 
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, totalPdfHeight);
-      heightLeft -= pdfHeight;
+      // Add the first page
+      pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, totalContentHeight);
+      heightLeft -= pageContentHeight;
 
+      // Add subsequent pages if content overflows
       while (heightLeft > 0) {
-        position -= pdfHeight;
+        position -= pageContentHeight;
         pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, totalPdfHeight);
-        heightLeft -= pdfHeight;
+        pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
+        heightLeft -= pageContentHeight;
       }
       return pdf;
 

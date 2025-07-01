@@ -108,7 +108,8 @@ body {
   box-shadow: none !important;
   border: none !important;
   background-color: white !important;
-  width: 210mm; /* A4 width to help layout */
+  /* Letter width (215.9mm) minus 2cm (40mm) margins = 175.9mm */
+  width: 175.9mm !important;
 }
 .pdf-render-mode .p-1, .pdf-render-mode .p-2, .pdf-render-mode .p-3, .pdf-render-mode .p-4, .pdf-render-mode .p-6 { padding: 4px !important; }
 .pdf-render-mode .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 2px !important; }
