@@ -68,7 +68,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       }
       
       const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       

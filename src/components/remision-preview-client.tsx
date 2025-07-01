@@ -109,7 +109,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       }
 
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       const pageMargin = 5;
       const pdfWidth = pdf.internal.pageSize.getWidth() - (pageMargin * 2);
       const pdfHeight = pdf.internal.pageSize.getHeight() - (pageMargin * 2);
@@ -198,7 +198,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         }
 
         const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
         
         const pageMargin = 5;
         const pdfWidth = pdf.internal.pageSize.getWidth() - (pageMargin * 2);

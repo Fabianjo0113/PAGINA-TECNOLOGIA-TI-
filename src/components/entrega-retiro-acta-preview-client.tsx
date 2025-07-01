@@ -108,7 +108,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       }
 
       const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
 
@@ -203,7 +203,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         }
 
         const imgData = canvas.toDataURL('image/png', 1.0);
-        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
         
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
