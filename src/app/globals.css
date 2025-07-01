@@ -7,7 +7,6 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Attempt to influence html2canvas page breaks */
 /* Define these globally so html2canvas *might* see them */
 .print-break-before {
   page-break-before: always !important;
@@ -103,13 +102,37 @@ body {
   }
 }
 
+.pdf-render-mode {
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  background-color: white !important;
+  width: 210mm; /* A4 width to help layout */
+}
+.pdf-render-mode .p-1, .pdf-render-mode .p-2, .pdf-render-mode .p-3, .pdf-render-mode .p-4, .pdf-render-mode .p-6 { padding: 4px !important; }
+.pdf-render-mode .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 2px !important; }
+.pdf-render-mode .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 4px !important; }
+.pdf-render-mode .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 6px !important; }
+.pdf-render-mode .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 8px !important; }
+.pdf-render-mode .gap-x-4 { column-gap: 8px !important; }
+.pdf-render-mode .gap-y-0\.5 { row-gap: 2px !important; }
+.pdf-render-mode h1, .pdf-render-mode h2, .pdf-render-mode h3 { font-size: 10pt !important; margin: 2px 0 !important; padding: 2px !important; }
+.pdf-render-mode p, .pdf-render-mode label, .pdf-render-mode span, .pdf-render-mode div, .pdf-render-mode .text-xs { font-size: 8pt !important; line-height: 1.1 !important; }
+.pdf-render-mode input, .pdf-render-mode textarea, .pdf-render-mode button { font-size: 8pt !important; height: 18px !important; min-height: 18px !important; padding: 1px 4px !important; }
+.pdf-render-mode .h-7 { height: 18px !important; }
+.pdf-render-mode textarea { overflow: hidden !important; height: auto !important; resize: none !important; }
+.pdf-render-mode .table th, .pdf-render-mode .table td { padding: 1px 2px !important; font-size: 7.5pt !important; height: auto !important; }
+.pdf-render-mode img { max-width: 80px !important; max-height: 40px !important; object-fit: contain; }
+.pdf-render-mode img[alt^="Firma"] { max-width: 120px !important; max-height: 60px !important; border: 1px solid #ddd !important; }
+
 @media print {
   body, html {
     margin: 0 !important;
     padding: 0 !important;
     background-color: white !important;
-    -webkit-print-color-adjust: exact; /* Ensures background colors and images are printed in WebKit browsers */
-    print-color-adjust: exact; /* Standard property for color adjust */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   body > *:not(.acta-preview-container):not(.remision-preview-container) {
@@ -126,16 +149,7 @@ body {
     padding: 0 !important;
   }
 
-  .acta-preview-container .print-hide,
-  .remision-preview-container .print-hide {
-    display: none !important;
-  }
-
-  .acta-preview-container > form, .acta-preview-container > form *,
-  .remision-preview-container > div > form, .remision-preview-container > div > form * {
-    visibility: visible !important;
-  }
-
+  /* Apply a subset of the PDF styles for direct browser printing */
   .acta-preview-container form .card,
   .remision-preview-container form .card {
     box-shadow: none !important;
@@ -148,141 +162,20 @@ body {
     border-radius: 0 !important;
   }
 
-  .acta-preview-container form .card-header,
-  .acta-preview-container form .card-content,
-  .remision-preview-container form .card-header,
-  .remision-preview-container form .card-content {
-    padding: 10px !important; /* Adjust padding for print */
-    background-color: white !important;
+  .acta-preview-container .print-hide,
+  .remision-preview-container .print-hide {
+    display: none !important;
   }
-
-  .acta-preview-container form img,
-  .remision-preview-container form img {
-      max-width: 90px !important;
-      max-height: 45px !important;
-      object-fit: contain;
-  }
-
-  .acta-preview-container form input,
-  .acta-preview-container form .text-xs,
-  .acta-preview-container form label,
-  .acta-preview-container form p,
-  .remision-preview-container form input,
-  .remision-preview-container form .text-xs,
-  .remision-preview-container form label,
-  .remision-preview-container form p {
-    font-size: 8pt !important;
-    line-height: 1.1 !important;
-    padding-top: 1px !important;
-    padding-bottom: 1px !important;
-    margin: 0 !important;
-  }
-
-  .acta-preview-container form h1,
-  .acta-preview-container form h2,
-  .remision-preview-container form h1,
-  .remision-preview-container form h2,
-  .remision-preview-container form h3 {
-    font-size: 10pt !important;
-    margin-top: 2px !important;
-    margin-bottom: 2px !important;
-  }
-
-  .acta-preview-container form .table,
-  .remision-preview-container form .table {
-    font-size: 8pt !important;
-  }
-
-  .acta-preview-container form .table th,
-  .acta-preview-container form .table td,
-  .remision-preview-container form .table th,
-  .remision-preview-container form .table td {
-    padding: 1px 2px !important; /* Tighter padding for tables */
-    font-size: 7.5pt !important;
-  }
-
-  /* Make checkboxes more visible when printed */
-  .acta-preview-container form input[type="checkbox"],
-  .remision-preview-container form input[type="checkbox"] {
-    appearance: none; /* Remove default appearance */
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    width: 10px !important;
-    height: 10px !important;
-    border: 1px solid #333 !important; /* Darker border for print */
-    background-color: white !important;
-    vertical-align: middle;
-    margin-right: 2px !important;
-  }
-
-  .acta-preview-container form input[type="checkbox"]:checked,
-  .remision-preview-container form input[type="checkbox"]:checked {
-    background-color: #333 !important; /* Dark fill when checked */
-    position: relative;
-  }
-
-  /* Simple X for checked state if complex SVG/icons don't print well */
-  .acta-preview-container form input[type="checkbox"]:checked::after,
-  .remision-preview-container form input[type="checkbox"]:checked::after {
-    content: "X";
-    color: white; /* Color of the X */
-    font-size: 8px; /* Size of the X */
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-weight: bold;
-  }
-
-  .acta-preview-container form img[alt^="Firma"],
-  .acta-preview-container form img[alt^="Vista previa Firma"],
-  .remision-preview-container form img[alt^="Firma"] {
-    max-width: 100px !important;
-    max-height: 50px !important;
-    border: 1px solid #ccc !important;
-    background-color: white !important; /* Ensure background is not transparent */
-  }
-
-  /* Hide ShadCN Toaster during print */
+  
   [data-radix-toast-provider] {
     display: none !important;
   }
 
-  /* Ensure specific backgrounds that should be printed are */
-  .acta-preview-container form .bg-gray-100,
-  .acta-preview-container form .bg-gray-200,
-  .acta-preview-container form .bg-gray-300,
-  .acta-preview-container form .bg-gray-50,
-  .remision-preview-container form .bg-gray-100,
-  .remision-preview-container form .bg-gray-50,
-  .remision-preview-container form .bg-gray-50\/50 {
-    background-color: #f3f4f6 !important; /* Example light gray, adjust if needed or use specific grays*/
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  /* Remove page breaks inside table rows or specific sections if they cause issues */
-  .acta-preview-container form tr,
-  .acta-preview-container form section,
-  .remision-preview-container form tr,
-  .remision-preview-container form section {
-    page-break-inside: avoid !important;
-  }
-
-  /* Ensure these are also defined within @media print for actual browser printing */
   .print-break-before {
     page-break-before: always !important;
   }
 
   .prevent-split {
      page-break-inside: avoid !important;
-  }
-
-  .acta-preview-container form textarea,
-  .remision-preview-container form textarea {
-    overflow-y: visible !important; /* Show all content */
-    height: auto !important; /* Adjust height to content */
-    min-height: 30px !important; /* Give some min-height, adjust as needed for print */
-    resize: none !important; /* Disable resize for print */
   }
 }
