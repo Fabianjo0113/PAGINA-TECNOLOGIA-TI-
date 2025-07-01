@@ -75,7 +75,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
       const contentWidth = pdfWidth - (margin * 2);
-      const pageContentHeight = pdfHeight - (margin * 2);
+      const pageContentHeight = pdfHeight - (margin * 2) - 10; // Reserve 10mm for footer
 
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
@@ -93,15 +93,16 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             pdfInstance.setFontSize(8);
             pdfInstance.setTextColor('#0000FF');
 
-            const lineY = pdfHeight - margin + 5;
+            // Position footer within the bottom of the content area (above the 20mm margin)
+            const footerLineY = pdfHeight - margin - 5; // 5mm above the absolute bottom margin
             pdfInstance.setDrawColor(204, 204, 204);
-            pdfInstance.line(margin, lineY, pdfWidth - margin, lineY);
+            pdfInstance.line(margin, footerLineY, pdfWidth - margin, footerLineY);
 
-            const textY = lineY + 5;
-            pdfInstance.text(footerTextLeft, margin, textY);
+            const footerTextY = footerLineY + 4; // 4mm below the line
+            pdfInstance.text(footerTextLeft, margin, footerTextY);
             
             const rightTextWidth = pdfInstance.getStringUnitWidth(footerTextRight) * pdfInstance.getFontSize() / pdfInstance.internal.scaleFactor;
-            pdfInstance.text(footerTextRight, pdfWidth - margin - rightTextWidth, textY);
+            pdfInstance.text(footerTextRight, pdfWidth - margin - rightTextWidth, footerTextY);
         }
       };
       
