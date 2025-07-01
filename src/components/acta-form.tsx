@@ -48,7 +48,7 @@ const TaskTableComponent = ({
   readOnly?: boolean
 }) => {
   return (
-    <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+    <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
       {title && <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">{title}</h2>}
       <div className="overflow-x-auto">
         <Table className="min-w-full">
@@ -137,7 +137,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   });
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearchingSerial, setIsSearchingSerial] = useState(false);
-
 
   const handleSearchBySerial = async (index: number) => {
     const serial = form.getValues(`equipos.${index}.serial`);
@@ -406,7 +405,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             onClick={() => {
                                 if (selectedEquipo) {
                                     append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' });
-                                    setSelectedEquipo('');
                                 }
                             }}
                             disabled={!selectedEquipo}
@@ -487,53 +485,51 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     </Table>
                 </div>
               </section>
-              
-              <div className="print-break-before">
-                <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                   <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
-                   <div className="flex flex-wrap gap-x-4 gap-y-2 p-2 items-center justify-start">
-                      {ComponentesEnum.map(comp => (
-                        <FormField
-                          key={comp}
-                          control={form.control}
-                          name={`componentes.${comp}` as any}
-                          render={({ field }) => (
-                            readOnly ? (
-                              <div className="flex flex-row items-center space-x-1.5 space-y-0">
-                                <div className={`flex items-center justify-center h-4 w-4 shrink-0 rounded-sm border border-primary ${field.value ? 'bg-primary text-primary-foreground' : ''}`}>
-                                  {field.value && <Check className="h-4 w-4" />}
-                                </div>
-                                <label className="text-xs font-normal text-gray-700 leading-none">
-                                  {comp}
-                                </label>
+
+              <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
+                  <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2 p-2 items-center justify-start">
+                    {ComponentesEnum.map(comp => (
+                      <FormField
+                        key={comp}
+                        control={form.control}
+                        name={`componentes.${comp}` as any}
+                        render={({ field }) => (
+                          readOnly ? (
+                            <div className="flex flex-row items-center space-x-1.5 space-y-0">
+                              <div className={`flex items-center justify-center h-4 w-4 shrink-0 rounded-sm border border-primary ${field.value ? 'bg-primary text-primary-foreground' : ''}`}>
+                                {field.value && <Check className="h-4 w-4" />}
                               </div>
-                            ) : (
-                              <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
-                                <FormControl>
-                                  <Checkbox
-                                    checked={!!field.value}
-                                    onCheckedChange={field.onChange}
-                                    id={`componente-${comp}`}
-                                    aria-label={comp}
-                                  />
-                                </FormControl>
-                                <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none cursor-pointer">
-                                  {comp}
-                                </FormLabel>
-                              </FormItem>
-                            )
-                          )}
-                        />
-                      ))}
-                    </div>
-                </section>
-              </div>
+                              <label className="text-xs font-normal text-gray-700 leading-none">
+                                {comp}
+                              </label>
+                            </div>
+                          ) : (
+                            <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
+                              <FormControl>
+                                <Checkbox
+                                  checked={!!field.value}
+                                  onCheckedChange={field.onChange}
+                                  id={`componente-${comp}`}
+                                  aria-label={comp}
+                                />
+                              </FormControl>
+                              <FormLabel htmlFor={`componente-${comp}`} className="text-xs font-normal text-gray-700 leading-none cursor-pointer">
+                                {comp}
+                              </FormLabel>
+                            </FormItem>
+                          )
+                        )}
+                      />
+                    ))}
+                  </div>
+              </section>
               
-              <div className="print-break-before">
+              <div className="prevent-split">
                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
                   <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                     <FormLabel htmlFor="novedadEncontradaTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
-                     {readOnly ? (
+                      {readOnly ? (
                       <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
                     ) : (
                       <FormControl>
@@ -554,123 +550,131 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 )} />
               </div>
 
-              <TaskTableComponent title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} />
-              <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} />
-              <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
-              <TaskTableComponent title="EVIDENCIAS" tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} />
+              <div className="print-break-before">
+                <div className="space-y-3">
+                    <TaskTableComponent title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} />
+                    <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} />
+                    <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
+                    <TaskTableComponent title="EVIDENCIAS" tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} />
+                </div>
+              </div>
               
               <div className="print-break-before">
-                <FormField control={form.control} name="observaciones" render={({ field }) => (
-                  <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                    <FormLabel htmlFor="observacionesTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
-                    {readOnly ? (
-                      <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
-                    ) : (
-                      <FormControl>
-                        <Textarea 
-                          id="observacionesTextarea" 
-                          {...field} 
-                          value={field.value || ''} 
-                          className="mt-1 text-xs min-h-[36px] resize-none"
-                          onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
-                          ref={(e) => {
-                            field.ref(e);
-                            if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
-                          }}
-                        />
-                      </FormControl>
-                    )}
-                  </FormItem>
-                )} />
-              </div>
-
-              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                <div className="space-y-2">
-                  {/* Recibí a conformidad Row */}
-                  <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
-                    <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
-                      <span className="text-center">Recibí a conformidad:</span>
-                    </div>
-                    
-                    <div className="border rounded-md p-1">
-                      <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
-                          <FormItem className="h-full">
-                              {readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> :
-                                <FormControl className="h-full">
-                                    <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
-                                </FormControl>
-                              }
-                          </FormItem>
-                      )} />
-                    </div>
-
-                    <div className="border rounded-md p-1 flex flex-col items-center justify-center">
-                      {readOnly ? (
-                          initialData?.firmaRecibiFirma ? (
-                          <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain bg-white max-h-full" />
-                          ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
-                      ) : (
-                          <div className="space-y-1">
-                              <SignatureCanvas 
-                                  ref={recibiSignatureCanvasRef} 
-                                  width={300} 
-                                  height={100}
-                                  className="rounded-md"
-                                  initialDataURL={initialData?.firmaRecibiFirma}
-                              />
-                              <div className="flex justify-center gap-2">
-                                  <Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}>
-                                  <Trash2 className="mr-1 h-3 w-3" /> Limpiar
-                                  </Button>
-                              </div>
-                          </div>
-                      )}
-                    </div>
+                <div className="space-y-3">
+                  <div className="prevent-split">
+                    <FormField control={form.control} name="observaciones" render={({ field }) => (
+                      <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                        <FormLabel htmlFor="observacionesTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
+                        {readOnly ? (
+                          <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
+                        ) : (
+                          <FormControl>
+                            <Textarea 
+                              id="observacionesTextarea" 
+                              {...field} 
+                              value={field.value || ''} 
+                              className="mt-1 text-xs min-h-[36px] resize-none"
+                              onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
+                              ref={(e) => {
+                                field.ref(e);
+                                if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
+                              }}
+                            />
+                          </FormControl>
+                        )}
+                      </FormItem>
+                    )} />
                   </div>
 
-                  {/* Entrega a conformidad Row */}
-                  <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
-                      <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
-                          <span className="text-center">Entrega a conformidad:</span>
-                      </div>
-                      
-                      <div className="border rounded-md p-1">
-                          <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
+                  <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
+                    <div className="space-y-2">
+                      {/* Recibí a conformidad Row */}
+                      <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                        <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
+                          <span className="text-center">Recibí a conformidad:</span>
+                        </div>
+                        
+                        <div className="border rounded-md p-1">
+                          <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (
                               <FormItem className="h-full">
-                                {readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> :
-                                  <FormControl className="h-full">
-                                      <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
-                                  </FormControl>
-                                }
+                                  {readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> :
+                                    <FormControl className="h-full">
+                                        <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
+                                    </FormControl>
+                                  }
                               </FormItem>
                           )} />
-                      </div>
-                      
-                      <div className="border rounded-md p-1 flex flex-col items-center justify-center">
+                        </div>
+
+                        <div className="border rounded-md p-1 flex flex-col items-center justify-center">
                           {readOnly ? (
-                              initialData?.firmaEntregaFirma ? (
-                              <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain bg-white max-h-full" />
+                              initialData?.firmaRecibiFirma ? (
+                              <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain bg-white max-h-full" />
                               ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
                           ) : (
                               <div className="space-y-1">
                                   <SignatureCanvas 
-                                      ref={entregaSignatureCanvasRef} 
+                                      ref={recibiSignatureCanvasRef} 
                                       width={300} 
                                       height={100}
                                       className="rounded-md"
-                                      initialDataURL={initialData?.firmaEntregaFirma}
+                                      initialDataURL={initialData?.firmaRecibiFirma}
                                   />
                                   <div className="flex justify-center gap-2">
-                                      <Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}>
+                                      <Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}>
                                       <Trash2 className="mr-1 h-3 w-3" /> Limpiar
                                       </Button>
                                   </div>
                               </div>
                           )}
+                        </div>
                       </div>
-                  </div>
+
+                      {/* Entrega a conformidad Row */}
+                      <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                          <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
+                              <span className="text-center">Entrega a conformidad:</span>
+                          </div>
+                          
+                          <div className="border rounded-md p-1">
+                              <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (
+                                  <FormItem className="h-full">
+                                    {readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> :
+                                      <FormControl className="h-full">
+                                          <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>
+                                      </FormControl>
+                                    }
+                                  </FormItem>
+                              )} />
+                          </div>
+                          
+                          <div className="border rounded-md p-1 flex flex-col items-center justify-center">
+                              {readOnly ? (
+                                  initialData?.firmaEntregaFirma ? (
+                                  <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain bg-white max-h-full" />
+                                  ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
+                              ) : (
+                                  <div className="space-y-1">
+                                      <SignatureCanvas 
+                                          ref={entregaSignatureCanvasRef} 
+                                          width={300} 
+                                          height={100}
+                                          className="rounded-md"
+                                          initialDataURL={initialData?.firmaEntregaFirma}
+                                      />
+                                      <div className="flex justify-center gap-2">
+                                          <Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}>
+                                          <Trash2 className="mr-1 h-3 w-3" /> Limpiar
+                                          </Button>
+                                      </div>
+                                  </div>
+                              )}
+                          </div>
+                      </div>
+                    </div>
+                  </section>
                 </div>
-              </section>
+              </div>
               
               {!readOnly && onSubmit && (
                 <div className="flex justify-center items-center gap-4 mt-6 print-hide">
