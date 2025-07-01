@@ -71,27 +71,32 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       
-      const margin = 20; // 2cm
+      const margin = 20;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const contentWidth = pdfWidth - (margin * 2);
       const pageContentHeight = pdfHeight - (margin * 2);
+      const contentWidth = pdfWidth - (margin * 2);
 
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
-      const totalContentHeight = contentWidth * imgRatio;
+      const totalImgHeight = contentWidth * imgRatio;
 
-      let heightLeft = totalContentHeight;
-      let position = 0;
+      let yPosition = 0;
+      let pages = 0;
 
-      pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
-      heightLeft -= pageContentHeight;
+      while (yPosition > -totalImgHeight) {
+          if (pages > 0) {
+              pdf.addPage();
+          }
+          pdf.addImage(imgData, 'PNG', margin, yPosition + margin, contentWidth, totalImgHeight);
+          
+          yPosition -= pageContentHeight;
+          pages++;
 
-      while (heightLeft > 0) {
-        position -= pageContentHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
-        heightLeft -= pageContentHeight;
+          if (pages > 20) {
+              console.error("PDF generation stopped: Exceeded 20 pages.");
+              break;
+          }
       }
       return pdf;
 

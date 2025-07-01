@@ -52,7 +52,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     }
 
     formCardElement.classList.add('pdf-render-mode');
-    await new Promise(resolve => setTimeout(resolve, 100)); // Allow styles to apply
+    await new Promise(resolve => setTimeout(resolve, 100));
 
     try {
       await document.fonts.ready;
@@ -70,50 +70,58 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       
-      const margin = 20; // 2cm
+      const margin = 20;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
       const contentWidth = pdfWidth - (margin * 2);
-      const contentHeight = pdfHeight - (margin * 2);
+      const pageContentHeight = pdfHeight - (margin * 2);
 
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
-      const totalContentHeight = contentWidth * imgRatio;
+      const totalImgHeight = contentWidth * imgRatio;
 
-      let heightLeft = totalContentHeight;
-      let position = 0;
+      let yPosition = 0;
+      let pages = 0;
 
-      const addFooterToPage = () => {
-        const footerTextLeft = "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27";
-        const footerTextRight = "Aprueba: Junta Directiva";
-        pdf.setFontSize(8);
-        pdf.setTextColor('#0000FF');
+      const addFooterToPage = (pdfInstance: jsPDF) => {
+        const pageCount = pdfInstance.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+            pdfInstance.setPage(i);
+            const footerTextLeft = "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27";
+            const footerTextRight = "Aprueba: Junta Directiva";
+            pdfInstance.setFontSize(8);
+            pdfInstance.setTextColor('#0000FF');
 
-        const lineY = pdfHeight - margin;
-        pdf.setDrawColor(204, 204, 204);
-        pdf.line(margin, lineY, pdfWidth - margin, lineY);
+            const lineY = pdfHeight - margin + 5;
+            pdfInstance.setDrawColor(204, 204, 204);
+            pdfInstance.line(margin, lineY, pdfWidth - margin, lineY);
 
-        const textY = lineY + 5;
-        pdf.text(footerTextLeft, margin, textY);
-        
-        const rightTextWidth = pdf.getStringUnitWidth(footerTextRight) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(footerTextRight, pdfWidth - margin - rightTextWidth, textY);
+            const textY = lineY + 5;
+            pdfInstance.text(footerTextLeft, margin, textY);
+            
+            const rightTextWidth = pdfInstance.getStringUnitWidth(footerTextRight) * pdfInstance.getFontSize() / pdfInstance.internal.scaleFactor;
+            pdfInstance.text(footerTextRight, pdfWidth - margin - rightTextWidth, textY);
+        }
       };
-
-      // Add the first page
-      pdf.addImage(imgData, 'PNG', margin, margin, contentWidth, totalContentHeight);
-      addFooterToPage();
-      heightLeft -= contentHeight;
       
-      // Add subsequent pages if content overflows
-      while (heightLeft > 0) {
-        position -= contentHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', margin, position + margin, contentWidth, totalContentHeight);
-        addFooterToPage();
-        heightLeft -= contentHeight;
+      while (yPosition > -totalImgHeight) {
+          if (pages > 0) {
+              pdf.addPage();
+          }
+          pdf.addImage(imgData, 'PNG', margin, yPosition + margin, contentWidth, totalImgHeight);
+          
+          yPosition -= pageContentHeight;
+          pages++;
+
+          if (pages > 20) {
+              console.error("PDF generation stopped: Exceeded 20 pages.");
+              break;
+          }
       }
+      
+      addFooterToPage(pdf);
+      
       return pdf;
 
     } catch (error) {
