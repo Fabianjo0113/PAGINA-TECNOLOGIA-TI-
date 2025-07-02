@@ -246,3 +246,37 @@ export const ProductSchema = z.object({
 });
 
 export type ProductData = z.infer<typeof ProductSchema>;
+
+// --- Schema para Orders ---
+
+export const OrderItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  price: z.number(),
+  quantity: z.number(),
+  imageUrl: z.string().url().optional().or(z.literal('')),
+});
+export type OrderItem = z.infer<typeof OrderItemSchema>;
+
+export const ShippingAddressSchema = z.object({
+  fullName: z.string().min(1, "El nombre completo es requerido."),
+  address: z.string().min(1, "La dirección es requerida."),
+  city: z.string().min(1, "La ciudad es requerida."),
+  department: z.string().min(1, "El departamento es requerido."),
+  zipCode: z.string().optional().default(''),
+  phone: z.string().min(1, "El teléfono es requerido."),
+});
+export type ShippingAddress = z.infer<typeof ShippingAddressSchema>;
+
+export const OrderSchema = z.object({
+  id: z.string().optional(),
+  userId: z.string().optional(), // Firebase auth user ID
+  userEmail: z.string().email(),
+  items: z.array(OrderItemSchema),
+  totalPrice: z.number(),
+  shippingAddress: ShippingAddressSchema,
+  status: z.enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled']).default('pending'),
+  createdAt: z.date().optional(),
+  orderNumber: z.string().optional(),
+});
+export type OrderData = z.infer<typeof OrderSchema>;

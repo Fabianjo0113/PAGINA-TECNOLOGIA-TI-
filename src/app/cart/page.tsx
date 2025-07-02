@@ -8,18 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Trash2, ShoppingBag, Plus, Minus } from 'lucide-react';
-import { useToast } from "@/hooks/use-toast";
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice } = useCart();
-  const { toast } = useToast();
-
-  const handleCheckout = () => {
-    toast({
-      title: "Función no implementada",
-      description: "El proceso de pago aún no está disponible en esta versión.",
-    });
-  };
 
   return (
     <div className="w-full">
@@ -106,7 +97,9 @@ export default function CartPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button className="w-full" size="lg" onClick={handleCheckout}>Proceder al Pago</Button>
+                <Button asChild className="w-full" size="lg">
+                  <Link href="/checkout">Proceder al Pago</Link>
+                </Button>
               </CardFooter>
             </Card>
             <Button variant="link" asChild className="mt-4 w-full">

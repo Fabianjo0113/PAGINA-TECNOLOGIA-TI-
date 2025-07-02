@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -532,5 +532,71 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
   } catch (error: any) {
     console.error("Error deleting product: ", error);
     return { error: `Failed to delete product. Details: ${error.message}` };
+  }
+}
+
+// e-lab Order Actions
+export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNumber?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = OrderSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'ordersConsecutivo');
+  let orderNumberFormatted = 'N/A';
+
+  try {
+    const newOrderId = await runTransaction(db, async (transaction) => {
+      // 1. Get next order number
+      const counterSnap = await transaction.get(counterRef);
+      let nextOrderValue = 1;
+      if (counterSnap.exists()) {
+        nextOrderValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+      orderNumberFormatted = `ORD-${String(nextOrderValue).padStart(6, '0')}`;
+
+      // 2. Prepare order payload
+      const orderPayload = {
+        ...validation.data,
+        orderNumber: orderNumberFormatted,
+        createdAt: Timestamp.now(),
+      };
+      
+      const newOrderRef = doc(collection(db, 'orders'));
+      transaction.set(newOrderRef, orderPayload);
+
+      // 3. Update counter
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextOrderValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextOrderValue });
+      }
+      
+      // 4. Update product stock
+      for (const item of validation.data.items) {
+          const productRef = doc(db, 'products', item.id);
+          const productSnap = await transaction.get(productRef);
+          if (!productSnap.exists()) {
+              throw new Error(`Producto con ID ${item.id} no encontrado.`);
+          }
+          const currentStock = productSnap.data().stock;
+          const newStock = currentStock - item.quantity;
+          if (newStock < 0) {
+              throw new Error(`Stock insuficiente para el producto ${item.name}.`);
+          }
+          transaction.update(productRef, { stock: newStock });
+      }
+
+      return newOrderRef.id;
+    });
+
+    revalidatePath('/elab');
+    revalidatePath('/admin/elab/products');
+    
+    return { id: newOrderId, orderNumber: orderNumberFormatted };
+
+  } catch (error: any) {
+    console.error("Error saving order with transaction: ", error);
+    return { error: `Failed to save order. Details: ${error.message}` };
   }
 }
