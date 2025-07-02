@@ -264,32 +264,25 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             className="w-full max-w-5xl shadow-2xl rounded-lg"
             style={readOnly ? {
               backgroundImage: `url('https://i.ibb.co/nNdyhTGF/Imagen1.png')`,
-              backgroundPosition: 'center',
+              backgroundPosition: 'top center',
               backgroundRepeat: 'no-repeat',
               backgroundSize: 'contain',
               backgroundColor: 'white',
             } : {}}
           >
-            <CardHeader id="acta-form-header" className="p-0 rounded-t-lg border-b">
-              <div className="w-full">
-                <Image 
-                  src="https://i.ibb.co/JWCVcrS8/ECABEZADO.png" 
-                  alt="Encabezado Acta de Mantenimiento" 
-                  width={1200}
-                  height={150}
-                  className="w-full h-auto object-contain rounded-t-lg"
-                  priority
-                />
-              </div>
-              {readOnly && initialData?.consecutivo && (
-                <div className="text-center py-2 bg-gray-50">
-                  <span className="text-lg font-bold text-blue-700">
-                    Consecutivo N°: {initialData.consecutivo}
-                  </span>
+            <CardContent className="p-3 md:p-6 space-y-3">
+              {readOnly && (
+                <div className="h-40 relative">
+                   {initialData?.consecutivo && (
+                    <div className="absolute top-4 right-4">
+                      <span className="text-lg font-bold text-blue-700 bg-white/70 p-1 rounded">
+                        Consecutivo N°: {initialData.consecutivo}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
-            </CardHeader>
-            <CardContent className="p-3 md:p-6 space-y-3">
+
               <section className={cn("border p-3 md:p-4 rounded-md shadow-sm", readOnly ? "bg-transparent" : "bg-white")}>
                 <div className="grid grid-cols-1 md:grid-cols-7 gap-x-4 gap-y-0.5 items-center">
                   <FormField
