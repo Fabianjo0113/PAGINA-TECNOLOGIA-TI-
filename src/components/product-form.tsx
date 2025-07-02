@@ -35,6 +35,17 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
   
   const imageUrl = form.watch('imageUrl');
 
+  // Helper to check for a valid URL before attempting to render the Image component
+  const isUrlValid = (url: string | undefined | null): boolean => {
+    if (!url) return false;
+    try {
+      new URL(url);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -112,10 +123,10 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
                 </FormItem>
               )}
             />
-            {imageUrl && (
+            {isUrlValid(imageUrl) && (
               <div className="flex flex-col items-center">
                   <FormLabel className="mb-2">Vista Previa</FormLabel>
-                  <Image src={imageUrl} alt="Vista previa" width={200} height={200} className="rounded-md object-cover border" 
+                  <Image src={imageUrl!} alt="Vista previa" width={200} height={200} className="rounded-md object-cover border" 
                     onError={(e) => { e.currentTarget.src = 'https://placehold.co/200x200.png'; }}
                   />
               </div>
