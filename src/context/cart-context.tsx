@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -40,42 +41,43 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [cartItems]);
 
   const addToCart = (product: ProductData) => {
-    setCartItems(prevItems => {
-      const existingItem = prevItems.find(item => item.id === product.id);
-      if (existingItem) {
-        if (existingItem.quantity < product.stock) {
-            toast({
-                title: "Producto añadido",
-                description: `${product.name} ha sido añadido al carrito.`,
-            });
-            return prevItems.map(item =>
-            item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-          );
-        } else {
-            toast({
-                title: "Stock máximo alcanzado",
-                description: `No puedes añadir más de ${product.stock} unidades de ${product.name}.`,
-                variant: "destructive",
-            });
-          return prevItems;
-        }
+    const existingItem = cartItems.find((item) => item.id === product.id);
+
+    if (existingItem) {
+      if (existingItem.quantity < product.stock) {
+        setCartItems((prevItems) =>
+          prevItems.map((item) =>
+            item.id === product.id
+              ? { ...item, quantity: item.quantity + 1 }
+              : item
+          )
+        );
+        toast({
+          title: 'Producto añadido',
+          description: `${product.name} ha sido añadido al carrito.`,
+        });
       } else {
-        if (1 <= product.stock) {
-            toast({
-                title: "Producto añadido",
-                description: `${product.name} ha sido añadido al carrito.`,
-            });
-            return [...prevItems, { ...product, quantity: 1 }];
-        } else {
-             toast({
-                title: "Sin Stock",
-                description: `El producto ${product.name} está agotado.`,
-                variant: "destructive",
-            });
-            return prevItems;
-        }
+        toast({
+          title: 'Stock máximo alcanzado',
+          description: `No puedes añadir más de ${product.stock} unidades de ${product.name}.`,
+          variant: 'destructive',
+        });
       }
-    });
+    } else {
+      if (product.stock > 0) {
+        setCartItems((prevItems) => [...prevItems, { ...product, quantity: 1 }]);
+        toast({
+          title: 'Producto añadido',
+          description: `${product.name} ha sido añadido al carrito.`,
+        });
+      } else {
+        toast({
+          title: 'Sin Stock',
+          description: `El producto ${product.name} está agotado.`,
+          variant: 'destructive',
+        });
+      }
+    }
   };
 
   const removeFromCart = (productId: string) => {
@@ -87,24 +89,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
-    setCartItems(prevItems =>
-      prevItems.map(item => {
-        if (item.id === productId) {
-          if (quantity > 0 && quantity <= item.stock) {
-            return { ...item, quantity };
-          } else if (quantity > item.stock) {
-              toast({
-                title: "Stock máximo alcanzado",
-                description: `No puedes añadir más de ${item.stock} unidades.`,
-                variant: "destructive",
-            });
-            return { ...item, quantity: item.stock };
-          }
-          return null; // Will be filtered out
-        }
-        return item;
-      }).filter(Boolean) as CartItem[]
-    );
+    const itemInCart = cartItems.find((item) => item.id === productId);
+
+    if (!itemInCart) {
+      return;
+    }
+    
+    if (quantity < 1) {
+      setCartItems((prevItems) =>
+        prevItems.filter((item) => item.id !== productId)
+      );
+    } else if (quantity > itemInCart.stock) {
+      toast({
+        title: 'Stock máximo alcanzado',
+        description: `No puedes añadir más de ${itemInCart.stock} unidades.`,
+        variant: 'destructive',
+      });
+      setCartItems((prevItems) =>
+        prevItems.map((item) =>
+          item.id === productId ? { ...item, quantity: itemInCart.stock } : item
+        )
+      );
+    } else {
+      setCartItems((prevItems) =>
+        prevItems.map((item) =>
+          item.id === productId ? { ...item, quantity } : item
+        )
+      );
+    }
   };
   
   const clearCart = () => {
