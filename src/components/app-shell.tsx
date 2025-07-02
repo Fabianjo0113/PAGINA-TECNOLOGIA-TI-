@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,15 @@ const navConfig = [
     subItems: [
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
       { href: '/remisiones/historial', label: 'Historial', icon: List },
+    ]
+  },
+  {
+    label: 'e-lab Tienda',
+    icon: ShoppingCart,
+    admin: true,
+    subItems: [
+      { href: '/elab', label: 'Ver Tienda', icon: Store },
+      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
     ]
   }
 ];

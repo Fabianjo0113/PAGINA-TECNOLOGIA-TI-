@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
@@ -231,3 +230,19 @@ export const RemisionDataSchema = z.object({
 });
 
 export type RemisionData = z.infer<typeof RemisionDataSchema>;
+
+
+// --- Nueva Schema para Productos e-lab ---
+
+export const ProductSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().min(3, { message: "El nombre debe tener al menos 3 caracteres." }),
+  description: z.string().min(10, { message: "La descripción debe tener al menos 10 caracteres." }),
+  price: z.coerce.number().positive({ message: "El precio debe ser un número positivo." }),
+  stock: z.coerce.number().int().min(0, { message: "El stock no puede ser negativo." }),
+  category: z.string().optional().default(''),
+  imageUrl: z.string().url({ message: "Debe ser una URL de imagen válida." }).optional().or(z.literal('')),
+  createdAt: z.date().optional(),
+});
+
+export type ProductData = z.infer<typeof ProductSchema>;

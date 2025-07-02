@@ -1,0 +1,39 @@
+import Image from 'next/image';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import type { ProductData } from '@/lib/schema';
+import { ShoppingCart } from 'lucide-react';
+
+interface ProductCardProps {
+  product: ProductData;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  return (
+    <Card className="flex flex-col overflow-hidden transition-shadow duration-200 hover:shadow-lg">
+      <CardHeader className="p-0 border-b">
+        <div className="relative aspect-video w-full overflow-hidden">
+          <Image
+            src={product.imageUrl || 'https://placehold.co/600x400.png'}
+            alt={product.name}
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            data-ai-hint="product image"
+          />
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 flex-grow flex flex-col">
+        <p className="text-xs text-muted-foreground uppercase">{product.category || 'General'}</p>
+        <CardTitle className="text-lg mt-1">{product.name}</CardTitle>
+        <CardDescription className="mt-2 text-sm line-clamp-3 flex-grow">{product.description}</CardDescription>
+        <p className="text-2xl font-bold text-primary mt-3">${product.price.toFixed(2)}</p>
+      </CardContent>
+      <CardFooter className="p-4 pt-0">
+        <Button className="w-full">
+          <ShoppingCart className="mr-2 h-4 w-4" />
+          Agregar al Carrito
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
