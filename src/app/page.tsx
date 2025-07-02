@@ -141,7 +141,7 @@ export default function MainMenuPage() {
             </header>
             <main className="flex-grow container mx-auto p-4 sm:p-6 md:p-8">
                 <div className="text-center mb-8 flex flex-col items-center">
-                  <Image src="https://i.ibb.co/4wfyS71/Recurso-6.png" alt="Gerencia de T.I. Logo" width={250} height={80} className="object-contain mb-4"/>
+                  <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={250} height={80} className="object-contain mb-4"/>
                   <h1 className="text-3xl font-bold tracking-tight text-foreground">Gerencia de T.I.</h1>
                   <p className="text-muted-foreground mt-2">Selecciona una opción para comenzar.</p>
                 </div>
