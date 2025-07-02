@@ -269,28 +269,24 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               backgroundSize: 'contain',
             } : {}}
           >
-            <CardHeader id="acta-form-header" className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <Image id="logo-icontec" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" />
-                  <Image id="logo-iqnet" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={50} height={50} className="object-contain" />
-                </div>
-                <div className="text-right">
-                  <Image id="logo-mutualser" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={100} height={34} className="object-contain" />
-                  <p className="text-xs text-muted-foreground mt-1">Atención sin tanta vuelta</p>
-                </div>
+            <CardHeader id="acta-form-header" className="p-0 rounded-t-lg border-b">
+              <div className="w-full">
+                <Image 
+                  src="https://i.ibb.co/JWCVcrS8/ECABEZADO.png" 
+                  alt="Encabezado Acta de Mantenimiento" 
+                  width={1200}
+                  height={150}
+                  className="w-full h-auto object-contain rounded-t-lg"
+                  priority
+                />
               </div>
-              <div className="mt-2 text-center">
-                <p className="text-xs text-gray-500">SC-CER12220 CO-SC-CER12220</p>
-                <h1 className="text-base sm:text-lg md:text-xl font-bold text-gray-800 bg-gray-300 p-2 mt-1 rounded-md">
-                  FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
-                  {readOnly && initialData?.consecutivo && (
-                    <span className="block text-sm font-semibold text-blue-700 mt-1">
-                      Consecutivo N°: {initialData.consecutivo}
-                    </span>
-                  )}
-                </h1>
-              </div>
+              {readOnly && initialData?.consecutivo && (
+                <div className="text-center py-2 bg-gray-50">
+                  <span className="text-lg font-bold text-blue-700">
+                    Consecutivo N°: {initialData.consecutivo}
+                  </span>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="p-3 md:p-6 space-y-3">
               <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
