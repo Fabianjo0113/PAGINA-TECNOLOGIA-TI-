@@ -133,6 +133,13 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               <div className="border p-2 rounded-md space-y-2">
                 <p className="text-center font-semibold bg-gray-200 text-xs py-1 rounded-sm">DATOS EQUIPO</p>
                 <div className="grid grid-cols-1 md:grid-cols-8 gap-x-3 gap-y-2 items-start">
+                  <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel htmlFor="noCasoZonatic" className="text-xs">No. Caso Zonatic:</FormLabel>
+                      {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input id="noCasoZonatic" {...field} value={field.value || ''} className="h-7 text-xs"/></FormControl>}
+                      <FormMessage />
+                    </FormItem>
+                  )} />
                   <FormField control={form.control} name="fecha" render={({ field }) => (
                     <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="fecha" className="text-xs">Fecha:</FormLabel>
@@ -141,14 +148,14 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                    <FormItem className="md:col-span-3">
+                    <FormItem className="md:col-span-2">
                       <FormLabel htmlFor="ubicacion" className="text-xs">Ubicación:</FormLabel>
                       {readOnly ? <p className="h-7 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input id="ubicacion" {...field} value={field.value || ''} className="h-7 text-xs"/></FormControl>}
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="tipoActa" render={({ field }) => (
-                    <FormItem className="md:col-span-3">
+                    <FormItem className="md:col-span-2">
                       <FormLabel className="text-xs invisible md:visible">Tipo Acta:</FormLabel> 
                        {readOnly ? <p className="h-7 flex items-center text-xs">{field.value || 'N/A'}</p> :
                         <FormControl>
