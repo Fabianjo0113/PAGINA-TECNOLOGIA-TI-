@@ -98,7 +98,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             className="w-full max-w-5xl shadow-2xl rounded-lg relative"
             style={readOnly ? {
               backgroundImage: `url('https://i.ibb.co/nNdyhTGF/Imagen1.png')`,
-              backgroundPosition: 'center',
+              backgroundPosition: 'top center',
               backgroundRepeat: 'no-repeat',
               backgroundSize: 'contain',
               backgroundColor: 'white',
@@ -111,24 +111,19 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               VIGILADO Supersalud
             </div>
 
-            <CardHeader className="bg-blue-600 p-3 rounded-t-lg">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <Image id="logo-icontec-er" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" />
-                  <Image id="logo-iqnet-er" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={40} height={40} className="object-contain bg-white p-0.5 rounded-sm" />
-                </div>
-                <Image id="logo-mutualser-er" src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
-              </div>
-              <CardTitle className="text-center text-white text-base sm:text-lg md:text-xl font-bold mt-2">
-                FORMATO ACTA DE ENTREGA O RETIRO DE EQUIPOS DE CÓMPUTO
-                 {readOnly && initialData?.consecutivo && (
-                    <span className="block text-sm font-semibold text-gray-200 mt-1">
-                      Consecutivo N°: {initialData.consecutivo}
-                    </span>
-                  )}
-              </CardTitle>
-            </CardHeader>
             <CardContent className="p-3 md:p-4 space-y-3">
+               {readOnly && (
+                <div className="h-40 relative">
+                   {initialData?.consecutivo && (
+                    <div className="absolute top-4 right-4">
+                      <span className="text-lg font-bold text-blue-700 bg-white/70 p-1 rounded">
+                        Consecutivo N°: {initialData.consecutivo}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <FormField
                 control={form.control}
                 name="objetivo"
