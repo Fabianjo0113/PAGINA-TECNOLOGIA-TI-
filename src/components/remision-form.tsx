@@ -88,7 +88,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
         className="w-full space-y-4"
         id="remision-form"
         style={readOnly ? {
-          backgroundImage: `url('https://i.ibb.co/nNdyhTGF/Imagen1.png')`,
+          backgroundImage: `url('https://i.ibb.co/PzGx8xQh/Imagen1.png')`,
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
           backgroundSize: 'contain',

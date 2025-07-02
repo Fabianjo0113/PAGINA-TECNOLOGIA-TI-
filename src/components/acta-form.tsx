@@ -263,7 +263,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             id="acta-form-card"
             className="w-full max-w-5xl shadow-2xl rounded-lg"
             style={readOnly ? {
-              backgroundImage: `url('https://i.ibb.co/nNdyhTGF/Imagen1.png')`,
+              backgroundImage: `url('https://i.ibb.co/PzGx8xQh/Imagen1.png')`,
               backgroundPosition: 'top center',
               backgroundRepeat: 'no-repeat',
               backgroundSize: 'contain',
@@ -274,7 +274,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               {readOnly && (
                 <div className="h-40 relative">
                    {initialData?.consecutivo && (
-                    <div className="absolute top-4 right-4">
+                    <div className="absolute top-[105px] right-4">
                       <span className="text-lg font-bold text-blue-700 bg-white/70 p-1 rounded">
                         Consecutivo N°: {initialData.consecutivo}
                       </span>
