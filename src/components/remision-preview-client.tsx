@@ -71,7 +71,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       
-      const margin = 20;
+      const margin = 10;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       const pageContentHeight = pdfHeight - (margin * 2);

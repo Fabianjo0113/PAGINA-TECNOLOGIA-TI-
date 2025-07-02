@@ -108,8 +108,8 @@ body {
   box-shadow: none !important;
   border: none !important;
   background-color: white !important;
-  /* Letter width (215.9mm) minus 2cm (40mm) margins = 175.9mm */
-  width: 175.9mm !important;
+  /* Letter width (215.9mm) minus 1cm (20mm) margins = 195.9mm */
+  width: 195.9mm !important;
 }
 .pdf-render-mode .pdf-hide { display: none !important; }
 .pdf-render-mode .p-1, .pdf-render-mode .p-2, .pdf-render-mode .p-3, .pdf-render-mode .p-4, .pdf-render-mode .p-6 { padding: 4px !important; }
