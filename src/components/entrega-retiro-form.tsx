@@ -92,7 +92,16 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)}>
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center relative">
-          <Card id="entrega-retiro-form-card" className="w-full max-w-5xl shadow-2xl rounded-lg relative">
+          <Card
+            id="entrega-retiro-form-card"
+            className="w-full max-w-5xl shadow-2xl rounded-lg relative"
+            style={readOnly ? {
+              backgroundImage: `url('https://i.ibb.co/nNdyhTGF/Imagen1.png')`,
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+              backgroundSize: 'contain',
+            } : {}}
+          >
             <div 
               className="absolute right-0 top-1/2 transform -translate-y-1/2 -mr-3 text-xs font-bold text-gray-400"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg) translateY(50%)', right: '-12px', top: 'auto', bottom: '20%' }}

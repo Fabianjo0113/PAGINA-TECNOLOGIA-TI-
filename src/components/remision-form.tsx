@@ -83,9 +83,20 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="w-full space-y-4" id="remision-form">
+      <form
+        onSubmit={form.handleSubmit(handleFormSubmit)}
+        className="w-full space-y-4"
+        id="remision-form"
+        style={readOnly ? {
+          backgroundImage: `url('https://i.ibb.co/nNdyhTGF/Imagen1.png')`,
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          backgroundSize: 'contain',
+          backgroundColor: 'white',
+        } : {}}
+      >
         
-        <Card className="w-full">
+        <Card className={cn("w-full", readOnly && "bg-transparent border-0 shadow-none")}>
             <CardHeader className="p-4">
                 <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2">
@@ -215,7 +226,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
             </CardContent>
         </Card>
 
-        <Card>
+        <Card className={cn(readOnly && "bg-transparent border-0 shadow-none")}>
             <CardHeader className="p-4">
                 <CardTitle className="flex items-center font-semibold" style={{color: 'hsl(var(--primary))'}}>
                     <ListChecks className="mr-2 h-5 w-5" />
@@ -292,7 +303,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
             </CardContent>
         </Card>
 
-        <Card>
+        <Card className={cn(readOnly && "bg-transparent border-0 shadow-none")}>
             <CardHeader className="p-4">
                 <CardTitle className="flex items-center font-semibold" style={{color: 'hsl(var(--primary))'}}>
                     <MessageSquare className="mr-2 h-5 w-5" />
@@ -309,7 +320,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
             </CardContent>
         </Card>
         
-        <Card>
+        <Card className={cn(readOnly && "bg-transparent border-0 shadow-none")}>
             <CardHeader className="p-4">
                 <CardTitle className="flex items-center font-semibold" style={{color: 'hsl(var(--primary))'}}>
                     <UserCheck className="mr-2 h-5 w-5" />

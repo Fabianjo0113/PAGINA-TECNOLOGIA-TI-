@@ -259,7 +259,16 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)}>
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
-          <Card id="acta-form-card" className="w-full max-w-5xl shadow-2xl rounded-lg">
+          <Card
+            id="acta-form-card"
+            className="w-full max-w-5xl shadow-2xl rounded-lg"
+            style={readOnly ? {
+              backgroundImage: `url('https://i.ibb.co/nNdyhTGF/Imagen1.png')`,
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+              backgroundSize: 'contain',
+            } : {}}
+          >
             <CardHeader id="acta-form-header" className="bg-gray-100 p-3 md:p-4 rounded-t-lg border-b">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-2 sm:gap-3">
