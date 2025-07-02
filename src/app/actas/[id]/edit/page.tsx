@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -41,8 +40,24 @@ export default function EditActaPage() {
         notFound();
       } else {
         setOriginalConsecutivo(acta.consecutivo || id);
-        // Remove fields that should not be carried over to a new document
-        const { id: oldId, consecutivo, fechaCreacion, serials, ...dataForNewActa } = acta;
+        
+        // Selectively copy only the data we want to pre-fill for the new acta.
+        // This prevents carrying over checklist data, observations, and signatures.
+        const dataForNewActa = {
+          // User and location data
+          nombreUsuario: acta.nombreUsuario,
+          cedula: acta.cedula,
+          semestre: acta.semestre,
+          cargo: acta.cargo,
+          nivel: acta.nivel,
+          sede: acta.sede,
+          piso: acta.piso,
+          tel: acta.tel,
+          
+          // Equipment data
+          equipos: acta.equipos,
+        };
+
         setInitialData(dataForNewActa);
       }
       setLoadingData(false);
