@@ -21,7 +21,16 @@ interface ProductFormProps {
 export function ProductForm({ initialData, onSubmit, isLoading, isEditing = false }: ProductFormProps) {
   const form = useForm<ProductData>({
     resolver: zodResolver(ProductSchema),
-    defaultValues: initialData || {},
+    // Ensure all fields have a default value to prevent uncontrolled -> controlled error.
+    defaultValues: {
+      name: '',
+      description: '',
+      price: 0,
+      stock: 0,
+      category: '',
+      imageUrl: '',
+      ...initialData,
+    },
   });
   
   const imageUrl = form.watch('imageUrl');
