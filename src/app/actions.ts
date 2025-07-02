@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
+import { addMonths, isPast, differenceInDays } from 'date-fns';
 
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -676,5 +677,57 @@ export async function updateOrderStatus(id: string, status: OrderData['status'])
   } catch (error: any) {
     console.error("Error updating order status: ", error);
     return { error: `Failed to update order status. Details: ${error.message}` };
+  }
+}
+
+// Notification count functions
+
+export async function getPendingOrdersCount(): Promise<number> {
+  try {
+    const ordersCollection = collection(db, 'orders');
+    const q = query(ordersCollection, where('status', '==', 'pending'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.size;
+  } catch (error) {
+    console.error("Error fetching pending orders count: ", error);
+    return 0;
+  }
+}
+
+export async function getUpcomingMaintenanceCount(): Promise<number> {
+  try {
+    const actas = await getActas();
+    const now = new Date();
+    const upcoming = actas.filter(acta => {
+      if (!acta.fechaCreacion) return false;
+      const proximoMantenimiento = addMonths(new Date(acta.fechaCreacion), 6);
+      return isPast(proximoMantenimiento) || differenceInDays(proximoMantenimiento, now) <= 30;
+    });
+    return upcoming.length;
+  } catch (error) {
+    console.error("Error fetching upcoming maintenance count: ", error);
+    return 0;
+  }
+}
+
+export async function getTotalRemisionesCount(): Promise<number> {
+  try {
+    const remisionesCollection = collection(db, 'remisiones');
+    const querySnapshot = await getDocs(remisionesCollection);
+    return querySnapshot.size;
+  } catch (error) {
+    console.error("Error fetching remisiones count: ", error);
+    return 0;
+  }
+}
+
+export async function getTotalEntregaRetiroCount(): Promise<number> {
+  try {
+    const actasCollection = collection(db, 'actasEntregaRetiro');
+    const querySnapshot = await getDocs(actasCollection);
+    return querySnapshot.size;
+  } catch (error) {
+    console.error("Error fetching entrega/retiro actas count: ", error);
+    return 0;
   }
 }
