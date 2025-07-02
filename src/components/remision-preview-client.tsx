@@ -52,7 +52,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     }
 
     formElement.classList.add('pdf-render-mode');
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise(resolve => setTimeout(resolve, 200));
 
     try {
       await document.fonts.ready;

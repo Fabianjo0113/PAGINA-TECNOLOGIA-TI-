@@ -52,7 +52,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     }
 
     formCardElement.classList.add('pdf-render-mode');
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise(resolve => setTimeout(resolve, 200));
 
     try {
       await document.fonts.ready;
@@ -93,12 +93,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             pdfInstance.setFontSize(8);
             pdfInstance.setTextColor('#0000FF');
 
-            // Position footer within the bottom of the content area (above the 20mm margin)
-            const footerLineY = pdfHeight - margin - 5; // 5mm above the absolute bottom margin
+            const footerLineY = pdfHeight - margin - 5; 
             pdfInstance.setDrawColor(204, 204, 204);
             pdfInstance.line(margin, footerLineY, pdfWidth - margin, footerLineY);
 
-            const footerTextY = footerLineY + 4; // 4mm below the line
+            const footerTextY = footerLineY + 4;
             pdfInstance.text(footerTextLeft, margin, footerTextY);
             
             const rightTextWidth = pdfInstance.getStringUnitWidth(footerTextRight) * pdfInstance.getFontSize() / pdfInstance.internal.scaleFactor;

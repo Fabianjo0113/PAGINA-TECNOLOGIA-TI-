@@ -108,25 +108,51 @@ body {
   box-shadow: none !important;
   border: none !important;
   background-color: white !important;
-  /* Letter width (215.9mm) minus 1cm (20mm) margins = 195.9mm */
-  width: 195.9mm !important;
+  width: 205.9mm !important;
 }
+
+.pdf-render-mode *, .pdf-render-mode *:before, .pdf-render-mode *:after {
+  box-sizing: border-box !important;
+}
+
 .pdf-render-mode .pdf-hide { display: none !important; }
-.pdf-render-mode .p-1, .pdf-render-mode .p-2, .pdf-render-mode .p-3, .pdf-render-mode .p-4, .pdf-render-mode .p-6 { padding: 4px !important; }
-.pdf-render-mode .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 2px !important; }
-.pdf-render-mode .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 4px !important; }
-.pdf-render-mode .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 6px !important; }
-.pdf-render-mode .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 8px !important; }
-.pdf-render-mode .gap-x-4 { column-gap: 8px !important; }
-.pdf-render-mode .gap-y-0\.5 { row-gap: 2px !important; }
+
+/* Spacing Overrides */
+.pdf-render-mode .p-0 { padding: 0 !important; }
+.pdf-render-mode .p-1, .pdf-render-mode .px-1, .pdf-render-mode .py-1 { padding: 2px !important; }
+.pdf-render-mode .p-2, .pdf-render-mode .px-2, .pdf-render-mode .py-2 { padding: 4px !important; }
+.pdf-render-mode .p-3, .pdf-render-mode .px-3, .pdf-render-mode .py-3 { padding: 6px !important; }
+.pdf-render-mode .p-4, .pdf-render-mode .px-4, .pdf-render-mode .py-4 { padding: 8px !important; }
+.pdf-render-mode .p-6, .pdf-render-mode .px-6, .pdf-render-mode .py-6 { padding: 12px !important; }
+
+/* Universal Gap Control */
+.pdf-render-mode [class*="gap-"] { gap: 2px !important; }
+.pdf-render-mode [class*="gap-x-"] { column-gap: 2px !important; }
+.pdf-render-mode [class*="gap-y-"] { row-gap: 2px !important; }
+
+/* Universal Space Control */
+.pdf-render-mode [class*="space-y-"] > :not([hidden]) ~ :not([hidden]) { margin-top: 2px !important; }
+.pdf-render-mode [class*="space-x-"] > :not([hidden]) ~ :not([hidden]) { margin-left: 2px !important; }
+
+
+/* Font and Text Control */
 .pdf-render-mode h1, .pdf-render-mode h2, .pdf-render-mode h3 { font-size: 10pt !important; margin: 2px 0 !important; padding: 2px !important; }
-.pdf-render-mode p, .pdf-render-mode label, .pdf-render-mode span, .pdf-render-mode div, .pdf-render-mode .text-xs { font-size: 8pt !important; line-height: 1.1 !important; }
-.pdf-render-mode input, .pdf-render-mode textarea, .pdf-render-mode button { font-size: 8pt !important; height: 18px !important; min-height: 18px !important; padding: 1px 4px !important; }
+.pdf-render-mode p, .pdf-render-mode label, .pdf-render-mode span, .pdf-render-mode div, .pdf-render-mode .text-xs, .pdf-render-mode .text-sm { font-size: 8pt !important; line-height: 1.25 !important; }
+
+/* Form Element Control */
+.pdf-render-mode input, .pdf-render-mode textarea, .pdf-render-mode button { font-size: 8pt !important; height: auto !important; min-height: 18px !important; padding: 2px 4px !important; }
 .pdf-render-mode .h-7 { height: 18px !important; }
+.pdf-render-mode .min-h-\[28px\] { min-height: 18px !important; }
+.pdf-render-mode .min-h-\[36px\] { min-height: 24px !important; }
 .pdf-render-mode textarea { overflow: hidden !important; height: auto !important; resize: none !important; }
-.pdf-render-mode .table th, .pdf-render-mode .table td { padding: 1px 2px !important; font-size: 7.5pt !important; height: auto !important; }
+
+/* Table Control */
+.pdf-render-mode .table th, .pdf-render-mode .table td { padding: 2px 3px !important; font-size: 7.5pt !important; height: auto !important; }
+
+/* Image Control */
 .pdf-render-mode img { max-width: 80px !important; max-height: 40px !important; object-fit: contain; }
 .pdf-render-mode img[alt^="Firma"] { max-width: 120px !important; max-height: 60px !important; border: 1px solid #ddd !important; }
+
 
 @media print {
   body, html {
