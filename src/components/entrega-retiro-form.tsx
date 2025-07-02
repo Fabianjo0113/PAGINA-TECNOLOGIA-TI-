@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -100,6 +101,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               backgroundPosition: 'center',
               backgroundRepeat: 'no-repeat',
               backgroundSize: 'contain',
+              backgroundColor: 'white',
             } : {}}
           >
             <div 
@@ -131,7 +133,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 control={form.control}
                 name="objetivo"
                 render={({ field }) => (
-                  <FormItem className="bg-gray-100 p-2 rounded-md">
+                  <FormItem className={cn("p-2 rounded-md", readOnly ? "bg-transparent" : "bg-gray-100")}>
                     <FormLabel className="text-xs font-semibold">Objetivo:</FormLabel>
                      <p className="text-xs leading-tight min-h-[30px] p-1">{field.value}</p>
                     <FormMessage />
@@ -140,7 +142,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               />
               
               <div className="border p-2 rounded-md space-y-2">
-                <p className="text-center font-semibold bg-gray-200 text-xs py-1 rounded-sm">DATOS EQUIPO</p>
+                <p className={cn("text-center font-semibold text-xs py-1 rounded-sm", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>DATOS EQUIPO</p>
                 <div className="grid grid-cols-1 md:grid-cols-8 gap-x-3 gap-y-2 items-start">
                   <FormField control={form.control} name="noCasoZonatic" render={({ field }) => (
                     <FormItem className="md:col-span-2">
@@ -354,8 +356,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2 border p-2 rounded-md">
                 <div className="md:col-span-2 border rounded-md">
-                  <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-t-sm">SOFTWARE INSTALADO</h3>
-                  <div className="grid grid-cols-12 gap-1 items-center text-xs font-semibold bg-gray-100 p-1 border-b">
+                  <h3 className={cn("text-center font-semibold text-xs py-1 px-2 rounded-t-sm", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>SOFTWARE INSTALADO</h3>
+                  <div className={cn("grid grid-cols-12 gap-1 items-center text-xs font-semibold p-1 border-b", readOnly ? "bg-transparent" : "bg-gray-100")}>
                     <div className="col-span-7 text-center">Software</div>
                     <div className="col-span-4 text-center">Versión</div>
                     <div className="col-span-1">
@@ -386,8 +388,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                     {fields.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No hay software listado</p>}
                   </div>
                 </div>
-                <div className="md:col-span-1 border p-1 rounded-md text-xs bg-gray-50">
-                   <h3 className="text-center font-semibold bg-gray-200 text-xs py-1 px-2 rounded-sm mb-1">Valor Total del equipo</h3>
+                <div className={cn("md:col-span-1 border p-1 rounded-md text-xs", readOnly ? "bg-transparent" : "bg-gray-50")}>
+                   <h3 className={cn("text-center font-semibold text-xs py-1 px-2 rounded-sm mb-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Valor Total del equipo</h3>
                    <p className="text-xxs leading-tight">
                       Todos los equipos de cómputo tienen una vida útil de 5 años, por lo anterior se describe la siguiente regla para el descuento al empleado responsable:
                    </p>
@@ -400,7 +402,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
                 </div>
               </div>
 
-              <p className="text-xxs border p-2 rounded-md bg-gray-50 leading-tight">
+              <p className={cn("text-xxs border p-2 rounded-md leading-tight", readOnly ? "bg-transparent" : "bg-gray-50")}>
                 El equipo de cómputo, accesorios y disco duro externo (en caso que se asigne) relacionado anteriormente se me entrega en condición de trabajo, el mismo estará bajo mi responsabilidad y cuidado. Me comprometo no instalar ningún software que no esté autorizado por la Gerencia de Tecnología de la Información de MUTUAL SER EPS-S.
               </p>
 

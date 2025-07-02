@@ -49,12 +49,12 @@ const TaskTableComponent = ({
   readOnly?: boolean
 }) => {
   return (
-    <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
-      {title && <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">{title}</h2>}
+    <section className={cn("border p-3 md:p-4 rounded-md shadow-sm prevent-split", readOnly ? 'bg-transparent' : 'bg-white')}>
+      {title && <h2 className={cn("text-center font-semibold p-1.5 mb-2 rounded-sm text-sm", readOnly ? 'bg-transparent text-black' : 'bg-gray-200')}>{title}</h2>}
       <div className="overflow-x-auto">
         <Table className="min-w-full">
           <TableHeader>
-            <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-8">
+            <TableRow className={cn("[&_th]:p-1 [&_th]:h-8", readOnly ? 'bg-transparent' : 'bg-gray-100')}>
               <TableHead className="border text-xs">Descripción</TableHead>
               <TableHead className="w-[70px] border text-center text-xs">APLICA</TableHead>
               <TableHead className="w-[70px] border text-center text-xs">NO APLICA</TableHead>
@@ -267,6 +267,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               backgroundPosition: 'center',
               backgroundRepeat: 'no-repeat',
               backgroundSize: 'contain',
+              backgroundColor: 'white',
             } : {}}
           >
             <CardHeader id="acta-form-header" className="p-0 rounded-t-lg border-b">
@@ -289,7 +290,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               )}
             </CardHeader>
             <CardContent className="p-3 md:p-6 space-y-3">
-              <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+              <section className={cn("border p-3 md:p-4 rounded-md shadow-sm", readOnly ? "bg-transparent" : "bg-white")}>
                 <div className="grid grid-cols-1 md:grid-cols-7 gap-x-4 gap-y-0.5 items-center">
                   <FormField
                     control={form.control}
@@ -396,8 +397,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               </section>
 
               <div className="print-break-before">
-                <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                  <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
+                <section className={cn("border p-3 md:p-4 rounded-md shadow-sm", readOnly ? "bg-transparent" : "bg-white")}>
+                  <h2 className={cn("text-center font-semibold p-1.5 mb-2 rounded-sm text-sm", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Datos del Equipo y dispositivos</h2>
                   
                   {!readOnly && (
                       <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -435,7 +436,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <div className="overflow-x-auto">
                       <Table className="min-w-full">
                           <TableHeader>
-                              <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:h-8">
+                              <TableRow className={cn("[&_th]:p-1 [&_th]:h-8", readOnly ? "bg-transparent" : "bg-gray-100")}>
                                   <TableHead className="w-[150px] border text-xs">Tipo</TableHead>
                                   <TableHead className="border text-xs">Modelo</TableHead>
                                   <TableHead className="border text-xs">Serial</TableHead>
@@ -446,7 +447,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                           <TableBody>
                               {fields.map((field, index) => (
                                   <TableRow key={field.id} className="[&_td]:p-1 [&_td]:h-9">
-                                      <TableCell className="font-medium border text-xs bg-gray-50">{field.tipo.replace(/_/g, ' ')}</TableCell>
+                                      <TableCell className={cn("font-medium border text-xs", readOnly ? "bg-transparent" : "bg-gray-50")}>{field.tipo.replace(/_/g, ' ')}</TableCell>
                                       <TableCell className="border">
                                           {readOnly ? <span className="text-xs px-2">{form.getValues(`equipos.${index}.modelo`) || 'N/A'}</span> : 
                                               <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (
@@ -502,8 +503,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   </div>
                 </section>
                 
-                <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
-                    <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
+                <section id="componentes-section" className={cn("border p-3 md:p-4 rounded-md shadow-sm prevent-split", readOnly ? "bg-transparent" : "bg-white")}>
+                    <h2 id="componentes-title" className={cn("text-center font-semibold p-1.5 mb-2 rounded-sm text-sm", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Componentes</h2>
                     <div className="flex flex-wrap gap-x-4 gap-y-2 p-2 items-center justify-start">
                       {ComponentesEnum.map(comp => (
                         <FormField
@@ -542,8 +543,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </section>
                 
                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
-                  <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
-                    <FormLabel htmlFor="novedadEncontradaTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
+                  <FormItem className={cn("border p-3 md:p-4 rounded-md shadow-sm prevent-split", readOnly ? "bg-transparent" : "bg-white")}>
+                    <FormLabel htmlFor="novedadEncontradaTextarea" className={cn("font-semibold text-sm block p-1.5 rounded-sm", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>NOVEDAD ENCONTRADA</FormLabel>
                       {readOnly ? (
                       <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
                     ) : (
@@ -578,8 +579,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 <div className="space-y-3">
                   <div className="prevent-split">
                     <FormField control={form.control} name="observaciones" render={({ field }) => (
-                      <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
-                        <FormLabel htmlFor="observacionesTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">OBSERVACIONES</FormLabel>
+                      <FormItem className={cn("border p-3 md:p-4 rounded-md shadow-sm", readOnly ? "bg-transparent" : "bg-white")}>
+                        <FormLabel htmlFor="observacionesTextarea" className={cn("font-semibold text-sm block p-1.5 rounded-sm", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>OBSERVACIONES</FormLabel>
                         {readOnly ? (
                           <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
                         ) : (
@@ -601,11 +602,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     )} />
                   </div>
 
-                  <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
+                  <section className={cn("border p-3 md:p-4 rounded-md shadow-sm prevent-split", readOnly ? "bg-transparent" : "bg-white")}>
                     <div className="space-y-2">
                       {/* Recibí a conformidad Row */}
                       <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
-                        <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
+                        <div className={cn("p-2 rounded-md font-semibold text-sm flex items-center justify-center", readOnly ? "bg-transparent" : "bg-gray-100")}>
                           <span className="text-center">Recibí a conformidad:</span>
                         </div>
                         
@@ -647,7 +648,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
                       {/* Entrega a conformidad Row */}
                       <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
-                          <div className="bg-gray-100 p-2 rounded-md font-semibold text-sm flex items-center justify-center">
+                          <div className={cn("p-2 rounded-md font-semibold text-sm flex items-center justify-center", readOnly ? "bg-transparent" : "bg-gray-100")}>
                               <span className="text-center">Entrega a conformidad:</span>
                           </div>
                           

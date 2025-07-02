@@ -116,7 +116,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <div className="space-y-3">
                         <div className="space-y-1">
                             <FormLabel className="text-xs">Consecutivo</FormLabel>
-                            <p className="flex items-center h-8 text-xs p-2 bg-lime-50/50 border-stone-200 border rounded-md">{initialData?.consecutivo || "REM-XXX"}</p>
+                            <p className={cn("flex items-center h-8 text-xs p-2 border rounded-md", readOnly ? "bg-transparent border-gray-400" : "bg-lime-50/50 border-stone-200")}>{initialData?.consecutivo || "REM-XXX"}</p>
                             <p className="text-xs text-muted-foreground">
                                 El consecutivo final se asigna al generar la remisión.
                             </p>
@@ -235,7 +235,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
             </CardHeader>
             <CardContent className="space-y-3 p-4">
                 {fields.map((field, index) => (
-                    <div key={field.id} className="border p-3 rounded-md relative space-y-2 bg-gray-50/50">
+                    <div key={field.id} className={cn("border p-3 rounded-md relative space-y-2", readOnly ? "bg-transparent border-gray-400" : "bg-gray-50/50")}>
                         <div className="flex justify-between items-center mb-1">
                             <FormLabel className="font-semibold text-sm text-gray-700">Elemento {index + 1}</FormLabel>
                             {!readOnly && fields.length > 1 && (
@@ -328,7 +328,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-                <div className="space-y-1 border p-2 rounded-md bg-gray-50/50">
+                <div className={cn("space-y-1 border p-2 rounded-md", readOnly ? "bg-transparent border-gray-400" : "bg-gray-50/50")}>
                     <h3 className="font-semibold text-center text-gray-700 text-sm">ENTREGA</h3>
                     <FormField control={form.control} name="entregaNombre" render={({ field }) => (
                         <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Nombre de quien entrega" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
@@ -348,7 +348,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>}
                     </FormItem>
                 </div>
-                <div className="space-y-1 border p-2 rounded-md bg-gray-50/50">
+                <div className={cn("space-y-1 border p-2 rounded-md", readOnly ? "bg-transparent border-gray-400" : "bg-gray-50/50")}>
                     <h3 className="font-semibold text-center text-gray-700 text-sm">RECIBE</h3>
                     <FormField control={form.control} name="recibeNombre" render={({ field }) => (
                         <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Nombre de quien recibe" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
