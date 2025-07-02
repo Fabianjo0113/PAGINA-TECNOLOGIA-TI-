@@ -40,21 +40,23 @@ const TaskTableComponent = ({
   tasks, 
   form,
   fieldNamePrefix,
-  readOnly 
+  readOnly,
+  className
 }: { 
   title: string, 
   tasks: string[], 
   form: UseFormReturn<ActaData>, 
   fieldNamePrefix: keyof ActaData,
-  readOnly?: boolean
+  readOnly?: boolean,
+  className?: string
 }) => {
   return (
-    <section className={cn("border border-black prevent-split", readOnly ? 'bg-transparent' : 'bg-white')}>
-      {title && <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm bg-gray-200 border-b border-black")}>{title}</h2>}
+    <section className={cn("border border-black prevent-split", readOnly ? 'bg-transparent' : 'bg-white', className)}>
+      {title && <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>{title}</h2>}
       <div className="overflow-x-auto">
         <Table className="min-w-full border-collapse">
           <TableHeader>
-            <TableRow className={cn("[&_th]:p-1 [&_th]:h-8 bg-gray-100")}>
+            <TableRow className={cn("[&_th]:p-1 [&_th]:h-8", readOnly ? "bg-transparent" : "bg-gray-100")}>
               <TableHead className="border-r border-black text-xs">Descripción</TableHead>
               <TableHead className="w-[70px] border-r border-black text-center text-xs">APLICA</TableHead>
               <TableHead className="w-[70px] text-center text-xs">NO APLICA</TableHead>
@@ -276,7 +278,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <div className="absolute top-[105px] right-4 text-right">
                     <p className="text-xs text-black">SC-CER812220 CO-SC-CER812220</p>
                     <div className="flex justify-end items-baseline gap-2 mt-1">
-                      <p className="text-sm font-bold text-gray-700 bg-gray-200 p-1 text-center">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
+                      <p className="text-sm font-bold text-gray-700 bg-white/70 p-1 text-center">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
                       <p className="text-lg font-bold text-red-600 bg-white/70 p-1 rounded">
                         {initialData.consecutivo}
                       </p>
@@ -289,15 +291,15 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     {/* LEFT COLUMN */}
                     <div className="col-span-5">
                         <div className="grid grid-cols-[1fr_2fr] border border-black">
-                            <div className="row-span-2 bg-gray-200 border-r border-black flex items-center justify-center font-semibold p-1">
+                            <div className={cn("row-span-2 border-r border-black flex items-center justify-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>
                                 FECHA
                             </div>
                             <div className="grid grid-cols-3">
-                                <div className="bg-gray-200 border-r border-black text-center font-semibold p-1">AÑO</div>
-                                <div className="bg-gray-200 border-r border-black text-center font-semibold p-1">MES</div>
-                                <div className="bg-gray-200 text-center font-semibold p-1">DIA</div>
+                                <div className={cn("border-r border-black text-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>AÑO</div>
+                                <div className={cn("border-r border-black text-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>MES</div>
+                                <div className={cn("text-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>DIA</div>
                             </div>
-                            <div className="grid grid-cols-3 min-h-7 border-t border-black">
+                            <div className="grid grid-cols-3 min-h-[28px] border-t border-black">
                                 {readOnly ? (
                                     <>
                                         <div className="border-r border-black text-center p-1 flex justify-center items-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "yyyy") : ''}</div>
@@ -321,8 +323,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                 )}
                             </div>
                         </div>
-                        <div className="grid grid-cols-[1fr_2fr] border border-t-0 border-black min-h-7">
-                            <div className="bg-gray-200 border-r border-black flex items-center justify-center font-semibold p-1">
+                        <div className="grid grid-cols-[1fr_2fr] border border-t-0 border-black min-h-[28px]">
+                            <div className={cn("border-r border-black flex items-center justify-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>
                                 Semestre
                             </div>
                             <div className="flex items-start">
@@ -334,48 +336,48 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     </div>
                     {/* RIGHT COLUMN */}
                     <div className="col-span-7">
-                        <div className="grid grid-cols-12 border border-black min-h-7">
-                            <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Nombre de Usuario:</div>
+                        <div className="grid grid-cols-12 border border-black min-h-[28px]">
+                            <div className={cn("col-span-3 border-r border-black flex items-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Nombre de Usuario:</div>
                             <div className="col-span-6 border-r border-black flex items-start">
                                 <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
-                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Cédula:</div>
+                            <div className={cn("col-span-1 border-r border-black flex items-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Cédula:</div>
                             <div className="col-span-2 flex items-start">
                                 <FormField control={form.control} name="cedula" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
                         </div>
-                        <div className="grid grid-cols-12 border border-t-0 border-black min-h-7">
-                            <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Cargo:</div>
+                        <div className="grid grid-cols-12 border border-t-0 border-black min-h-[28px]">
+                            <div className={cn("col-span-3 border-r border-black flex items-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Cargo:</div>
                             <div className="col-span-7 border-r border-black flex items-start">
                                 <FormField control={form.control} name="cargo" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
-                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Nivel:</div>
+                            <div className={cn("col-span-1 border-r border-black flex items-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Nivel:</div>
                             <div className="col-span-1 flex items-start">
                                 <FormField control={form.control} name="nivel" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
                         </div>
-                        <div className="grid grid-cols-12 border border-t-0 border-black min-h-7">
-                            <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Sede:</div>
+                        <div className="grid grid-cols-12 border border-t-0 border-black min-h-[28px]">
+                            <div className={cn("col-span-3 border-r border-black flex items-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Sede:</div>
                             <div className="col-span-4 border-r border-black flex items-start">
                                 <FormField control={form.control} name="sede" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
-                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Piso:</div>
+                            <div className={cn("col-span-1 border-r border-black flex items-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Piso:</div>
                             <div className="col-span-1 border-r border-black flex items-start">
                                 <FormField control={form.control} name="piso" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
-                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Tel:</div>
+                            <div className={cn("col-span-1 border-r border-black flex items-center font-semibold p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Tel:</div>
                             <div className="col-span-2 flex items-start">
                                 <FormField control={form.control} name="tel" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
@@ -387,7 +389,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
               <div>
                 <section className={cn("border-t-0 border border-black", readOnly ? "bg-transparent" : "bg-white")}>
-                  <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm bg-gray-200 border-b border-black")}>Datos del Equipo y dispositivos</h2>
+                  <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Datos del Equipo y dispositivos</h2>
                   
                   {!readOnly && (
                       <div className="flex flex-wrap items-center gap-2 mb-2 p-2">
@@ -467,7 +469,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </section>
                 
                 <section className={cn("border-x border-b border-black", readOnly ? "bg-transparent" : "bg-white")}>
-                    <div className="bg-gray-200 text-center p-1 font-semibold border-b border-black">Componentes</div>
+                    <div className={cn("text-center p-1 font-semibold border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Componentes</div>
                     <div className="flex flex-wrap gap-x-0 gap-y-0 items-center justify-start text-xs">
                       {ComponentesEnum.map((comp, idx) => (
                         <div key={comp} className={cn("flex-1 p-1 flex items-center justify-center border-r border-black", idx === ComponentesEnum.length - 1 && "border-r-0")}>
@@ -517,75 +519,71 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
               <TaskTableComponent title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} />
 
-              <div className="print-break-before">
-                <div className="space-y-3">
-                  <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} />
-                  <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
-                  <TaskTableComponent title="EVIDENCIAS" tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} />
-                  
-                  <div className="space-y-3">
-                    <div className="prevent-split">
-                      <FormField control={form.control} name="observaciones" render={({ field }) => (
-                        <section className={cn("border border-black", readOnly ? "bg-transparent" : "bg-white")}>
-                          <h2 className={cn("text-left font-semibold p-1.5 rounded-sm text-sm bg-gray-200 border-b border-black")}>OBSERVACIONES</h2>
-                          {readOnly ? (
-                            <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
-                          ) : (
-                            <FormControl>
-                              <Textarea id="observacionesTextarea" {...field} value={field.value || ''} className="mt-1 text-xs min-h-[36px] resize-none border-0 rounded-none focus-visible:ring-0"
-                                onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
-                              />
-                            </FormControl>
-                          )}
-                        </section>
-                      )} />
+              <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} className="print-break-before"/>
+              <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
+              <TaskTableComponent title="EVIDENCIAS" tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} />
+              
+              <div className="space-y-3">
+                <div className="prevent-split">
+                  <FormField control={form.control} name="observaciones" render={({ field }) => (
+                    <section className={cn("border border-black", readOnly ? "bg-transparent" : "bg-white")}>
+                      <h2 className={cn("text-left font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>OBSERVACIONES</h2>
+                      {readOnly ? (
+                        <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
+                      ) : (
+                        <FormControl>
+                          <Textarea id="observacionesTextarea" {...field} value={field.value || ''} className="mt-1 text-xs min-h-[36px] resize-none border-0 rounded-none focus-visible:ring-0"
+                            onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
+                          />
+                        </FormControl>
+                      )}
+                    </section>
+                  )} />
+                </div>
+
+                <section className={cn("border border-black prevent-split", readOnly ? "bg-transparent" : "bg-white")}>
+                  <div className="space-y-2 p-2">
+                    <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                      <div className={cn("p-2 rounded-md font-semibold text-sm flex items-center justify-center border border-black", readOnly ? "bg-transparent text-black" : "bg-gray-100")}>
+                        <span className="text-center">Recibí a conformidad:</span>
+                      </div>
+                      
+                      <div className="border border-black rounded-md p-1">
+                        <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> : <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>)} />
+                      </div>
+
+                      <div className="border border-black rounded-md p-1 flex flex-col items-center justify-center">
+                        {readOnly ? (
+                            initialData?.firmaRecibiFirma ? <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
+                        ) : (
+                            <div className="space-y-1">
+                                <SignatureCanvas ref={recibiSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaRecibiFirma}/>
+                                <div className="flex justify-center gap-2"><Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
+                            </div>
+                        )}
+                      </div>
                     </div>
 
-                    <section className={cn("border border-black prevent-split", readOnly ? "bg-transparent" : "bg-white")}>
-                      <div className="space-y-2 p-2">
-                        <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
-                          <div className={cn("p-2 rounded-md font-semibold text-sm flex items-center justify-center bg-gray-100 border border-black")}>
-                            <span className="text-center">Recibí a conformidad:</span>
-                          </div>
-                          
-                          <div className="border border-black rounded-md p-1">
-                            <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> : <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>)} />
-                          </div>
-
-                          <div className="border border-black rounded-md p-1 flex flex-col items-center justify-center">
+                    <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                        <div className={cn("p-2 rounded-md font-semibold text-sm flex items-center justify-center border border-black", readOnly ? "bg-transparent text-black" : "bg-gray-100")}>
+                            <span className="text-center">Entrega a conformidad:</span>
+                        </div>
+                        <div className="border border-black rounded-md p-1">
+                            <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> : <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>)} />
+                        </div>
+                        <div className="border border-black rounded-md p-1 flex flex-col items-center justify-center">
                             {readOnly ? (
-                                initialData?.firmaRecibiFirma ? <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
+                                initialData?.firmaEntregaFirma ? <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
                             ) : (
                                 <div className="space-y-1">
-                                    <SignatureCanvas ref={recibiSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaRecibiFirma}/>
-                                    <div className="flex justify-center gap-2"><Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
+                                    <SignatureCanvas ref={entregaSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaEntregaFirma}/>
+                                    <div className="flex justify-center gap-2"><Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
                                 </div>
                             )}
-                          </div>
                         </div>
-
-                        <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
-                            <div className={cn("p-2 rounded-md font-semibold text-sm flex items-center justify-center bg-gray-100 border border-black")}>
-                                <span className="text-center">Entrega a conformidad:</span>
-                            </div>
-                            <div className="border border-black rounded-md p-1">
-                                <FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> : <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>)} />
-                            </div>
-                            <div className="border border-black rounded-md p-1 flex flex-col items-center justify-center">
-                                {readOnly ? (
-                                    initialData?.firmaEntregaFirma ? <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
-                                ) : (
-                                    <div className="space-y-1">
-                                        <SignatureCanvas ref={entregaSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaEntregaFirma}/>
-                                        <div className="flex justify-center gap-2"><Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                      </div>
-                    </section>
+                    </div>
                   </div>
-                </div>
+                </section>
               </div>
               
               {!readOnly && onSubmit && (
