@@ -7,6 +7,7 @@ import type { OrderData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import {
   Select,
   SelectContent,
@@ -33,6 +34,7 @@ const allStatuses: OrderData['status'][] = ['pending', 'processing', 'shipped', 
 export function OrderStatusActions({ orderId, currentStatus }: OrderStatusActionsProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
 
   const handleStatusChange = async (newStatus: OrderData['status']) => {
     if (newStatus === currentStatus) return;
@@ -46,6 +48,13 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
         title: "Estado Actualizado",
         description: `El pedido ahora está en estado: ${statusTranslations[newStatus]}.`,
       });
+      if (newStatus === 'shipped') {
+        toast({
+          title: "Redirigiendo...",
+          description: "Preparando para crear la remisión de envío.",
+        });
+        router.push('/remisiones');
+      }
     } else {
       toast({
         title: "Error al Actualizar",
