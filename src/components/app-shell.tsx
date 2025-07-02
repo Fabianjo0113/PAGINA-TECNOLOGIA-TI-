@@ -14,6 +14,8 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { useCart } from '@/context/cart-context';
+import { Badge } from '@/components/ui/badge';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -74,6 +76,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [openMenus, setOpenMenus] = useState<string | null>(null);
+  const { cartCount } = useCart();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -265,6 +268,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             {/* Right Group */}
             <div className="flex items-center gap-4">
                 <div className="hidden md:flex items-center gap-5 text-xs font-semibold" style={{ color: '#5cb85c' }}>
+                    <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                        <ShoppingCart className="h-5 w-5" />
+                        <span>Carrito</span>
+                        {cartCount > 0 && (
+                            <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center rounded-full p-0">{cartCount}</Badge>
+                        )}
+                    </Link>
                     <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
                         <Users className="h-5 w-5" />
                         <div className="flex items-center">
@@ -307,8 +317,16 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </button>
                 </div>
 
-                {/* Mobile Logout/User Menu */}
-                <div className="md:hidden">
+                {/* Mobile Menu */}
+                <div className="md:hidden flex items-center gap-2">
+                     <Link href="/cart" className="relative">
+                        <Button variant="ghost" size="icon">
+                            <ShoppingCart className="h-5 w-5 text-gray-600" />
+                        </Button>
+                        {cartCount > 0 && (
+                            <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
+                        )}
+                    </Link>
                     <Button onClick={handleLogout} variant="ghost" size="icon">
                         <LogOut className="h-5 w-5 text-gray-600" />
                     </Button>
