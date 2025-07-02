@@ -611,11 +611,31 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
 
     revalidatePath('/elab');
     revalidatePath('/admin/elab/products');
+    revalidatePath('/admin/elab/orders');
     
     return { id: newOrderId, orderNumber: orderNumberFormatted };
 
   } catch (error: any) {
     console.error("Error saving order with transaction: ", error);
     return { error: `Failed to save order. Details: ${error.message}` };
+  }
+}
+
+export async function getOrders(): Promise<(OrderData & { id: string })[]> {
+  try {
+    const ordersCollection = collection(db, 'orders');
+    const q = query(ordersCollection, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as OrderData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching orders: ", error);
+    return [];
   }
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -5,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { CheckCircle2, ShoppingBag } from 'lucide-react';
+import { CheckCircle2, ShoppingBag, ClipboardList } from 'lucide-react';
 
 function SuccessContent() {
     const searchParams = useSearchParams();
@@ -28,11 +29,17 @@ function SuccessContent() {
                 <p className="text-sm text-muted-foreground mt-4">
                     Recibirás una confirmación por correo electrónico en breve.
                 </p>
-                <div className="mt-6 flex justify-center gap-4">
+                <div className="mt-6 flex flex-col sm:flex-row justify-center gap-4">
                     <Button asChild>
                         <Link href="/elab">
                             <ShoppingBag className="mr-2 h-4 w-4" />
                             Seguir Comprando
+                        </Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <Link href="/admin/elab/orders">
+                             <ClipboardList className="mr-2 h-4 w-4" />
+                            Ver mis pedidos
                         </Link>
                     </Button>
                 </div>

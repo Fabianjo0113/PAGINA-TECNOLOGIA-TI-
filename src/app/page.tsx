@@ -5,7 +5,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, Truck, ShoppingCart, Store, Wrench } from 'lucide-react';
+import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, Truck, ShoppingCart, Store, Wrench, ClipboardList } from 'lucide-react';
 import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -50,7 +50,8 @@ const navConfig = [
     admin: true,
     subItems: [
       { href: '/elab', label: 'Ver Tienda', icon: Store, description: 'Explorar y comprar partes tecnológicas.' },
-      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench, description: 'Añadir, editar o eliminar productos.' }
+      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench, description: 'Añadir, editar o eliminar productos.' },
+      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList, description: 'Consultar los pedidos realizados en la tienda.' }
     ]
   }
 ];
