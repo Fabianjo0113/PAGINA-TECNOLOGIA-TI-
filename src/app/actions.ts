@@ -639,3 +639,42 @@ export async function getOrders(): Promise<(OrderData & { id: string })[]> {
     return [];
   }
 }
+
+export async function getOrder(id: string): Promise<(OrderData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'orders', id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as OrderData & { id: string };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching order: ", error);
+    return null;
+  }
+}
+
+export async function updateOrderStatus(id: string, status: OrderData['status']): Promise<{ success?: boolean; error?: string }> {
+  const validation = OrderSchema.shape.status.safeParse(status);
+  if (!validation.success) {
+    return { error: `Invalid status: ${status}` };
+  }
+
+  const docRef = doc(db, 'orders', id);
+  try {
+    await updateDoc(docRef, { status: status });
+
+    revalidatePath('/admin/elab/orders');
+    revalidatePath(`/admin/elab/orders/${id}`);
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating order status: ", error);
+    return { error: `Failed to update order status. Details: ${error.message}` };
+  }
+}
