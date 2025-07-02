@@ -275,10 +275,12 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                  {readOnly && initialData?.consecutivo && (
                   <div className="absolute top-[105px] right-4 text-right">
                     <p className="text-xs text-black">SC-CER812220 CO-SC-CER812220</p>
-                    <p className="text-sm font-bold text-gray-700 bg-gray-200 p-1 mt-1 text-center">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
-                    <p className="text-lg font-bold text-red-600 bg-white/70 p-1 rounded float-right mt-1">
-                      {initialData.consecutivo}
-                    </p>
+                    <div className="flex justify-end items-baseline gap-2 mt-1">
+                      <p className="text-sm font-bold text-gray-700 bg-gray-200 p-1 text-center">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
+                      <p className="text-lg font-bold text-red-600 bg-white/70 p-1 rounded">
+                        {initialData.consecutivo}
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -334,13 +336,13 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <div className="col-span-7">
                         <div className="grid grid-cols-12 border border-black h-7">
                             <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Nombre de Usuario:</div>
-                            <div className="col-span-6 border-r border-black flex items-start">
+                            <div className="col-span-6 border-r border-black flex items-start pt-1">
                                 <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
                             <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Cédula:</div>
-                            <div className="col-span-2 flex items-start">
+                            <div className="col-span-2 flex items-start pt-1">
                                 <FormField control={form.control} name="cedula" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
@@ -348,13 +350,13 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         </div>
                         <div className="grid grid-cols-12 border border-t-0 border-black h-7">
                             <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Cargo:</div>
-                            <div className="col-span-7 border-r border-black flex items-start">
+                            <div className="col-span-7 border-r border-black flex items-start pt-1">
                                 <FormField control={form.control} name="cargo" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
                             <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Nivel:</div>
-                            <div className="col-span-1 flex items-start">
+                            <div className="col-span-1 flex items-start pt-1">
                                 <FormField control={form.control} name="nivel" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
@@ -362,19 +364,19 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         </div>
                         <div className="grid grid-cols-12 border border-t-0 border-black h-7">
                             <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Sede:</div>
-                            <div className="col-span-4 border-r border-black flex items-start">
+                            <div className="col-span-4 border-r border-black flex items-start pt-1">
                                 <FormField control={form.control} name="sede" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
                             <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Piso:</div>
-                            <div className="col-span-1 border-r border-black flex items-start">
+                            <div className="col-span-1 border-r border-black flex items-start pt-1">
                                 <FormField control={form.control} name="piso" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
                             </div>
                             <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Tel:</div>
-                            <div className="col-span-2 flex items-start">
+                            <div className="col-span-2 flex items-start pt-1">
                                 <FormField control={form.control} name="tel" render={({ field }) => (
                                     readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
                                 )}/>
