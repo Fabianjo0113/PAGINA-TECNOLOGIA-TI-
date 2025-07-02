@@ -139,6 +139,15 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearchingSerial, setIsSearchingSerial] = useState(false);
 
+  const { watch, setValue } = form;
+  const nombreUsuario = watch('nombreUsuario');
+
+  useEffect(() => {
+    if (!readOnly) {
+      setValue('firmaRecibiNombre', nombreUsuario || '', { shouldValidate: true });
+    }
+  }, [nombreUsuario, setValue, readOnly]);
+
   const handleSearchBySerial = async (index: number) => {
     const serial = form.getValues(`equipos.${index}.serial`);
     if (!serial || serial.trim() === '') {
@@ -381,7 +390,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               </section>
 
-              <div className="prevent-split">
+              <div className="print-break-before">
                 <section className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
                   <h2 className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Datos del Equipo y dispositivos</h2>
                   
@@ -487,8 +496,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                       </Table>
                   </div>
                 </section>
-
-                <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                
+                <section id="componentes-section" className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
                     <h2 id="componentes-title" className="text-center font-semibold bg-gray-200 p-1.5 mb-2 rounded-sm text-sm">Componentes</h2>
                     <div className="flex flex-wrap gap-x-4 gap-y-2 p-2 items-center justify-start">
                       {ComponentesEnum.map(comp => (
@@ -528,7 +537,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </section>
                 
                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
-                  <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white">
+                  <FormItem className="border p-3 md:p-4 rounded-md shadow-sm bg-white prevent-split">
                     <FormLabel htmlFor="novedadEncontradaTextarea" className="font-semibold text-sm block bg-gray-200 p-1.5 rounded-sm">NOVEDAD ENCONTRADA</FormLabel>
                       {readOnly ? (
                       <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{field.value || 'N/A'}</div>
