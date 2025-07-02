@@ -255,13 +255,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     entregaSignatureCanvasRef.current?.clear();
   };
   
-  const FieldBox = ({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) => (
-    <div className={cn("p-1 space-y-0.5", className)}>
-        <Label className="text-[9px] font-semibold text-gray-600 block">{label}</Label>
-        <div className="h-6 flex items-center">{children}</div>
-    </div>
-  );
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)}>
@@ -281,8 +274,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               {readOnly && (
                 <div className="h-40 relative">
                    {initialData?.consecutivo && (
-                    <div className="absolute top-[80px] right-4">
-                      <p className="text-xs text-black">SC-CER812220 CO-SC-CER812220</p>
+                    <div className="absolute top-[105px] right-4 text-right">
+                       <p className="text-xs text-black">SC-CER812220 CO-SC-CER812220</p>
                       <p className="text-sm font-bold text-gray-700 bg-gray-200 p-1 mt-1 text-center">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
                       <p className="text-lg font-bold text-red-600 bg-white/70 p-1 rounded float-right mt-1">
                         {initialData.consecutivo}
@@ -292,91 +285,105 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               )}
 
-              <section className={cn("border border-black text-xs", readOnly ? "bg-transparent" : "bg-white")}>
-                  <div className="grid grid-cols-12">
-                      <div className="col-span-3 border-r border-black">
-                        <FieldBox label="">
-                           {readOnly ? (
-                              <p className="w-full h-full text-xs flex items-center">
-                               {form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "dd/MM/yyyy", { locale: es }) : 'N/A'}
-                              </p>
-                            ) : (
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <Button variant={"outline"} className="w-full h-full justify-start text-left font-normal border-0 rounded-none bg-transparent hover:bg-transparent">
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {form.watch('fechaMantenimiento') ? format(new Date(form.watch('fechaMantenimiento')), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                  <Calendar mode="single" selected={form.watch('fechaMantenimiento')} onSelect={(date) => form.setValue('fechaMantenimiento', date as Date)} initialFocus />
-                                </PopoverContent>
-                              </Popover>
-                            )}
-                        </FieldBox>
-                      </div>
-                      <div className="col-span-6 border-r border-black">
-                          <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
-                            <FieldBox label="Nombre de Usuario:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                      <div className="col-span-3">
-                           <FormField control={form.control} name="cedula" render={({ field }) => (
-                            <FieldBox label="Cédula:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                  </div>
-                  <div className="grid grid-cols-12 border-t border-black">
-                      <div className="col-span-3 border-r border-black">
-                          <FormField control={form.control} name="semestre" render={({ field }) => (
-                            <FieldBox label="Semestre:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                      <div className="col-span-6 border-r border-black">
-                          <FormField control={form.control} name="cargo" render={({ field }) => (
-                            <FieldBox label="Cargo:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                      <div className="col-span-3">
-                           <FormField control={form.control} name="nivel" render={({ field }) => (
-                            <FieldBox label="Nivel:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                  </div>
-                   <div className="grid grid-cols-12 border-t border-black">
-                      <div className="col-span-6 border-r border-black">
-                           <FormField control={form.control} name="sede" render={({ field }) => (
-                            <FieldBox label="Sede:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                      <div className="col-span-3 border-r border-black">
-                          <FormField control={form.control} name="piso" render={({ field }) => (
-                            <FieldBox label="Piso:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                      <div className="col-span-3">
-                           <FormField control={form.control} name="tel" render={({ field }) => (
-                            <FieldBox label="Tel:">
-                               {readOnly ? <p className="w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-0 border-0 rounded-none bg-transparent focus-visible:ring-0"/>}
-                            </FieldBox>
-                          )}/>
-                      </div>
-                  </div>
-              </section>
+                <section className="grid grid-cols-12 gap-x-2 text-xs">
+                    {/* LEFT COLUMN */}
+                    <div className="col-span-5">
+                        <div className="grid grid-cols-[1fr_2fr] border border-black">
+                            <div className="row-span-2 bg-gray-200 border-r border-black flex items-center justify-center font-semibold p-1">
+                                FECHA
+                            </div>
+                            <div className="grid grid-cols-3">
+                                <div className="bg-gray-200 border-r border-black text-center font-semibold p-1">AÑO</div>
+                                <div className="bg-gray-200 border-r border-black text-center font-semibold p-1">MES</div>
+                                <div className="bg-gray-200 text-center font-semibold p-1">DIA</div>
+                            </div>
+                            <div className="grid grid-cols-3 h-7 border-t border-black">
+                                {readOnly ? (
+                                    <>
+                                        <div className="border-r border-black text-center p-1 flex items-center justify-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "yyyy") : ''}</div>
+                                        <div className="border-r border-black text-center p-1 flex items-center justify-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "MM") : ''}</div>
+                                        <div className="text-center p-1 flex items-center justify-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "dd") : ''}</div>
+                                    </>
+                                ) : (
+                                    <div className="col-span-3">
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                                <Button variant={"outline"} className="w-full h-full justify-start text-left font-normal border-0 rounded-none bg-transparent hover:bg-transparent p-1">
+                                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                                    {form.watch('fechaMantenimiento') ? format(new Date(form.watch('fechaMantenimiento')), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0">
+                                                <Calendar mode="single" selected={form.watch('fechaMantenimiento')} onSelect={(date) => form.setValue('fechaMantenimiento', date as Date)} initialFocus />
+                                            </PopoverContent>
+                                        </Popover>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-[1fr_2fr] border border-t-0 border-black h-7">
+                            <div className="bg-gray-200 border-r border-black flex items-center justify-center font-semibold p-1">
+                                Semestre
+                            </div>
+                            <div className="flex items-center">
+                                <FormField control={form.control} name="semestre" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                        </div>
+                    </div>
+                    {/* RIGHT COLUMN */}
+                    <div className="col-span-7">
+                        <div className="grid grid-cols-12 border border-black h-7">
+                            <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Nombre de Usuario:</div>
+                            <div className="col-span-6 border-r border-black flex items-center">
+                                <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Cédula:</div>
+                            <div className="col-span-2 flex items-center">
+                                <FormField control={form.control} name="cedula" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-12 border border-t-0 border-black h-7">
+                            <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Cargo:</div>
+                            <div className="col-span-7 border-r border-black flex items-center">
+                                <FormField control={form.control} name="cargo" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Nivel:</div>
+                            <div className="col-span-1 flex items-center">
+                                <FormField control={form.control} name="nivel" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-12 border border-t-0 border-black h-7">
+                            <div className="col-span-3 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Sede:</div>
+                            <div className="col-span-4 border-r border-black flex items-center">
+                                <FormField control={form.control} name="sede" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Piso:</div>
+                            <div className="col-span-1 border-r border-black flex items-center">
+                                <FormField control={form.control} name="piso" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                            <div className="col-span-1 bg-gray-200 border-r border-black flex items-center font-semibold p-1">Tel:</div>
+                            <div className="col-span-2 flex items-center">
+                                <FormField control={form.control} name="tel" render={({ field }) => (
+                                    readOnly ? <p className="p-1 w-full">{field.value || 'N/A'}</p> : <Input {...field} value={field.value || ''} className="w-full h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>
+                                )}/>
+                            </div>
+                        </div>
+                    </div>
+                </section>
 
               <div className="print-break-before">
                 <section className={cn("border-t-0 border border-black", readOnly ? "bg-transparent" : "bg-white")}>
