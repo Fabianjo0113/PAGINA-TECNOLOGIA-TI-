@@ -547,46 +547,65 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
 
   try {
     const newOrderId = await runTransaction(db, async (transaction) => {
-      // 1. Get next order number
+      // --- READ PHASE ---
+      // All reads must happen before any writes.
       const counterSnap = await transaction.get(counterRef);
+
+      const productRefs = validation.data.items.map(item => doc(db, 'products', item.id));
+      const productSnaps = await Promise.all(productRefs.map(ref => transaction.get(ref)));
+      
+      // --- VALIDATION & PREPARATION PHASE ---
+      // Now that all reads are done, we can prepare the data for writing.
+      
+      // 1. Calculate the next order number
       let nextOrderValue = 1;
       if (counterSnap.exists()) {
         nextOrderValue = (counterSnap.data().currentValue || 0) + 1;
       }
       orderNumberFormatted = `ORD-${String(nextOrderValue).padStart(6, '0')}`;
+      
+      // 2. Validate stock for all items
+      for (let i = 0; i < productSnaps.length; i++) {
+        const productSnap = productSnaps[i];
+        const item = validation.data.items[i];
 
-      // 2. Prepare order payload
+        if (!productSnap.exists()) {
+          throw new Error(`Producto con ID ${item.id} no encontrado.`);
+        }
+        
+        const currentStock = productSnap.data().stock;
+        if (currentStock < item.quantity) {
+          throw new Error(`Stock insuficiente para el producto ${item.name}.`);
+        }
+      }
+
+      // --- WRITE PHASE ---
+      // With all reads and validation complete, we can now perform all writes.
+
+      // 1. Write the new order document
       const orderPayload = {
         ...validation.data,
         orderNumber: orderNumberFormatted,
         createdAt: Timestamp.now(),
       };
-      
       const newOrderRef = doc(collection(db, 'orders'));
       transaction.set(newOrderRef, orderPayload);
-
-      // 3. Update counter
+      
+      // 2. Update the order counter
       if (counterSnap.exists()) {
         transaction.update(counterRef, { currentValue: nextOrderValue });
       } else {
         transaction.set(counterRef, { currentValue: nextOrderValue });
       }
       
-      // 4. Update product stock
-      for (const item of validation.data.items) {
-          const productRef = doc(db, 'products', item.id);
-          const productSnap = await transaction.get(productRef);
-          if (!productSnap.exists()) {
-              throw new Error(`Producto con ID ${item.id} no encontrado.`);
-          }
-          const currentStock = productSnap.data().stock;
-          const newStock = currentStock - item.quantity;
-          if (newStock < 0) {
-              throw new Error(`Stock insuficiente para el producto ${item.name}.`);
-          }
-          transaction.update(productRef, { stock: newStock });
+      // 3. Update the stock for each product
+      for (let i = 0; i < productSnaps.length; i++) {
+        const productSnap = productSnaps[i];
+        const item = validation.data.items[i];
+        const newStock = productSnap.data().stock - item.quantity;
+        transaction.update(productSnap.ref, { stock: newStock });
       }
-
+      
       return newOrderRef.id;
     });
 
