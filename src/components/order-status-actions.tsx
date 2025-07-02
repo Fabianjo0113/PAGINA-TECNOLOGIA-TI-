@@ -6,7 +6,7 @@ import { updateOrderStatus } from '@/app/actions';
 import type { OrderData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ArrowRight } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -20,12 +20,12 @@ interface OrderStatusActionsProps {
   currentStatus: OrderData['status'];
 }
 
-const statusTransitions: Record<string, { next: OrderData['status'], label: string }[]> = {
-  pending: [{ next: 'processing', label: 'Marcar como Procesando' }],
-  processing: [{ next: 'shipped', label: 'Marcar como Despachado' }],
-  shipped: [{ next: 'delivered', label: 'Marcar como Entregado' }],
-  delivered: [],
-  cancelled: [],
+const statusTranslations: Record<OrderData['status'], string> = {
+  pending: 'Pendiente',
+  processing: 'Procesando',
+  shipped: 'Despachado',
+  delivered: 'Entregado',
+  cancelled: 'Cancelado',
 };
 
 const allStatuses: OrderData['status'][] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
@@ -44,7 +44,7 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
     if (result.success) {
       toast({
         title: "Estado Actualizado",
-        description: `El pedido ahora está en estado: ${newStatus}.`,
+        description: `El pedido ahora está en estado: ${statusTranslations[newStatus]}.`,
       });
     } else {
       toast({
@@ -64,7 +64,9 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
           </SelectTrigger>
           <SelectContent>
             {allStatuses.map(status => (
-              <SelectItem key={status} value={status} className="capitalize">{status}</SelectItem>
+              <SelectItem key={status} value={status}>
+                {statusTranslations[status]}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>

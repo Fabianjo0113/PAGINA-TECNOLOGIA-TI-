@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { OrderStatusActions } from '@/components/order-status-actions';
+import type { OrderData } from '@/lib/schema';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -16,6 +17,14 @@ const statusColors: { [key: string]: string } = {
   shipped: 'bg-indigo-100 text-indigo-800 border-indigo-200',
   delivered: 'bg-green-100 text-green-800 border-green-200',
   cancelled: 'bg-red-100 text-red-800 border-red-200',
+};
+
+const statusTranslations: Record<OrderData['status'], string> = {
+  pending: 'Pendiente',
+  processing: 'Procesando',
+  shipped: 'Despachado',
+  delivered: 'Entregado',
+  cancelled: 'Cancelado',
 };
 
 interface OrderDetailPageProps {
@@ -44,8 +53,8 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             </div>
             <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">Estado:</span>
-                <Badge variant="outline" className={cn("capitalize text-base", statusColors[order.status])}>
-                    {order.status}
+                <Badge variant="outline" className={cn("text-base", statusColors[order.status])}>
+                    {statusTranslations[order.status]}
                 </Badge>
             </div>
           </div>

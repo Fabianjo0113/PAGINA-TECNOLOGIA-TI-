@@ -9,6 +9,7 @@ import { Eye, ClipboardList } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import type { OrderData } from '@/lib/schema';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -16,6 +17,14 @@ const statusColors: { [key: string]: string } = {
   shipped: 'bg-indigo-100 text-indigo-800 border-indigo-200',
   delivered: 'bg-green-100 text-green-800 border-green-200',
   cancelled: 'bg-red-100 text-red-800 border-red-200',
+};
+
+const statusTranslations: Record<OrderData['status'], string> = {
+  pending: 'Pendiente',
+  processing: 'Procesando',
+  shipped: 'Despachado',
+  delivered: 'Entregado',
+  cancelled: 'Cancelado',
 };
 
 
@@ -65,8 +74,8 @@ export default async function AdminOrdersPage() {
                         <TableCell>{order.userEmail}</TableCell>
                         <TableCell>${order.totalPrice.toFixed(2)}</TableCell>
                         <TableCell>
-                            <Badge variant="outline" className={cn("capitalize", statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200')}>
-                                {order.status}
+                            <Badge variant="outline" className={cn(statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200')}>
+                                {statusTranslations[order.status]}
                             </Badge>
                         </TableCell>
                         <TableCell className="text-right">
