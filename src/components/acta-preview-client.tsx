@@ -59,68 +59,90 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       await waitForImagesToLoad(formCardElement);
 
       const canvas = await html2canvas(formCardElement, {
-        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
-        scrollX: 0, scrollY: -window.scrollY,
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: formCardElement.scrollWidth,
+        windowHeight: formCardElement.scrollHeight,
       });
 
       if (canvas.width === 0 || canvas.height === 0) {
         throw new Error("No se pudo capturar el contenido del formulario.");
       }
       
-      const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-      
       const margin = 10;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      
       const contentWidth = pdfWidth - (margin * 2);
-      const pageContentHeight = pdfHeight - (margin * 2) - 10; // Reserve 10mm for footer
-
-      const imgProps = pdf.getImageProperties(imgData);
-      const imgRatio = imgProps.height / imgProps.width;
-      const totalImgHeight = contentWidth * imgRatio;
-
-      let yPosition = 0;
-      let pages = 0;
-
-      const addFooterToPage = (pdfInstance: jsPDF) => {
-        const pageCount = pdfInstance.getNumberOfPages();
-        for (let i = 1; i <= pageCount; i++) {
-            pdfInstance.setPage(i);
-            const footerTextLeft = "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27";
-            const footerTextRight = "Aprueba: Junta Directiva";
-            pdfInstance.setFontSize(8);
-            pdfInstance.setTextColor('#0000FF');
-
-            const footerLineY = pdfHeight - margin - 5; 
-            pdfInstance.setDrawColor(204, 204, 204);
-            pdfInstance.line(margin, footerLineY, pdfWidth - margin, footerLineY);
-
-            const footerTextY = footerLineY + 4;
-            pdfInstance.text(footerTextLeft, margin, footerTextY);
-            
-            const rightTextWidth = pdfInstance.getStringUnitWidth(footerTextRight) * pdfInstance.getFontSize() / pdfInstance.internal.scaleFactor;
-            pdfInstance.text(footerTextRight, pdfWidth - margin - rightTextWidth, footerTextY);
-        }
-      };
       
-      while (yPosition > -totalImgHeight) {
-          if (pages > 0) {
-              pdf.addPage();
-          }
-          pdf.addImage(imgData, 'PNG', margin, yPosition + margin, contentWidth, totalImgHeight);
-          
-          yPosition -= pageContentHeight;
-          pages++;
+      const canvasProps = {
+        width: canvas.width,
+        height: canvas.height,
+        ratio: canvas.height / canvas.width,
+      };
 
-          if (pages > 20) {
-              console.error("PDF generation stopped: Exceeded 20 pages.");
-              break;
-          }
+      const addFooterToPage = (pdfInstance: jsPDF, pageNum: number) => {
+          pdfInstance.setPage(pageNum);
+          const footerTextLeft = "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27";
+          const footerTextRight = "Aprueba: Junta Directiva";
+          pdfInstance.setFontSize(8);
+          pdfInstance.setTextColor('#0000FF');
+
+          const footerLineY = pdfHeight - margin - 5; 
+          pdfInstance.setDrawColor(204, 204, 204);
+          pdfInstance.line(margin, footerLineY, pdfWidth - margin, footerLineY);
+
+          const footerTextY = footerLineY + 4;
+          pdfInstance.text(footerTextLeft, margin, footerTextY);
+          
+          const rightTextWidth = pdfInstance.getStringUnitWidth(footerTextRight) * pdfInstance.getFontSize() / pdfInstance.internal.scaleFactor;
+          pdfInstance.text(footerTextRight, pdfWidth - margin - rightTextWidth, footerTextY);
+      };
+
+      const breakElement = formCardElement.querySelector('.print-break-before') as HTMLElement;
+      
+      if (!breakElement) {
+        // Fallback to old slicing logic if no break element is found
+        const totalPdfHeight = contentWidth * canvasProps.ratio;
+        pdf.addImage(canvas.toDataURL('image/png', 1.0), 'PNG', margin, margin, contentWidth, totalPdfHeight);
+        addFooterToPage(pdf, 1);
+        return pdf;
+      }
+
+      // Calculate the split point
+      const splitPointPx = breakElement.offsetTop * 2; // scale is 2
+
+      // --- Page 1 ---
+      const page1Canvas = document.createElement('canvas');
+      page1Canvas.width = canvasProps.width;
+      page1Canvas.height = splitPointPx;
+      const ctx1 = page1Canvas.getContext('2d');
+      if (ctx1) {
+        ctx1.drawImage(canvas, 0, 0, canvasProps.width, splitPointPx, 0, 0, canvasProps.width, splitPointPx);
+        const page1ImgData = page1Canvas.toDataURL('image/png', 1.0);
+        const page1PdfHeight = contentWidth * (page1Canvas.height / page1Canvas.width);
+        pdf.addImage(page1ImgData, 'PNG', margin, margin, contentWidth, page1PdfHeight);
+        addFooterToPage(pdf, 1);
       }
       
-      addFooterToPage(pdf);
+      
+      // --- Page 2 ---
+      pdf.addPage();
+      const page2Canvas = document.createElement('canvas');
+      page2Canvas.width = canvasProps.width;
+      page2Canvas.height = canvasProps.height - splitPointPx;
+      const ctx2 = page2Canvas.getContext('2d');
+      if (ctx2) {
+        ctx2.drawImage(canvas, 0, splitPointPx, canvasProps.width, page2Canvas.height, 0, 0, canvasProps.width, page2Canvas.height);
+        const page2ImgData = page2Canvas.toDataURL('image/png', 1.0);
+        const page2PdfHeight = contentWidth * (page2Canvas.height / page2Canvas.width);
+        pdf.addImage(page2ImgData, 'PNG', margin, margin, contentWidth, page2PdfHeight);
+        addFooterToPage(pdf, 2);
+      }
       
       return pdf;
 
