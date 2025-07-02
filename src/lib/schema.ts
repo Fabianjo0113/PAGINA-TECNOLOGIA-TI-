@@ -276,6 +276,7 @@ export const OrderSchema = z.object({
   items: z.array(OrderItemSchema),
   totalPrice: z.number(),
   shippingAddress: ShippingAddressSchema,
+  zonaticCaseNumber: z.string().min(1, "El número de caso Zonatic es requerido."),
   status: z.enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled']).default('pending'),
   createdAt: z.date().optional(),
   orderNumber: z.string().optional(),

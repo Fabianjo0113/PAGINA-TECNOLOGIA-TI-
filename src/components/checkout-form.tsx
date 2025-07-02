@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -36,6 +37,7 @@ export function CheckoutForm() {
       },
       items: [],
       totalPrice: 0,
+      zonaticCaseNumber: '',
     },
   });
 
@@ -109,28 +111,25 @@ export function CheckoutForm() {
         <Card>
             <CardHeader>
                 <CardTitle>Información de Pago</CardTitle>
-                <CardDescription>Esta es una demostración. No ingrese datos reales.</CardDescription>
+                <CardDescription>El pedido se procesará utilizando un número de caso de Zonatic.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                 <FormItem>
-                    <FormLabel>Número de Tarjeta</FormLabel>
-                    <FormControl><Input placeholder="**** **** **** 1234" /></FormControl>
-                </FormItem>
-                <div className="grid grid-cols-2 gap-4">
-                    <FormItem>
-                        <FormLabel>Fecha de Vencimiento</FormLabel>
-                        <FormControl><Input placeholder="MM/AA" /></FormControl>
-                    </FormItem>
-                     <FormItem>
-                        <FormLabel>CVC</FormLabel>
-                        <FormControl><Input placeholder="123" /></FormControl>
-                    </FormItem>
-                </div>
+            <CardContent>
+                <FormField
+                    control={form.control}
+                    name="zonaticCaseNumber"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Número de Caso Zonatic</FormLabel>
+                            <FormControl><Input placeholder="Ej: ZT-12345" {...field} /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
             </CardContent>
         </Card>
 
         <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
-          {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Procesando...</> : `Pagar $${totalPrice.toFixed(2)}`}
+          {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Procesando...</> : `Confirmar Pedido por $${totalPrice.toFixed(2)}`}
         </Button>
       </form>
     </Form>
