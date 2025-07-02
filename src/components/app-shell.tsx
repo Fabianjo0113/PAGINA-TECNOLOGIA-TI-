@@ -159,7 +159,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       <Sidebar>
         <SidebarHeader className="bg-white items-center justify-center py-2">
            <Link href="/">
-                <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
            </Link>
         </SidebarHeader>
 
@@ -225,7 +225,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       </SidebarMenuSub>
                     </>
                   ) : (
-                    <SidebarMenuButton asChild isActive={getIsActive(item.href!)}>
+                    <SidebarMenuButton asChild isActive={item.href!}>
                       <Link href={item.href!} className="justify-between">
                         <div className="flex gap-2 items-center">
                           <item.icon className="h-4 w-4 shrink-0" />
