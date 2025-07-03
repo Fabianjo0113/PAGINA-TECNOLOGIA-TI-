@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
-import { Eye, PlusCircle, Pencil } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, Workflow } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -35,11 +35,18 @@ export default async function ActasListPage() {
     <div className="w-full">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Listado de Actas y Programación</h1>
-        <Button asChild>
-          <Link href="/crear-acta">
-            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+           <Button asChild variant="outline">
+              <Link href="/actas/flujo">
+                <Workflow className="mr-2 h-4 w-4" /> Ver Flujo
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/crear-acta">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
+              </Link>
+            </Button>
+        </div>
       </div>
 
       {actas.length === 0 ? (
