@@ -50,11 +50,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
       return null;
     }
-
-    // Save original background and temporarily remove it for canvas capture
-    const originalBackground = formCardElement.style.backgroundImage;
-    formCardElement.style.backgroundImage = 'none';
-
+    
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
 
@@ -65,7 +61,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const canvas = await html2canvas(formCardElement, {
         scale: 2,
         useCORS: true,
-        backgroundColor: null, // Capture with a transparent background
+        backgroundColor: '#ffffff',
         logging: false,
         scrollX: 0,
         scrollY: 0,
@@ -78,7 +74,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       }
       
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-      const bgImageUrl = 'https://i.ibb.co/hRmNq6qD/Imagen4.png';
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
@@ -112,7 +107,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       if (!breakElement) {
         // Fallback to old slicing logic if no break element is found
         const totalPdfHeight = contentWidth * canvasProps.ratio;
-        pdf.addImage(bgImageUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
         pdf.addImage(canvas.toDataURL('image/png', 1.0), 'PNG', margin, topMargin, contentWidth, totalPdfHeight);
         addFooterToPage(pdf, 1);
         return pdf;
@@ -131,7 +125,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const page1ImgData = page1Canvas.toDataURL('image/png', 1.0);
         const page1PdfHeight = contentWidth * (page1Canvas.height / page1Canvas.width);
         
-        pdf.addImage(bgImageUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
         pdf.addImage(page1ImgData, 'PNG', margin, topMargin, contentWidth, page1PdfHeight);
         addFooterToPage(pdf, 1);
       }
@@ -148,7 +141,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const page2ImgData = page2Canvas.toDataURL('image/png', 1.0);
         const page2PdfHeight = contentWidth * (page2Canvas.height / page2Canvas.width);
         
-        pdf.addImage(bgImageUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
         pdf.addImage(page2ImgData, 'PNG', margin, topMargin, contentWidth, page2PdfHeight);
         addFooterToPage(pdf, 2);
       }
@@ -164,8 +156,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       });
       return null;
     } finally {
-      // Restore background
-      formCardElement.style.backgroundImage = originalBackground;
       formCardElement.classList.remove('pdf-render-mode');
     }
   }, [waitForImagesToLoad, toast]);

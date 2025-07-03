@@ -50,11 +50,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
       return null;
     }
-
-    // Save original background and temporarily remove it for canvas capture
-    const originalBackground = formCardElement.style.backgroundImage;
-    formCardElement.style.backgroundImage = 'none';
-
+    
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
 
@@ -63,7 +59,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       await waitForImagesToLoad(formCardElement);
 
       const canvas = await html2canvas(formCardElement, {
-        scale: 2, useCORS: true, backgroundColor: null, logging: false,
+        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
         scrollX: 0, scrollY: -window.scrollY,
       });
 
@@ -73,7 +69,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-      const bgImageUrl = 'https://i.ibb.co/hRmNq6qD/Imagen4.png';
       
       const margin = 0;
       const topMargin = 10;
@@ -112,7 +107,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
           if (pages > 0) {
               pdf.addPage();
           }
-          pdf.addImage(bgImageUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
           pdf.addImage(imgData, 'PNG', margin, yPosition + topMargin, contentWidth, totalImgHeight);
           
           yPosition -= pageContentHeight;
@@ -137,7 +131,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       });
       return null;
     } finally {
-      formCardElement.style.backgroundImage = originalBackground;
       formCardElement.classList.remove('pdf-render-mode');
     }
   }, [waitForImagesToLoad, toast]);
