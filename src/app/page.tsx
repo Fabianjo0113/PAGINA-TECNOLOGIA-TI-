@@ -5,7 +5,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, Truck, ShoppingCart, Store, Wrench, ClipboardList } from 'lucide-react';
+import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, Truck, ShoppingCart, Store, Wrench, ClipboardList, Workflow } from 'lucide-react';
 import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -23,6 +23,7 @@ const navConfig = [
     subItems: [
       { href: '/crear-acta', label: 'Checklist de mantenimientos', icon: FilePlus, description: 'Crear un nuevo checklist de mantenimiento.' },
       { href: '/actas', label: 'Listado Actas', icon: List, admin: true, description: 'Consultar las actas de mantenimiento existentes.' },
+      { href: '/actas/flujo', label: 'Ver Flujo del Proceso', icon: Workflow, description: 'Visualizar el flujo del proceso de actas.' }
     ]
   },
   {
@@ -106,9 +107,9 @@ export default function MainMenuPage() {
             .flatMap(item => {
                 if (item.subItems) {
                     const filteredSubs = item.subItems.filter(sub => !sub.admin || isAdmin);
-                    // For standard user, only show "Checklist de mantenimientos" card
+                    // For standard user, only show items that are not admin-only
                     if (!isAdmin) {
-                        return filteredSubs.filter(sub => sub.href === '/crear-acta');
+                        return filteredSubs;
                     }
                     return filteredSubs;
                 }
