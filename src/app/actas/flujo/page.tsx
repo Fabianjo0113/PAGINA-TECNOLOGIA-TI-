@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -8,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Document, Packer, Paragraph, ImageRun, TextRun, HeadingLevel, AlignmentType } from 'docx';
-import { saveAs } from 'file-saver';
+import jsPDF from 'jspdf';
 
 const flowchartDefinition = `
 graph TD
@@ -83,7 +81,7 @@ export default function ActaFlowchartPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  const handleExportToWord = async () => {
+  const handleExportToPdf = async () => {
     if (!svg) {
       console.error("SVG content is not available for export.");
       return;
@@ -91,8 +89,14 @@ export default function ActaFlowchartPage() {
     setIsExporting(true);
   
     try {
+      const pdf = new jsPDF({
+        orientation: 'p',
+        unit: 'mm',
+        format: 'letter'
+      });
+
+      // --- Add Diagram Image ---
       const image = new Image();
-      // Use a data URI to avoid tainting the canvas
       const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 
       const pngBlob = await new Promise<Blob | null>((resolve) => {
@@ -120,88 +124,61 @@ export default function ActaFlowchartPage() {
   
       if (!pngBlob) throw new Error("Failed to convert SVG to PNG.");
       
-      const imageBuffer = await pngBlob.arrayBuffer();
-  
-      const doc = new Document({
-        sections: [{
-          children: [
-            new Paragraph({
-                text: "Diagrama de Flujo del Proceso de Mantenimiento",
-                heading: HeadingLevel.HEADING_1,
-                alignment: AlignmentType.CENTER,
-                spacing: { after: 400 },
-            }),
-            new Paragraph({
-              children: [
-                new ImageRun({
-                  data: imageBuffer,
-                  transformation: {
-                    width: 600,
-                    height: (600 / image.width) * image.height,
-                  },
-                }),
-              ],
-            }),
-             new Paragraph({
-              text: "Código Fuente del Diagrama (Editable)",
-              heading: HeadingLevel.HEADING_2,
-              spacing: { before: 400, after: 200 },
-            }),
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: "Puedes copiar este código y pegarlo en un editor en línea como mermaid.live para editar el diagrama.",
-                  italics: true,
-                  color: "888888",
-                  size: 18, // 9pt
-                }),
-              ],
-               spacing: { after: 100 },
-            }),
-            new Paragraph({
-              text: flowchartDefinition.trim(),
-              style: "code",
-            }),
-          ],
-        }],
-        styles: {
-            paragraphStyles: [
-                {
-                    id: "code",
-                    name: "Code Block",
-                    basedOn: "Normal",
-                    next: "Normal",
-                    run: {
-                      font: {
-                          name: "Consolas",
-                      },
-                      size: 18, // 9pt
-                    },
-                    paragraph: {
-                        border: {
-                            top: { style: "single", size: 4, color: "auto" },
-                            bottom: { style: "single", size: 4, color: "auto" },
-                            left: { style: "single", size: 4, color: "auto" },
-                            right: { style: "single", size: 4, color: "auto" },
-                        },
-                        shading: {
-                            type: "clear",
-                            fill: "F1F1F1",
-                            color: "auto",
-                        },
-                        indent: { left: 400, right: 400 },
-                        spacing: { before: 200, after: 200, line: 276 },
-                    },
-                },
-            ],
-        },
-      });
-  
-      const docxBlob = await Packer.toBlob(doc);
-      saveAs(docxBlob, "diagrama-flujo-mantenimiento.docx");
+      const pngBuffer = await pngBlob.arrayBuffer();
+
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const margin = 15;
+      const contentWidth = pdfWidth - margin * 2;
+
+      pdf.setFontSize(18);
+      pdf.text("Diagrama de Flujo del Proceso de Mantenimiento", pdfWidth / 2, margin, { align: 'center' });
+
+      const imgWidth = image.width;
+      const imgHeight = image.height;
+      const aspectRatio = imgHeight / imgWidth;
+      const imgPdfHeight = contentWidth * aspectRatio;
+      
+      let currentY = margin + 10;
+      pdf.addImage(pngBuffer, 'PNG', margin, currentY, contentWidth, imgPdfHeight);
+      currentY += imgPdfHeight + 10;
+
+
+      // --- Add Source Code ---
+      const checkAndAddPage = (heightNeeded: number) => {
+        if (currentY + heightNeeded > pdf.internal.pageSize.getHeight() - margin) {
+            pdf.addPage();
+            currentY = margin;
+        }
+      }
+
+      checkAndAddPage(20);
+      pdf.setFontSize(14);
+      pdf.text("Código Fuente del Diagrama (Editable)", margin, currentY);
+      currentY += 7;
+
+      checkAndAddPage(5);
+      pdf.setFontSize(9);
+      pdf.setTextColor(100); // Gray color
+      pdf.text("Puedes copiar este código y pegarlo en un editor en línea como mermaid.live para editar el diagrama.", margin, currentY);
+      currentY += 10;
+
+      checkAndAddPage(10);
+      pdf.setFontSize(8);
+      pdf.setFont('courier', 'normal');
+      pdf.setTextColor(0); // Black color
+
+      const codeLines = pdf.splitTextToSize(flowchartDefinition.trim(), contentWidth);
+      
+      for (const line of codeLines) {
+        checkAndAddPage(4); // Approximate height of a line
+        pdf.text(line, margin, currentY);
+        currentY += 4;
+      }
+
+      pdf.save("diagrama-flujo-mantenimiento.pdf");
   
     } catch (error) {
-      console.error("Error exporting to Word:", error);
+      console.error("Error exporting to PDF:", error);
     } finally {
       setIsExporting(false);
     }
@@ -212,9 +189,9 @@ export default function ActaFlowchartPage() {
         <div className="flex justify-between items-center mb-8">
             <h1 className="text-3xl font-bold">Diagrama de Flujo del Proceso</h1>
              <div className="flex items-center gap-2">
-              <Button onClick={handleExportToWord} variant="outline" disabled={isExporting || loading}>
+              <Button onClick={handleExportToPdf} variant="outline" disabled={isExporting || loading}>
                 {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                {isExporting ? 'Exportando...' : 'Exportar a Word'}
+                {isExporting ? 'Exportando...' : 'Exportar a PDF'}
               </Button>
               <Button asChild variant="outline">
                 <Link href="/actas">
