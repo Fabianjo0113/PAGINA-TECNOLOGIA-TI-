@@ -51,6 +51,10 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       return null;
     }
 
+    // Save original background and temporarily remove it for canvas capture
+    const originalBackground = formCardElement.style.backgroundImage;
+    formCardElement.style.backgroundImage = 'none';
+
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
 
@@ -59,7 +63,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       await waitForImagesToLoad(formCardElement);
 
       const canvas = await html2canvas(formCardElement, {
-        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
+        scale: 2, useCORS: true, backgroundColor: null, logging: false,
         scrollX: 0, scrollY: -window.scrollY,
       });
 
@@ -69,13 +73,15 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+      const bgImageUrl = 'https://i.ibb.co/hRmNq6qD/Imagen4.png';
       
-      const margin = 10;
+      const margin = 0;
+      const topMargin = 10;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
       const contentWidth = pdfWidth - (margin * 2);
-      const pageContentHeight = pdfHeight - (margin * 2) - 10; // Reserve 10mm for footer
+      const pageContentHeight = pdfHeight - (topMargin * 2);
 
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
@@ -93,15 +99,12 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             pdfInstance.setFontSize(8);
             pdfInstance.setTextColor('#0000FF');
 
-            const footerLineY = pdfHeight - margin - 5;
-            pdfInstance.setDrawColor(204, 204, 204);
-            pdfInstance.line(margin, footerLineY, pdfWidth - margin, footerLineY);
-
+            const footerLineY = pdfHeight - topMargin - 1;
             const footerTextY = footerLineY + 4;
-            pdfInstance.text(footerTextLeft, margin, footerTextY);
+            pdfInstance.text(footerTextLeft, margin + 1, footerTextY);
             
             const rightTextWidth = pdfInstance.getStringUnitWidth(footerTextRight) * pdfInstance.getFontSize() / pdfInstance.internal.scaleFactor;
-            pdfInstance.text(footerTextRight, pdfWidth - margin - rightTextWidth, footerTextY);
+            pdfInstance.text(footerTextRight, pdfWidth - (margin + 1) - rightTextWidth, footerTextY);
         }
       };
       
@@ -109,7 +112,8 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
           if (pages > 0) {
               pdf.addPage();
           }
-          pdf.addImage(imgData, 'PNG', margin, yPosition + margin, contentWidth, totalImgHeight);
+          pdf.addImage(bgImageUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+          pdf.addImage(imgData, 'PNG', margin, yPosition + topMargin, contentWidth, totalImgHeight);
           
           yPosition -= pageContentHeight;
           pages++;
@@ -133,6 +137,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       });
       return null;
     } finally {
+      formCardElement.style.backgroundImage = originalBackground;
       formCardElement.classList.remove('pdf-render-mode');
     }
   }, [waitForImagesToLoad, toast]);

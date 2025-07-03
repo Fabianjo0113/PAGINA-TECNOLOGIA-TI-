@@ -51,6 +51,10 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       return null;
     }
 
+    // Save original background and temporarily remove it for canvas capture
+    const originalBackground = formElement.style.backgroundImage;
+    formElement.style.backgroundImage = 'none';
+
     formElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
 
@@ -60,7 +64,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       await new Promise(resolve => setTimeout(resolve, 100));
 
       const canvas = await html2canvas(formElement, {
-        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
+        scale: 2, useCORS: true, backgroundColor: null, logging: false,
         scrollX: 0, scrollY: -window.scrollY,
       });
 
@@ -70,11 +74,13 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       
       const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+      const bgImageUrl = 'https://i.ibb.co/hRmNq6qD/Imagen4.png';
       
-      const margin = 10;
+      const margin = 0;
+      const topMargin = 10;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const pageContentHeight = pdfHeight - (margin * 2);
+      const pageContentHeight = pdfHeight - (topMargin * 2);
       const contentWidth = pdfWidth - (margin * 2);
 
       const imgProps = pdf.getImageProperties(imgData);
@@ -88,7 +94,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
           if (pages > 0) {
               pdf.addPage();
           }
-          pdf.addImage(imgData, 'PNG', margin, yPosition + margin, contentWidth, totalImgHeight);
+          pdf.addImage(bgImageUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+          pdf.addImage(imgData, 'PNG', margin, yPosition + topMargin, contentWidth, totalImgHeight);
           
           yPosition -= pageContentHeight;
           pages++;
@@ -105,6 +112,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       toast({ title: "Error de Generación de PDF", description: "No se pudo generar el PDF.", variant: "destructive" });
       return null;
     } finally {
+      formElement.style.backgroundImage = originalBackground;
       formElement.classList.remove('pdf-render-mode');
     }
   }, [waitForImagesToLoad, toast]);
