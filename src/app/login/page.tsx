@@ -172,7 +172,7 @@ export default function LoginPage() {
 
         {/* Right Side: Image and Promo */}
         <div className="hidden lg:flex flex-col items-center justify-center relative bg-[#F6FBFF] p-12">
-            <div className="absolute top-8 left-8">
+            <div className="absolute top-8 right-8">
                  <Image src="https://i.ibb.co/fGZLD80h/logo-mutualser-largo.png" alt="Mutualser Logo" width={200} height={40} className="object-contain" />
             </div>
             <div className="logo-container">
