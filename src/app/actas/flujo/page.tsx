@@ -50,14 +50,14 @@ mermaid.initialize({
   theme: 'base',
   themeVariables: {
     background: '#ffffff',
-    primaryColor: 'hsl(var(--secondary))',
-    primaryTextColor: 'hsl(var(--secondary-foreground))',
-    primaryBorderColor: 'hsl(var(--border))',
-    lineColor: 'hsl(var(--primary))',
-    textColor: 'hsl(var(--foreground))',
+    primaryColor: '#F8F9FA', // Corresponds to --secondary
+    primaryTextColor: '#1C2B3A', // Corresponds to --secondary-foreground
+    primaryBorderColor: '#DEE2E6', // Corresponds to --border
+    lineColor: '#3B82F6', // Corresponds to --primary (approximated)
+    textColor: '#030712', // Corresponds to --foreground
     fontSize: '14px',
-    clusterBkg: 'hsl(var(--card))',
-    clusterBorder: 'hsl(var(--border))',
+    clusterBkg: '#FFFFFF', // Corresponds to --card
+    clusterBorder: '#DEE2E6', // Corresponds to --border
   }
 });
 
