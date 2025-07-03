@@ -1,3 +1,4 @@
+
 import { getInventory } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -5,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { format } from 'date-fns';
 import { Download, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import Link from 'next/link';
 
 export default async function InventoryPage() {
   const inventory = await getInventory();
@@ -43,22 +45,33 @@ export default async function InventoryPage() {
                   <TableHead>Placa</TableHead>
                   <TableHead>Modelo</TableHead>
                   <TableHead>Fecha de Registro</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {inventory.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.tipo || 'N/A'}</TableCell>
-                    <TableCell>{item.sede || 'N/A'}</TableCell>
-                    <TableCell>{item.nombreUsuario || 'N/A'}</TableCell>
-                    <TableCell>{item.serial || 'N/A'}</TableCell>
-                    <TableCell>{item.placa || 'N/A'}</TableCell>
-                    <TableCell>{item.modelo || 'N/A'}</TableCell>
-                    <TableCell>
-                      {item.fechaCreacion ? format(new Date(item.fechaCreacion), 'dd/MM/yyyy') : 'N/A'}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {inventory.map((item) => {
+                  const actaId = item.id.split('-')[0];
+                  return (
+                    <TableRow key={item.id}>
+                      <TableCell>{item.tipo || 'N/A'}</TableCell>
+                      <TableCell>{item.sede || 'N/A'}</TableCell>
+                      <TableCell>{item.nombreUsuario || 'N/A'}</TableCell>
+                      <TableCell>{item.serial || 'N/A'}</TableCell>
+                      <TableCell>{item.placa || 'N/A'}</TableCell>
+                      <TableCell>{item.modelo || 'N/A'}</TableCell>
+                      <TableCell>
+                        {item.fechaCreacion ? format(new Date(item.fechaCreacion), 'dd/MM/yyyy') : 'N/A'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/actas/${actaId}`}>
+                            Acta de Mantenimiento
+                          </Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </CardContent>
