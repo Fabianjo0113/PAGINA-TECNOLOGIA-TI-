@@ -112,8 +112,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
+  const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase(), [user]);
+
   useEffect(() => {
-    if (user) {
+    if (user && isAdmin) {
       const fetchCounts = async () => {
         setIsNotifLoading(true);
         try {
@@ -131,14 +133,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         }
       };
       fetchCounts();
+    } else {
+        setIsNotifLoading(false);
     }
-  }, [user]);
+  }, [user, isAdmin]);
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
   
   const publicRoutes = useMemo(() => ['/login', '/signup'], []);
-
-  const isAdmin = user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   const navItems = useMemo(() => {
     return navConfig
@@ -318,13 +320,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             {/* Right Group */}
             <div className="flex items-center gap-4">
                 <div className="hidden md:flex items-center gap-5 text-xs font-semibold" style={{ color: '#5cb85c' }}>
-                    <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
-                        <ShoppingCart className="h-5 w-5" />
-                        <span>Carrito</span>
-                        {cartCount > 0 && (
-                            <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center rounded-full p-0">{cartCount}</Badge>
-                        )}
-                    </Link>
+                    {isAdmin && (
+                      <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                          <ShoppingCart className="h-5 w-5" />
+                          <span>Carrito</span>
+                          {cartCount > 0 && (
+                              <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center rounded-full p-0">{cartCount}</Badge>
+                          )}
+                      </Link>
+                    )}
                     <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
                         <Users className="h-5 w-5" />
                         <div className="flex items-center">
@@ -353,43 +357,45 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
-                          <Bell className="h-5 w-5" />
-                          <span>Notificaciones</span>
-                          {totalNotifications > 0 && !isNotifLoading && (
-                            <Badge variant="destructive" className="absolute -top-1 right-1 h-5 w-5 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
-                          )}
-                          {isNotifLoading && (
-                            <span className="absolute -top-1 right-1 flex h-3 w-3">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-3 w-3 bg-primary/80"></span>
-                            </span>
-                          )}
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-64 text-foreground">
-                        <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        {isNotifLoading ? (
-                          <div className="p-2 flex items-center justify-center">
-                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                          </div>
-                        ) : totalNotifications > 0 ? (
-                          <>
-                            <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                            <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                            <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
-                            <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
-                          </>
-                        ) : (
-                          <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                            No tienes notificaciones.
-                          </div>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {isAdmin && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
+                              <Bell className="h-5 w-5" />
+                              <span>Notificaciones</span>
+                              {totalNotifications > 0 && !isNotifLoading && (
+                                <Badge variant="destructive" className="absolute -top-1 right-1 h-5 w-5 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
+                              )}
+                              {isNotifLoading && (
+                                <span className="absolute -top-1 right-1 flex h-3 w-3">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-primary/80"></span>
+                                </span>
+                              )}
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-64 text-foreground">
+                            <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {isNotifLoading ? (
+                              <div className="p-2 flex items-center justify-center">
+                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                              </div>
+                            ) : totalNotifications > 0 ? (
+                              <>
+                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                                <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
+                                <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
+                              </>
+                            ) : (
+                              <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                No tienes notificaciones.
+                              </div>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
                     <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
                         <Layers className="h-5 w-5" />
                         <span>Más</span>
@@ -402,44 +408,48 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                 {/* Mobile Menu */}
                 <div className="md:hidden flex items-center gap-2">
-                     <Link href="/cart" className="relative">
-                        <Button variant="ghost" size="icon">
-                            <ShoppingCart className="h-5 w-5 text-gray-600" />
-                        </Button>
-                        {cartCount > 0 && (
-                            <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
-                        )}
-                    </Link>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="relative">
-                              <Bell className="h-5 w-5 text-gray-600" />
-                              {totalNotifications > 0 && !isNotifLoading && (
-                                <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
-                              )}
-                          </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-64 text-foreground">
-                        <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        {isNotifLoading ? (
-                          <div className="p-2 flex items-center justify-center">
-                            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                          </div>
-                        ) : totalNotifications > 0 ? (
-                          <>
-                            <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                            <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                            <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
-                            <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
-                          </>
-                        ) : (
-                          <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                            No tienes notificaciones.
-                          </div>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                     {isAdmin && (
+                        <Link href="/cart" className="relative">
+                            <Button variant="ghost" size="icon">
+                                <ShoppingCart className="h-5 w-5 text-gray-600" />
+                            </Button>
+                            {cartCount > 0 && (
+                                <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
+                            )}
+                        </Link>
+                     )}
+                    {isAdmin && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="relative">
+                                  <Bell className="h-5 w-5 text-gray-600" />
+                                  {totalNotifications > 0 && !isNotifLoading && (
+                                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
+                                  )}
+                              </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-64 text-foreground">
+                            <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {isNotifLoading ? (
+                              <div className="p-2 flex items-center justify-center">
+                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                              </div>
+                            ) : totalNotifications > 0 ? (
+                              <>
+                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                                <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
+                                <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
+                              </>
+                            ) : (
+                              <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                No tienes notificaciones.
+                              </div>
+                            )}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
                     <Button onClick={handleLogout} variant="ghost" size="icon">
                         <LogOut className="h-5 w-5 text-gray-600" />
                     </Button>
