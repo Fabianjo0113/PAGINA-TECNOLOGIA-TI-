@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Document, Packer, Paragraph, ImageRun } from 'docx';
+import { Document, Packer, Paragraph, ImageRun, TextRun, HeadingLevel, AlignmentType } from 'docx';
 import { saveAs } from 'file-saver';
 
 const flowchartDefinition = `
@@ -126,6 +126,12 @@ export default function ActaFlowchartPage() {
         sections: [{
           children: [
             new Paragraph({
+                text: "Diagrama de Flujo del Proceso de Mantenimiento",
+                heading: HeadingLevel.HEADING_1,
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 400 },
+            }),
+            new Paragraph({
               children: [
                 new ImageRun({
                   data: imageBuffer,
@@ -136,8 +142,59 @@ export default function ActaFlowchartPage() {
                 }),
               ],
             }),
+             new Paragraph({
+              text: "Código Fuente del Diagrama (Editable)",
+              heading: HeadingLevel.HEADING_2,
+              spacing: { before: 400, after: 200 },
+            }),
+            new Paragraph({
+              children: [
+                new TextRun({
+                  text: "Puedes copiar este código y pegarlo en un editor en línea como mermaid.live para editar el diagrama.",
+                  italics: true,
+                  color: "888888",
+                  size: 18, // 9pt
+                }),
+              ],
+               spacing: { after: 100 },
+            }),
+            new Paragraph({
+              text: flowchartDefinition.trim(),
+              style: "code",
+            }),
           ],
         }],
+        styles: {
+            paragraphStyles: [
+                {
+                    id: "code",
+                    name: "Code Block",
+                    basedOn: "Normal",
+                    next: "Normal",
+                    run: {
+                      font: {
+                          name: "Consolas",
+                      },
+                      size: 18, // 9pt
+                    },
+                    paragraph: {
+                        border: {
+                            top: { style: "single", size: 4, color: "auto" },
+                            bottom: { style: "single", size: 4, color: "auto" },
+                            left: { style: "single", size: 4, color: "auto" },
+                            right: { style: "single", size: 4, color: "auto" },
+                        },
+                        shading: {
+                            type: "clear",
+                            fill: "F1F1F1",
+                            color: "auto",
+                        },
+                        indent: { left: 400, right: 400 },
+                        spacing: { before: 200, after: 200, line: 276 },
+                    },
+                },
+            ],
+        },
       });
   
       const docxBlob = await Packer.toBlob(doc);
