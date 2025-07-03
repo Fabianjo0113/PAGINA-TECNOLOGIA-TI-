@@ -737,3 +737,47 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
     return 0;
   }
 }
+
+export interface InventoryItem {
+  id: string; // Acta ID + equipment index
+  tipo: string;
+  sede?: string;
+  nombreUsuario?: string;
+  serial?: string;
+  placa?: string;
+  modelo?: string;
+  fechaCreacion?: Date;
+}
+
+export async function getInventory(): Promise<InventoryItem[]> {
+  try {
+    const actasCollection = collection(db, 'actas');
+    const q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    
+    const inventory: InventoryItem[] = [];
+    
+    querySnapshot.docs.forEach(doc => {
+      const acta = doc.data() as ActaData;
+      if (acta.equipos && acta.equipos.length > 0) {
+        acta.equipos.forEach((equipo, index) => {
+          inventory.push({
+            id: `${doc.id}-${index}`,
+            tipo: equipo.tipo,
+            sede: acta.sede,
+            nombreUsuario: acta.nombreUsuario,
+            serial: equipo.serial,
+            placa: equipo.placa,
+            modelo: equipo.modelo,
+            fechaCreacion: (acta.fechaCreacion as Timestamp)?.toDate(),
+          });
+        });
+      }
+    });
+
+    return inventory;
+  } catch (error) {
+    console.error("Error fetching inventory: ", error);
+    return [];
+  }
+}

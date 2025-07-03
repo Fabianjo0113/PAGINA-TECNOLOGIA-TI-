@@ -5,7 +5,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, Truck, ShoppingCart, Store, Wrench, ClipboardList, Workflow } from 'lucide-react';
+import { Home, FileText, Package, FilePlus, List, PackageOpen, LayoutDashboard, LogOut, Truck, ShoppingCart, Store, Wrench, ClipboardList, Workflow, Archive } from 'lucide-react';
 import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -45,6 +45,7 @@ const navConfig = [
       { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List, description: 'Consultar remisiones existentes.' }
     ]
   },
+   { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, admin: true, description: 'Consulta el inventario de equipos tecnológicos.' },
   {
     label: 'e-lab Tienda',
     icon: ShoppingCart,

@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,12 @@ const navConfig = [
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
       { href: '/remisiones/historial', label: 'Historial', icon: List },
     ]
+  },
+  {
+    label: 'Inventario',
+    icon: Archive,
+    admin: true,
+    href: '/inventario',
   },
   {
     label: 'e-lab Tienda',
@@ -276,13 +282,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       </SidebarMenuSub>
                     </>
                   ) : (
-                    <SidebarMenuButton asChild isActive={item.href!}>
+                    <SidebarMenuButton asChild isActive={getIsActive(item.href!)}>
                       <Link href={item.href!} className="justify-between">
                         <div className="flex gap-2 items-center">
                           <item.icon className="h-4 w-4 shrink-0" />
                           <span>{item.label}</span>
                         </div>
-                        <ChevronDown className="-rotate-90 h-4 w-4" />
+                        <ChevronRight className="ml-auto h-4 w-4" />
                       </Link>
                     </SidebarMenuButton>
                   )}
