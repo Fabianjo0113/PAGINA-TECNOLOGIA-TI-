@@ -23,6 +23,8 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+
 const MicrosoftIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg viewBox="0 0 21 21" height="1.2em" width="1.2em" {...props} className="mr-2">
       <path fill="#f25022" d="M1 1h9v9H1z" />
@@ -49,13 +51,21 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
     try {
-      // Assuming 'email' field from form corresponds to 'username' which is an email
-      await signInWithEmailAndPassword(auth, data.email, data.password);
+      const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
+
       toast({
         title: "Inicio de Sesión Exitoso",
         description: "Bienvenido de nuevo!",
       });
-      router.push('/');
+
+      const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      if (isAdmin) {
+        router.push('/');
+      } else {
+        router.push('/crear-acta');
+      }
+
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión.";
       if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
@@ -83,7 +93,14 @@ export default function LoginPage() {
         title: "Inicio de Sesión Exitoso",
         description: `Bienvenido de nuevo, ${user.displayName || user.email}!`,
       });
-      router.push('/');
+
+      const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      if (isAdmin) {
+        router.push('/');
+      } else {
+        router.push('/crear-acta');
+      }
+      
     } catch (error: any)
 {
       let errorMessage = "Ocurrió un error al iniciar sesión con Microsoft.";
