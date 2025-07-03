@@ -85,32 +85,45 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleFormSubmit)}
-        className="w-full space-y-4"
+        className="w-full space-y-4 bg-white"
         id="remision-form"
-        style={readOnly ? {
-          backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')`,
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: 'contain',
-          backgroundColor: 'white',
-        } : {}}
       >
+        {readOnly && (
+          <div
+            className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
+            style={{ backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')` }}
+          >
+            {initialData?.consecutivo && (
+              <div className="absolute bottom-1 right-4 text-right">
+                <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
+                <div className="flex justify-end items-baseline gap-2">
+                  <p className="text-sm font-bold text-gray-700 font-sans">REMISION DE ELEMENTOS</p>
+                  <p className="text-lg font-bold text-red-600 font-sans">
+                    {initialData.consecutivo}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         
         <Card className={cn("w-full", readOnly && "bg-transparent border-0 shadow-none")}>
-            <CardHeader className="p-4">
-                <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                        <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain" />
-                        <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={40} height={40} className="object-contain" />
-                    </div>
-                     <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
-                </div>
-                 <CardTitle className="flex items-center font-semibold text-center justify-center pt-2" style={{color: 'hsl(var(--primary))'}}>
-                    <FileText className="mr-2 h-5 w-5" />
-                    Información General
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-2 p-4">
+            {!readOnly && (
+              <CardHeader className="p-4">
+                  <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-2">
+                          <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain" />
+                          <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={40} height={40} className="object-contain" />
+                      </div>
+                       <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
+                  </div>
+                   <CardTitle className="flex items-center font-semibold text-center justify-center pt-2" style={{color: 'hsl(var(--primary))'}}>
+                      <FileText className="mr-2 h-5 w-5" />
+                      Información General
+                  </CardTitle>
+              </CardHeader>
+            )}
+            <CardContent className={cn("space-y-4 p-4", !readOnly && "pt-2")}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 items-start">
                     {/* Left Column */}
                     <div className="space-y-3">
@@ -382,5 +395,3 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     </Form>
   );
 }
-
-    

@@ -263,31 +263,28 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
           <Card
             id="acta-form-card"
-            className="w-full max-w-5xl shadow-2xl rounded-lg"
-            style={readOnly ? {
-              backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')`,
-              backgroundPosition: 'top center',
-              backgroundRepeat: 'no-repeat',
-              backgroundSize: 'contain',
-              backgroundColor: 'white',
-            } : {}}
+            className="w-full max-w-5xl shadow-2xl rounded-lg bg-white"
           >
-            <CardContent className="p-3 md:p-6 space-y-3">
-              <div className={cn("relative", readOnly ? "h-44" : "h-auto")}>
-                 {readOnly && initialData?.consecutivo && (
-                  <div className="absolute top-[105px] right-4 text-right">
-                    <p className="text-xs text-black">SC-CER812220 CO-SC-CER812220</p>
-                    <div className="flex justify-end items-baseline gap-2 mt-1">
-                      <p className="text-sm font-bold text-gray-700 bg-white/70 p-1 text-center">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
-                      <p className="text-lg font-bold text-red-600 bg-white/70 p-1 rounded">
+            {readOnly && (
+              <div
+                className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
+                style={{ backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')` }}
+              >
+                {initialData?.consecutivo && (
+                  <div className="absolute bottom-1 right-4 text-right">
+                    <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
+                    <div className="flex justify-end items-baseline gap-2">
+                      <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
+                      <p className="text-lg font-bold text-red-600 font-sans">
                         {initialData.consecutivo}
                       </p>
                     </div>
                   </div>
                 )}
               </div>
-
-                <section className="grid grid-cols-12 gap-x-2 text-xs">
+            )}
+            <CardContent className="p-3 md:p-6 space-y-3">
+              <section className="grid grid-cols-12 gap-x-2 text-xs">
                     {/* LEFT COLUMN */}
                     <div className="col-span-5">
                         <div className="grid grid-cols-[1fr_2fr] border border-black">
@@ -607,5 +604,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-
-    

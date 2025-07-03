@@ -95,14 +95,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center relative">
           <Card
             id="entrega-retiro-form-card"
-            className="w-full max-w-5xl shadow-2xl rounded-lg relative"
-            style={readOnly ? {
-              backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')`,
-              backgroundPosition: 'top center',
-              backgroundRepeat: 'no-repeat',
-              backgroundSize: 'contain',
-              backgroundColor: 'white',
-            } : {}}
+            className="w-full max-w-5xl shadow-2xl rounded-lg relative bg-white"
           >
             <div 
               className="absolute right-0 top-1/2 transform -translate-y-1/2 -mr-3 text-xs font-bold text-gray-400"
@@ -110,20 +103,25 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             >
               VIGILADO Supersalud
             </div>
-
-            <CardContent className="p-3 md:p-4 space-y-3">
-               {readOnly && (
-                <div className="h-40 relative">
-                   {initialData?.consecutivo && (
-                    <div className="absolute top-[105px] right-4">
-                      <span className="text-lg font-bold text-blue-700 bg-white/70 p-1 rounded">
-                        Consecutivo N°: {initialData.consecutivo}
-                      </span>
+            {readOnly && (
+              <div
+                className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
+                style={{ backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')` }}
+              >
+                {initialData?.consecutivo && (
+                  <div className="absolute bottom-1 right-4 text-right">
+                    <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
+                    <div className="flex justify-end items-baseline gap-2">
+                      <p className="text-sm font-bold text-gray-700 font-sans">ACTA DE ENTREGA Y RETIRO DE EQUIPO</p>
+                      <p className="text-lg font-bold text-red-600 font-sans">
+                        {initialData.consecutivo}
+                      </p>
                     </div>
-                  )}
-                </div>
-              )}
-
+                  </div>
+                )}
+              </div>
+            )}
+            <CardContent className="p-3 md:p-4 space-y-3">
               <FormField
                 control={form.control}
                 name="objetivo"
@@ -481,5 +479,3 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     </Form>
   );
 }
-
-    
