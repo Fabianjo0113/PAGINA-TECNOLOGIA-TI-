@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { ActaData } from '@/lib/schema';
@@ -55,7 +54,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     await new Promise(resolve => setTimeout(resolve, 200));
     
     // Preload footer image
-    const footerImageUrl = 'https://i.ibb.co/JWCVcrS8/ECABEZADO.png';
+    const footerImageUrl = 'https://i.ibb.co/4w1zvJKL/pie-de-pagina.png';
     const footerImage = await new Promise<HTMLImageElement | null>((resolve) => {
         const img = new Image();
         img.crossOrigin = 'Anonymous';
