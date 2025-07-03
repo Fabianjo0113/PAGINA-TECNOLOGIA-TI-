@@ -92,9 +92,9 @@ export default function ActaFlowchartPage() {
   
     try {
       const image = new Image();
-      const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(svgBlob);
-  
+      // Use a data URI to avoid tainting the canvas
+      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+
       const pngBlob = await new Promise<Blob | null>((resolve) => {
         image.onload = () => {
           const canvas = document.createElement('canvas');
@@ -110,11 +110,9 @@ export default function ActaFlowchartPage() {
           } else {
             resolve(null);
           }
-          URL.revokeObjectURL(url);
         };
         image.onerror = () => {
           console.error("Could not load SVG as image.");
-          URL.revokeObjectURL(url);
           resolve(null);
         };
         image.src = url;
