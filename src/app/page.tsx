@@ -45,7 +45,7 @@ const navConfig = [
       { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List, description: 'Consultar remisiones existentes.' }
     ]
   },
-   { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, admin: true, description: 'Consulta el inventario de equipos tecnológicos.' },
+   { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, description: 'Consulta el inventario de equipos tecnológicos.' },
   {
     label: 'e-lab Tienda',
     icon: ShoppingCart,

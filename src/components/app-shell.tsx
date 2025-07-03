@@ -50,7 +50,6 @@ const navConfig = [
   {
     label: 'Inventario',
     icon: Archive,
-    admin: true,
     href: '/inventario',
   },
   {
