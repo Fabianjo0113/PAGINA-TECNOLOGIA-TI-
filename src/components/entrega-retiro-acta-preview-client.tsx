@@ -54,6 +54,25 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
 
+    // Preload footer image
+    const footerImageUrl = 'https://i.ibb.co/JWCVcrS8/ECABEZADO.png';
+    const footerImage = await new Promise<HTMLImageElement | null>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+            console.error("Could not load footer image.");
+            toast({ title: "Error", description: "No se pudo cargar la imagen del pie de página.", variant: "destructive" });
+            resolve(null);
+        };
+        img.src = footerImageUrl;
+    });
+
+    if (!footerImage) {
+        formCardElement.classList.remove('pdf-render-mode');
+        return null;
+    }
+
     try {
       await document.fonts.ready;
       await waitForImagesToLoad(formCardElement);
@@ -89,17 +108,9 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         const pageCount = pdfInstance.getNumberOfPages();
         for (let i = 1; i <= pageCount; i++) {
             pdfInstance.setPage(i);
-            const footerTextLeft = "FOR-TIC-07 Versión 02 Aprobado 2019-09-27";
-            const footerTextRight = "Aprueba: Junta Directiva";
-            pdfInstance.setFontSize(8);
-            pdfInstance.setTextColor('#0000FF');
-
-            const footerLineY = pdfHeight - topMargin - 1;
-            const footerTextY = footerLineY + 4;
-            pdfInstance.text(footerTextLeft, margin + 1, footerTextY);
-            
-            const rightTextWidth = pdfInstance.getStringUnitWidth(footerTextRight) * pdfInstance.getFontSize() / pdfInstance.internal.scaleFactor;
-            pdfInstance.text(footerTextRight, pdfWidth - (margin + 1) - rightTextWidth, footerTextY);
+            const footerHeight = 10;
+            const footerY = pdfHeight - footerHeight - 2;
+            pdfInstance.addImage(footerImage, 'PNG', margin, footerY, contentWidth, footerHeight);
         }
       };
       
