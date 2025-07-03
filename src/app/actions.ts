@@ -660,7 +660,7 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
   }
 }
 
-export async function updateOrderStatus(id: string, status: OrderData['status']): Promise<{ success?: boolean; error?: string }> {
+export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success?: boolean; error?: string }> {
   const validation = OrderSchema.shape.status.safeParse(status);
   if (!validation.success) {
     return { error: `Invalid status: ${status}` };
@@ -668,7 +668,13 @@ export async function updateOrderStatus(id: string, status: OrderData['status'])
 
   const docRef = doc(db, 'orders', id);
   try {
-    await updateDoc(docRef, { status: status });
+    const updatePayload: { status: OrderData['status'], cancellationReason?: string } = { status };
+
+    if (status === 'cancelled') {
+        updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
+    }
+
+    await updateDoc(docRef, updatePayload as any);
 
     revalidatePath('/admin/elab/orders');
     revalidatePath(`/admin/elab/orders/${id}`);

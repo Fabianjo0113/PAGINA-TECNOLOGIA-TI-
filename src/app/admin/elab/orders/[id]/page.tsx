@@ -10,6 +10,8 @@ import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { OrderStatusActions } from '@/components/order-status-actions';
 import type { OrderData } from '@/lib/schema';
+import { AlertTriangle, Mail } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -39,6 +41,10 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   if (!order) {
     notFound();
   }
+  
+  const subject = `Actualización de tu pedido #${order.orderNumber}`;
+  const body = `Hola,\n\nHemos actualizado el estado de tu pedido de e-lab con el número ${order.orderNumber}.\n\nNuevo estado: ${statusTranslations[order.status]}.\n\nPuedes ver los detalles de tu pedido en el historial de la tienda.\n\nGracias por tu compra,\nEl equipo de e-lab`;
+  const mailtoLink = `mailto:${order.userEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
     <div className="space-y-6">
@@ -59,10 +65,30 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
            <OrderStatusActions orderId={order.id} currentStatus={order.status} />
+            <Button variant="outline" asChild>
+              <a href={mailtoLink} target="_blank" rel="noopener noreferrer">
+                <Mail className="mr-2 h-4 w-4" />
+                Notificar al Cliente
+              </a>
+            </Button>
         </CardContent>
       </Card>
+      
+      {order.status === 'cancelled' && order.cancellationReason && (
+        <Card className="border-destructive bg-red-50/50">
+          <CardHeader>
+            <CardTitle className="text-destructive flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5" />
+                Motivo de Cancelación
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-destructive">{order.cancellationReason}</p>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">

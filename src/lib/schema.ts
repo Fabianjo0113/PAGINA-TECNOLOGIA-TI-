@@ -278,6 +278,7 @@ export const OrderSchema = z.object({
   shippingAddress: ShippingAddressSchema,
   zonaticCaseNumber: z.string().min(1, "El número de caso Zonatic es requerido."),
   status: z.enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled']).default('pending'),
+  cancellationReason: z.string().optional(),
   createdAt: z.date().optional(),
   orderNumber: z.string().optional(),
 });
