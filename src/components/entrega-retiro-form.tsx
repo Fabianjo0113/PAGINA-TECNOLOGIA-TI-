@@ -97,7 +97,7 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             id="entrega-retiro-form-card"
             className="w-full max-w-5xl shadow-2xl rounded-lg relative"
             style={readOnly ? {
-              backgroundImage: `url('https://i.ibb.co/PzGx8xQh/Imagen1.png')`,
+              backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')`,
               backgroundPosition: 'top center',
               backgroundRepeat: 'no-repeat',
               backgroundSize: 'contain',
@@ -481,3 +481,5 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     </Form>
   );
 }
+
+    
