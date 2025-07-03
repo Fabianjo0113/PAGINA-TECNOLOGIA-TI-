@@ -6,8 +6,10 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Document, Packer, Paragraph, ImageRun } from 'docx';
+import { saveAs } from 'file-saver';
 
 const flowchartDefinition = `
 graph TD
@@ -50,20 +52,21 @@ mermaid.initialize({
   theme: 'base',
   themeVariables: {
     background: '#ffffff',
-    primaryColor: '#F8F9FA', // Corresponds to --secondary
-    primaryTextColor: '#1C2B3A', // Corresponds to --secondary-foreground
-    primaryBorderColor: '#DEE2E6', // Corresponds to --border
-    lineColor: '#3B82F6', // Corresponds to --primary (approximated)
-    textColor: '#030712', // Corresponds to --foreground
+    primaryColor: '#F8F9FA', 
+    primaryTextColor: '#1C2B3A', 
+    primaryBorderColor: '#DEE2E6', 
+    lineColor: '#3B82F6', 
+    textColor: '#030712', 
     fontSize: '14px',
-    clusterBkg: '#FFFFFF', // Corresponds to --card
-    clusterBorder: '#DEE2E6', // Corresponds to --border
+    clusterBkg: '#FFFFFF', 
+    clusterBorder: '#DEE2E6', 
   }
 });
 
 export default function ActaFlowchartPage() {
   const [svg, setSvg] = useState('');
   const [loading, setLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
     async function renderDiagram() {
@@ -76,20 +79,94 @@ export default function ActaFlowchartPage() {
         setLoading(false);
       }
     }
-    // Delay rendering slightly to ensure styles are loaded
     const timer = setTimeout(renderDiagram, 100);
     return () => clearTimeout(timer);
   }, []);
+
+  const handleExportToWord = async () => {
+    if (!svg) {
+      console.error("SVG content is not available for export.");
+      return;
+    }
+    setIsExporting(true);
+  
+    try {
+      const image = new Image();
+      const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+  
+      const pngBlob = await new Promise<Blob | null>((resolve) => {
+        image.onload = () => {
+          const canvas = document.createElement('canvas');
+          const padding = 20;
+          canvas.width = image.width + padding * 2;
+          canvas.height = image.height + padding * 2;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, padding, padding);
+            canvas.toBlob((blob) => resolve(blob), 'image/png');
+          } else {
+            resolve(null);
+          }
+          URL.revokeObjectURL(url);
+        };
+        image.onerror = () => {
+          console.error("Could not load SVG as image.");
+          URL.revokeObjectURL(url);
+          resolve(null);
+        };
+        image.src = url;
+      });
+  
+      if (!pngBlob) throw new Error("Failed to convert SVG to PNG.");
+      
+      const imageBuffer = await pngBlob.arrayBuffer();
+  
+      const doc = new Document({
+        sections: [{
+          children: [
+            new Paragraph({
+              children: [
+                new ImageRun({
+                  data: imageBuffer,
+                  transformation: {
+                    width: 600,
+                    height: (600 / image.width) * image.height,
+                  },
+                }),
+              ],
+            }),
+          ],
+        }],
+      });
+  
+      const docxBlob = await Packer.toBlob(doc);
+      saveAs(docxBlob, "diagrama-flujo-mantenimiento.docx");
+  
+    } catch (error) {
+      console.error("Error exporting to Word:", error);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <div className="w-full">
         <div className="flex justify-between items-center mb-8">
             <h1 className="text-3xl font-bold">Diagrama de Flujo del Proceso</h1>
-             <Button asChild variant="outline">
-              <Link href="/actas">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
-              </Link>
-            </Button>
+             <div className="flex items-center gap-2">
+              <Button onClick={handleExportToWord} variant="outline" disabled={isExporting || loading}>
+                {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                {isExporting ? 'Exportando...' : 'Exportar a Word'}
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/actas">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
+                </Link>
+              </Button>
+            </div>
         </div>
         <Card>
             <CardHeader>
