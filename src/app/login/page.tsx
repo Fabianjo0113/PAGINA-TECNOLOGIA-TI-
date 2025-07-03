@@ -175,8 +175,9 @@ export default function LoginPage() {
             <div className="absolute top-8 left-8">
                  <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={130} height={37} className="object-contain" />
             </div>
-            <div className="text-center">
-                <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupport-ti-logo.png?alt=media" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
+            <div className="logo-container">
+                <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={300} height={180} className="logo-image object-contain" />
+                <div className="shine-effect"></div>
             </div>
         </div>
       </div>

@@ -207,3 +207,45 @@ body {
      page-break-inside: avoid !important;
   }
 }
+
+/* Custom logo animation */
+.logo-container {
+  position: relative;
+  perspective: 1000px;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.logo-image {
+  transition: transform 0.4s ease-out;
+}
+
+.logo-container:hover .logo-image {
+  transform: scale(1.08) rotateY(15deg);
+}
+
+.shine-effect {
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-25deg);
+  pointer-events: none;
+}
+
+.logo-container:hover .shine-effect {
+  animation: shine-animation 1.2s ease-out;
+}
+
+@keyframes shine-animation {
+  100% {
+    left: 150%;
+  }
+}
