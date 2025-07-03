@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -8,6 +9,9 @@ import Link from 'next/link';
 import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import jsPDF from 'jspdf';
+import { Packer } from 'docx';
+import { saveAs } from 'file-saver';
+
 
 const flowchartDefinition = `
 graph TD
@@ -99,7 +103,7 @@ export default function ActaFlowchartPage() {
       const image = new Image();
       const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 
-      const pngBlob = await new Promise<Blob | null>((resolve) => {
+      const pngDataUrl = await new Promise<string | null>((resolve) => {
         image.onload = () => {
           const canvas = document.createElement('canvas');
           const padding = 20;
@@ -110,7 +114,7 @@ export default function ActaFlowchartPage() {
             ctx.fillStyle = 'white';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(image, padding, padding);
-            canvas.toBlob((blob) => resolve(blob), 'image/png');
+            resolve(canvas.toDataURL('image/png'));
           } else {
             resolve(null);
           }
@@ -122,10 +126,10 @@ export default function ActaFlowchartPage() {
         image.src = url;
       });
   
-      if (!pngBlob) throw new Error("Failed to convert SVG to PNG.");
+      if (!pngDataUrl) {
+        throw new Error("Failed to convert SVG to PNG.");
+      }
       
-      const pngBuffer = await pngBlob.arrayBuffer();
-
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const margin = 15;
       const contentWidth = pdfWidth - margin * 2;
@@ -139,7 +143,7 @@ export default function ActaFlowchartPage() {
       const imgPdfHeight = contentWidth * aspectRatio;
       
       let currentY = margin + 10;
-      pdf.addImage(pngBuffer, 'PNG', margin, currentY, contentWidth, imgPdfHeight);
+      pdf.addImage(pngDataUrl, 'PNG', margin, currentY, contentWidth, imgPdfHeight);
       currentY += imgPdfHeight + 10;
 
 
