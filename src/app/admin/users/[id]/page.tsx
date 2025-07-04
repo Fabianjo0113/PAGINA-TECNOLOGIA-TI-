@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -73,6 +73,11 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
                        <a href={`mailto:${user.email}`}>
                            <Mail className="mr-2 h-4 w-4" /> Contactar por Correo
                        </a>
+                    </Button>
+                     <Button asChild variant="outline">
+                        <Link href={`/admin/users/${user.id}/edit`}>
+                            <Pencil className="mr-2 h-4 w-4" /> Editar Perfil
+                        </Link>
                     </Button>
                     <ResetPasswordAdminButton email={user.email} />
                 </CardFooter>

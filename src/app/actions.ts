@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -855,6 +855,7 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
 export async function sendPasswordResetLink(email: string): Promise<{ success: boolean; message: string }> {
   try {
     await sendPasswordResetEmail(auth, email);
+    // Always return a success-like message to prevent email enumeration.
     return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
   } catch (error: any) {
     console.error("Password reset error:", error);
@@ -862,4 +863,39 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
     // You can log the specific error on the server for debugging.
     return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
   }
+}
+
+export async function updateUserProfileByAdmin(userId: string, data: Partial<UserProfileData>): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+    const UpdateSchema = UserProfileSchema.partial().omit({ id: true, email: true, createdAt: true });
+    
+    const validation = UpdateSchema.safeParse(data);
+    if (!validation.success) {
+        return { error: "Validation failed", issues: validation.error.issues };
+    }
+
+    const docRef = doc(db, 'users', userId);
+
+    try {
+        const payloadToUpdate: any = { ...validation.data };
+
+        if (payloadToUpdate.firstName !== undefined || payloadToUpdate.lastName !== undefined) {
+            const userProfile = await getUserProfile(userId);
+            const firstName = payloadToUpdate.firstName ?? userProfile?.firstName ?? '';
+            const lastName = payloadToUpdate.lastName ?? userProfile?.lastName ?? '';
+            payloadToUpdate.displayName = `${firstName} ${lastName}`.trim();
+        }
+        
+        Object.keys(payloadToUpdate).forEach(key => payloadToUpdate[key] === undefined && delete payloadToUpdate[key]);
+
+        await updateDoc(docRef, payloadToUpdate);
+
+        revalidatePath('/admin/users');
+        revalidatePath(`/admin/users/${userId}`);
+        revalidatePath(`/admin/users/${userId}/edit`);
+
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating user profile by admin: ", error);
+        return { error: `Failed to update user profile. Details: ${error.message}` };
+    }
 }
