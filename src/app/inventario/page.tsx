@@ -1,4 +1,6 @@
 
+"use client";
+
 import { getInventory } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,10 +9,67 @@ import { format } from 'date-fns';
 import { Download, Search, PlusCircle, Upload } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
+import { useEffect, useState, useMemo } from 'react';
+import type { InventoryItem } from '@/app/actions';
+import InventoryLoading from './loading';
+import { saveAs } from 'file-saver';
 
-export default async function InventoryPage() {
-  const inventory = await getInventory();
+export default function InventoryPage() {
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
 
+  useEffect(() => {
+    const fetchInventory = async () => {
+      setLoading(true);
+      const data = await getInventory();
+      setInventory(data);
+      setLoading(false);
+    };
+    fetchInventory();
+  }, []);
+
+  const filteredInventory = useMemo(() => {
+    if (!searchTerm) {
+      return inventory;
+    }
+    const lowercasedFilter = searchTerm.toLowerCase();
+    return inventory.filter(item =>
+      Object.values(item).some(value =>
+        String(value).toLowerCase().includes(lowercasedFilter)
+      )
+    );
+  }, [inventory, searchTerm]);
+
+  const handleExport = () => {
+    const headers = [
+      "ID", "Tipo", "Sede", "Usuario Asignado", "Serial",
+      "Placa", "Modelo", "Fecha de Registro"
+    ];
+
+    const csvRows = filteredInventory.map(item => [
+      `"${item.id}"`,
+      `"${item.tipo || ''}"`,
+      `"${item.sede || ''}"`,
+      `"${item.nombreUsuario || ''}"`,
+      `"${item.serial || ''}"`,
+      `"${item.placa || ''}"`,
+      `"${item.modelo || ''}"`,
+      `"${item.fechaCreacion ? format(new Date(item.fechaCreacion), 'dd/MM/yyyy') : ''}"`
+    ].join(','));
+    
+    // The BOM (Byte Order Mark) is important for Excel to open UTF-8 CSVs correctly
+    const bom = '\uFEFF';
+    const csvString = bom + [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+
+    saveAs(blob, "reporte_inventario.csv");
+  };
+
+  if (loading) {
+    return <InventoryLoading />;
+  }
+  
   return (
     <div className="w-full">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
@@ -18,7 +77,13 @@ export default async function InventoryPage() {
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-grow">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input type="search" placeholder="Buscar por serial, usuario..." className="pl-8 w-full" />
+            <Input 
+              type="search" 
+              placeholder="Buscar..." 
+              className="pl-8 w-full" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
            <Button asChild>
               <Link href="/inventario/nuevo">
@@ -28,16 +93,18 @@ export default async function InventoryPage() {
           <Button variant="outline">
             <Upload className="mr-2 h-4 w-4" /> Importar
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" /> Exportar
           </Button>
         </div>
       </div>
 
-      {inventory.length === 0 ? (
+      {filteredInventory.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">No hay equipos registrados en el inventario.</p>
+            <p className="text-center text-muted-foreground">
+              {searchTerm ? 'No se encontraron equipos que coincidan con su búsqueda.' : 'No hay equipos registrados en el inventario.'}
+            </p>
           </CardContent>
         </Card>
       ) : (
@@ -57,7 +124,7 @@ export default async function InventoryPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {inventory.map((item) => {
+                {filteredInventory.map((item) => {
                   const actaId = item.id.split('-')[0];
                   return (
                     <TableRow key={item.id}>
