@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Download, Search, PlusCircle } from 'lucide-react';
+import { Download, Search, PlusCircle, Upload } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 
@@ -25,6 +25,9 @@ export default async function InventoryPage() {
                 <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo
               </Link>
             </Button>
+          <Button variant="outline">
+            <Upload className="mr-2 h-4 w-4" /> Importar
+          </Button>
           <Button variant="outline">
             <Download className="mr-2 h-4 w-4" /> Exportar
           </Button>
