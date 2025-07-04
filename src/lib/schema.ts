@@ -335,7 +335,7 @@ export const UserProfileSchema = z.object({
   id: z.string(),
   email: z.string().email(),
   displayName: z.string().optional(),
-  photoURL: z.string().url().optional().nullable(),
+  photoURL: z.string().url().or(z.literal('')).optional().nullable(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   cargo: z.string().optional(),
