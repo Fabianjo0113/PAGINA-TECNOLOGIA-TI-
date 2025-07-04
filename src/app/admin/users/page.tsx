@@ -66,7 +66,7 @@ export default async function AdminUsersPage() {
                   <TableCell>{user.cargo ? <Badge variant="secondary">{user.cargo}</Badge> : 'N/A'}</TableCell>
                   <TableCell>{user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm" asChild disabled>
+                    <Button variant="outline" size="sm" asChild>
                        <Link href={`/admin/users/${user.id}`}>
                          <Eye className="mr-2 h-4 w-4" /> Ver
                        </Link>

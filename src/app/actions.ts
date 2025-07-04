@@ -807,6 +807,27 @@ export async function getUsers(): Promise<UserProfileData[]> {
     }
 }
 
+export async function getUserProfile(id: string): Promise<UserProfileData | null> {
+    try {
+        const docRef = doc(db, 'users', id);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as UserProfileData;
+        } else {
+            return null;
+        }
+    } catch (error) {
+        console.error("Error fetching user profile: ", error);
+        return null;
+    }
+}
+
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
     const userDocRef = doc(db, 'users', user.uid);
