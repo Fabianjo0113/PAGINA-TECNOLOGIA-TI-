@@ -9,6 +9,7 @@ import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar } from 'lucide-reac
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
+import { ResetPasswordAdminButton } from '@/components/reset-password-admin-button';
 
 interface UserProfilePageProps {
   params: {
@@ -67,12 +68,13 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
                        <span>Miembro desde {user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</span>
                     </div>
                 </CardContent>
-                <CardFooter className="pt-6">
+                <CardFooter className="pt-6 flex gap-2">
                     <Button asChild>
                        <a href={`mailto:${user.email}`}>
                            <Mail className="mr-2 h-4 w-4" /> Contactar por Correo
                        </a>
                     </Button>
+                    <ResetPasswordAdminButton email={user.email} />
                 </CardFooter>
             </Card>
         </div>

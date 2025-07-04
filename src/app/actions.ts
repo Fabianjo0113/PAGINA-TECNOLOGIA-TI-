@@ -855,7 +855,6 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
 export async function sendPasswordResetLink(email: string): Promise<{ success: boolean; message: string }> {
   try {
     await sendPasswordResetEmail(auth, email);
-    // Always return a success-like message to prevent email enumeration.
     return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
   } catch (error: any) {
     console.error("Password reset error:", error);
