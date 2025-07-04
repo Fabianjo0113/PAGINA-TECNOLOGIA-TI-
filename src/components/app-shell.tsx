@@ -227,9 +227,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader className="bg-white items-center justify-center py-2">
-           <Link href="/">
+           {isAdmin ? (
+              <Link href="/">
                 <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
-           </Link>
+              </Link>
+            ) : (
+              <div>
+                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+              </div>
+            )}
         </SidebarHeader>
 
         <div className="flex justify-between items-center p-2 text-sidebar-foreground">
