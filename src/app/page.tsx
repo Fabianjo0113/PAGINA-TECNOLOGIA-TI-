@@ -30,7 +30,7 @@ const menuSections = [
   {
     title: 'Inventario y Remisiones',
     items: [
-      { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, description: 'Gestionar el inventario de equipos.' },
+      { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, description: 'Gestionar el inventario de equipos.', admin: true },
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, description: 'Crear y enviar una remisión.', admin: true },
       { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List, description: 'Consultar remisiones existentes.', admin: true }
     ]

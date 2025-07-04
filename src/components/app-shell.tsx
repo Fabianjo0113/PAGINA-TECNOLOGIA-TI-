@@ -50,6 +50,7 @@ const navConfig = [
   {
     label: 'Inventario',
     icon: Archive,
+    admin: true,
     subItems: [
       { href: '/inventario', label: 'Listado de Inventario', icon: List },
       { href: '/inventario/nuevo', label: 'Nuevo Equipo', icon: FilePlus }

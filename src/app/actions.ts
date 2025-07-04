@@ -1,7 +1,7 @@
 
 'use server';
 
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
@@ -9,6 +9,7 @@ import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays } from 'date-fns';
+import { sendPasswordResetEmail } from 'firebase/auth';
 
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -822,4 +823,17 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
             phoneNumber: ''
         });
     }
+}
+
+export async function sendPasswordResetLink(email: string): Promise<{ success: boolean; message: string }> {
+  try {
+    await sendPasswordResetEmail(auth, email);
+    // Always return a success-like message to prevent email enumeration.
+    return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
+  } catch (error: any) {
+    console.error("Password reset error:", error);
+    // To prevent user enumeration, always return a generic success message.
+    // You can log the specific error on the server for debugging.
+    return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
+  }
 }

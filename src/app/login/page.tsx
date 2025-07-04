@@ -146,7 +146,7 @@ export default function LoginPage() {
         {/* Left Side: Form */}
         <div className="p-8 sm:p-12 flex flex-col justify-center">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -182,13 +182,18 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <div className="pt-4">
+               <div className="flex justify-end text-sm">
+                <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+              <div className="pt-2">
                 <Button type="submit" className="w-full bg-[#00529A] hover:bg-[#00417A] h-12 text-base font-bold" disabled={isLoading}>
                     {isLoading ? "Ingresando..." : "Ingresar"}
                 </Button>
               </div>
               
-              <div className="flex items-center my-6">
+              <div className="flex items-center my-4">
                 <hr className="flex-grow border-gray-200" />
                 <span className="mx-4 text-sm text-gray-400">O</span>
                 <hr className="flex-grow border-gray-200" />
