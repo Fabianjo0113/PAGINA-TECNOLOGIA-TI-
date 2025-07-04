@@ -178,16 +178,16 @@ export default function NuevoEquipoPage() {
               <h3 className="font-semibold">Monitor</h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="space-y-2">
+                  <Label htmlFor="monitorMarcaModelo">Marca/Modelo</Label>
+                  <Input id="monitorMarcaModelo" />
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="monitorPlaca">Placa</Label>
                   <Input id="monitorPlaca" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="monitorSerial">Serial</Label>
                   <Input id="monitorSerial" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="monitorMarcaModelo">Marca/Modelo</Label>
-                  <Input id="monitorMarcaModelo" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="monitorEstado">Estado</Label>
@@ -209,9 +209,9 @@ export default function NuevoEquipoPage() {
             <div className="space-y-4 p-4 border rounded-lg">
                 <h3 className="font-semibold">Impresora</h3>
                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="space-y-2"><Label htmlFor="impresoraMarcaModelo">Marca/Modelo</Label><Input id="impresoraMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="impresoraPlaca">Placa</Label><Input id="impresoraPlaca"/></div>
                     <div className="space-y-2"><Label htmlFor="impresoraSerial">Serial</Label><Input id="impresoraSerial"/></div>
-                    <div className="space-y-2"><Label htmlFor="impresoraMarcaModelo">Marca/Modelo</Label><Input id="impresoraMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="impresoraEstado">Estado</Label>
                         <Select><SelectTrigger id="impresoraEstado"><SelectValue placeholder="Estado"/></SelectTrigger>
                             <SelectContent><SelectItem value="n/a">N/A</SelectItem><SelectItem value="bueno">Bueno</SelectItem><SelectItem value="regular">Regular</SelectItem><SelectItem value="malo">Malo</SelectItem></SelectContent>
@@ -223,9 +223,9 @@ export default function NuevoEquipoPage() {
             <div className="space-y-4 p-4 border rounded-lg">
                 <h3 className="font-semibold">Escáner</h3>
                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="space-y-2"><Label htmlFor="escanerMarcaModelo">Marca/Modelo</Label><Input id="escanerMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="escanerPlaca">Placa</Label><Input id="escanerPlaca"/></div>
                     <div className="space-y-2"><Label htmlFor="escanerSerial">Serial</Label><Input id="escanerSerial"/></div>
-                    <div className="space-y-2"><Label htmlFor="escanerMarcaModelo">Marca/Modelo</Label><Input id="escanerMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="escanerEstado">Estado</Label>
                         <Select><SelectTrigger id="escanerEstado"><SelectValue placeholder="Estado"/></SelectTrigger>
                             <SelectContent><SelectItem value="n/a">N/A</SelectItem><SelectItem value="bueno">Bueno</SelectItem><SelectItem value="regular">Regular</SelectItem><SelectItem value="malo">Malo</SelectItem></SelectContent>
@@ -237,9 +237,9 @@ export default function NuevoEquipoPage() {
             <div className="space-y-4 p-4 border rounded-lg">
                 <h3 className="font-semibold">Teléfono IP</h3>
                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="space-y-2"><Label htmlFor="telefonoIpMarcaModelo">Marca/Modelo</Label><Input id="telefonoIpMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="telefonoIpPlaca">Placa</Label><Input id="telefonoIpPlaca"/></div>
                     <div className="space-y-2"><Label htmlFor="telefonoIpSerial">Serial</Label><Input id="telefonoIpSerial"/></div>
-                    <div className="space-y-2"><Label htmlFor="telefonoIpMarcaModelo">Marca/Modelo</Label><Input id="telefonoIpMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="telefonoIpEstado">Estado</Label>
                         <Select><SelectTrigger id="telefonoIpEstado"><SelectValue placeholder="Estado"/></SelectTrigger>
                             <SelectContent><SelectItem value="n/a">N/A</SelectItem><SelectItem value="bueno">Bueno</SelectItem><SelectItem value="regular">Regular</SelectItem><SelectItem value="malo">Malo</SelectItem></SelectContent>
@@ -251,9 +251,9 @@ export default function NuevoEquipoPage() {
             <div className="space-y-4 p-4 border rounded-lg">
                 <h3 className="font-semibold">Otro Dispositivo</h3>
                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="space-y-2"><Label htmlFor="otroMarcaModelo">Marca/Modelo</Label><Input id="otroMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="otroPlaca">Placa</Label><Input id="otroPlaca"/></div>
                     <div className="space-y-2"><Label htmlFor="otroSerial">Serial</Label><Input id="otroSerial"/></div>
-                    <div className="space-y-2"><Label htmlFor="otroMarcaModelo">Marca/Modelo</Label><Input id="otroMarcaModelo"/></div>
                     <div className="space-y-2"><Label htmlFor="otroEstado">Estado</Label>
                         <Select><SelectTrigger id="otroEstado"><SelectValue placeholder="Estado"/></SelectTrigger>
                             <SelectContent><SelectItem value="n/a">N/A</SelectItem><SelectItem value="bueno">Bueno</SelectItem><SelectItem value="regular">Regular</SelectItem><SelectItem value="malo">Malo</SelectItem></SelectContent>
