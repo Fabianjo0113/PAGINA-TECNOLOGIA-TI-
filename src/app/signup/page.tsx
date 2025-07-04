@@ -19,7 +19,6 @@ import { UserPlus } from 'lucide-react';
 const signupSchema = z.object({
   firstName: z.string().min(1, { message: "El nombre es requerido." }),
   lastName: z.string().min(1, { message: "El apellido es requerido." }),
-  cargo: z.string().min(1, { message: "El cargo es requerido." }),
   phoneNumber: z.string().optional(),
   location: z.string().optional(),
   email: z.string().email({ message: "Por favor ingrese un correo válido." }),
@@ -42,7 +41,6 @@ export default function SignupPage() {
     defaultValues: {
       firstName: '',
       lastName: '',
-      cargo: '',
       phoneNumber: '',
       location: '',
       email: '',
@@ -70,7 +68,7 @@ export default function SignupPage() {
         createdAt: Timestamp.now(),
         displayName: displayName,
         photoURL: user.photoURL || '',
-        cargo: data.cargo,
+        cargo: "AUXILIAR DE SERVICIO TI",
         location: data.location || '',
         phoneNumber: data.phoneNumber || '',
         firstName: data.firstName,
@@ -147,20 +145,6 @@ export default function SignupPage() {
                 />
               </div>
 
-               <FormField
-                control={form.control}
-                name="cargo"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cargo</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Tu cargo en la empresa" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
