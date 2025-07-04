@@ -25,6 +25,12 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.trim() === "") {
   throw new Error(errorMessage);
 }
 
+if (!firebaseConfig.authDomain || firebaseConfig.authDomain.trim() === "") {
+  const errorMessage = "Firebase authDomain is not set. Please check your .env.local file and ensure NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN is correctly configured. Restart your server after changes.";
+  console.error("Firebase Init Error:", errorMessage);
+  throw new Error(errorMessage);
+}
+
 if (!firebaseConfig.projectId || firebaseConfig.projectId.trim() === "") {
   const errorMessage = "Firebase projectId is not set. Please check your .env.local file and ensure NEXT_PUBLIC_FIREBASE_PROJECT_ID is correctly configured. Restart your server after changes.";
   console.error("Firebase Init Error:", errorMessage);
