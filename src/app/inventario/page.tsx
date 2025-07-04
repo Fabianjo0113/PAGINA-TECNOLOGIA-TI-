@@ -1,69 +1,99 @@
 
 "use client";
 
-import { getInventory } from '@/app/actions';
+import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Download, Search, PlusCircle, Upload } from 'lucide-react';
+import { Download, Search, PlusCircle, Upload, Pencil } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo } from 'react';
-import type { InventoryItem } from '@/app/actions';
+import type { InventarioEquipoData } from '@/lib/schema';
 import InventoryLoading from './loading';
 import { saveAs } from 'file-saver';
+import { Badge } from '@/components/ui/badge';
 
 export default function InventoryPage() {
-  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [inventory, setInventory] = useState<InventarioEquipoData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     const fetchInventory = async () => {
       setLoading(true);
-      const data = await getInventory();
+      const data = await getInventarioEquipos();
       setInventory(data);
       setLoading(false);
     };
     fetchInventory();
   }, []);
 
+  const flattenObject = (obj: any, parentKey = '', res: { [key: string]: any } = {}) => {
+    for(let key in obj){
+      const propName = parentKey ? `${parentKey}_${key}` : key;
+      if(typeof obj[key] === 'object' && obj[key] !== null && !Array.isArray(obj[key]) && !(obj[key] instanceof Date)){
+        flattenObject(obj[key], propName, res);
+      } else {
+        res[propName] = obj[key];
+      }
+    }
+    return res;
+  }
+
   const filteredInventory = useMemo(() => {
     if (!searchTerm) {
       return inventory;
     }
     const lowercasedFilter = searchTerm.toLowerCase();
-    return inventory.filter(item =>
-      Object.values(item).some(value =>
+    return inventory.filter(item => {
+      const flatItem = flattenObject(item);
+      return Object.values(flatItem).some(value =>
         String(value).toLowerCase().includes(lowercasedFilter)
-      )
-    );
+      );
+    });
   }, [inventory, searchTerm]);
 
   const handleExport = () => {
     const headers = [
-      "ID", "Tipo", "Sede", "Usuario Asignado", "Serial",
-      "Placa", "Modelo", "Fecha de Registro"
+      "Nombre Equipo", "Activo Fijo", "Número de Serie", "Modelo", "Marca", "Tipo de Equipo", "Estado", "En Servicio",
+      "Responsable", "Cédula", "Cargo", "Regional", "Ubicación",
+      "Precio de Compra", "Fecha de Compra", "Fecha de Garantía",
+      "Monitor Marca/Modelo", "Monitor Placa", "Monitor Serial", "Monitor Estado",
+      "Impresora Marca/Modelo", "Impresora Placa", "Impresora Serial", "Impresora Estado",
+      "Escáner Marca/Modelo", "Escáner Placa", "Escáner Serial", "Escáner Estado",
+      "Teléfono IP Marca/Modelo", "Teléfono IP Placa", "Teléfono IP Serial", "Teléfono IP Estado",
+      "Otro Dispositivo Marca/Modelo", "Otro Dispositivo Placa", "Otro Dispositivo Serial", "Otro Dispositivo Estado",
+      "Fecha de Registro"
     ];
 
+    const escapeCsvCell = (cell: any) => {
+        if (cell === null || cell === undefined) return '';
+        const str = String(cell);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+    };
+
     const csvRows = filteredInventory.map(item => [
-      `"${item.id}"`,
-      `"${item.tipo || ''}"`,
-      `"${item.sede || ''}"`,
-      `"${item.nombreUsuario || ''}"`,
-      `"${item.serial || ''}"`,
-      `"${item.placa || ''}"`,
-      `"${item.modelo || ''}"`,
-      `"${item.fechaCreacion ? format(new Date(item.fechaCreacion), 'dd/MM/yyyy') : ''}"`
+      escapeCsvCell(item.nombreEquipo), escapeCsvCell(item.activoFijo), escapeCsvCell(item.numeroSerie), escapeCsvCell(item.modelo), escapeCsvCell(item.marca), escapeCsvCell(item.tipoEquipo), escapeCsvCell(item.estado), escapeCsvCell(item.enServicio),
+      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
+      escapeCsvCell(item.precioCompra), escapeCsvCell(item.fechaCompra ? format(new Date(item.fechaCompra), 'dd/MM/yyyy') : ''), escapeCsvCell(item.fechaGarantia ? format(new Date(item.fechaGarantia), 'dd/MM/yyyy') : ''),
+      escapeCsvCell(item.monitor?.marcaModelo), escapeCsvCell(item.monitor?.placa), escapeCsvCell(item.monitor?.serial), escapeCsvCell(item.monitor?.estado),
+      escapeCsvCell(item.impresora?.marcaModelo), escapeCsvCell(item.impresora?.placa), escapeCsvCell(item.impresora?.serial), escapeCsvCell(item.impresora?.estado),
+      escapeCsvCell(item.escaner?.marcaModelo), escapeCsvCell(item.escaner?.placa), escapeCsvCell(item.escaner?.serial), escapeCsvCell(item.escaner?.estado),
+      escapeCsvCell(item.telefonoIp?.marcaModelo), escapeCsvCell(item.telefonoIp?.placa), escapeCsvCell(item.telefonoIp?.serial), escapeCsvCell(item.telefonoIp?.estado),
+      escapeCsvCell(item.otroDispositivo?.marcaModelo), escapeCsvCell(item.otroDispositivo?.placa), escapeCsvCell(item.otroDispositivo?.serial), escapeCsvCell(item.otroDispositivo?.estado),
+      escapeCsvCell(item.createdAt ? format(new Date(item.createdAt), 'dd/MM/yyyy') : '')
     ].join(','));
     
-    // The BOM (Byte Order Mark) is important for Excel to open UTF-8 CSVs correctly
     const bom = '\uFEFF';
     const csvString = bom + [headers.join(','), ...csvRows].join('\n');
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
 
-    saveAs(blob, "reporte_inventario.csv");
+    saveAs(blob, "reporte_inventario_detallado.csv");
   };
 
   if (loading) {
@@ -85,11 +115,11 @@ export default function InventoryPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-           <Button asChild>
-              <Link href="/inventario/nuevo">
-                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo
-              </Link>
-            </Button>
+          <Button asChild>
+            <Link href="/inventario/nuevo">
+              <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo
+            </Link>
+          </Button>
           <Button variant="outline">
             <Upload className="mr-2 h-4 w-4" /> Importar
           </Button>
@@ -113,40 +143,37 @@ export default function InventoryPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Tipo de Equipo</TableHead>
-                  <TableHead>Sede</TableHead>
-                  <TableHead>Usuario Asignado</TableHead>
-                  <TableHead>Serial</TableHead>
-                  <TableHead>Placa</TableHead>
-                  <TableHead>Modelo</TableHead>
-                  <TableHead>Fecha de Registro</TableHead>
+                  <TableHead>Nombre Equipo</TableHead>
+                  <TableHead>No. Serie</TableHead>
+                  <TableHead>Marca</TableHead>
+                  <TableHead>Responsable</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Fecha Registro</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredInventory.map((item) => {
-                  const actaId = item.id.split('-')[0];
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell>{item.tipo || 'N/A'}</TableCell>
-                      <TableCell>{item.sede || 'N/A'}</TableCell>
-                      <TableCell>{item.nombreUsuario || 'N/A'}</TableCell>
-                      <TableCell>{item.serial || 'N/A'}</TableCell>
-                      <TableCell>{item.placa || 'N/A'}</TableCell>
-                      <TableCell>{item.modelo || 'N/A'}</TableCell>
-                      <TableCell>
-                        {item.fechaCreacion ? format(new Date(item.fechaCreacion), 'dd/MM/yyyy') : 'N/A'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="outline" size="sm" asChild>
-                          <Link href={`/actas/${actaId}`}>
-                            Acta de Mantenimiento
-                          </Link>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                {filteredInventory.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.nombreEquipo || 'N/A'}</TableCell>
+                    <TableCell>{item.numeroSerie || 'N/A'}</TableCell>
+                    <TableCell>{item.marca || 'N/A'}</TableCell>
+                    <TableCell>{item.responsable || 'N/A'}</TableCell>
+                    <TableCell>
+                        <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
+                            {item.estado || 'N/A'}
+                        </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {item.createdAt ? format(new Date(item.createdAt), 'dd/MM/yyyy') : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" disabled>
+                        <Pencil className="mr-2 h-3 w-3" /> Editar
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </CardContent>

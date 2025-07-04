@@ -283,3 +283,48 @@ export const OrderSchema = z.object({
   orderNumber: z.string().optional(),
 });
 export type OrderData = z.infer<typeof OrderSchema>;
+
+// --- Schema para Inventario ---
+export const DispositivoAsociadoSchema = z.object({
+  marcaModelo: z.string().optional().default(''),
+  placa: z.string().optional().default(''),
+  serial: z.string().optional().default(''),
+  estado: z.string().optional().default(''),
+});
+
+export const InventarioEquipoSchema = z.object({
+  id: z.string().optional(),
+  
+  // Main info
+  nombreEquipo: z.string().min(1, 'El nombre es requerido.'),
+  activoFijo: z.string().optional().default(''),
+  numeroSerie: z.string().min(1, 'El número de serie es requerido.'),
+  modelo: z.string().optional().default(''),
+  marca: z.string().optional().default(''),
+  tipoEquipo: z.string().optional().default(''),
+  estado: z.string().optional().default(''),
+  enServicio: z.boolean().optional().default(false),
+  
+  // Assignment
+  responsable: z.string().optional().default(''),
+  cedula: z.string().optional().default(''),
+  cargo: z.string().optional().default(''),
+  regional: z.string().optional().default(''),
+  ubicacion: z.string().optional().default(''),
+  
+  // Purchase
+  precioCompra: z.coerce.number().optional().default(0),
+  fechaCompra: z.date().optional(),
+  fechaGarantia: z.date().optional(),
+  
+  // Associated Devices
+  monitor: DispositivoAsociadoSchema.optional(),
+  impresora: DispositivoAsociadoSchema.optional(),
+  escaner: DispositivoAsociadoSchema.optional(),
+  telefonoIp: DispositivoAsociadoSchema.optional(),
+  otroDispositivo: DispositivoAsociadoSchema.optional(),
+
+  createdAt: z.date().optional(),
+});
+
+export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;

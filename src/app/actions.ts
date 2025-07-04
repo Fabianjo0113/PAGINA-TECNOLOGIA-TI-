@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -738,46 +738,48 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
   }
 }
 
-export interface InventoryItem {
-  id: string; // Acta ID + equipment index
-  tipo: string;
-  sede?: string;
-  nombreUsuario?: string;
-  serial?: string;
-  placa?: string;
-  modelo?: string;
-  fechaCreacion?: Date;
+// New Inventory Actions
+
+export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = InventarioEquipoSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+  
+  try {
+    const payload = {
+      ...validation.data,
+      createdAt: Timestamp.now(),
+      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(validation.data.fechaCompra) : null,
+      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(validation.data.fechaGarantia) : null,
+    };
+    
+    const docRef = await addDoc(collection(db, 'inventario'), payload);
+    revalidatePath('/inventario');
+    return { id: docRef.id };
+  } catch (error: any) {
+    console.error("Error saving inventory item: ", error);
+    return { error: `Failed to save item. Details: ${error.message}` };
+  }
 }
 
-export async function getInventory(): Promise<InventoryItem[]> {
+export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
   try {
-    const actasCollection = collection(db, 'actas');
-    const q = query(actasCollection, orderBy('fechaCreacion', 'desc'));
+    const collectionRef = collection(db, 'inventario');
+    const q = query(collectionRef, orderBy('createdAt', 'desc'));
     const querySnapshot = await getDocs(q);
-    
-    const inventory: InventoryItem[] = [];
-    
-    querySnapshot.docs.forEach(doc => {
-      const acta = doc.data() as ActaData;
-      if (acta.equipos && acta.equipos.length > 0) {
-        acta.equipos.forEach((equipo, index) => {
-          inventory.push({
-            id: `${doc.id}-${index}`,
-            tipo: equipo.tipo,
-            sede: acta.sede,
-            nombreUsuario: acta.nombreUsuario,
-            serial: equipo.serial,
-            placa: equipo.placa,
-            modelo: equipo.modelo,
-            fechaCreacion: (acta.fechaCreacion as Timestamp)?.toDate(),
-          });
-        });
-      }
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+      } as InventarioEquipoData & { id: string };
     });
-
-    return inventory;
   } catch (error) {
-    console.error("Error fetching inventory: ", error);
+    console.error("Error fetching inventory items: ", error);
     return [];
   }
 }
