@@ -22,8 +22,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { saveInventarioEquipo } from '@/app/actions';
 
-const defaultValues = InventarioEquipoSchema.parse({});
-
 export default function NuevoEquipoPage() {
   const { toast } = useToast();
   const router = useRouter();
@@ -31,7 +29,27 @@ export default function NuevoEquipoPage() {
   
   const form = useForm<InventarioEquipoData>({
     resolver: zodResolver(InventarioEquipoSchema),
-    defaultValues,
+    defaultValues: {
+      nombreEquipo: '',
+      numeroSerie: '',
+      activoFijo: '',
+      modelo: '',
+      marca: '',
+      tipoEquipo: '',
+      estado: '',
+      enServicio: false,
+      responsable: '',
+      cedula: '',
+      cargo: '',
+      regional: '',
+      ubicacion: '',
+      precioCompra: 0,
+      monitor: { marcaModelo: '', placa: '', serial: '', estado: '' },
+      impresora: { marcaModelo: '', placa: '', serial: '', estado: '' },
+      escaner: { marcaModelo: '', placa: '', serial: '', estado: '' },
+      telefonoIp: { marcaModelo: '', placa: '', serial: '', estado: '' },
+      otroDispositivo: { marcaModelo: '', placa: '', serial: '', estado: '' },
+    },
   });
 
   async function onSubmit(data: InventarioEquipoData) {
