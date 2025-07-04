@@ -249,3 +249,13 @@ body {
     left: 150%;
   }
 }
+
+.menu-card-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.menu-card-container:hover .shine-effect {
+  animation: shine-animation 1.2s ease-out;
+}

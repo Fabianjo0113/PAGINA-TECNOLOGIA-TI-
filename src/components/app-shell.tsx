@@ -60,9 +60,9 @@ const navConfig = [
     icon: ShoppingCart,
     admin: true,
     subItems: [
-      { href: '/elab', label: 'Ver Tienda', icon: Store },
+      { href: '/elab', label: 'Tienda', icon: Store },
       { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
-      { href: '/admin/elab/orders', label: 'Ver Pedidos', icon: ClipboardList },
+      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList },
     ]
   },
   {
