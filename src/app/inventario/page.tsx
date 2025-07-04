@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getInventarioEquipos } from '@/app/actions';
@@ -9,7 +8,7 @@ import { format } from 'date-fns';
 import { Download, Search, PlusCircle, Upload, Pencil } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import type { InventarioEquipoData } from '@/lib/schema';
 import InventoryLoading from './loading';
 import { saveAs } from 'file-saver';
@@ -19,6 +18,7 @@ export default function InventoryPage() {
   const [inventory, setInventory] = useState<InventarioEquipoData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const fetchInventory = async () => {
@@ -96,6 +96,21 @@ export default function InventoryPage() {
     saveAs(blob, "reporte_inventario_detallado.csv");
   };
 
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      console.log('Archivo seleccionado para importar:', file);
+      alert(`Archivo "${file.name}" seleccionado. La lógica de importación aún no está implementada.`);
+    }
+    if (event.target) {
+      event.target.value = '';
+    }
+  };
+
   if (loading) {
     return <InventoryLoading />;
   }
@@ -120,9 +135,16 @@ export default function InventoryPage() {
               <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo
             </Link>
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={handleImportClick}>
             <Upload className="mr-2 h-4 w-4" /> Importar
           </Button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+            accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+          />
           <Button variant="outline" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" /> Exportar
           </Button>
