@@ -1,0 +1,233 @@
+
+"use client";
+
+import React, { useRef, useEffect } from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Save, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
+import Image from 'next/image';
+import { cn } from '@/lib/utils';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+interface ViaticosFormProps {
+  // Define props if needed, e.g., onSubmit, initialData
+}
+
+// Function to format numbers as currency
+const formatCurrency = (value: number | undefined | null) => {
+  if (value === undefined || value === null) return '$ 0';
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+};
+
+export function ViaticosForm({}: ViaticosFormProps) {
+  const form = useForm<ViaticosData>({
+    resolver: zodResolver(ViaticosDataSchema),
+    defaultValues: {
+        regional: '',
+        ciudadMunicipio: 'EL CARMEN DE BOLIVAR',
+        fecha: new Date(),
+        nombreTrabajador: '',
+        documentoIdentidad: '',
+        cargo: '',
+        dependencia: '',
+        nombreSuperior: '',
+        descripcion: '',
+        items: [{
+            fechaSalida: new Date(),
+            fechaRetorno: new Date(),
+            origen: '',
+            destino: '',
+            transporteIntermunicipal: 0,
+            transporteUrbano: 0,
+            viaticoPernoctado: 0,
+            viaticosSinPernoctar: 0,
+            alimentacion: 0,
+        }],
+        valorEnLetras: '',
+        firmaSolicitanteNombre: '',
+        firmaAutorizaNombre: '',
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "items",
+  });
+
+  const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
+  const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
+
+  const onSubmit = (data: ViaticosData) => {
+    // Handle form submission
+    console.log(data);
+  };
+  
+  const items = form.watch('items');
+
+  const totals = React.useMemo(() => {
+    return items.reduce((acc, item) => {
+      acc.transporteIntermunicipal += item.transporteIntermunicipal || 0;
+      acc.transporteUrbano += item.transporteUrbano || 0;
+      acc.viaticoPernoctado += item.viaticoPernoctado || 0;
+      acc.viaticosSinPernoctar += item.viaticosSinPernoctar || 0;
+      acc.alimentacion += item.alimentacion || 0;
+      const rowTotal = (item.transporteIntermunicipal || 0) + (item.transporteUrbano || 0) + (item.viaticoPernoctado || 0) + (item.viaticosSinPernoctar || 0) + (item.alimentacion || 0);
+      acc.total += rowTotal;
+      return acc;
+    }, {
+      transporteIntermunicipal: 0,
+      transporteUrbano: 0,
+      viaticoPernoctado: 0,
+      viaticosSinPernoctar: 0,
+      alimentacion: 0,
+      total: 0,
+    });
+  }, [items]);
+
+  // This is a simplified version. A real implementation would be more complex.
+  useEffect(() => {
+    // This is a placeholder for a number-to-words conversion
+    form.setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
+  }, [totals.total, form]);
+
+  return (
+    <div className="bg-white p-4" id="viaticos-form-container">
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 border border-black">
+        <header className="p-2 grid grid-cols-12 gap-2 border-b border-black items-center">
+            <div className="col-span-12 md:col-span-3 flex justify-center md:justify-start gap-2">
+                 <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={60} height={60} className="object-contain" />
+                 <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={60} height={60} className="object-contain" />
+            </div>
+            <h1 className="col-span-12 md:col-span-6 text-center text-lg font-bold">FORMATO DE TRANSPORTES Y VIATICOS</h1>
+            <div className="col-span-12 md:col-span-3 flex justify-center md:justify-end">
+                <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={180} height={45} className="object-contain" />
+            </div>
+        </header>
+
+        <main className="p-2 space-y-2">
+            {/* Top Info Section */}
+            <div className="border border-black text-xs">
+                <div className="grid grid-cols-12">
+                    <div className="col-span-3 border-r border-black p-1"><FormLabel>REGIONAL:</FormLabel><FormField control={form.control} name="regional" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1" />} /></div>
+                    <div className="col-span-5 border-r border-black p-1"><FormLabel>CIUDAD/MUNICIPIO:</FormLabel><FormField control={form.control} name="ciudadMunicipio" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1" />} /></div>
+                    <div className="col-span-4 p-1"><FormLabel>FECHA:</FormLabel><FormField control={form.control} name="fecha" render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="outline" className="w-full h-6 text-xs justify-start font-normal mt-1">{field.value ? format(field.value, 'P', {locale: es}) : 'Seleccionar fecha'}<CalendarIcon className="ml-auto h-3 w-3" /></Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></div>
+                </div>
+                {['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
+                     <div key={fieldName} className="grid grid-cols-12 border-t border-black">
+                        <FormLabel className="col-span-3 border-r border-black p-1 capitalize">{fieldName.replace(/([A-Z])/g, ' $1').replace('Identidad', 'de Identidad')}:</FormLabel>
+                        <div className="col-span-9 p-0.5"><FormField control={form.control} name={fieldName as keyof ViaticosData} render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} /></div>
+                    </div>
+                ))}
+                 <div className="grid grid-cols-12 border-t border-black min-h-[60px]">
+                    <FormLabel className="col-span-3 border-r border-black p-1">Descripcion</FormLabel>
+                    <div className="col-span-9 p-0.5"><FormField control={form.control} name="descripcion" render={({ field }) => <Textarea {...field} className="h-full text-xs border-none focus-visible:ring-0" />} /></div>
+                </div>
+            </div>
+
+            {/* Table Section */}
+            <div className="border border-black text-xs">
+                <Table>
+                    <TableHeader>
+                        <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-black [&_th:last-child]:border-r-0">
+                            <TableHead>Fecha de salida</TableHead>
+                            <TableHead>Fecha de retorno</TableHead>
+                            <TableHead>Ciudad/ Municipio Origen</TableHead>
+                            <TableHead>Ciudad/ Municipio Destino</TableHead>
+                            <TableHead>Transporte Intermunicipal</TableHead>
+                            <TableHead>Transporte Urbano</TableHead>
+                            <TableHead>Viatico Pernoctado</TableHead>
+                            <TableHead>Viaticos sin Pernoctar</TableHead>
+                            <TableHead>Alimentación</TableHead>
+                            <TableHead>Total</TableHead>
+                            <TableHead className="w-[40px]"></TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {fields.map((item, index) => {
+                             const rowTotal = (items[index]?.transporteIntermunicipal || 0) + (items[index]?.transporteUrbano || 0) + (items[index]?.viaticoPernoctado || 0) + (items[index]?.viaticosSinPernoctar || 0) + (items[index]?.alimentacion || 0);
+                            return (
+                                <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-black [&_td:last-child]:border-r-0">
+                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(field.value, 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(field.value, 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.origen`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.destino`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.viaticoPernoctado`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.viaticosSinPernoctar`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.alimentacion`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                    <TableCell className="font-bold text-right">{formatCurrency(rowTotal)}</TableCell>
+                                    <TableCell className="text-center"><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => remove(index)}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                                </TableRow>
+                            )
+                        })}
+                        <TableRow className="bg-gray-100 font-bold [&_td]:p-1 [&_td]:border-r [&_td]:border-black [&_td:last-child]:border-r-0 text-right">
+                             <TableCell colSpan={4} className="text-center">Total</TableCell>
+                             <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell>
+                             <TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
+                             <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell>
+                             <TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
+                             <TableCell>{formatCurrency(totals.alimentacion)}</TableCell>
+                             <TableCell>{formatCurrency(totals.total)}</TableCell>
+                             <TableCell></TableCell>
+                        </TableRow>
+                    </TableBody>
+                </Table>
+                <Button type="button" onClick={() => append({
+                    fechaSalida: new Date(),
+                    fechaRetorno: new Date(),
+                    origen: '',
+                    destino: '',
+                    transporteIntermunicipal: 0,
+                    transporteUrbano: 0,
+                    viaticoPernoctado: 0,
+                    viaticosSinPernoctar: 0,
+                    alimentacion: 0,
+                })} variant="outline" size="sm" className="m-1"><PlusCircle className="mr-2 h-4 w-4"/>Agregar Fila</Button>
+            </div>
+             <div className="border border-black grid grid-cols-12 text-xs">
+                <FormLabel className="col-span-2 border-r border-black p-1 font-bold">Valor en letras:</FormLabel>
+                <div className="col-span-10 p-0.5"><FormField control={form.control} name="valorEnLetras" render={({ field }) => <Input {...field} className="h-full font-bold text-xs border-none focus-visible:ring-0" />} /></div>
+            </div>
+
+            {/* Signature Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
+                <div className="border border-black p-2 space-y-2">
+                    <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full" />
+                    <FormField control={form.control} name="firmaSolicitanteNombre" render={({ field }) => <div className="border-t border-black pt-1"><FormLabel className="block">Nombre y Firma Solicitante:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
+                </div>
+                <div className="border border-black p-2 space-y-2">
+                     <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full" />
+                    <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-black pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
+                </div>
+            </div>
+        </main>
+
+        <footer className="p-2 border-t border-black text-center text-xs text-muted-foreground">
+            FOR-ADM-03 Versión 03 Aprobado 2022-05-13
+        </footer>
+
+        <div className="flex justify-end p-2">
+            <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
+        </div>
+      </form>
+    </Form>
+    </div>
+  );
+}

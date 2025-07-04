@@ -344,3 +344,47 @@ export const UserProfileSchema = z.object({
   createdAt: z.date().optional(),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
+
+
+// --- Nueva Schema para Viáticos ---
+
+export const ViaticoItemSchema = z.object({
+  fechaSalida: z.date().optional(),
+  fechaRetorno: z.date().optional(),
+  origen: z.string().optional().default(''),
+  destino: z.string().optional().default(''),
+  transporteIntermunicipal: z.coerce.number().optional().default(0),
+  transporteUrbano: z.coerce.number().optional().default(0),
+  viaticoPernoctado: z.coerce.number().optional().default(0),
+  viaticosSinPernoctar: z.coerce.number().optional().default(0),
+  alimentacion: z.coerce.number().optional().default(0),
+});
+export type ViaticoItem = z.infer<typeof ViaticoItemSchema>;
+
+export const ViaticosDataSchema = z.object({
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  fechaCreacion: z.date().optional(),
+
+  regional: z.string().optional().default(''),
+  ciudadMunicipio: z.string().optional().default('EL CARMEN DE BOLIVAR'),
+  fecha: z.date().optional(),
+  
+  nombreTrabajador: z.string().min(1, 'Nombre del trabajador es requerido.'),
+  documentoIdentidad: z.string().min(1, 'Documento de identidad es requerido.'),
+  cargo: z.string().min(1, 'Cargo es requerido.'),
+  dependencia: z.string().optional().default(''),
+  nombreSuperior: z.string().min(1, 'Nombre del superior es requerido.'),
+  descripcion: z.string().min(1, 'La descripción es requerida.'),
+  
+  items: z.array(ViaticoItemSchema).min(1, 'Debe agregar al menos un item de viático.'),
+  
+  valorEnLetras: z.string().optional().default(''),
+  
+  firmaSolicitanteNombre: z.string().min(1, 'El nombre del solicitante es requerido.'),
+  firmaSolicitanteFirma: z.string().optional().default(''),
+  
+  firmaAutorizaNombre: z.string().min(1, 'El nombre de quien autoriza es requerido.'),
+  firmaAutorizaFirma: z.string().optional().default(''),
+});
+export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
