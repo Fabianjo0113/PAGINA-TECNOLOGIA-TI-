@@ -50,7 +50,10 @@ const navConfig = [
   {
     label: 'Inventario',
     icon: Archive,
-    href: '/inventario',
+    subItems: [
+      { href: '/inventario', label: 'Listado de Inventario', icon: List },
+      { href: '/crear-acta', label: 'Nuevo Equipo', icon: FilePlus }
+    ]
   },
   {
     label: 'e-lab Tienda',
