@@ -16,6 +16,7 @@ import { storage } from '@/lib/firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import Link from 'next/link';
 import EditUserProfileLoading from './loading';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -181,7 +182,15 @@ export default function EditUserProfilePage() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="cargo">Cargo</Label>
-                                    <Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Cargo en la empresa"/>
+                                    <Select value={cargo} onValueChange={setCargo} disabled={isSaving}>
+                                        <SelectTrigger id="cargo">
+                                            <SelectValue placeholder="Seleccionar cargo" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="AUXILIAR DE SERVICIO TI">AUXILIAR DE SERVICIO TI</SelectItem>
+                                            <SelectItem value="ADMINISTRADOR">ADMINISTRADOR</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="email">Correo Electrónico</Label>
