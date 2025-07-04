@@ -22,6 +22,11 @@ const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 const navConfig = [
   {
+    href: '/',
+    label: 'Inicio',
+    icon: Home,
+  },
+  {
     label: 'Actas Mantenimiento',
     icon: FileText,
     subItems: [
@@ -72,6 +77,7 @@ const navConfig = [
     admin: true,
     subItems: [
         { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
+        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
     ]
   }
 ];
@@ -157,7 +163,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
   
-  const publicRoutes = useMemo(() => ['/login', '/signup'], []);
+  const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
   const navItems = useMemo(() => {
     return navConfig
@@ -217,11 +223,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     router.push('/login');
   };
   
-  if (pathname === '/') {
-    return <>{children}</>;
-  }
-
-
   return (
     <SidebarProvider>
       <Sidebar>
@@ -272,7 +273,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <SidebarMenuItem key={item.label}>
                   {item.subItems ? (
                     <>
-                      <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={item.subItems.some(si => getIsActive(si.href))} className="justify-between">
+                      <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={item.href ? getIsActive(item.href) : item.subItems.some(si => getIsActive(si.href))} className="justify-between">
                         <div className="flex gap-2 items-center">
                             <item.icon className="h-4 w-4 shrink-0" />
                             <span>{item.label}</span>
@@ -299,7 +300,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                           <item.icon className="h-4 w-4 shrink-0" />
                           <span>{item.label}</span>
                         </div>
-                        <ChevronRight className="ml-auto h-4 w-4" />
                       </Link>
                     </SidebarMenuButton>
                   )}
@@ -327,15 +327,19 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
                     <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
                 </div>
-                <div className="hidden md:block">
-                    <p className="font-semibold uppercase" style={{ color: '#5cb85c' }}>
-                        Hola, {getDisplayName(user)}
-                    </p>
-                </div>
             </div>
+            
+            {/* Center Group - Welcome Message */}
+            <div className="hidden md:block">
+                <p className="font-semibold uppercase text-[#5cb85c]">
+                    Hola, {getDisplayName(user)}
+                </p>
+            </div>
+
 
             {/* Right Group */}
             <div className="flex items-center gap-4">
+                 {/* Desktop Menu */}
                 <div className="hidden md:flex items-center gap-5 text-xs font-semibold" style={{ color: '#5cb85c' }}>
                     {isAdmin && (
                       <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
@@ -346,7 +350,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                           )}
                       </Link>
                     )}
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5" disabled>
                         <Users className="h-5 w-5" />
                         <div className="flex items-center">
                             <span>Colaborador</span>
@@ -365,11 +369,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild className="cursor-pointer">
                            <Link href="/perfil">
-                               <div className="bg-muted rounded-full p-1 mr-2">
-                                <UserIcon className="h-4 w-4 text-muted-foreground" />
-                               </div>
+                               <UserIcon className="mr-2 h-4 w-4" />
                               <span>Mi perfil</span>
-                              <ChevronRight className="ml-auto h-4 w-4" />
                            </Link>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -413,7 +414,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                           </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5" disabled>
                         <Layers className="h-5 w-5" />
                         <span>Más</span>
                     </button>
