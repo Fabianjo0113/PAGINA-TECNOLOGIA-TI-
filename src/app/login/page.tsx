@@ -185,6 +185,14 @@ export default function LoginPage() {
               </div>
             </form>
           </Form>
+           <div className="text-center mt-6">
+            <p className="text-sm text-muted-foreground">
+              ¿No tienes cuenta?{' '}
+              <Link href="/signup" className="font-medium text-primary hover:underline">
+                Regístrate aquí
+              </Link>
+            </p>
+          </div>
         </div>
 
         {/* Right Side: Image and Promo */}
