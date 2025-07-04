@@ -805,3 +805,21 @@ export async function getUsers(): Promise<UserProfileData[]> {
         return [];
     }
 }
+
+export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
+    if (!user.uid) return;
+    const userDocRef = doc(db, 'users', user.uid);
+    const userDocSnap = await getDoc(userDocRef);
+
+    if (!userDocSnap.exists()) {
+        await setDoc(userDocRef, {
+            email: user.email,
+            displayName: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
+            photoURL: user.photoURL || '',
+            createdAt: Timestamp.now(),
+            cargo: '',
+            location: '',
+            phoneNumber: ''
+        });
+    }
+}

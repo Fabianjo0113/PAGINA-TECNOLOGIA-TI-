@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { User, Lock, Eye, EyeOff } from 'lucide-react';
+import { ensureUserProfileExists } from '@/app/actions';
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: "El usuario es requerido." }),
@@ -54,6 +55,14 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
 
+      // Ensure user profile exists in Firestore
+      await ensureUserProfileExists({
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+      });
+
       toast({
         title: "Inicio de Sesión Exitoso",
         description: "Bienvenido de nuevo!",
@@ -88,6 +97,14 @@ export default function LoginPage() {
       const provider = new OAuthProvider('microsoft.com');
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
+
+      // Ensure user profile exists in Firestore
+      await ensureUserProfileExists({
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+      });
 
       toast({
         title: "Inicio de Sesión Exitoso",

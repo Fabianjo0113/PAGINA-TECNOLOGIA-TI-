@@ -54,6 +54,9 @@ export default function SignupPage() {
         createdAt: Timestamp.now(),
         displayName: user.email?.split('@')[0] || 'Nuevo Usuario',
         photoURL: user.photoURL || '',
+        cargo: '',
+        location: '',
+        phoneNumber: '',
       });
       
       toast({
