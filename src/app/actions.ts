@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -782,4 +782,26 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
     console.error("Error fetching inventory items: ", error);
     return [];
   }
+}
+
+
+// User Management Actions
+export async function getUsers(): Promise<UserProfileData[]> {
+    try {
+        const usersCollection = collection(db, 'users');
+        const q = query(usersCollection, orderBy('createdAt', 'desc'));
+        const querySnapshot = await getDocs(q);
+        const users = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as UserProfileData;
+        });
+        return users;
+    } catch (error) {
+        console.error("Error fetching users: ", error);
+        return [];
+    }
 }

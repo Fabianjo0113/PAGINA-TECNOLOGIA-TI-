@@ -64,6 +64,14 @@ const navConfig = [
       { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
       { href: '/admin/elab/orders', label: 'Ver Pedidos', icon: ClipboardList },
     ]
+  },
+  {
+    label: 'Administración',
+    icon: Settings,
+    admin: true,
+    subItems: [
+        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
+    ]
   }
 ];
 

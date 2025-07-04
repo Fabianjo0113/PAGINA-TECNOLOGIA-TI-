@@ -328,3 +328,19 @@ export const InventarioEquipoSchema = z.object({
 });
 
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
+
+
+// --- Schema para Perfil de Usuario ---
+export const UserProfileSchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  displayName: z.string().optional(),
+  photoURL: z.string().url().optional().nullable(),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  cargo: z.string().optional(),
+  phoneNumber: z.string().optional(),
+  location: z.string().optional(),
+  createdAt: z.date().optional(),
+});
+export type UserProfileData = z.infer<typeof UserProfileSchema>;

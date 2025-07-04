@@ -8,7 +8,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, db } from '@/lib/firebase';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,7 +45,17 @@ export default function SignupPage() {
   const onSubmit = async (data: SignupFormValues) => {
     setIsLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
+
+      // Create a document for the new user in the 'users' collection
+      await setDoc(doc(db, "users", user.uid), {
+        email: user.email,
+        createdAt: Timestamp.now(),
+        displayName: user.email?.split('@')[0] || 'Nuevo Usuario',
+        photoURL: user.photoURL || '',
+      });
+      
       toast({
         title: "Cuenta Creada Exitosamente",
         description: "¡Bienvenido! Ahora puedes iniciar sesión.",
