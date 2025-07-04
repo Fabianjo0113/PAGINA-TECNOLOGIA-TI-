@@ -1,11 +1,7 @@
 
-"use client";
-
-import { useEffect, useState } from 'react';
 import { getUsers } from '@/app/actions';
 import type { UserProfileData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -13,29 +9,23 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Users, Eye } from 'lucide-react';
-import AdminUsersLoading from './loading';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
-export default function AdminUsersPage() {
-  const [users, setUsers] = useState<UserProfileData[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchUsers() {
-      const usersData = await getUsers();
-      setUsers(usersData);
-      setLoading(false);
-    }
-    fetchUsers();
-  }, []);
-  
-  const getInitials = (name: string | null | undefined) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-  };
+const getInitials = (name: string | null | undefined) => {
+  if (!name) return 'U';
+  return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+};
 
-  if (loading) {
-    return <AdminUsersLoading />;
-  }
+export default async function AdminUsersPage() {
+  const users = await getUsers();
 
   return (
     <div className="w-full">

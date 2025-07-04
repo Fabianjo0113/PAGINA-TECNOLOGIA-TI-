@@ -813,14 +813,20 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
     const userDocSnap = await getDoc(userDocRef);
 
     if (!userDocSnap.exists()) {
+        const nameParts = user.displayName?.split(' ') || [];
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ');
+
         await setDoc(userDocRef, {
             email: user.email,
             displayName: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
             photoURL: user.photoURL || '',
             createdAt: Timestamp.now(),
-            cargo: '',
+            cargo: 'AUXILIAR DE SERVICIO TI',
             location: '',
-            phoneNumber: ''
+            phoneNumber: '',
+            firstName: firstName,
+            lastName: lastName,
         });
     }
 }
