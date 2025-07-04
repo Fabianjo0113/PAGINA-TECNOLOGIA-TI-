@@ -14,8 +14,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { User, Lock, Eye, EyeOff } from 'lucide-react';
-import { ensureUserProfileExists } from '@/app/actions';
+import { User, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ensureUserProfileExists, sendPasswordResetLink } from '@/app/actions';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: "El usuario es requerido." }),
@@ -23,6 +33,13 @@ const loginSchema = z.object({
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email({ message: "Por favor ingrese un correo válido." }),
+});
+
+type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
+
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -34,6 +51,91 @@ const MicrosoftIcon = (props: React.SVGProps<SVGSVGElement>) => (
       <path fill="#ffb900" d="M11 11h9v9h-9z" />
     </svg>
 );
+
+function ForgotPasswordDialog() {
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const form = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: {
+      email: '',
+    },
+  });
+
+  const onOpenChange = (open: boolean) => {
+    if (!open) {
+      form.reset();
+      setIsSubmitted(false);
+      setIsLoading(false);
+    }
+    setIsOpen(open);
+  };
+  
+  const onSubmit = async (data: ForgotPasswordFormValues) => {
+    setIsLoading(true);
+    const result = await sendPasswordResetLink(data.email);
+    setIsLoading(false);
+    toast({
+      title: "Solicitud Enviada",
+      description: result.message,
+    });
+    setIsSubmitted(true);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button variant="link" type="button" className="p-0 h-auto font-medium text-primary hover:underline">
+          ¿Olvidaste tu contraseña?
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Restablecer Contraseña</DialogTitle>
+          <DialogDescription>
+            {isSubmitted 
+              ? "El enlace ha sido enviado. Por favor, revisa tu bandeja de entrada."
+              : "Ingresa tu correo electrónico para recibir un enlace de restablecimiento."}
+          </DialogDescription>
+        </DialogHeader>
+        {isSubmitted ? (
+             <div className="text-center p-4 my-4 bg-green-50 border border-green-200 rounded-md">
+                <p className="text-sm text-green-800">
+                    Si tu correo está registrado, recibirás un enlace en los próximos minutos. No olvides revisar tu carpeta de spam.
+                </p>
+             </div>
+        ) : (
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Correo Electrónico</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="tu@correo.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <DialogFooter>
+                  <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Enviando...</> : "Enviar Enlace"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 export default function LoginPage() {
   const router = useRouter();
@@ -183,9 +285,7 @@ export default function LoginPage() {
                 )}
               />
                <div className="flex justify-end text-sm">
-                <Link href="/forgot-password" className="font-medium text-primary hover:underline">
-                  ¿Olvidaste tu contraseña?
-                </Link>
+                <ForgotPasswordDialog />
               </div>
               <div className="pt-2">
                 <Button type="submit" className="w-full bg-[#00529A] hover:bg-[#00417A] h-12 text-base font-bold" disabled={isLoading}>
