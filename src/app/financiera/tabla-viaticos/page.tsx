@@ -18,7 +18,7 @@ export default function TablaViaticosPage() {
   return (
     <div className="w-full">
       <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
+        <h1 className="text-3xl font-bold">Historial de Viáticos</h1>
         <Button asChild>
           <Link href="/financiera/viaticos">
             <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
@@ -29,7 +29,7 @@ export default function TablaViaticosPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText />
-            <span>Historial de Solicitudes</span>
+            <span>Historial de Viáticos</span>
           </CardTitle>
         </CardHeader>
         <CardContent>

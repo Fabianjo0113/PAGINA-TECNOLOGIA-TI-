@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -68,7 +67,7 @@ const navConfig = [
     subItems: [
         { href: '/financiera', label: 'Dashboard Financiero', icon: LayoutDashboard },
         { href: '/financiera/viaticos', label: 'Viáticos', icon: Plane },
-        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viaticos', icon: ClipboardList },
+        { href: '/financiera/tabla-viaticos', label: 'Historial de Viaticos', icon: ClipboardList },
     ]
   },
   {
