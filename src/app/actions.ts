@@ -837,6 +837,42 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
   }
 }
 
+export async function findInventarioByCedula(cedula: string): Promise<Partial<InventarioEquipoData> | null> {
+  if (!cedula || cedula.trim() === '') {
+    return null;
+  }
+  try {
+    const inventarioCollection = collection(db, 'inventario');
+    const q = query(
+      inventarioCollection,
+      where('cedula', '==', cedula.trim()),
+      orderBy('createdAt', 'desc'),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const doc = querySnapshot.docs[0];
+    const data = doc.data() as InventarioEquipoData;
+
+    // Return only the fields needed for the form
+    return {
+      regional: data.regional,
+      ubicacion: data.ubicacion,
+      responsable: data.responsable,
+      cargo: data.cargo,
+      dependencia: data.dependencia,
+    };
+
+  } catch (error) {
+    console.error("Error fetching inventory by cedula: ", error);
+    return null;
+  }
+}
+
 export async function importInventarioEquipos(items: InventarioEquipoData[]): Promise<{ success?: boolean; error?: string; importCount?: number }> {
   const batch = writeBatch(db);
   let count = 0;

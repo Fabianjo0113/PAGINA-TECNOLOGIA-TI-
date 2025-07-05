@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect, useCallback, useState } from 'react';
 import { useForm, useFieldArray, useFormContext, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,8 @@ import { format, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { useToast } from "@/hooks/use-toast";
+import { findInventarioByCedula } from '@/app/actions';
 
 interface ViaticosFormProps {
   // Define props if needed, e.g., onSubmit, initialData
@@ -158,12 +160,68 @@ export function ViaticosForm({}: ViaticosFormProps) {
     },
   });
 
+  const [isSearching, setIsSearching] = useState(false);
+  const { toast } = useToast();
+
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "items",
   });
   
   const { watch, setValue, getValues } = form;
+
+  const handleSearchByCedula = async () => {
+    const cedula = getValues('documentoIdentidad');
+    if (!cedula || cedula.trim() === '') {
+        toast({
+            title: "Documento Vacío",
+            description: "Por favor, ingrese un número de documento para buscar.",
+            variant: "destructive",
+        });
+        return;
+    }
+
+    setIsSearching(true);
+    try {
+        const inventarioData = await findInventarioByCedula(cedula);
+
+        if (inventarioData) {
+            setValue('regional', inventarioData.regional || '');
+            setValue('ciudadMunicipio', inventarioData.ubicacion || '');
+            setValue('nombreTrabajador', inventarioData.responsable || '');
+            setValue('dependencia', inventarioData.dependencia || '');
+            
+            if (inventarioData.dependencia?.toUpperCase().includes('GERENCIA DE TI')) {
+                setValue('cargo', 'COORDINADORA DE SOPORTE');
+                setValue('nombreSuperior', 'Diana Carolina Giraldo Rosero');
+            } else {
+                setValue('cargo', inventarioData.cargo || '');
+                setValue('nombreSuperior', ''); // Clear superior if not IT
+            }
+            
+            toast({
+                title: "Datos Encontrados",
+                description: `Se cargaron los datos para el responsable ${inventarioData.responsable}.`,
+            });
+
+        } else {
+            toast({
+                title: "No se encontraron datos",
+                description: "No se encontró ningún registro en el inventario con ese documento.",
+                variant: "default",
+            });
+        }
+    } catch (error) {
+        console.error("Error searching by cedula:", error);
+        toast({
+            title: "Error de Búsqueda",
+            description: "Ocurrió un error al buscar el documento.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsSearching(false);
+    }
+  };
 
   const calculateAndSetValues = useCallback((index: number) => {
     const item = getValues(`items.${index}`);
@@ -297,12 +355,31 @@ export function ViaticosForm({}: ViaticosFormProps) {
                         <FormField control={form.control} name="fecha" render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} />
                     </div>
                 </div>
-                {['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
-                     <div key={fieldName} className="grid grid-cols-12 border-t border-black">
-                        <FormLabel className="col-span-3 border-r border-black p-1 capitalize">{fieldName.replace(/([A-Z])/g, ' $1').replace('Identidad', 'de Identidad')}:</FormLabel>
+                <div className="grid grid-cols-12 border-t border-black">
+                    <FormLabel className="col-span-3 border-r border-black p-1 capitalize">Nombre Trabajador:</FormLabel>
+                    <div className="col-span-9 p-0.5">
+                        <FormField control={form.control} name="nombreTrabajador" render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} />
+                    </div>
+                </div>
+                <div className="grid grid-cols-12 border-t border-black">
+                    <FormLabel className="col-span-3 border-r border-black p-1 capitalize">Documento de Identidad:</FormLabel>
+                    <div className="col-span-9 p-0.5 flex items-center gap-1">
+                        <FormField control={form.control} name="documentoIdentidad" render={({ field }) => (
+                            <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0 flex-grow" placeholder="Documento..." />
+                        )} />
+                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleSearchByCedula} disabled={isSearching} title="Buscar por documento">
+                            {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4 text-gray-500" />}
+                        </Button>
+                    </div>
+                </div>
+                
+                {['cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
+                    <div key={fieldName} className="grid grid-cols-12 border-t border-black">
+                        <FormLabel className="col-span-3 border-r border-black p-1 capitalize">{fieldName.replace(/([A-Z])/g, ' $1')}:</FormLabel>
                         <div className="col-span-9 p-0.5"><FormField control={form.control} name={fieldName as keyof ViaticosData} render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} /></div>
                     </div>
                 ))}
+
                  <div className="grid grid-cols-12 border-t border-black min-h-[60px]">
                     <FormLabel className="col-span-3 border-r border-black p-1">Descripcion</FormLabel>
                     <div className="col-span-9 p-0.5"><FormField control={form.control} name="descripcion" render={({ field }) => <Textarea {...field} className="h-full text-xs border-none focus-visible:ring-0" />} /></div>
