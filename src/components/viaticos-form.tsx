@@ -471,6 +471,15 @@ export function ViaticosForm({}: ViaticosFormProps) {
         <div className="flex justify-end p-2">
             <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
         </div>
+        <footer className="mt-4 border-t pt-4">
+          <Image 
+            src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
+            alt="Pie de página de Viáticos" 
+            width={1200}
+            height={150}
+            className="w-full h-auto"
+          />
+        </footer>
       </form>
     </Form>
     </div>
