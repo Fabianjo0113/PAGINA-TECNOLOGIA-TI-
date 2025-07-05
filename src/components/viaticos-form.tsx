@@ -327,9 +327,19 @@ export function ViaticosForm({}: ViaticosFormProps) {
   }, [municipiosOptions, ciudadesDestinoOptions]);
 
   return (
-    <div className="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-white/30" id="viaticos-form-container">
+    <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <header className="mb-4">
+          <Image 
+            src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
+            alt="Encabezado de Viáticos" 
+            width={1200}
+            height={150}
+            className="w-full h-auto"
+            priority
+          />
+        </header>
         <main className="p-2 space-y-2">
             {/* Top Info Section */}
             <div className="border border-gray-300 rounded-md text-xs">
