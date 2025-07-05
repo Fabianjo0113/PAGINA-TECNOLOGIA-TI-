@@ -5,7 +5,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { FilePlus, List, PackageOpen, LayoutDashboard, Store, Wrench, ClipboardList, Archive, Users, Truck } from 'lucide-react';
+import { FilePlus, List, PackageOpen, LayoutDashboard, Store, Wrench, ClipboardList, Archive, Users, Truck, FilePenLine } from 'lucide-react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -15,6 +15,12 @@ const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 // Configuration for menu sections and their items
 const menuSections = [
+    {
+    title: 'Utilidades',
+    items: [
+      { href: '/sign-ease', label: 'SignEase', icon: FilePenLine, description: 'Crear y validar firmas digitales.' },
+    ]
+  },
   {
     title: 'Actas y Mantenimiento',
     items: [

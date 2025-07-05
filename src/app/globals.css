@@ -19,29 +19,29 @@ body {
 
 @layer base {
   :root {
-    --background: 210 40% 98%; /* Light Blue-Gray */
+    --background: 0 0% 94%; /* Light Gray from PRD */
     --foreground: 222.2 84% 4.9%;
-    --card: 210 40% 100%;
+    --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%; /* Strong Blue */
-    --primary-foreground: 210 40% 98%;
+    --primary: 120 61% 50%; /* LimeGreen #32CD32 from PRD */
+    --primary-foreground: 222.2 84% 4.9%; /* Dark text for light green */
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%; /* A light gray for accent */
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 240 100% 50%; /* Blue #0000FF from PRD */
+    --accent-foreground: 210 40% 98%; /* Light text for blue */
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --ring: 120 61% 50%; /* LimeGreen for consistency */
     --radius: 0.5rem;
     
-    --chart-1: 221.2 83.2% 53.3%;
-    --chart-2: 173 58% 39%;
+    --chart-1: 120 61% 50%;
+    --chart-2: 240 100% 50%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
