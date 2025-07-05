@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
@@ -330,7 +329,8 @@ export function ViaticosForm({}: ViaticosFormProps) {
     <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <header className="mb-4">
+        <header className="mb-4 text-center">
+          <h1 className="text-xl font-bold text-gray-800 py-2">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
           <Image 
             src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
             alt="Encabezado de Viáticos" 
