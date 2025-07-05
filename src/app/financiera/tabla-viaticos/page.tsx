@@ -5,26 +5,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plane } from 'lucide-react';
-
-const viaticosData = [
-  { municipio: "MAGANGUE", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000] },
-  { municipio: "BARRANCO DE LOBA", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "ALTO DEL ROSARIO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "MOMPOS", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "HATILLO DE LOBA", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "RIO VIEJO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "TALAIGUA NUEVO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "CICUCO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "EL PEÑON", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "PINILLOS", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "MONTECRISTO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "TIQUISIO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "NOROSI", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "SIMITI", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "REGIDOR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "ACHI", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-  { municipio: "SAN JACINTO DEL CAUCA", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [] },
-];
+import { viaticosData } from '@/lib/viaticos-data';
 
 const formatCurrency = (value: number | undefined) => {
     if (value === undefined || value === null) return '';

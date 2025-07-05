@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useCallback } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
@@ -16,8 +16,9 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format } from 'date-fns';
+import { format, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { getViaticoRates } from '@/lib/viaticos-data';
 
 interface ViaticosFormProps {
   // Define props if needed, e.g., onSubmit, initialData
@@ -68,6 +69,57 @@ export function ViaticosForm({}: ViaticosFormProps) {
     control: form.control,
     name: "items",
   });
+  
+  const { watch, setValue, getValues } = form;
+
+  const calculateAndSetValues = useCallback((index: number) => {
+    const item = getValues(`items.${index}`);
+    const origen = item.origen?.toUpperCase();
+    const destino = item.destino?.toUpperCase();
+
+    if (origen && destino) {
+        const rates = getViaticoRates(origen, destino);
+        
+        if (rates) {
+            const [_pernoctadoRate, sinPernoctarRate, transporteRate] = rates;
+
+            const fechaSalida = item.fechaSalida;
+            const fechaRetorno = item.fechaRetorno;
+            
+            if (fechaSalida && fechaRetorno && new Date(fechaRetorno) >= new Date(fechaSalida)) {
+                const numberOfDays = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
+                
+                const newViaticosSinPernoctar = sinPernoctarRate * numberOfDays;
+                
+                if (getValues(`items.${index}.transporteIntermunicipal`) !== transporteRate) {
+                   setValue(`items.${index}.transporteIntermunicipal`, transporteRate);
+                }
+                if (getValues(`items.${index}.viaticosSinPernoctar`) !== newViaticosSinPernoctar) {
+                    setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar);
+                }
+                if (getValues(`items.${index}.viaticoPernoctado`) !== 0) {
+                    setValue(`items.${index}.viaticoPernoctado`, 0);
+                }
+            }
+        }
+    }
+  }, [getValues, setValue]);
+
+  useEffect(() => {
+    const subscription = watch((value, { name, type }) => {
+        if (type === 'change' && name && name.startsWith('items.')) {
+            const parts = name.split('.');
+            if (parts.length >= 3 && !isNaN(parseInt(parts[1]))) {
+                const index = parseInt(parts[1], 10);
+                const fieldName = parts[2];
+                if (['origen', 'destino', 'fechaSalida', 'fechaRetorno'].includes(fieldName)) {
+                    calculateAndSetValues(index);
+                }
+            }
+        }
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, calculateAndSetValues]);
 
   const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
   const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
@@ -81,12 +133,12 @@ export function ViaticosForm({}: ViaticosFormProps) {
 
   const totals = React.useMemo(() => {
     return items.reduce((acc, item) => {
-      acc.transporteIntermunicipal += item.transporteIntermunicipal || 0;
-      acc.transporteUrbano += item.transporteUrbano || 0;
-      acc.viaticoPernoctado += item.viaticoPernoctado || 0;
-      acc.viaticosSinPernoctar += item.viaticosSinPernoctar || 0;
-      acc.alimentacion += item.alimentacion || 0;
-      const rowTotal = (item.transporteIntermunicipal || 0) + (item.transporteUrbano || 0) + (item.viaticoPernoctado || 0) + (item.viaticosSinPernoctar || 0) + (item.alimentacion || 0);
+      acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
+      acc.transporteUrbano += Number(item.transporteUrbano) || 0;
+      acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
+      acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
+      acc.alimentacion += Number(item.alimentacion) || 0;
+      const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
       acc.total += rowTotal;
       return acc;
     }, {
@@ -160,13 +212,14 @@ export function ViaticosForm({}: ViaticosFormProps) {
                     </TableHeader>
                     <TableBody>
                         {fields.map((item, index) => {
-                             const rowTotal = (items[index]?.transporteIntermunicipal || 0) + (items[index]?.transporteUrbano || 0) + (items[index]?.viaticoPernoctado || 0) + (items[index]?.viaticosSinPernoctar || 0) + (items[index]?.alimentacion || 0);
+                             const rowTotal = (Number(items[index]?.transporteIntermunicipal) || 0) + (Number(items[index]?.transporteUrbano) || 0) + (Number(items[index]?.viaticoPernoctado) || 0) + (Number(items[index]?.viaticosSinPernoctar) || 0) + (Number(items[index]?.alimentacion) || 0);
                             return (
                                 <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-black [&_td:last-child]:border-r-0">
-                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(field.value, 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(field.value, 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.origen`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" />} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.destino`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(new Date(field.value), 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(new Date(field.value), 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.origen`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" placeholder="Ej: MAGANGUE"/>} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.destino`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" placeholder="Ej: CARTAGENA" />
+                                    } /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.viaticoPernoctado`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
