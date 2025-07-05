@@ -473,7 +473,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
         </div>
         <footer className="mt-4 border-t pt-4">
           <Image 
-            src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
+            src="https://i.ibb.co/WN4W5Z7C/PIE-DE-PAGINA-tabla-de-viaticos.png" 
             alt="Pie de página de Viáticos" 
             width={1200}
             height={150}
