@@ -846,7 +846,6 @@ export async function findInventarioByCedula(cedula: string): Promise<Partial<In
     const q = query(
       inventarioCollection,
       where('cedula', '==', cedula.trim()),
-      orderBy('createdAt', 'desc'),
       limit(1)
     );
     const querySnapshot = await getDocs(q);
