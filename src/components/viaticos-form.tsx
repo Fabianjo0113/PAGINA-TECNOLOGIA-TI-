@@ -231,22 +231,21 @@ export function ViaticosForm({}: ViaticosFormProps) {
             setValue('dependencia', inventarioData.dependencia || '');
             setValue('cargo', inventarioData.cargo || '');
 
-            // Find the superior based on the employee's dependencia, matching it to the leader's CARGO.
-            // Using a less strict match to account for minor differences in text.
+            // Find the superior based on the employee's dependencia, matching it to the leader's AREA.
             const normalizeString = (str: string) => 
                 (str || '')
                 .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .replace(/[.-]/g, "")
+                .replace(/[\u0300-\u036f]/g, "") // Remove accents
+                .replace(/[.-]/g, "") // Remove dots and hyphens
                 .toUpperCase()
                 .trim();
             
             const dependenciaNormalizada = normalizeString(inventarioData.dependencia);
             
             const liderEncontrado = lideresDeProceso.find(lider => {
-                const cargoNormalizado = normalizeString(lider.cargo);
-                // Check if one string includes the other to handle minor variations like 'COORDINADOR' vs 'COORDINADORA'
-                return cargoNormalizado.includes(dependenciaNormalizada) || dependenciaNormalizada.includes(cargoNormalizado);
+                const areaNormalizada = normalizeString(lider.area);
+                // Check if the normalized dependency matches the normalized area.
+                return areaNormalizada === dependenciaNormalizada;
             });
 
             if (liderEncontrado) {
@@ -256,7 +255,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
                 if (inventarioData.dependencia) {
                      toast({
                         title: "Superior no asignado",
-                        description: `No se encontró un líder cuyo cargo coincida con la dependencia: "${inventarioData.dependencia}".`,
+                        description: `No se encontró un líder para la dependencia: "${inventarioData.dependencia}".`,
                         variant: "default",
                     });
                 }
