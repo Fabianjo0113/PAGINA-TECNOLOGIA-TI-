@@ -1,7 +1,32 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Briefcase } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
+const lideres = [
+  {
+    nombre: 'DIANA CAROLINA GIRALDO ROSERO',
+    cargo: 'COORDINADORA DE SOPORTE',
+    area: 'GERENCIA DE TI',
+  },
+  {
+    nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ',
+    cargo: 'ASISTENTE ADMINISTRATIVO',
+    area: 'ADMINISTRATIVA',
+  },
+  {
+    nombre: 'NARVAEZ SAENZ ANGELA ESTHER',
+    cargo: 'COORDINADORA REGIONAL BSUR',
+    area: 'SERVICIOS',
+  },
+  {
+    nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES',
+    cargo: 'ANALISTA DE OPERACIONES',
+    area: 'OPERACIONES',
+  },
+];
 
 export default function LiderDeProcesoPage() {
   return (
@@ -13,13 +38,28 @@ export default function LiderDeProcesoPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Briefcase />
-            <span>Gestión de Líderes de Proceso</span>
+            <span>Listado de Líderes de Proceso</span>
           </CardTitle>
         </CardHeader>
-        <CardContent className="pt-6">
-          <p className="text-center text-muted-foreground">
-            Página de Líder de Proceso en construcción.
-          </p>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>NOMBRE DEL SUPERIOR</TableHead>
+                <TableHead>CARGO</TableHead>
+                <TableHead>AREA</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lideres.map((lider, index) => (
+                <TableRow key={index}>
+                  <TableCell className="font-medium">{lider.nombre}</TableCell>
+                  <TableCell>{lider.cargo}</TableCell>
+                  <TableCell>{lider.area}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>
