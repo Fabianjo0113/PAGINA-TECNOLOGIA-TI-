@@ -3,7 +3,7 @@
 
 import { db, auth } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
@@ -751,8 +751,8 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
     const payload = {
       ...validation.data,
       createdAt: Timestamp.now(),
-      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(validation.data.fechaCompra) : null,
-      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(validation.data.fechaGarantia) : null,
+      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
     };
     
     const docRef = await addDoc(collection(db, 'inventario'), payload);
@@ -782,6 +782,42 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   } catch (error) {
     console.error("Error fetching inventory items: ", error);
     return [];
+  }
+}
+
+export async function importInventarioEquipos(items: InventarioEquipoData[]): Promise<{ success?: boolean; error?: string; importCount?: number }> {
+  const batch = writeBatch(db);
+  let count = 0;
+
+  for (const item of items) {
+    const validation = InventarioEquipoSchema.safeParse(item);
+    if (!validation.success) {
+      console.error("Validation failed for item:", item, validation.error.issues);
+      const errorMessage = validation.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ');
+      return { error: `La validación falló para un elemento. Detalles: ${errorMessage}` };
+    }
+    
+    const { id, ...payloadData } = validation.data;
+    
+    const payload = {
+      ...payloadData,
+      createdAt: Timestamp.now(),
+      fechaCompra: payloadData.fechaCompra ? Timestamp.fromDate(new Date(payloadData.fechaCompra)) : null,
+      fechaGarantia: payloadData.fechaGarantia ? Timestamp.fromDate(new Date(payloadData.fechaGarantia)) : null,
+    };
+    
+    const newDocRef = doc(collection(db, 'inventario'));
+    batch.set(newDocRef, payload);
+    count++;
+  }
+
+  try {
+    await batch.commit();
+    revalidatePath('/inventario');
+    return { success: true, importCount: count };
+  } catch (error: any) {
+    console.error("Error importing inventory items in batch: ", error);
+    return { error: `Failed to import items. Details: ${error.message}` };
   }
 }
 

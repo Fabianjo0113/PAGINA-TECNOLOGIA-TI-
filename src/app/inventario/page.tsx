@@ -1,11 +1,11 @@
 
 "use client";
 
-import { getInventarioEquipos } from '@/app/actions';
+import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format } from 'date-fns';
+import { format, parse as parseDateFns, isValid } from 'date-fns';
 import { Download, Search, PlusCircle, Upload, Pencil } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
@@ -23,9 +23,11 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import Papa from 'papaparse';
+
 
 export default function InventoryPage() {
-  const [inventory, setInventory] = useState<InventarioEquipoData[]>([]);
+  const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -35,13 +37,14 @@ export default function InventoryPage() {
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
 
+  const fetchInventory = async () => {
+    setLoading(true);
+    const data = await getInventarioEquipos();
+    setInventory(data);
+    setLoading(false);
+  };
+
   useEffect(() => {
-    const fetchInventory = async () => {
-      setLoading(true);
-      const data = await getInventarioEquipos();
-      setInventory(data);
-      setLoading(false);
-    };
     fetchInventory();
   }, []);
 
@@ -117,37 +120,96 @@ export default function InventoryPage() {
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      setImportFileName(file.name);
-      setIsImporting(true);
-      setImportProgress(0);
+    if (!file) return;
 
-      // Simulate upload progress
-      const interval = setInterval(() => {
-        setImportProgress(prev => {
-          if (prev >= 95) {
-            clearInterval(interval);
-            // Finish the progress
-            setTimeout(() => {
-                setImportProgress(100);
-                toast({
-                    title: "Importación Completa",
-                    description: `El archivo "${file.name}" ha sido cargado. La lógica de procesamiento no está implementada.`,
-                });
-                setTimeout(() => {
-                    setIsImporting(false);
-                }, 1000); // Wait a bit before closing dialog
-            }, 500);
-            return 100;
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(0);
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        const data = results.data as any[];
+
+        if (results.errors.length) {
+          console.error("CSV parsing errors:", results.errors);
+          toast({
+            title: "Error de Importación",
+            description: `Error al leer el archivo CSV: ${results.errors[0].message}`,
+            variant: "destructive",
+          });
+          setIsImporting(false);
+          return;
+        }
+
+        try {
+          setImportProgress(25);
+          const booleanFromString = (str: string | undefined): boolean => str?.toLowerCase() === 'true' || str === '1';
+          const parseDate = (dateStr: string | undefined): Date | undefined => {
+            if (!dateStr) return undefined;
+            let parsedDate = parseDateFns(dateStr, 'dd/MM/yyyy', new Date());
+            if (isValid(parsedDate)) return parsedDate;
+            parsedDate = new Date(dateStr); // Fallback for ISO strings etc.
+            return isValid(parsedDate) ? parsedDate : undefined;
+          };
+
+          const inventoryItems: InventarioEquipoData[] = data.map(row => ({
+            nombreEquipo: row["Nombre Equipo"] || '',
+            activoFijo: row["Activo Fijo"] || '',
+            numeroSerie: row["Número de Serie"] || '',
+            modelo: row["Modelo"] || '',
+            marca: row["Marca"] || '',
+            tipoEquipo: row["Tipo de Equipo"] || '',
+            estado: row["Estado"] || '',
+            enServicio: booleanFromString(row["En Servicio"]),
+            responsable: row["Responsable"] || '',
+            cedula: row["Cédula"] || '',
+            cargo: row["Cargo"] || '',
+            regional: row["Regional"] || '',
+            ubicacion: row["Ubicación"] || '',
+            precioCompra: parseFloat(row["Precio de Compra"]) || 0,
+            fechaCompra: parseDate(row["Fecha de Compra"]),
+            fechaGarantia: parseDate(row["Fecha de Garantía"]),
+            monitor: { marcaModelo: row["Monitor Marca/Modelo"], placa: row["Monitor Placa"], serial: row["Monitor Serial"], estado: row["Monitor Estado"] },
+            impresora: { marcaModelo: row["Impresora Marca/Modelo"], placa: row["Impresora Placa"], serial: row["Impresora Serial"], estado: row["Impresora Estado"] },
+            escaner: { marcaModelo: row["Escáner Marca/Modelo"], placa: row["Escáner Placa"], serial: row["Escáner Serial"], estado: row["Escáner Estado"] },
+            telefonoIp: { marcaModelo: row["Teléfono IP Marca/Modelo"], placa: row["Teléfono IP Placa"], serial: row["Teléfono IP Serial"], estado: row["Teléfono IP Estado"] },
+            otroDispositivo: { marcaModelo: row["Otro Dispositivo Marca/Modelo"], placa: row["Otro Dispositivo Placa"], serial: row["Otro Dispositivo Serial"], estado: row["Otro Dispositivo Estado"] },
+          }));
+          
+          setImportProgress(50);
+          const result = await importInventarioEquipos(inventoryItems);
+          setImportProgress(100);
+
+          if (result.success) {
+            toast({
+              title: "Importación Completa",
+              description: `${result.importCount} equipos han sido importados exitosamente.`,
+            });
+            await fetchInventory(); // Refresh list
+          } else {
+            throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
           }
-          return prev + 5;
-        });
-      }, 150); // Update every 150ms
-    }
-    // Reset file input to allow selecting the same file again
-    if (event.target) {
-      event.target.value = '';
-    }
+
+        } catch (error: any) {
+          toast({
+            title: "Error de Importación",
+            description: error.message || "No se pudo procesar el archivo.",
+            variant: "destructive",
+          });
+        } finally {
+          setTimeout(() => setIsImporting(false), 1000);
+        }
+      },
+      error: (error: Error) => {
+        console.error("PapaParse error:", error);
+        toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
+        setIsImporting(false);
+      }
+    });
+
+    if (event.target) event.target.value = '';
   };
 
 
@@ -184,7 +246,7 @@ export default function InventoryPage() {
               ref={fileInputRef}
               onChange={handleFileChange}
               className="hidden"
-              accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+              accept=".csv"
             />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" /> Exportar

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback } from 'react';
-import { useForm, useFieldArray, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, useFormContext, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -101,6 +101,32 @@ const ComboboxField = ({ name, options, placeholder }: { name: string, options: 
   );
 };
 
+const DatePickerInPopover = ({ value, onChange }: { value?: Date, onChange: (date?: Date) => void }) => {
+    const [open, setOpen] = React.useState(false);
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button variant="ghost" className={cn("w-full h-6 text-xs justify-start text-left font-normal", !value && "text-muted-foreground")}>
+                    <CalendarIcon className="mr-2 h-3 w-3" />
+                    {value ? format(new Date(value), 'P', { locale: es }) : <span>Seleccionar fecha</span>}
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0">
+                <Calendar
+                    mode="single"
+                    selected={value}
+                    onSelect={(date) => {
+                        onChange(date);
+                        setOpen(false);
+                    }}
+                    initialFocus
+                    locale={es}
+                />
+            </PopoverContent>
+        </Popover>
+    );
+};
+
 
 export function ViaticosForm({}: ViaticosFormProps) {
   const form = useForm<ViaticosData>({
@@ -156,10 +182,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
             if (fechaSalida && fechaRetorno && new Date(fechaRetorno) >= new Date(fechaSalida)) {
                 const numberOfDays = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
                 
-                const newViaticosSinPernoctar = sinPernoctarRate * numberOfDays;
+                const newViaticosSinPernoctar = (sinPernoctarRate ?? 0) * numberOfDays;
                 
                 if (getValues(`items.${index}.transporteIntermunicipal`) !== transporteRate) {
-                   setValue(`items.${index}.transporteIntermunicipal`, transporteRate);
+                   setValue(`items.${index}.transporteIntermunicipal`, transporteRate ?? 0);
                 }
                 if (getValues(`items.${index}.viaticosSinPernoctar`) !== newViaticosSinPernoctar) {
                     setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar);
@@ -266,7 +292,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
                         <FormLabel>CIUDAD/MUNICIPIO:</FormLabel>
                         <ComboboxField name="ciudadMunicipio" options={allLocationsOptions} placeholder="Seleccionar ubicación" />
                     </div>
-                    <div className="col-span-4 p-1"><FormLabel>FECHA:</FormLabel><FormField control={form.control} name="fecha" render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="outline" className="w-full h-6 text-xs justify-start font-normal mt-1">{field.value ? format(field.value, 'P', {locale: es}) : 'Seleccionar fecha'}<CalendarIcon className="ml-auto h-3 w-3" /></Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></div>
+                    <div className="col-span-4 p-1">
+                        <FormLabel>FECHA:</FormLabel>
+                        <FormField control={form.control} name="fecha" render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} />
+                    </div>
                 </div>
                 {['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
                      <div key={fieldName} className="grid grid-cols-12 border-t border-black">
@@ -303,8 +332,8 @@ export function ViaticosForm({}: ViaticosFormProps) {
                              const rowTotal = (Number(items[index]?.transporteIntermunicipal) || 0) + (Number(items[index]?.transporteUrbano) || 0) + (Number(items[index]?.viaticoPernoctado) || 0) + (Number(items[index]?.viaticosSinPernoctar) || 0) + (Number(items[index]?.alimentacion) || 0);
                             return (
                                 <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-black [&_td:last-child]:border-r-0">
-                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(new Date(field.value), 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(new Date(field.value), 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
+                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
                                     <TableCell>
                                         <ComboboxField name={`items.${index}.origen`} options={municipiosOptions} placeholder="Origen" />
                                     </TableCell>
