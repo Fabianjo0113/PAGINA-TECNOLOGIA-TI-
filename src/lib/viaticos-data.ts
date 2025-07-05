@@ -106,18 +106,45 @@ export const viaticosData = [
   { municipio: "SAN PELAYO", section: "CORDOBA", monteria: [100000, 30000, 30000] },
   { municipio: "CERETE", section: "CORDOBA", monteria: [100000, 30000, 21000] },
   { municipio: "CIENAGA DE ORO", section: "CORDOBA", monteria: [100000, 30000, 30000] },
-  { municipio: "CHIMA", section: "CORDOBA", monteria: [100000, 30000, 68000] },
-  { municipio: "CHINU", section: "CORDOBA", monteria: [100000, 30000, 85000] },
+  { municipio: "CHIMA", section: "CORDOBA", monteria: [100000, 30000, 70000] },
   { municipio: "SAN ANDRES", section: "CORDOBA", monteria: [100000, 30000, 50000] },
   { municipio: "CANALETE", section: "CORDOBA", monteria: [100000, 30000, 70000] },
   { municipio: "PLANETA RICA", section: "CORDOBA", monteria: [100000, 30000, 42000] },
   { municipio: "PUEBLO NUEVO", section: "CORDOBA", monteria: [100000, 30000, 50000] },
-  { municipio: "MOMIL", section: "CORDOBA", monteria: [100000, 30000, 60000] },
   { municipio: "TIERRALTA", section: "CORDOBA", monteria: [100000, 30000, 64000] },
   { municipio: "SAHAGUN", section: "CORDOBA", monteria: [100000, 30000, 50000] },
   { municipio: "BUENAVISTA", section: "CORDOBA", monteria: [100000, 30000, 84000] },
   { municipio: "AYAPEL", section: "CORDOBA", monteria: [100000, 30000, 84000] },
   { municipio: "MONTELIBANO", section: "CORDOBA", monteria: [100000, 30000, 84000] },
+  { municipio: "SAN JOSE DE URE", section: "CORDOBA", monteria: [100000, 30000, 100000] },
+  { municipio: "PUERTO LIBERTADOR", section: "CORDOBA", monteria: [100000, 30000, 92000] },
+  { municipio: "PUERTO ESCONDIDO", section: "CORDOBA", monteria: [100000, 30000, 80000] },
+  { municipio: "LA APARTADA", section: "CORDOBA", monteria: [100000, 30000, 80000] },
+  { municipio: "VALENCIA", section: "CORDOBA", monteria: [100000, 30000, 56000] },
+  { municipio: "SAN CARLOS", section: "CORDOBA", monteria: [100000, 30000, 72000] },
+  { municipio: "MOMIL", section: "CORDOBA", monteria: [100000, 30000, 65000] },
+];
+
+export const transporteUrbanoData = [
+  { ciudad: 'CARTAGENA', valorDiario: 30000, trasladoAeropuerto: 40000 },
+  { ciudad: 'BARRANQUILLA', valorDiario: 30000, trasladoAeropuerto: null },
+  { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 15000, trasladoAeropuerto: null },
+  { ciudad: 'MAGANGUE', valorDiario: 15000, trasladoAeropuerto: null },
+  { ciudad: 'SINCELEJO SANTA MARTA', valorDiario: 20000, trasladoAeropuerto: null },
+  { ciudad: 'MONTERIA', valorDiario: 20000, trasladoAeropuerto: 40000 },
+  { ciudad: 'BOGOTA', valorDiario: 30000, trasladoAeropuerto: 30000 },
+  { ciudad: 'MUNICIPIOS', valorDiario: 10000, trasladoAeropuerto: null },
+];
+
+export const alimentacionData = [
+  { ciudad: 'CARTAGENA', valorDiario: 20000 },
+  { ciudad: 'BARRANQUILLA', valorDiario: 20000 },
+  { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 20000 },
+  { ciudad: 'MAGANGUE', valorDiario: 20000 },
+  { ciudad: 'SINCELEJO SANTA MARTA', valorDiario: 20000 },
+  { ciudad: 'MONTERIA', valorDiario: 20000 },
+  { ciudad: 'BOGOTA', valorDiario: 60000 },
+  { ciudad: 'MUNICIPIOS', valorDiario: 30000 },
 ];
 
 export type CityKey = 'cartagena' | 'barranquilla' | 'santaMarta' | 'monteria' | 'sincelejo' | 'elCarmen' | 'magangue';

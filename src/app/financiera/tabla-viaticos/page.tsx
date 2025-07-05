@@ -4,11 +4,11 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane } from 'lucide-react';
-import { viaticosData } from '@/lib/viaticos-data';
+import { Plane, Bus, Utensils } from 'lucide-react';
+import { viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 
-const formatCurrency = (value: number | undefined) => {
-    if (value === undefined || value === null) return '';
+const formatCurrency = (value: number | undefined | null) => {
+    if (value === undefined || value === null) return 'N/A';
     return new Intl.NumberFormat('es-CO', {
         style: 'currency',
         currency: 'COP',
@@ -30,77 +30,130 @@ export default function TablaViaticosPage() {
   }, {} as Record<string, typeof viaticosData>);
 
   return (
-    <div className="w-full">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
+    <div className="w-full space-y-8">
+      <div>
+        <div className="flex justify-between items-center mb-8">
+            <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
+        </div>
+        <Card>
+            <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+                <Plane />
+                <span>Tarifas de Viáticos y Transporte</span>
+            </CardTitle>
+            </CardHeader>
+            <CardContent>
+            <div className="overflow-x-auto">
+                <Table className="border border-collapse min-w-full">
+                <TableHeader>
+                    <TableRow className="bg-gray-100">
+                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px]">MUNICIPIO</TableHead>
+                    {cities.map(city => (
+                        <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black p-1">{city}</TableHead>
+                    ))}
+                    </TableRow>
+                    <TableRow className="bg-gray-100">
+                    {cities.map(city => (
+                        <React.Fragment key={`${city}-cols`}>
+                        <TableHead className="border text-center font-semibold text-black text-xs p-1">VIATICOS PERNOCTADOS</TableHead>
+                        <TableHead className="border text-center font-semibold text-black text-xs p-1">VIATICO SIN PERNOCTAR</TableHead>
+                        <TableHead className="border text-center font-semibold text-black text-xs p-1">TRANSPORTE</TableHead>
+                        </React.Fragment>
+                    ))}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {Object.entries(groupedData).map(([sectionName, items]) => (
+                        <React.Fragment key={sectionName}>
+                            <TableRow>
+                                <TableCell className="font-bold border p-2 bg-gray-50">{sectionName}</TableCell>
+                                <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50"></TableCell>
+                            </TableRow>
+                            {items.map((item) => (
+                            <TableRow key={item.municipio}>
+                                <TableCell className="border p-2 font-medium">{item.municipio}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[0])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[1])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[2])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[0])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[1])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[2])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[0])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[1])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[2])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[0])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[1])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[2])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[0])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[1])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[2])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[0])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[1])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[2])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[0])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[1])}</TableCell>
+                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[2])}</TableCell>
+                            </TableRow>
+                            ))}
+                        </React.Fragment>
+                    ))}
+                </TableBody>
+                </Table>
+            </div>
+            </CardContent>
+        </Card>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Plane />
-            <span>Tarifas de Viáticos y Transporte</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table className="border border-collapse min-w-full">
-              <TableHeader>
-                <TableRow className="bg-gray-100">
-                  <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px]">MUNICIPIO</TableHead>
-                  {cities.map(city => (
-                    <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black p-1">{city}</TableHead>
-                  ))}
-                </TableRow>
-                <TableRow className="bg-gray-100">
-                  {cities.map(city => (
-                    <React.Fragment key={`${city}-cols`}>
-                      <TableHead className="border text-center font-semibold text-black text-xs p-1">VIATICOS PERNOCTADOS</TableHead>
-                      <TableHead className="border text-center font-semibold text-black text-xs p-1">VIATICO SIN PERNOCTAR</TableHead>
-                      <TableHead className="border text-center font-semibold text-black text-xs p-1">TRANSPORTE</TableHead>
-                    </React.Fragment>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Object.entries(groupedData).map(([sectionName, items]) => (
-                    <React.Fragment key={sectionName}>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Bus /><span>Transporte Urbano - Taxi</span></CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
                         <TableRow>
-                            <TableCell className="font-bold border p-2 bg-gray-50">{sectionName}</TableCell>
-                            <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50"></TableCell>
+                            <TableHead>Ciudad</TableHead>
+                            <TableHead className="text-right">Valor Diario</TableHead>
+                            <TableHead className="text-right">Traslado Aeropuerto</TableHead>
                         </TableRow>
-                        {items.map((item) => (
-                          <TableRow key={item.municipio}>
-                            <TableCell className="border p-2 font-medium">{item.municipio}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[0])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[1])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[2])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[0])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[1])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[2])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[0])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[1])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[2])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[0])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[1])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[2])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[0])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[1])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[2])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[0])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[1])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[2])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[0])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[1])}</TableCell>
-                            <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[2])}</TableCell>
-                          </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {transporteUrbanoData.map(item => (
+                            <TableRow key={item.ciudad}>
+                                <TableCell>{item.ciudad}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(item.trasladoAeropuerto)}</TableCell>
+                            </TableRow>
                         ))}
-                    </React.Fragment>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                 <CardTitle className="flex items-center gap-2"><Utensils /><span>Alimentación por Día</span></CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Ciudad</TableHead>
+                            <TableHead className="text-right">Valor Diario</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {alimentacionData.map(item => (
+                            <TableRow key={item.ciudad}>
+                                <TableCell>{item.ciudad}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
