@@ -7,6 +7,7 @@ import { Briefcase, Download, Upload, Pencil, Search } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import Link from 'next/link';
 
 const lideres = [
   {
@@ -90,8 +91,10 @@ export default function LiderDeProcesoPage() {
                   <TableCell className="font-medium">{lider.nombre}</TableCell>
                   <TableCell>{lider.area}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm">
-                      <Pencil className="mr-2 h-4 w-4" /> Editar
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={`/admin/lider-proceso/${index}/edit`}>
+                        <Pencil className="mr-2 h-4 w-4" /> Editar
+                      </Link>
                     </Button>
                   </TableCell>
                 </TableRow>
