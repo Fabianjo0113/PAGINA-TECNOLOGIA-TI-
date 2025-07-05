@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -42,7 +41,7 @@ export default function EditLiderPage() {
   const { toast } = useToast();
   const id = parseInt(params.id, 10);
 
-  const [lider, setLider] = useState<{ nombre: string; area: string } | null>(null);
+  const [lider, setLider] = useState<{ nombre: string; area: string; cargo: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(true);
 
@@ -51,7 +50,7 @@ export default function EditLiderPage() {
       notFound();
     } else {
       const currentLider = lideres[id];
-      setLider({ nombre: currentLider.nombre, area: currentLider.area });
+      setLider({ nombre: currentLider.nombre, area: currentLider.area, cargo: currentLider.cargo });
       setIsPageLoading(false);
     }
   }, [id]);
@@ -95,6 +94,15 @@ export default function EditLiderPage() {
                 id="nombre"
                 value={lider.nombre}
                 onChange={(e) => setLider({ ...lider, nombre: e.target.value })}
+                disabled={isLoading}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cargo">Cargo</Label>
+              <Input
+                id="cargo"
+                value={lider.cargo}
+                onChange={(e) => setLider({ ...lider, cargo: e.target.value })}
                 disabled={isLoading}
               />
             </div>

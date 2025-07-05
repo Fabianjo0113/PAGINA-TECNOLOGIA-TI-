@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo } from 'react';
@@ -42,6 +41,7 @@ export default function LiderDeProcesoPage() {
     const lowercasedFilter = searchTerm.toLowerCase();
     return lideres.filter(lider =>
       lider.nombre.toLowerCase().includes(lowercasedFilter) ||
+      lider.cargo.toLowerCase().includes(lowercasedFilter) ||
       lider.area.toLowerCase().includes(lowercasedFilter)
     );
   }, [searchTerm]);
@@ -81,6 +81,7 @@ export default function LiderDeProcesoPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>NOMBRE DEL SUPERIOR</TableHead>
+                <TableHead>CARGO</TableHead>
                 <TableHead>DEPENDENCIA DE AREA</TableHead>
                 <TableHead className="text-right">ACCIONES</TableHead>
               </TableRow>
@@ -89,6 +90,7 @@ export default function LiderDeProcesoPage() {
               {filteredLideres.map((lider, index) => (
                 <TableRow key={index}>
                   <TableCell className="font-medium">{lider.nombre}</TableCell>
+                  <TableCell>{lider.cargo}</TableCell>
                   <TableCell>{lider.area}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" asChild>
