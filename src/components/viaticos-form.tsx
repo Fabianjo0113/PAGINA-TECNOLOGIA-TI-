@@ -74,8 +74,11 @@ const ComboboxField = ({ name, options, placeholder }: { name: string, options: 
                         <CommandItem
                           value={option.label}
                           key={option.value}
-                          onSelect={() => {
-                              setValue(name as any, option.value);
+                          onSelect={(currentLabel) => {
+                              const selectedOption = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase());
+                              if (selectedOption) {
+                                  setValue(name as any, selectedOption.value);
+                              }
                               setOpen(false);
                           }}
                         >
