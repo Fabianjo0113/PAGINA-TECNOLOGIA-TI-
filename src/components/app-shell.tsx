@@ -68,6 +68,7 @@ const navConfig = [
     subItems: [
         { href: '/financiera', label: 'Dashboard Financiero', icon: LayoutDashboard },
         { href: '/financiera/viaticos', label: 'Viáticos', icon: Plane },
+        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viaticos', icon: ClipboardList },
     ]
   },
   {
