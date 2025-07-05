@@ -18,7 +18,7 @@ export default function TablaViaticosLoading() {
                 <Table className="border-collapse min-w-full">
                     <TableHeader>
                     <TableRow>
-                        {[...Array(13)].map((_, i) => (
+                        {[...Array(22)].map((_, i) => (
                         <TableHead key={i} className="border p-2"><Skeleton className="h-5 w-24" /></TableHead>
                         ))}
                     </TableRow>
@@ -26,7 +26,7 @@ export default function TablaViaticosLoading() {
                     <TableBody>
                     {[...Array(10)].map((_, i) => (
                         <TableRow key={i}>
-                        {[...Array(13)].map((_, j) => (
+                        {[...Array(22)].map((_, j) => (
                             <TableCell key={j} className="border p-2"><Skeleton className="h-5 w-full" /></TableCell>
                         ))}
                         </TableRow>

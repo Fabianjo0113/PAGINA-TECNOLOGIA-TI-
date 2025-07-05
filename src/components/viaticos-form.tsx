@@ -229,9 +229,9 @@ export function ViaticosForm({}: ViaticosFormProps) {
     label: item.municipio.charAt(0) + item.municipio.slice(1).toLowerCase()
   })), []);
 
-  const ciudadesDestinoOptions = React.useMemo(() => ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA'].map(city => ({
+  const ciudadesDestinoOptions = React.useMemo(() => ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'].map(city => ({
     value: city.toUpperCase(),
-    label: city.charAt(0) + city.slice(1).toLowerCase()
+    label: city.charAt(0) + city.slice(1).toLowerCase().replace('_', ' ')
   })), []);
 
   const allLocationsOptions = React.useMemo(() => {
