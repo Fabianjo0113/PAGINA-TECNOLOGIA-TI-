@@ -221,7 +221,12 @@ export default function InventoryPage() {
     <>
       <div className="w-full">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-          <h1 className="text-3xl font-bold">Inventario de Equipos</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold">Inventario de Equipos</h1>
+            <Badge variant="secondary" className="px-3 py-1 text-base">
+              {inventory.length} Activos
+            </Badge>
+          </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-grow">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
