@@ -231,23 +231,32 @@ export function ViaticosForm({}: ViaticosFormProps) {
             setValue('dependencia', inventarioData.dependencia || '');
             setValue('cargo', inventarioData.cargo || '');
 
-            // Find the superior based on the employee's dependencia/area
-            // We clean both strings to make matching more robust (e.g., "GERENCIA DE TI" vs "GERENCIA DE T.I.")
-            const dependenciaLimpia = (inventarioData.dependencia || '').toUpperCase().trim().replace(/\./g, '');
+            // Find the superior based on the employee's dependencia, matching it to the leader's CARGO.
+            // Using a less strict match to account for minor differences in text.
+            const normalizeString = (str: string) => 
+                (str || '')
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[.-]/g, "")
+                .toUpperCase()
+                .trim();
             
-            const liderEncontrado = lideresDeProceso.find(lider => 
-              lider.area.toUpperCase().trim().replace(/\./g, '') === dependenciaLimpia
-            );
+            const dependenciaNormalizada = normalizeString(inventarioData.dependencia);
+            
+            const liderEncontrado = lideresDeProceso.find(lider => {
+                const cargoNormalizado = normalizeString(lider.cargo);
+                // Check if one string includes the other to handle minor variations like 'COORDINADOR' vs 'COORDINADORA'
+                return cargoNormalizado.includes(dependenciaNormalizada) || dependenciaNormalizada.includes(cargoNormalizado);
+            });
 
             if (liderEncontrado) {
                 setValue('nombreSuperior', liderEncontrado.nombre);
             } else {
                 setValue('nombreSuperior', '');
-                // Add a toast if superior is not found to give feedback
                 if (inventarioData.dependencia) {
                      toast({
                         title: "Superior no asignado",
-                        description: `No se encontró un líder para la dependencia: "${inventarioData.dependencia}".`,
+                        description: `No se encontró un líder cuyo cargo coincida con la dependencia: "${inventarioData.dependencia}".`,
                         variant: "default",
                     });
                 }
@@ -393,15 +402,15 @@ export function ViaticosForm({}: ViaticosFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <header className="mb-4 relative">
-          <Image 
-            src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
-            alt="Encabezado de Viáticos" 
-            width={1200}
-            height={150}
-            className="w-full h-auto"
-            priority
-          />
-           <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
+            <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
+            <Image 
+                src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
+                alt="Encabezado de Viáticos" 
+                width={1200}
+                height={150}
+                className="w-full h-auto"
+                priority
+            />
         </header>
         <main className="p-2 space-y-2">
             {/* Top Info Section */}
