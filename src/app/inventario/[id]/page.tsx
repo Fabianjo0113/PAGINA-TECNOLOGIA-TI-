@@ -98,6 +98,7 @@ export default async function ViewInventarioPage({ params }: { params: { id: str
                     <DetailItem label="Responsable" value={item.responsable} />
                     <DetailItem label="Cédula" value={item.cedula} />
                     <DetailItem label="Cargo" value={item.cargo} />
+                    <DetailItem label="Dependencia o Área" value={item.dependencia} />
                     <DetailItem label="Regional" value={item.regional} />
                     <DetailItem label="Ubicación" value={item.ubicacion} />
                 </CardContent>

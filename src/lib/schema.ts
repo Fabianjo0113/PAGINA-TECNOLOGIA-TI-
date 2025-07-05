@@ -309,6 +309,7 @@ export const InventarioEquipoSchema = z.object({
   responsable: z.string().optional().default(''),
   cedula: z.string().optional().default(''),
   cargo: z.string().optional().default(''),
+  dependencia: z.string().optional().default(''),
   regional: z.string().optional().default(''),
   ubicacion: z.string().optional().default(''),
   

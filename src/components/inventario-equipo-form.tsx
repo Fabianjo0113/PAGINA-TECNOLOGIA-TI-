@@ -39,6 +39,7 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
       responsable: '',
       cedula: '',
       cargo: '',
+      dependencia: '',
       regional: '',
       ubicacion: '',
       precioCompra: 0,
@@ -123,6 +124,9 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
               )} />
               <FormField control={form.control} name="cargo" render={({ field }) => (
                 <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input placeholder="Cargo del responsable" {...field} /></FormControl><FormMessage /></FormItem>
+              )} />
+               <FormField control={form.control} name="dependencia" render={({ field }) => (
+                <FormItem><FormLabel>Dependencia o Área</FormLabel><FormControl><Input placeholder="Dependencia o área" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="regional" render={({ field }) => (
                 <FormItem><FormLabel>Regional</FormLabel><FormControl><Input placeholder="Ej: Atlántico, Bolívar" {...field} /></FormControl><FormMessage /></FormItem>
