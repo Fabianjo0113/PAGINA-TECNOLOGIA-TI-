@@ -232,21 +232,32 @@ export function ViaticosForm({}: ViaticosFormProps) {
             setValue('cargo', inventarioData.cargo || '');
 
             // Find the superior based on the employee's dependencia/area
-            const dependenciaEncontrada = inventarioData.dependencia?.toUpperCase().trim();
-            const liderEncontrado = lideresDeProceso.find(lider => lider.area.toUpperCase().trim() === dependenciaEncontrada);
+            // We clean both strings to make matching more robust (e.g., "GERENCIA DE TI" vs "GERENCIA DE T.I.")
+            const dependenciaLimpia = (inventarioData.dependencia || '').toUpperCase().trim().replace(/\./g, '');
+            
+            const liderEncontrado = lideresDeProceso.find(lider => 
+              lider.area.toUpperCase().trim().replace(/\./g, '') === dependenciaLimpia
+            );
 
             if (liderEncontrado) {
-                // Set the superior's name
                 setValue('nombreSuperior', liderEncontrado.nombre);
             } else {
-                // If no matching dependencia/area is found, clear the superior's name
                 setValue('nombreSuperior', '');
+                // Add a toast if superior is not found to give feedback
+                if (inventarioData.dependencia) {
+                     toast({
+                        title: "Superior no asignado",
+                        description: `No se encontró un líder para la dependencia: "${inventarioData.dependencia}".`,
+                        variant: "default",
+                    });
+                }
             }
             
             toast({
                 title: "Datos Encontrados",
                 description: `Se cargaron los datos para el responsable ${inventarioData.responsable}.`,
             });
+            descriptionRef.current?.focus();
 
         } else {
             toast({
@@ -264,7 +275,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
         });
     } finally {
         setIsSearching(false);
-        descriptionRef.current?.focus();
     }
   };
 
