@@ -2,15 +2,15 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -18,7 +18,8 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates } from '@/lib/viaticos-data';
+import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 interface ViaticosFormProps {
   // Define props if needed, e.g., onSubmit, initialData
@@ -34,6 +35,71 @@ const formatCurrency = (value: number | undefined | null) => {
     maximumFractionDigits: 0,
   }).format(value);
 };
+
+const ComboboxField = ({ name, options, placeholder }: { name: string, options: {label: string, value: string}[], placeholder: string }) => {
+  const { control, setValue, getValues } = useFormContext<ViaticosData>();
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <FormField
+      control={control}
+      name={name as any}
+      render={({ field }) => (
+        <FormItem className="flex flex-col">
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <FormControl>
+                <Button
+                  variant="ghost"
+                  role="combobox"
+                  className={cn(
+                    "w-full h-6 text-xs justify-between font-normal px-2",
+                    !field.value && "text-muted-foreground"
+                  )}
+                >
+                  {field.value
+                    ? options.find((option) => option.value === field.value)?.label
+                    : placeholder}
+                  <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                </Button>
+              </FormControl>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <Command>
+                <CommandInput placeholder="Buscar..." className="h-9 text-xs" />
+                <CommandList>
+                    <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+                    <CommandGroup>
+                    {options.map((option) => (
+                        <CommandItem
+                          value={option.label}
+                          key={option.value}
+                          onSelect={() => {
+                              setValue(name as any, option.value);
+                              setOpen(false);
+                          }}
+                        >
+                          <Check
+                              className={cn(
+                              "mr-2 h-4 w-4",
+                              option.value === field.value ? "opacity-100" : "opacity-0"
+                              )}
+                          />
+                          {option.label}
+                        </CommandItem>
+                    ))}
+                    </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+          <FormMessage className="text-xxs" />
+        </FormItem>
+      )}
+    />
+  );
+};
+
 
 export function ViaticosForm({}: ViaticosFormProps) {
   const form = useForm<ViaticosData>({
@@ -157,6 +223,24 @@ export function ViaticosForm({}: ViaticosFormProps) {
     form.setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
   }, [totals.total, form]);
 
+  const municipiosOptions = React.useMemo(() => viaticosData.map(item => ({
+    value: item.municipio.toUpperCase(),
+    label: item.municipio.charAt(0) + item.municipio.slice(1).toLowerCase()
+  })), []);
+
+  const ciudadesDestinoOptions = React.useMemo(() => ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA'].map(city => ({
+    value: city.toUpperCase(),
+    label: city.charAt(0) + city.slice(1).toLowerCase()
+  })), []);
+
+  const allLocationsOptions = React.useMemo(() => {
+    const allLabels = new Set([...municipiosOptions.map(m => m.label), ...ciudadesDestinoOptions.map(c => c.label)]);
+    return Array.from(allLabels).sort().map(loc => ({
+        value: loc.toUpperCase(),
+        label: loc
+    }));
+  }, [municipiosOptions, ciudadesDestinoOptions]);
+
   return (
     <div className="bg-white p-4" id="viaticos-form-container">
     <Form {...form}>
@@ -177,7 +261,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
             <div className="border border-black text-xs">
                 <div className="grid grid-cols-12">
                     <div className="col-span-3 border-r border-black p-1"><FormLabel>REGIONAL:</FormLabel><FormField control={form.control} name="regional" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1" />} /></div>
-                    <div className="col-span-5 border-r border-black p-1"><FormLabel>CIUDAD/MUNICIPIO:</FormLabel><FormField control={form.control} name="ciudadMunicipio" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1" />} /></div>
+                    <div className="col-span-5 border-r border-black p-1">
+                        <FormLabel>CIUDAD/MUNICIPIO:</FormLabel>
+                        <ComboboxField name="ciudadMunicipio" options={allLocationsOptions} placeholder="Seleccionar ubicación" />
+                    </div>
                     <div className="col-span-4 p-1"><FormLabel>FECHA:</FormLabel><FormField control={form.control} name="fecha" render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="outline" className="w-full h-6 text-xs justify-start font-normal mt-1">{field.value ? format(field.value, 'P', {locale: es}) : 'Seleccionar fecha'}<CalendarIcon className="ml-auto h-3 w-3" /></Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></div>
                 </div>
                 {['nombreTrabajador', 'documentoIdentidad', 'cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
@@ -217,9 +304,12 @@ export function ViaticosForm({}: ViaticosFormProps) {
                                 <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-black [&_td:last-child]:border-r-0">
                                     <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(new Date(field.value), 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <Popover><PopoverTrigger asChild><Button variant="ghost" className="w-full h-6 text-xs justify-start font-normal">{field.value ? format(new Date(field.value), 'P') : 'Fecha'}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.origen`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" placeholder="Ej: MAGANGUE"/>} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.destino`} render={({ field }) => <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" placeholder="Ej: CARTAGENA" />
-                                    } /></TableCell>
+                                    <TableCell>
+                                        <ComboboxField name={`items.${index}.origen`} options={municipiosOptions} placeholder="Origen" />
+                                    </TableCell>
+                                    <TableCell>
+                                        <ComboboxField name={`items.${index}.destino`} options={ciudadesDestinoOptions} placeholder="Destino" />
+                                    </TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.viaticoPernoctado`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
