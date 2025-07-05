@@ -8,7 +8,7 @@ import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
@@ -185,6 +185,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
 
   const [isSearching, setIsSearching] = useState(false);
   const { toast } = useToast();
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -192,6 +193,20 @@ export function ViaticosForm({}: ViaticosFormProps) {
   });
   
   const { watch, setValue, getValues } = form;
+
+  const handleClearSearch = () => {
+    setValue('documentoIdentidad', '');
+    setValue('regional', '');
+    setValue('ciudadMunicipio', 'EL CARMEN DE BOLIVAR');
+    setValue('nombreTrabajador', '');
+    setValue('dependencia', '');
+    setValue('cargo', '');
+    setValue('nombreSuperior', '');
+    toast({
+        title: "Campos limpiados",
+        description: "Los datos de la búsqueda han sido borrados.",
+    });
+  };
 
   const handleSearchByCedula = async () => {
     const cedula = getValues('documentoIdentidad');
@@ -249,6 +264,14 @@ export function ViaticosForm({}: ViaticosFormProps) {
         });
     } finally {
         setIsSearching(false);
+        descriptionRef.current?.focus();
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        handleSearchByCedula();
     }
   };
 
@@ -394,10 +417,13 @@ export function ViaticosForm({}: ViaticosFormProps) {
                     <FormLabel className="col-span-3 border-r border-gray-400 p-1 capitalize">Documento de Identidad:</FormLabel>
                     <div className="col-span-9 p-0.5 flex items-center gap-1">
                         <FormField control={form.control} name="documentoIdentidad" render={({ field }) => (
-                            <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0 flex-grow" placeholder="Documento..." />
+                            <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0 flex-grow" placeholder="Documento..." onKeyDown={handleKeyDown} />
                         )} />
                         <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleSearchByCedula} disabled={isSearching} title="Buscar por documento">
                             {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4 text-gray-500" />}
+                        </Button>
+                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleClearSearch} disabled={isSearching} title="Limpiar búsqueda">
+                            <Trash2 className="h-4 w-4 text-red-500" />
                         </Button>
                     </div>
                 </div>
@@ -411,7 +437,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
 
                  <div className="grid grid-cols-12 border-t border-gray-400 min-h-[60px]">
                     <FormLabel className="col-span-3 border-r border-gray-400 p-1">Descripcion</FormLabel>
-                    <div className="col-span-9 p-0.5"><FormField control={form.control} name="descripcion" render={({ field }) => <Textarea {...field} className="h-full text-xs border-none focus-visible:ring-0" />} /></div>
+                    <div className="col-span-9 p-0.5"><FormField control={form.control} name="descripcion" render={({ field }) => <Textarea {...field} ref={descriptionRef} className="h-full text-xs border-none focus-visible:ring-0" />} /></div>
                 </div>
             </div>
 
@@ -456,6 +482,8 @@ export function ViaticosForm({}: ViaticosFormProps) {
                                 </TableRow>
                             )
                         })}
+                    </TableBody>
+                    <TableFooter>
                         <TableRow className="bg-gray-100 font-bold [&_td]:p-1 [&_td]:border-r [&_td]:border-gray-400 [&_td:last-child]:border-r-0 text-right">
                              <TableCell colSpan={4} className="text-center">Total</TableCell>
                              <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell>
@@ -466,7 +494,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
                              <TableCell>{formatCurrency(totals.total)}</TableCell>
                              <TableCell></TableCell>
                         </TableRow>
-                    </TableBody>
+                    </TableFooter>
                 </Table>
                 <Button type="button" onClick={() => append({
                     fechaSalida: new Date(),
