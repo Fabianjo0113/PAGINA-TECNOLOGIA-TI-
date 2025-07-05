@@ -37,7 +37,7 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 const ComboboxField = ({ name, options, placeholder }: { name: string, options: {label: string, value: string}[], placeholder: string }) => {
-  const { control, setValue, getValues } = useFormContext<ViaticosData>();
+  const { control } = useFormContext<ViaticosData>();
   const [open, setOpen] = React.useState(false);
 
   return (
@@ -52,6 +52,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string, options: 
                 <Button
                   variant="ghost"
                   role="combobox"
+                  aria-expanded={open}
                   className={cn(
                     "w-full h-6 text-xs justify-between font-normal px-2",
                     !field.value && "text-muted-foreground"
@@ -64,7 +65,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string, options: 
                 </Button>
               </FormControl>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
               <Command>
                 <CommandInput placeholder="Buscar..." className="h-9 text-xs" />
                 <CommandList>
@@ -72,13 +73,10 @@ const ComboboxField = ({ name, options, placeholder }: { name: string, options: 
                     <CommandGroup>
                     {options.map((option) => (
                         <CommandItem
-                          value={option.label}
+                          value={option.value}
                           key={option.value}
-                          onSelect={(currentLabel) => {
-                              const selectedOption = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase());
-                              if (selectedOption) {
-                                  setValue(name as any, selectedOption.value);
-                              }
+                          onSelect={(currentValue) => {
+                              field.onChange(currentValue === field.value ? "" : currentValue);
                               setOpen(false);
                           }}
                         >
