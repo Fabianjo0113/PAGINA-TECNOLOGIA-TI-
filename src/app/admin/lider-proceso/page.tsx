@@ -1,9 +1,12 @@
 
 "use client";
 
+import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Briefcase } from 'lucide-react';
+import { Briefcase, Download, Upload, Pencil, Search } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 const lideres = [
   {
@@ -29,10 +32,41 @@ const lideres = [
 ];
 
 export default function LiderDeProcesoPage() {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredLideres = useMemo(() => {
+    if (!searchTerm) {
+      return lideres;
+    }
+    const lowercasedFilter = searchTerm.toLowerCase();
+    return lideres.filter(lider =>
+      lider.nombre.toLowerCase().includes(lowercasedFilter) ||
+      lider.area.toLowerCase().includes(lowercasedFilter)
+    );
+  }, [searchTerm]);
+
   return (
     <div className="w-full">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <h1 className="text-3xl font-bold">Líder de Proceso</h1>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-grow">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Buscar..."
+              className="pl-8 w-full"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Button variant="outline">
+            <Upload className="mr-2 h-4 w-4" /> Importar
+          </Button>
+          <Button variant="outline">
+            <Download className="mr-2 h-4 w-4" /> Exportar
+          </Button>
+        </div>
       </div>
       <Card>
         <CardHeader>
@@ -46,16 +80,20 @@ export default function LiderDeProcesoPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>NOMBRE DEL SUPERIOR</TableHead>
-                <TableHead>CARGO</TableHead>
-                <TableHead>AREA</TableHead>
+                <TableHead>DEPENDENCIA DE AREA</TableHead>
+                <TableHead className="text-right">ACCIONES</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {lideres.map((lider, index) => (
+              {filteredLideres.map((lider, index) => (
                 <TableRow key={index}>
                   <TableCell className="font-medium">{lider.nombre}</TableCell>
-                  <TableCell>{lider.cargo}</TableCell>
                   <TableCell>{lider.area}</TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="outline" size="sm">
+                      <Pencil className="mr-2 h-4 w-4" /> Editar
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
