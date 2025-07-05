@@ -1,35 +1,39 @@
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default function TablaViaticosLoading() {
   return (
-    <div className="container mx-auto py-10 px-4">
+    <div className="w-full">
       <div className="flex justify-between items-center mb-8">
         <Skeleton className="h-9 w-1/3" />
-        <Skeleton className="h-10 w-40" />
       </div>
       <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {[...Array(7)].map((_, i) => (
-                  <TableHead key={i}><Skeleton className="h-5 w-24" /></TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[...Array(5)].map((_, i) => (
-                <TableRow key={i}>
-                  {[...Array(7)].map((_, j) => (
-                     <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+        <CardHeader>
+           <Skeleton className="h-7 w-1/2" />
+        </CardHeader>
+        <CardContent>
+            <div className="overflow-x-auto">
+                <Table className="border-collapse min-w-full">
+                    <TableHeader>
+                    <TableRow>
+                        {[...Array(13)].map((_, i) => (
+                        <TableHead key={i} className="border p-2"><Skeleton className="h-5 w-24" /></TableHead>
+                        ))}
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {[...Array(10)].map((_, i) => (
+                        <TableRow key={i}>
+                        {[...Array(13)].map((_, j) => (
+                            <TableCell key={j} className="border p-2"><Skeleton className="h-5 w-full" /></TableCell>
+                        ))}
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+            </div>
         </CardContent>
       </Card>
     </div>
