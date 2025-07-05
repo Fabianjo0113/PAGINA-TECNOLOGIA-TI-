@@ -1,3 +1,4 @@
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
@@ -14,7 +15,11 @@ export default function NuevoEquipoLoading() {
           <Skeleton className="h-4 w-2/3 mt-2" />
         </CardHeader>
         <CardContent>
-          <Skeleton className="h-24 w-full" />
+          <div className="space-y-6">
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-32 w-full" />
+          </div>
         </CardContent>
       </Card>
     </div>

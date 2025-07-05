@@ -785,6 +785,58 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
+export async function getInventarioEquipo(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'inventario', id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+      } as InventarioEquipoData & { id: string };
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching inventory item: ", error);
+    return null;
+  }
+}
+
+export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+  const validation = InventarioEquipoSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const docRef = doc(db, 'inventario', id);
+  try {
+    const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
+    
+    const payload = {
+      ...payloadToUpdate,
+      fechaCompra: payloadToUpdate.fechaCompra ? Timestamp.fromDate(new Date(payloadToUpdate.fechaCompra)) : null,
+      fechaGarantia: payloadToUpdate.fechaGarantia ? Timestamp.fromDate(new Date(payloadToUpdate.fechaGarantia)) : null,
+    };
+    
+    await updateDoc(docRef, payload as any);
+
+    revalidatePath('/inventario');
+    revalidatePath(`/inventario/${id}`);
+    revalidatePath(`/inventario/${id}/edit`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating inventory item: ", error);
+    return { error: `Failed to update item. Details: ${error.message}` };
+  }
+}
+
 export async function importInventarioEquipos(items: InventarioEquipoData[]): Promise<{ success?: boolean; error?: string; importCount?: number }> {
   const batch = writeBatch(db);
   let count = 0;
