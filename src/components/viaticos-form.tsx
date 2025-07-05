@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
@@ -329,8 +330,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
     <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <header className="mb-4 text-center">
-          <h1 className="text-xl font-bold text-gray-800 py-2">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
+        <header className="mb-4 relative">
           <Image 
             src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
             alt="Encabezado de Viáticos" 
@@ -339,6 +339,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
             className="w-full h-auto"
             priority
           />
+          <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
         </header>
         <main className="p-2 space-y-2">
             {/* Top Info Section */}
