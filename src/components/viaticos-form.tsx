@@ -327,26 +327,15 @@ export function ViaticosForm({}: ViaticosFormProps) {
   }, [municipiosOptions, ciudadesDestinoOptions]);
 
   return (
-    <div className="bg-white p-4" id="viaticos-form-container">
+    <div className="bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-white/30" id="viaticos-form-container">
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 border border-black">
-        <header className="p-2 grid grid-cols-12 gap-2 border-b border-black items-center">
-            <div className="col-span-12 md:col-span-3 flex justify-center md:justify-start gap-2">
-                 <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={60} height={60} className="object-contain" />
-                 <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={60} height={60} className="object-contain" />
-            </div>
-            <h1 className="col-span-12 md:col-span-6 text-center text-lg font-bold">FORMATO DE TRANSPORTES Y VIATICOS</h1>
-            <div className="col-span-12 md:col-span-3 flex justify-center md:justify-end">
-                <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={180} height={45} className="object-contain" />
-            </div>
-        </header>
-
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <main className="p-2 space-y-2">
             {/* Top Info Section */}
-            <div className="border border-black text-xs">
+            <div className="border border-gray-300 rounded-md text-xs">
                 <div className="grid grid-cols-12">
-                    <div className="col-span-3 border-r border-black p-1"><FormLabel>REGIONAL:</FormLabel><FormField control={form.control} name="regional" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1" />} /></div>
-                    <div className="col-span-5 border-r border-black p-1">
+                    <div className="col-span-3 border-r border-gray-300 p-1"><FormLabel>REGIONAL:</FormLabel><FormField control={form.control} name="regional" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1" />} /></div>
+                    <div className="col-span-5 border-r border-gray-300 p-1">
                         <FormLabel>CIUDAD/MUNICIPIO:</FormLabel>
                         <ComboboxField name="ciudadMunicipio" options={allLocationsOptions} placeholder="Seleccionar ubicación" />
                     </div>
@@ -355,14 +344,14 @@ export function ViaticosForm({}: ViaticosFormProps) {
                         <FormField control={form.control} name="fecha" render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} />
                     </div>
                 </div>
-                <div className="grid grid-cols-12 border-t border-black">
-                    <FormLabel className="col-span-3 border-r border-black p-1 capitalize">Nombre Trabajador:</FormLabel>
+                <div className="grid grid-cols-12 border-t border-gray-300">
+                    <FormLabel className="col-span-3 border-r border-gray-300 p-1 capitalize">Nombre Trabajador:</FormLabel>
                     <div className="col-span-9 p-0.5">
                         <FormField control={form.control} name="nombreTrabajador" render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} />
                     </div>
                 </div>
-                <div className="grid grid-cols-12 border-t border-black">
-                    <FormLabel className="col-span-3 border-r border-black p-1 capitalize">Documento de Identidad:</FormLabel>
+                <div className="grid grid-cols-12 border-t border-gray-300">
+                    <FormLabel className="col-span-3 border-r border-gray-300 p-1 capitalize">Documento de Identidad:</FormLabel>
                     <div className="col-span-9 p-0.5 flex items-center gap-1">
                         <FormField control={form.control} name="documentoIdentidad" render={({ field }) => (
                             <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0 flex-grow" placeholder="Documento..." />
@@ -374,23 +363,23 @@ export function ViaticosForm({}: ViaticosFormProps) {
                 </div>
                 
                 {['cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
-                    <div key={fieldName} className="grid grid-cols-12 border-t border-black">
-                        <FormLabel className="col-span-3 border-r border-black p-1 capitalize">{fieldName.replace(/([A-Z])/g, ' $1')}:</FormLabel>
+                    <div key={fieldName} className="grid grid-cols-12 border-t border-gray-300">
+                        <FormLabel className="col-span-3 border-r border-gray-300 p-1 capitalize">{fieldName.replace(/([A-Z])/g, ' $1')}:</FormLabel>
                         <div className="col-span-9 p-0.5"><FormField control={form.control} name={fieldName as keyof ViaticosData} render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} /></div>
                     </div>
                 ))}
 
-                 <div className="grid grid-cols-12 border-t border-black min-h-[60px]">
-                    <FormLabel className="col-span-3 border-r border-black p-1">Descripcion</FormLabel>
+                 <div className="grid grid-cols-12 border-t border-gray-300 min-h-[60px]">
+                    <FormLabel className="col-span-3 border-r border-gray-300 p-1">Descripcion</FormLabel>
                     <div className="col-span-9 p-0.5"><FormField control={form.control} name="descripcion" render={({ field }) => <Textarea {...field} className="h-full text-xs border-none focus-visible:ring-0" />} /></div>
                 </div>
             </div>
 
             {/* Table Section */}
-            <div className="border border-black text-xs">
+            <div className="border border-gray-300 rounded-md overflow-hidden text-xs">
                 <Table>
                     <TableHeader>
-                        <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-black [&_th:last-child]:border-r-0">
+                        <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-gray-300 [&_th:last-child]:border-r-0">
                             <TableHead>Fecha de salida</TableHead>
                             <TableHead>Fecha de retorno</TableHead>
                             <TableHead>Ciudad/ Municipio Origen</TableHead>
@@ -408,7 +397,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
                         {fields.map((item, index) => {
                              const rowTotal = (Number(items[index]?.transporteIntermunicipal) || 0) + (Number(items[index]?.transporteUrbano) || 0) + (Number(items[index]?.viaticoPernoctado) || 0) + (Number(items[index]?.viaticosSinPernoctar) || 0) + (Number(items[index]?.alimentacion) || 0);
                             return (
-                                <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-black [&_td:last-child]:border-r-0">
+                                <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-gray-300 [&_td:last-child]:border-r-0">
                                     <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
                                     <TableCell>
@@ -427,7 +416,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
                                 </TableRow>
                             )
                         })}
-                        <TableRow className="bg-gray-100 font-bold [&_td]:p-1 [&_td]:border-r [&_td]:border-black [&_td:last-child]:border-r-0 text-right">
+                        <TableRow className="bg-gray-100 font-bold [&_td]:p-1 [&_td]:border-r [&_td]:border-gray-300 [&_td:last-child]:border-r-0 text-right">
                              <TableCell colSpan={4} className="text-center">Total</TableCell>
                              <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell>
                              <TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
@@ -451,27 +440,23 @@ export function ViaticosForm({}: ViaticosFormProps) {
                     alimentacion: 0,
                 })} variant="outline" size="sm" className="m-1"><PlusCircle className="mr-2 h-4 w-4"/>Agregar Fila</Button>
             </div>
-             <div className="border border-black grid grid-cols-12 text-xs">
-                <FormLabel className="col-span-2 border-r border-black p-1 font-bold">Valor en letras:</FormLabel>
+             <div className="border border-gray-300 rounded-md grid grid-cols-12 text-xs">
+                <FormLabel className="col-span-2 border-r border-gray-300 p-1 font-bold">Valor en letras:</FormLabel>
                 <div className="col-span-10 p-0.5"><FormField control={form.control} name="valorEnLetras" render={({ field }) => <Input {...field} className="h-full font-bold text-xs border-none focus-visible:ring-0" />} /></div>
             </div>
 
             {/* Signature Section */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
-                <div className="border border-black p-2 space-y-2">
+                <div className="border border-gray-300 rounded-md p-2 space-y-2">
                     <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full" />
-                    <FormField control={form.control} name="firmaSolicitanteNombre" render={({ field }) => <div className="border-t border-black pt-1"><FormLabel className="block">Nombre y Firma Solicitante:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
+                    <FormField control={form.control} name="firmaSolicitanteNombre" render={({ field }) => <div className="border-t border-gray-300 pt-1"><FormLabel className="block">Nombre y Firma Solicitante:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
                 </div>
-                <div className="border border-black p-2 space-y-2">
+                <div className="border border-gray-300 rounded-md p-2 space-y-2">
                      <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full" />
-                    <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-black pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
+                    <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-gray-300 pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
                 </div>
             </div>
         </main>
-
-        <footer className="p-2 border-t border-black text-center text-xs text-muted-foreground">
-            FOR-ADM-03 Versión 03 Aprobado 2022-05-13
-        </footer>
 
         <div className="flex justify-end p-2">
             <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
