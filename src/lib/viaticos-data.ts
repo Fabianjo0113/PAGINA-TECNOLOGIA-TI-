@@ -1,26 +1,39 @@
 
 export const viaticosData = [
-  { municipio: "MAGANGUE", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
-  { municipio: "BARRANCO DE LOBA", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
-  { municipio: "ALTO DEL ROSARIO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
-  { municipio: "MOMPOS", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 70000] },
-  { municipio: "HATILLO DE LOBA", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
-  { municipio: "RIO VIEJO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 240000] },
-  { municipio: "TALAIGUA NUEVO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 60000] },
-  { municipio: "CICUCO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 60000] },
-  { municipio: "EL PEÑON", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
-  { municipio: "PINILLOS", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 80000] },
-  { municipio: "MONTECRISTO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 160000] },
-  { municipio: "TIQUISIO", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 160000] },
-  { municipio: "NOROSI", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 270000] },
-  { municipio: "SIMITI", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 310000] },
-  { municipio: "REGIDOR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 240000] },
-  { municipio: "ACHI", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 130000] },
-  { municipio: "SAN JACINTO DEL CAUCA", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 190000] },
+  // BOLIVAR SUR
+  { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
+  { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
+  { municipio: "ALTO DEL ROSARIO", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
+  { municipio: "MOMPOS", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 70000] },
+  { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
+  { municipio: "RIO VIEJO", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 240000] },
+  { municipio: "TALAIGUA NUEVO", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 60000] },
+  { municipio: "CICUCO", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 60000] },
+  { municipio: "EL PEÑON", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 148000] },
+  { municipio: "PINILLOS", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 80000] },
+  { municipio: "MONTECRISTO", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 160000] },
+  { municipio: "TIQUISIO", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 160000] },
+  { municipio: "NOROSI", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 270000] },
+  { municipio: "SIMITI", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 310000] },
+  { municipio: "REGIDOR", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 240000] },
+  { municipio: "ACHI", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 130000] },
+  { municipio: "SAN JACINTO DEL CAUCA", section: "BOLIVAR SUR", cartagena: [200000, 110000, 160000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [100000, 30000, 190000] },
+  
+  // BOLIVAR NORTE
+  { municipio: "TURBACO", section: "BOLIVAR NORTE", cartagena: [undefined, 30000, 32000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "TURBANA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 38000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "ARJONA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 45000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "VILLANUEVA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 52000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "SAN CRISTOBAL", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 95000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "SANTA ROSA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 45000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "MAHATES", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 63000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "MARIA LA BAJA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 70000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "SAN ESTANISLAO", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 77000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
+  { municipio: "SOPLAVIENTO", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 84000], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [] },
 ];
 
 export type CityKey = 'cartagena' | 'barranquilla' | 'santaMarta' | 'monteria' | 'sincelejo' | 'elCarmen' | 'magangue';
-export type RateTuple = [number, number, number]; // [pernoctado, sinPernoctar, transporte]
+export type RateTuple = [number | undefined, number | undefined, number | undefined]; // [pernoctado, sinPernoctar, transporte]
 
 const cityMap: { [key: string]: CityKey } = {
     CARTAGENA: 'cartagena',
