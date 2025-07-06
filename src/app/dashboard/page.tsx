@@ -20,6 +20,7 @@ import {
   ResponsiveContainer,
   Legend,
   Tooltip,
+  Sector,
 } from 'recharts';
 import { addMonths, isPast, differenceInDays, format, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -27,19 +28,67 @@ import DashboardLoading from './loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+const STATUS_COLORS = { ok: 'hsl(var(--chart-2))', proximo: 'hsl(var(--chart-4))', vencido: 'hsl(var(--chart-5))' };
+
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="p-2 bg-background/80 backdrop-blur-sm border rounded-lg shadow-lg">
+      <div className="p-2 bg-background/90 backdrop-blur-sm border rounded-lg shadow-lg">
         <p className="label font-bold text-foreground">{`${label}`}</p>
         {payload.map((pld: any, index: number) => (
-            <p key={index} style={{ color: pld.color || pld.fill }}>{`${pld.name}: ${pld.value}`}</p>
+            <p key={index} style={{ color: pld.fill || pld.stroke }}>{`${pld.name}: ${pld.value}`}</p>
         ))}
       </div>
     );
   }
   return null;
+};
+
+const renderActiveShape = (props: any) => {
+  const RADIAN = Math.PI / 180;
+  const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
+  const sin = Math.sin(-RADIAN * midAngle);
+  const cos = Math.cos(-RADIAN * midAngle);
+  const sx = cx + (outerRadius + 10) * cos;
+  const sy = cy + (outerRadius + 10) * sin;
+  const mx = cx + (outerRadius + 30) * cos;
+  const my = cy + (outerRadius + 30) * sin;
+  const ex = mx + (cos >= 0 ? 1 : -1) * 22;
+  const ey = my;
+  const textAnchor = cos >= 0 ? 'start' : 'end';
+
+  return (
+    <g>
+      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-bold text-lg">
+        {payload.name}
+      </text>
+      <Sector
+        cx={cx}
+        cy={cy}
+        innerRadius={innerRadius}
+        outerRadius={outerRadius}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        fill={fill}
+      />
+      <Sector
+        cx={cx}
+        cy={cy}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        innerRadius={outerRadius + 6}
+        outerRadius={outerRadius + 10}
+        fill={fill}
+      />
+      <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
+      <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
+      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} textAnchor={textAnchor} fill="hsl(var(--foreground))">{`${value} Equipos`}</text>
+      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} dy={18} textAnchor={textAnchor} fill="hsl(var(--muted-foreground))">
+        {`( ${(percent * 100).toFixed(2)}% )`}
+      </text>
+    </g>
+  );
 };
 
 
@@ -48,6 +97,8 @@ export default function DashboardPage() {
   const [deliveryActas, setDeliveryActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
+
 
   useEffect(() => {
     async function fetchData() {
@@ -87,11 +138,14 @@ export default function DashboardPage() {
         }
     });
     return [
-      { name: 'OK', value: statuses.ok, fill: 'hsl(var(--chart-2))' },
-      { name: 'Próximo', value: statuses.proximo, fill: 'hsl(var(--chart-4))' },
-      { name: 'Vencido', value: statuses.vencido, fill: 'hsl(var(--chart-5))' }
+      { name: 'OK', value: statuses.ok, fill: STATUS_COLORS.ok },
+      { name: 'Próximo', value: statuses.proximo, fill: STATUS_COLORS.proximo },
+      { name: 'Vencido', value: statuses.vencido, fill: STATUS_COLORS.vencido }
     ];
   }, [maintenanceActas]);
+
+  const upcomingMaintenanceCount = useMemo(() => maintenanceStatus.find(s => s.name === 'Vencido')?.value || 0, [maintenanceStatus]);
+
 
   const activityData = useMemo(() => {
     const dataPoints = 30; // Last 30 days
@@ -99,7 +153,7 @@ export default function DashboardPage() {
     const data = [];
     for (let i = dataPoints - 1; i >= 0; i--) {
         const date = subDays(today, i);
-        const dateString = format(date, 'dd/MM');
+        const dateString = format(date, 'dd MMM', { locale: es });
         const maintenanceCount = maintenanceActas.filter(a => a.fechaCreacion && format(new Date(a.fechaCreacion), 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')).length;
         const deliveryCount = deliveryActas.filter(a => a.fechaCreacion && format(new Date(a.fechaCreacion), 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')).length;
         data.push({
@@ -114,7 +168,8 @@ export default function DashboardPage() {
   const inventoryByType = useMemo(() => {
     const counts = inventory.reduce((acc, item) => {
         const type = item.tipoEquipo || 'Indefinido';
-        acc[type] = (acc[type] || 0) + 1;
+        const capitalizedType = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
+        acc[capitalizedType] = (acc[capitalizedType] || 0) + 1;
         return acc;
     }, {} as Record<string, number>);
 
@@ -127,55 +182,26 @@ export default function DashboardPage() {
         acc[regional] = (acc[regional] || 0) + 1;
         return acc;
     }, {} as Record<string, number>);
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   }, [inventory]);
-
-  const inventoryByRegionalAndMunicipio = useMemo(() => {
-    const counts = inventory.reduce((acc, item) => {
-      const regional = item.regional || 'Sin Regional';
-      const municipio = item.ubicacion || 'Sin Ubicación';
-
-      if (!acc[regional]) {
-        acc[regional] = {};
-      }
-      if (!acc[regional][municipio]) {
-        acc[regional][municipio] = 0;
-      }
-      acc[regional][municipio]++;
-      
-      return acc;
-    }, {} as Record<string, Record<string, number>>);
-
-    const chartData: Record<string, { name: string; value: number }[]> = {};
-    for (const regional in counts) {
-      chartData[regional] = Object.entries(counts[regional])
-        .map(([name, value]) => ({ name, value }))
-        .sort((a, b) => b.value - a.value);
-    }
-    return chartData;
-  }, [inventory]);
+  
+  const onPieEnter = useCallback((_: any, index: number) => {
+    setActiveIndex(index);
+  }, []);
 
   if (loading) {
     return <DashboardLoading />;
   }
 
-  const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
-    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-    const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
-    const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
-    return (
-      <text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central" className="text-xs font-bold">
-        {`${(percent * 100).toFixed(0)}%`}
-      </text>
-    );
-  };
-
   return (
     <div className="w-full space-y-6">
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <h1 className="text-2xl md:text-3xl font-bold">Dashboard de Operaciones</h1>
+            <div className="space-y-1">
+                <h1 className="text-2xl md:text-3xl font-bold">Dashboard de Operaciones</h1>
+                <p className="text-muted-foreground">Una vista general de la actividad y el inventario.</p>
+            </div>
             <Select defaultValue="30d">
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-full md:w-[180px]">
                     <SelectValue placeholder="Seleccionar periodo" />
                 </SelectTrigger>
                 <SelectContent>
@@ -212,10 +238,10 @@ export default function DashboardPage() {
             <Card className="transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium">Mantenimientos Vencidos</CardTitle>
-                    <AlertTriangle className="h-4 w-4 text-red-500" />
+                    <AlertTriangle className="h-4 w-4 text-destructive" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-red-500">{maintenanceStatus.find(s => s.name === 'Vencido')?.value || 0}</div>
+                    <div className="text-2xl font-bold text-destructive">{upcomingMaintenanceCount}</div>
                     <p className="text-xs text-muted-foreground">Requieren atención inmediata</p>
                 </CardContent>
             </Card>
@@ -234,8 +260,8 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
              <Card className="lg:col-span-2 transition-all duration-300 hover:shadow-xl">
                  <CardHeader>
-                    <CardTitle>Actividad Reciente de Actas</CardTitle>
-                    <CardDescription>Volumen de actas creadas en los últimos 30 días</CardDescription>
+                    <CardTitle>Actividad Reciente</CardTitle>
+                    <CardDescription>Volumen de actas creadas en los últimos 30 días.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -251,12 +277,12 @@ export default function DashboardPage() {
                                 </linearGradient>
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                            <XAxis dataKey="date" tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" />
-                            <YAxis tick={{fontSize: 12}} allowDecimals={false} stroke="hsl(var(--muted-foreground))" />
+                            <XAxis dataKey="date" tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} />
+                            <YAxis tick={{fontSize: 12}} allowDecimals={false} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} />
                             <Tooltip content={<CustomTooltip />} />
                             <Legend />
-                            <Area type="monotone" dataKey="Mantenimiento" stroke="hsl(var(--chart-1))" fill="url(#colorMantenimiento)" strokeWidth={2} />
-                            <Area type="monotone" dataKey="Entrega/Retiro" stroke="hsl(var(--chart-2))" fill="url(#colorEntrega)" strokeWidth={2} />
+                            <Area type="monotone" dataKey="Mantenimiento" stroke="hsl(var(--chart-1))" fillOpacity={1} fill="url(#colorMantenimiento)" strokeWidth={2} />
+                            <Area type="monotone" dataKey="Entrega/Retiro" stroke="hsl(var(--chart-2))" fillOpacity={1} fill="url(#colorEntrega)" strokeWidth={2} />
                         </AreaChart>
                     </ResponsiveContainer>
                 </CardContent>
@@ -265,7 +291,7 @@ export default function DashboardPage() {
             <Card className="lg:col-span-1 transition-all duration-300 hover:shadow-xl">
                 <CardHeader>
                     <CardTitle>Estado de Mantenimientos</CardTitle>
-                    <CardDescription>Clasificación del ciclo de vida de los mantenimientos</CardDescription>
+                    <CardDescription>Clasificación del ciclo de vida.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -274,7 +300,7 @@ export default function DashboardPage() {
                             <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{fontSize: 12}} width={70} stroke="hsl(var(--muted-foreground))" />
                             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
                             <Tooltip cursor={{fill: 'hsl(var(--muted))'}} content={<CustomTooltip />} />
-                            <Bar dataKey="value" radius={[0, 8, 8, 0]} barSize={25}>
+                            <Bar dataKey="value" name="Actas" radius={[0, 8, 8, 0]} barSize={25}>
                                  {maintenanceStatus.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={entry.fill} />
                                  ))}
@@ -285,46 +311,47 @@ export default function DashboardPage() {
             </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-1 transition-all duration-300 hover:shadow-xl">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="transition-all duration-300 hover:shadow-xl">
                 <CardHeader>
                     <CardTitle>Inventario por Tipo</CardTitle>
-                    <CardDescription>Distribución de equipos por tipo</CardDescription>
+                    <CardDescription>Distribución de equipos por tipo.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                     <ResponsiveContainer width="100%" height={300}>
+                     <ResponsiveContainer width="100%" height={260}>
                         <PieChart>
                           <Pie
                             data={inventoryByType}
                             cx="50%"
                             cy="50%"
                             labelLine={false}
-                            label={renderCustomizedLabel}
-                            outerRadius={110}
-                            fill="#8884d8"
+                            innerRadius={60}
+                            outerRadius={100}
+                            paddingAngle={5}
                             dataKey="value"
                             nameKey="name"
+                            activeIndex={activeIndex}
+                            activeShape={renderActiveShape}
+                            onMouseEnter={onPieEnter}
                           >
                             {inventoryByType.map((entry, index) => (
                               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                             ))}
                           </Pie>
-                          <Tooltip content={<CustomTooltip />} />
-                          <Legend iconType="circle"/>
                         </PieChart>
                     </ResponsiveContainer>
                 </CardContent>
             </Card>
-            <Card className="lg:col-span-2 transition-all duration-300 hover:shadow-xl">
+            <Card className="transition-all duration-300 hover:shadow-xl">
                 <CardHeader>
                     <CardTitle>Inventario por Regional</CardTitle>
-                    <CardDescription>Cantidad de activos en cada regional</CardDescription>
+                    <CardDescription>Cantidad de activos en cada regional.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <ResponsiveContainer width="100%" height={300}>
+                    <ResponsiveContainer width="100%" height={260}>
                         <BarChart data={inventoryByRegional} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                            <XAxis dataKey="name" tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" />
+                            <XAxis dataKey="name" tick={{fontSize: 10}} stroke="hsl(var(--muted-foreground))" angle={-25} textAnchor="end" height={50} interval={0} />
                             <YAxis tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" />
                             <Tooltip content={<CustomTooltip />} />
                             <Bar dataKey="value" name="Equipos" radius={[4, 4, 0, 0]}>
@@ -336,42 +363,6 @@ export default function DashboardPage() {
                     </ResponsiveContainer>
                 </CardContent>
             </Card>
-        </div>
-
-        <div className="space-y-6">
-            <div className="text-center">
-                <h2 className="text-2xl font-bold">Distribución de Equipos por Regional</h2>
-                <p className="text-muted-foreground">Desglose de la cantidad de equipos en cada municipio por regional.</p>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {Object.entries(inventoryByRegionalAndMunicipio).map(([regional, data]) => (
-                     <Card key={regional} className="transition-all duration-300 hover:shadow-xl">
-                        <CardHeader>
-                            <CardTitle>{regional}</CardTitle>
-                            <CardDescription>Equipos por municipio en esta regional</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <ResponsiveContainer width="100%" height={Math.max(200, data.length * 40)}>
-                                <BarChart
-                                    data={data}
-                                    layout="vertical"
-                                    margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-                                >
-                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-                                    <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
-                                    <YAxis dataKey="name" type="category" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} width={120} interval={0} />
-                                    <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<CustomTooltip />} />
-                                    <Bar dataKey="value" name="Equipos" radius={[0, 4, 4, 0]}>
-                                        {data.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
         </div>
     </div>
   );
