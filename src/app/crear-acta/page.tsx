@@ -41,7 +41,9 @@ function CreateActaPageContent() {
             'telefono_ip': 'TELEFONO',
           };
 
-          const mainTipo = item.tipoEquipo ? tipoMapping[item.tipoEquipo] : undefined;
+          // Use toLowerCase() for case-insensitive matching.
+          const mainTipo = item.tipoEquipo ? tipoMapping[item.tipoEquipo.toLowerCase()] : undefined;
+          
           if (mainTipo) {
             equiposActa.push({
               tipo: mainTipo,
