@@ -161,21 +161,29 @@ const cityMap: { [key: string]: CityKey } = {
     MAGANGUE: 'magangue',
 };
 
-export function getViaticoRates(municipio: string, ciudadDestino: string): RateTuple | null {
-    const municipioUpper = municipio.toUpperCase();
-    const destinoUpper = ciudadDestino.toUpperCase();
+export function getViaticoRates(municipioDestino: string, ciudadOrigen: string): RateTuple | null {
+    const destinoUpper = municipioDestino?.trim().toUpperCase();
+    const origenUpper = ciudadOrigen?.trim().toUpperCase();
 
-    const cityKey = cityMap[destinoUpper];
+    if (!destinoUpper || !origenUpper) return null;
+
+    // The key for the origin city in the data object
+    const cityKey = cityMap[origenUpper];
     if (!cityKey) return null;
 
-    const entry = viaticosData.find(item => item.municipio.toUpperCase() === municipioUpper);
+    // Find the row for the destination municipality
+    const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
+    
+    // If we found the destination and it has rates for our origin city
     if (!entry || !(entry as any)[cityKey] || (entry as any)[cityKey].length === 0) {
         return null;
     }
     
     const rates = (entry as any)[cityKey] as unknown;
-    if (Array.isArray(rates) && rates.length >= 3) {
-      return rates as RateTuple;
+    if (Array.isArray(rates)) {
+      // Ensure we always return a tuple of 3, even if some values are missing in the data
+      const [pernoctado, sinPernoctar, transporte] = rates;
+      return [pernoctado, sinPernoctar, transporte];
     }
 
     return null;

@@ -295,8 +295,8 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const allItems = getValues('items');
     const currentItem = allItems[index];
     
-    const origen = currentItem.origen?.toUpperCase();
-    const destino = currentItem.destino?.toUpperCase();
+    const origen = currentItem.origen;
+    const destino = currentItem.destino;
     const fechaSalida = currentItem.fechaSalida;
     const fechaRetorno = currentItem.fechaRetorno;
 
@@ -304,46 +304,51 @@ export function ViaticosForm({}: ViaticosFormProps) {
       return;
     }
 
+    // Pass parameters in the correct order: (destination, origin)
+    const rates = getViaticoRates(destino, origen);
+
     const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
     const noches = dias > 0 ? dias - 1 : 0;
-
-    const rates = getViaticoRates(origen, destino);
     
-    let transporteIntermunicipalRate = rates ? (rates[2] ?? 0) : 0;
-    
+    // --- Transporte Intermunicipal ---
+    let transporteIntermunicipalRate = rates && rates[2] ? rates[2] : 0;
+    // If it's a multi-leg trip, each leg's transport cost is halved.
     if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
+    setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate, { shouldDirty: true });
 
-    setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate);
+    // --- Pernoctado / Sin Pernoctar and related costs ---
+    if (noches > 0) { // Trip with overnight stays
+      const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
+      setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate, { shouldDirty: true });
+      setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
 
-    if (noches > 0) {
-      const pernoctadoRate = rates ? (rates[0] ?? 0) : 0;
-      setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate);
-      setValue(`items.${index}.viaticosSinPernoctar`, 0);
-
+      // Alimentación y Transporte Urbano (only apply if pernoctado)
+      const destinoUpper = destino.toUpperCase();
       const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
-      const esMunicipio = !principalesCiudades.includes(destino);
+      const esMunicipio = !principalesCiudades.includes(destinoUpper);
+      
       const alimentacionRateInfo = esMunicipio
         ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')
-        : alimentacionData.find(d => d.ciudad.toUpperCase() === destino);
+        : alimentacionData.find(d => d.ciudad.toUpperCase() === destinoUpper);
       const alimentacionRate = alimentacionRateInfo?.valorDiario ?? 0;
-      setValue(`items.${index}.alimentacion`, noches * alimentacionRate);
+      setValue(`items.${index}.alimentacion`, noches * alimentacionRate, { shouldDirty: true });
 
       const transporteUrbanoRateInfo = esMunicipio
         ? transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')
-        : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino);
+        : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destinoUpper);
       const transporteUrbanoRate = transporteUrbanoRateInfo?.valorDiario ?? 0;
-      setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate);
+      setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate, { shouldDirty: true });
       
-    } else { // This is for single day trips (no overnight stays)
-      setValue(`items.${index}.viaticoPernoctado`, 0);
+    } else { // Single-day trip (no overnight stays)
+      setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+      const viaticosSinPernoctarRate = rates && rates[1] ? rates[1] : 0;
+      setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate, { shouldDirty: true });
       
-      const viaticosSinPernoctarRate = rates ? (rates[1] ?? 0) : 0;
-      setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate);
-      
-      setValue(`items.${index}.alimentacion`, 0);
-      setValue(`items.${index}.transporteUrbano`, 0);
+      // No feeding or urban transport costs for single-day trips in this logic
+      setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+      setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
     }
 
   }, [getValues, setValue]);
