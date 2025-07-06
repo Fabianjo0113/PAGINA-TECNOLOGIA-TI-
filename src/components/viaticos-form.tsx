@@ -423,20 +423,19 @@ export function ViaticosForm({}: ViaticosFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
+        <div className="bg-white p-4 rounded-xl shadow-md relative" id="viaticos-form-container">
+            <div 
+                className="absolute right-0 top-1/2 transform -translate-y-1/2 -mr-3 text-xs font-bold text-gray-400"
+                style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg) translateY(50%)', right: '-12px', top: 'auto', bottom: '20%' }}
+            >
+                VIGILADO Supersalud
+            </div>
             <div className="flex justify-between items-center pb-2 border-b border-gray-400">
                 <Image 
                     src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" 
                     alt="Encabezado Viáticos" 
                     width={700}
                     height={80}
-                    className="object-contain"
-                />
-                <Image 
-                    src="https://i.ibb.co/4Zn9T649/logo-supersalud.png"
-                    alt="Logo SuperSalud"
-                    width={120}
-                    height={60}
                     className="object-contain"
                 />
             </div>
