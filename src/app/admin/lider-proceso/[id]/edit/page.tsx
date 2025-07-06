@@ -15,7 +15,7 @@ import EditLiderLoading from './loading';
 const lideres = [
   {
     nombre: 'DIANA CAROLINA GIRALDO ROSERO',
-    cargo: 'COORDINADORA DE SOPORTE',
+    cargo: 'COORDINADOR DE SOPORTE',
     area: 'GERENCIA DE TI',
   },
   {
@@ -98,20 +98,20 @@ export default function EditLiderPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cargo">Cargo</Label>
-              <Input
-                id="cargo"
-                value={lider.cargo}
-                onChange={(e) => setLider({ ...lider, cargo: e.target.value })}
-                disabled={isLoading}
-              />
-            </div>
-            <div className="space-y-2">
               <Label htmlFor="dependencia">Dependencia de Area</Label>
               <Input
                 id="dependencia"
                 value={lider.area}
                 onChange={(e) => setLider({ ...lider, area: e.target.value })}
+                disabled={isLoading}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cargo">Cargo</Label>
+              <Input
+                id="cargo"
+                value={lider.cargo}
+                onChange={(e) => setLider({ ...lider, cargo: e.target.value })}
                 disabled={isLoading}
               />
             </div>

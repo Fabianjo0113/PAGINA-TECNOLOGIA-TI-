@@ -11,7 +11,7 @@ import Link from 'next/link';
 const lideres = [
   {
     nombre: 'DIANA CAROLINA GIRALDO ROSERO',
-    cargo: 'COORDINADORA DE SOPORTE',
+    cargo: 'COORDINADOR DE SOPORTE',
     area: 'GERENCIA DE TI',
   },
   {
@@ -81,8 +81,8 @@ export default function LiderDeProcesoPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>NOMBRE DEL SUPERIOR</TableHead>
-                <TableHead>CARGO</TableHead>
                 <TableHead>DEPENDENCIA DE AREA</TableHead>
+                <TableHead>CARGO</TableHead>
                 <TableHead className="text-right">ACCIONES</TableHead>
               </TableRow>
             </TableHeader>
@@ -90,8 +90,8 @@ export default function LiderDeProcesoPage() {
               {filteredLideres.map((lider, index) => (
                 <TableRow key={index}>
                   <TableCell className="font-medium">{lider.nombre}</TableCell>
-                  <TableCell>{lider.cargo}</TableCell>
                   <TableCell>{lider.area}</TableCell>
+                  <TableCell>{lider.cargo}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" asChild>
                       <Link href={`/admin/lider-proceso/${index}/edit`}>
