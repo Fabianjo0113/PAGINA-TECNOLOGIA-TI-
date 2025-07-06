@@ -287,11 +287,12 @@ export default function InventoryPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Nombre Equipo</TableHead>
+                    <TableHead>Activo Fijo</TableHead>
                     <TableHead>No. Serie</TableHead>
-                    <TableHead>Marca</TableHead>
+                    <TableHead>Tipo Equipo</TableHead>
                     <TableHead>Responsable</TableHead>
+                    <TableHead>Ubicación</TableHead>
                     <TableHead>Estado</TableHead>
-                    <TableHead>Fecha Registro</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -299,16 +300,15 @@ export default function InventoryPage() {
                   {filteredInventory.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.nombreEquipo || 'N/A'}</TableCell>
+                      <TableCell>{item.activoFijo || 'N/A'}</TableCell>
                       <TableCell>{item.numeroSerie || 'N/A'}</TableCell>
-                      <TableCell>{item.marca || 'N/A'}</TableCell>
+                      <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                       <TableCell>{item.responsable || 'N/A'}</TableCell>
+                      <TableCell>{item.ubicacion || 'N/A'}</TableCell>
                       <TableCell>
                           <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                               {item.estado || 'N/A'}
                           </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {item.createdAt ? format(new Date(item.createdAt), 'dd/MM/yyyy') : 'N/A'}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">

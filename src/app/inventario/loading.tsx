@@ -17,7 +17,7 @@ export default function InventoryLoading() {
           <Table>
             <TableHeader>
               <TableRow>
-                {[...Array(7)].map((_, i) => (
+                {[...Array(8)].map((_, i) => (
                   <TableHead key={i}><Skeleton className="h-5 w-24" /></TableHead>
                 ))}
               </TableRow>
@@ -25,7 +25,7 @@ export default function InventoryLoading() {
             <TableBody>
               {[...Array(10)].map((_, i) => (
                 <TableRow key={i}>
-                  {[...Array(7)].map((_, j) => (
+                  {[...Array(8)].map((_, j) => (
                     <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
                   ))}
                 </TableRow>
