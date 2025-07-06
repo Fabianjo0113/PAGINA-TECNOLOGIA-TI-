@@ -134,14 +134,14 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const recibiSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
   
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "equipos",
   });
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearchingSerial, setIsSearchingSerial] = useState(false);
 
-  const { watch, setValue } = form;
+  const { watch, setValue, getValues } = form;
   const nombreUsuario = watch('nombreUsuario');
 
   useEffect(() => {
@@ -165,6 +165,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     try {
         const acta = await findLatestActaBySerial(serial);
         if (acta) {
+            // User and Location Data
             form.setValue('nombreUsuario', acta.nombreUsuario || '', { shouldValidate: true });
             form.setValue('cedula', acta.cedula || '', { shouldValidate: true });
             form.setValue('semestre', acta.semestre || '', { shouldValidate: true });
@@ -174,15 +175,19 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             form.setValue('piso', acta.piso || '', { shouldValidate: true });
             form.setValue('tel', acta.tel || '', { shouldValidate: true });
 
-            const equipoData = acta.equipos?.find(e => e.serial?.trim().toLowerCase() === serial.trim().toLowerCase());
-            
-            form.setValue(`equipos.${index}.modelo`, equipoData?.modelo || '', { shouldValidate: true });
-            form.setValue(`equipos.${index}.placa`, equipoData?.placa || '', { shouldValidate: true });
+            // Replace equipment list with data from the found acta
+            if (acta.equipos && acta.equipos.length > 0) {
+              replace(acta.equipos);
+            }
 
+            // Set components checklist
+            if (acta.componentes) {
+                form.setValue('componentes', acta.componentes, { shouldValidate: true });
+            }
 
             toast({
                 title: "Datos Encontrados",
-                description: `Se cargaron los datos del acta ${acta.consecutivo} para el usuario ${acta.nombreUsuario}.`,
+                description: `Se cargaron los datos completos del acta ${acta.consecutivo}.`,
             });
         } else {
             toast({
