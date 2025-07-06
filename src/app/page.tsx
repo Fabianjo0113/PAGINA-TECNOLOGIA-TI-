@@ -4,7 +4,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { FilePlus, List, PackageOpen, LayoutDashboard, Store, Wrench, ClipboardList, Archive, Users, Truck, FilePenLine, Presentation } from 'lucide-react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -119,8 +119,8 @@ export default function MainMenuPage() {
     }
 
     return (
-        <>
-            <div className="text-center mb-12 flex flex-col items-center">
+        <div className="space-y-8">
+            <div className="text-center flex flex-col items-center">
                 <div className="logo-container mb-4">
                 <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia de T.I. Logo" width={280} height={100} className="logo-image object-contain"/>
                 <div className="shine-effect"></div>
@@ -132,15 +132,19 @@ export default function MainMenuPage() {
             </div>
 
             {filteredMenuSections.map(section => (
-                <section key={section.title} className="mb-12">
-                    <h2 className="text-2xl font-bold mb-6 text-center">{section.title}</h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {section.items.map(item => (
-                            <MenuCard key={item.href} href={item.href} label={item.label} icon={item.icon} description={item.description} />
-                        ))}
-                    </div>
-                </section>
+                 <Card key={section.title} className="w-full">
+                    <CardHeader>
+                        <CardTitle className="text-2xl">{section.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            {section.items.map(item => (
+                                <MenuCard key={item.href} href={item.href} label={item.label} icon={item.icon} description={item.description} />
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
             ))}
-        </>
+        </div>
     );
 }
