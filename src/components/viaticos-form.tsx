@@ -415,10 +415,23 @@ export function ViaticosForm({}: ViaticosFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        {/* Main container for the printable document */}
         <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
-          
-          {/* Main Content */}
+          <div className="flex justify-between items-center pb-2 border-b border-gray-400">
+                <Image 
+                    src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" 
+                    alt="Encabezado Viáticos" 
+                    width={700}
+                    height={80}
+                    className="object-contain"
+                />
+                <Image 
+                    src="https://i.ibb.co/4Zn9T649/logo-supersalud.png"
+                    alt="Logo SuperSalud"
+                    width={120}
+                    height={60}
+                    className="object-contain"
+                />
+            </div>
           <div className="p-2 space-y-2">
               {/* Top Info Section */}
               <div className="border border-gray-400 rounded-md text-xs">
@@ -563,8 +576,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
             />
           </div>
         </div>
-
-        {/* Submit button, kept outside of the printable container */}
         <div className="flex justify-end p-2 mt-4">
             <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
         </div>
