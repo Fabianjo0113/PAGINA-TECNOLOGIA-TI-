@@ -294,6 +294,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
   const calculateAndSetValues = useCallback((index: number) => {
     const allItems = getValues('items');
     const currentItem = allItems[index];
+    
     const isLastItem = index === allItems.length - 1;
 
     const origen = currentItem.origen?.toUpperCase();
@@ -309,36 +310,41 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const noches = dias > 0 ? dias - 1 : 0;
 
     const rates = getViaticoRates(origen, destino);
-
-    const transporteIntermunicipalRate = rates ? (rates[2] ?? 0) : 0;
+    
+    let transporteIntermunicipalRate = rates ? (rates[2] ?? 0) : 0;
+    if (allItems.length > 1 && !isLastItem) {
+        transporteIntermunicipalRate /= 2;
+    }
     setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate);
 
-    const pernoctadoRate = rates ? (rates[0] ?? 0) : 0;
-    const totalPernoctado = noches * pernoctadoRate;
-    setValue(`items.${index}.viaticoPernoctado`, totalPernoctado);
+    if (noches > 0) {
+      const pernoctadoRate = rates ? (rates[0] ?? 0) : 0;
+      setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate);
+      setValue(`items.${index}.viaticosSinPernoctar`, 0);
 
-    let viaticosSinPernoctarRate = rates ? (rates[1] ?? 0) : 0;
-    if (!isLastItem) {
-      viaticosSinPernoctarRate /= 2;
+      const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
+      const esMunicipio = !principalesCiudades.includes(destino);
+      const alimentacionRateInfo = esMunicipio
+        ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')
+        : alimentacionData.find(d => d.ciudad.toUpperCase() === destino);
+      const alimentacionRate = alimentacionRateInfo?.valorDiario ?? 0;
+      setValue(`items.${index}.alimentacion`, noches * alimentacionRate);
+
+      const transporteUrbanoRateInfo = esMunicipio
+        ? transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')
+        : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino);
+      const transporteUrbanoRate = transporteUrbanoRateInfo?.valorDiario ?? 0;
+      setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate);
+      
+    } else {
+      setValue(`items.${index}.viaticoPernoctado`, 0);
+      
+      const viaticosSinPernoctarRate = rates ? (rates[1] ?? 0) : 0;
+      setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate);
+      
+      setValue(`items.${index}.alimentacion`, 0);
+      setValue(`items.${index}.transporteUrbano`, 0);
     }
-    setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate);
-
-    const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
-    const esMunicipio = !principalesCiudades.includes(destino);
-
-    const alimentacionRateInfo = esMunicipio
-      ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')
-      : alimentacionData.find(d => d.ciudad.toUpperCase() === destino);
-    const alimentacionRate = alimentacionRateInfo?.valorDiario ?? 0;
-    const totalAlimentacion = noches * alimentacionRate;
-    setValue(`items.${index}.alimentacion`, totalAlimentacion);
-
-    const transporteUrbanoRateInfo = esMunicipio
-      ? transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')
-      : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino);
-    const transporteUrbanoRate = transporteUrbanoRateInfo?.valorDiario ?? 0;
-    const totalTransporteUrbano = noches * transporteUrbanoRate;
-    setValue(`items.${index}.transporteUrbano`, totalTransporteUrbano);
 
   }, [getValues, setValue]);
 
