@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getActas, getEntregaRetiroActas, getInventarioEquipos } from '@/app/actions';
@@ -175,13 +176,23 @@ export default function DashboardPage() {
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [inventory]);
 
-  const inventoryByRegional = useMemo(() => {
-    const counts = inventory.reduce((acc, item) => {
-        const regional = item.regional || 'Sin Regional';
-        acc[regional] = (acc[regional] || 0) + 1;
-        return acc;
-    }, {} as Record<string, number>);
-    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  const inventoryByRegionalAndLocation = useMemo(() => {
+    const regionalData: Record<string, Record<string, number>> = {};
+
+    inventory.forEach(item => {
+      const regional = item.regional || 'Sin Regional';
+      const location = item.ubicacion || 'Sin Ubicación';
+
+      if (!regionalData[regional]) {
+        regionalData[regional] = {};
+      }
+      regionalData[regional][location] = (regionalData[regional][location] || 0) + 1;
+    });
+
+    return Object.entries(regionalData).map(([regional, locations]) => ({
+      regional,
+      locations: Object.entries(locations).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value),
+    }));
   }, [inventory]);
   
   const onPieEnter = useCallback((_: any, index: number) => {
@@ -310,7 +321,7 @@ export default function DashboardPage() {
             </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6">
             <Card className="transition-all duration-300 hover:shadow-xl">
                 <CardHeader>
                     <CardTitle>Inventario por Tipo</CardTitle>
@@ -341,27 +352,38 @@ export default function DashboardPage() {
                     </ResponsiveContainer>
                 </CardContent>
             </Card>
-            <Card className="transition-all duration-300 hover:shadow-xl">
-                <CardHeader>
-                    <CardTitle>Inventario por Regional</CardTitle>
-                    <CardDescription>Cantidad de activos en cada regional.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={260}>
-                        <BarChart data={inventoryByRegional} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                            <XAxis dataKey="name" tick={{fontSize: 10}} stroke="hsl(var(--muted-foreground))" angle={-25} textAnchor="end" height={50} interval={0} />
-                            <YAxis tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" />
-                            <Tooltip content={<CustomTooltip />} />
-                            <Bar dataKey="value" name="Equipos" radius={[4, 4, 0, 0]}>
-                                {inventoryByRegional.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                ))}
-                            </Bar>
-                        </BarChart>
-                    </ResponsiveContainer>
-                </CardContent>
-            </Card>
+        </div>
+
+        <div className="space-y-4">
+            <div className="space-y-1">
+                <h2 className="text-2xl font-bold">Distribución de Equipos por Regional</h2>
+                <p className="text-muted-foreground">Desglose de activos por municipio en cada regional.</p>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {inventoryByRegionalAndLocation.map(({ regional, locations }) => (
+                    <Card key={regional} className="transition-all duration-300 hover:shadow-xl">
+                        <CardHeader>
+                            <CardTitle>{regional}</CardTitle>
+                            <CardDescription>Total de equipos: {locations.reduce((acc, loc) => acc + loc.value, 0)}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <ResponsiveContainer width="100%" height={250}>
+                                <BarChart data={locations} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+                                    <XAxis type="number" hide />
+                                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={100} stroke="hsl(var(--muted-foreground))" interval={0} />
+                                    <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<CustomTooltip />} />
+                                    <Bar dataKey="value" name="Equipos" radius={[0, 8, 8, 0]} barSize={15}>
+                                        {locations.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
         </div>
     </div>
   );
