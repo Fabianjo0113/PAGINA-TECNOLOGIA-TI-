@@ -1,10 +1,9 @@
-
 "use client";
 
 import { getActas, getEntregaRetiroActas, getInventarioEquipos } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { FileText, Package, AlertTriangle, Database } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import type { ActaData, EntregaRetiroActaData, InventarioEquipoData } from '@/lib/schema';
 import { 
   Bar, 
