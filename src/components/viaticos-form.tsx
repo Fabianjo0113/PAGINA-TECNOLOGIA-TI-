@@ -295,24 +295,28 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const allItems = getValues('items');
     const currentItem = allItems[index];
     
-    const origen = currentItem.origen;
+    // The origin of the first item in the list is considered the main hub for all calculations.
+    const mainTripOrigin = allItems[0]?.origen;
     const destino = currentItem.destino;
     const fechaSalida = currentItem.fechaSalida;
     const fechaRetorno = currentItem.fechaRetorno;
 
-    if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
+    if (!mainTripOrigin || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
+      // Not enough info to calculate, or invalid dates.
+      // We don't clear values here to allow manual override.
       return;
     }
 
-    // Pass parameters in the correct order: (destination, origin)
-    const rates = getViaticoRates(destino, origen);
+    // Pass the destination of the current leg, but the origin of the *entire trip*
+    const rates = getViaticoRates(destino, mainTripOrigin);
 
     const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
     const noches = dias > 0 ? dias - 1 : 0;
     
     // --- Transporte Intermunicipal ---
     let transporteIntermunicipalRate = rates && rates[2] ? rates[2] : 0;
-    // If it's a multi-leg trip, each leg's transport cost is halved.
+    
+    // If it's a multi-leg trip (more than one row), each leg's transport cost is halved.
     if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
@@ -346,7 +350,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
       const viaticosSinPernoctarRate = rates && rates[1] ? rates[1] : 0;
       setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate, { shouldDirty: true });
       
-      // No feeding or urban transport costs for single-day trips in this logic
       setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
       setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
     }

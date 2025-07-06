@@ -167,23 +167,25 @@ export function getViaticoRates(municipioDestino: string, ciudadOrigen: string):
 
     if (!destinoUpper || !origenUpper) return null;
 
-    // The key for the origin city in the data object
+    // Find the key for the origin city (it must be a hub)
     const cityKey = cityMap[origenUpper];
-    if (!cityKey) return null;
+    if (!cityKey) {
+        // If the provided origin is not a hub, we cannot find a rate.
+        return null;
+    }
 
-    // Find the row for the destination municipality
+    // Find the row for the destination municipality in the data
     const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
-    
-    // If we found the destination and it has rates for our origin city
-    if (!entry || !(entry as any)[cityKey] || (entry as any)[cityKey].length === 0) {
+    if (!entry) {
+        // Destination not found
         return null;
     }
     
-    const rates = (entry as any)[cityKey] as unknown;
-    if (Array.isArray(rates)) {
-      // Ensure we always return a tuple of 3, even if some values are missing in the data
-      const [pernoctado, sinPernoctar, transporte] = rates;
-      return [pernoctado, sinPernoctar, transporte];
+    // Get the rates from the correct column (origin hub) in the destination's row
+    const rates = entry[cityKey as keyof typeof entry] as unknown;
+    if (Array.isArray(rates) && rates.length > 0) {
+        const [pernoctado, sinPernoctar, transporte] = rates;
+        return [pernoctado, sinPernoctar, transporte];
     }
 
     return null;
