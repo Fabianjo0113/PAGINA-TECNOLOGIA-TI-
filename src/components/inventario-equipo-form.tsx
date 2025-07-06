@@ -85,11 +85,6 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
                     <SelectContent>
                       <SelectItem value="escritorio">Escritorio</SelectItem>
                       <SelectItem value="portatil">Portátil</SelectItem>
-                      <SelectItem value="impresora">Impresora</SelectItem>
-                      <SelectItem value="escaner">Escáner</SelectItem>
-                      <SelectItem value="monitor">Monitor</SelectItem>
-                      <SelectItem value="telefono_ip">Teléfono IP</SelectItem>
-                      <SelectItem value="otro">Otro</SelectItem>
                     </SelectContent>
                   </Select><FormMessage />
                 </FormItem>

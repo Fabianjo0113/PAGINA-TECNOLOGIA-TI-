@@ -872,9 +872,12 @@ export async function findInventarioByCedula(cedula: string): Promise<Partial<In
   }
 }
 
-export async function importInventarioEquipos(items: InventarioEquipoData[]): Promise<{ success?: boolean; error?: string; importCount?: number }> {
+export async function importInventarioEquipos(items: InventarioEquipoData[]): Promise<{ success?: boolean; error?: string; importCount?: number, updateCount?: number }> {
   const batch = writeBatch(db);
-  let count = 0;
+  let importCount = 0;
+  let updateCount = 0;
+
+  const inventarioCollection = collection(db, 'inventario');
 
   for (const item of items) {
     const validation = InventarioEquipoSchema.safeParse(item);
@@ -888,20 +891,41 @@ export async function importInventarioEquipos(items: InventarioEquipoData[]): Pr
     
     const payload = {
       ...payloadData,
-      createdAt: Timestamp.now(),
       fechaCompra: payloadData.fechaCompra ? Timestamp.fromDate(new Date(payloadData.fechaCompra)) : null,
       fechaGarantia: payloadData.fechaGarantia ? Timestamp.fromDate(new Date(payloadData.fechaGarantia)) : null,
     };
     
-    const newDocRef = doc(collection(db, 'inventario'));
-    batch.set(newDocRef, payload);
-    count++;
+    if (!payload.numeroSerie || payload.numeroSerie.trim() === '') {
+        // If there's no serial number, we must create a new entry.
+        const newDocRef = doc(inventarioCollection);
+        batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+        importCount++;
+        continue;
+    }
+
+    // Check if an item with this serial number already exists.
+    const q = query(inventarioCollection, where('numeroSerie', '==', payload.numeroSerie.trim()), limit(1));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        // No existing item found, create a new one
+        const newDocRef = doc(inventarioCollection);
+        batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+        importCount++;
+    } else {
+        // Existing item found, update it
+        const existingDocRef = querySnapshot.docs[0].ref;
+        // The payload for update should not include createdAt
+        const { createdAt, ...updatePayload } = payload;
+        batch.update(existingDocRef, updatePayload);
+        updateCount++;
+    }
   }
 
   try {
     await batch.commit();
     revalidatePath('/inventario');
-    return { success: true, importCount: count };
+    return { success: true, importCount, updateCount };
   } catch (error: any) {
     console.error("Error importing inventory items in batch: ", error);
     return { error: `Failed to import items. Details: ${error.message}` };

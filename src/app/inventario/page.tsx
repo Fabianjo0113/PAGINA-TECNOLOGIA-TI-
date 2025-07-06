@@ -184,9 +184,21 @@ export default function InventoryPage() {
           setImportProgress(100);
 
           if (result.success) {
+            const { importCount = 0, updateCount = 0 } = result;
+            let description = '';
+            if (importCount > 0 && updateCount > 0) {
+                description = `${importCount} equipos nuevos importados y ${updateCount} equipos actualizados.`;
+            } else if (importCount > 0) {
+                description = `${importCount} equipos nuevos han sido importados exitosamente.`;
+            } else if (updateCount > 0) {
+                description = `${updateCount} equipos existentes han sido actualizados.`;
+            } else {
+                description = 'No se realizaron cambios.';
+            }
+
             toast({
-              title: "Importación Completa",
-              description: `${result.importCount} equipos han sido importados exitosamente.`,
+                title: "Importación Completa",
+                description,
             });
             await fetchInventory(); // Refresh list
           } else {
