@@ -18,7 +18,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, viaticosData, transporteUrbanoData } from '@/lib/viaticos-data';
+import { getViaticoRates, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula } from '@/app/actions';
@@ -292,59 +292,56 @@ export function ViaticosForm({}: ViaticosFormProps) {
   };
 
   const calculateAndSetValues = useCallback((index: number) => {
-    const item = getValues(`items.${index}`);
-    const origen = item.origen?.toUpperCase();
-    const destino = item.destino?.toUpperCase();
+    const allItems = getValues('items');
+    const currentItem = allItems[index];
+    const isLastItem = index === allItems.length - 1;
 
-    if (origen && destino) {
-        const fechaSalida = item.fechaSalida;
-        const fechaRetorno = item.fechaRetorno;
-        
-        if (fechaSalida && fechaRetorno && new Date(fechaRetorno) >= new Date(fechaSalida)) {
-            const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
+    const origen = currentItem.origen?.toUpperCase();
+    const destino = currentItem.destino?.toUpperCase();
+    const fechaSalida = currentItem.fechaSalida;
+    const fechaRetorno = currentItem.fechaRetorno;
 
-            // --- Urban Transport Calculation ---
-            const destinoData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino);
-            let transporteUrbanoRate = 0;
-
-            if (destinoData) {
-                transporteUrbanoRate = destinoData.valorDiario || 0;
-            } else {
-                const esMunicipio = viaticosData.some(m => m.municipio.toUpperCase() === destino);
-                if (esMunicipio) {
-                    const municipiosRate = transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS');
-                    transporteUrbanoRate = municipiosRate?.valorDiario || 0;
-                }
-            }
-            const newTransporteUrbano = dias * transporteUrbanoRate;
-            setValue(`items.${index}.transporteUrbano`, newTransporteUrbano);
-            
-            // --- Other Rates Calculation ---
-            const rates = getViaticoRates(origen, destino);
-            
-            if (rates) {
-                const [_pernoctadoRate, sinPernoctarRate, transporteRate] = rates;
-
-                const newViaticosSinPernoctar = sinPernoctarRate ?? 0;
-                
-                if (getValues(`items.${index}.transporteIntermunicipal`) !== transporteRate) {
-                   setValue(`items.${index}.transporteIntermunicipal`, transporteRate ?? 0);
-                }
-                if (getValues(`items.${index}.viaticosSinPernoctar`) !== newViaticosSinPernoctar) {
-                    setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar);
-                }
-                if (getValues(`items.${index}.viaticoPernoctado`) !== 0) {
-                    setValue(`items.${index}.viaticoPernoctado`, 0);
-                }
-            } else {
-                 // If no direct rate, clear the fields
-                setValue(`items.${index}.transporteIntermunicipal`, 0);
-                setValue(`items.${index}.viaticoPernoctado`, 0);
-                setValue(`items.${index}.viaticosSinPernoctar`, 0);
-            }
-        }
+    if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
+      return;
     }
+
+    const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
+    const noches = dias > 0 ? dias - 1 : 0;
+
+    const rates = getViaticoRates(origen, destino);
+
+    const transporteIntermunicipalRate = rates ? (rates[2] ?? 0) : 0;
+    setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate);
+
+    const pernoctadoRate = rates ? (rates[0] ?? 0) : 0;
+    const totalPernoctado = noches * pernoctadoRate;
+    setValue(`items.${index}.viaticoPernoctado`, totalPernoctado);
+
+    let viaticosSinPernoctarRate = rates ? (rates[1] ?? 0) : 0;
+    if (!isLastItem) {
+      viaticosSinPernoctarRate /= 2;
+    }
+    setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate);
+
+    const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
+    const esMunicipio = !principalesCiudades.includes(destino);
+
+    const alimentacionRateInfo = esMunicipio
+      ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')
+      : alimentacionData.find(d => d.ciudad.toUpperCase() === destino);
+    const alimentacionRate = alimentacionRateInfo?.valorDiario ?? 0;
+    const totalAlimentacion = noches * alimentacionRate;
+    setValue(`items.${index}.alimentacion`, totalAlimentacion);
+
+    const transporteUrbanoRateInfo = esMunicipio
+      ? transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')
+      : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino);
+    const transporteUrbanoRate = transporteUrbanoRateInfo?.valorDiario ?? 0;
+    const totalTransporteUrbano = noches * transporteUrbanoRate;
+    setValue(`items.${index}.transporteUrbano`, totalTransporteUrbano);
+
   }, [getValues, setValue]);
+
 
   useEffect(() => {
     const subscription = watch((value, { name, type }) => {
