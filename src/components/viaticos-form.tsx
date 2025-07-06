@@ -293,42 +293,48 @@ export function ViaticosForm({}: ViaticosFormProps) {
 
   const calculateAndSetValues = useCallback((index: number) => {
     const allItems = getValues('items');
-    const currentItem = allItems[index];
-    
-    // The origin of the first item in the list is considered the main hub for all calculations.
-    const mainTripOrigin = allItems[0]?.origen;
-    const destino = currentItem.destino;
-    const fechaSalida = currentItem.fechaSalida;
-    const fechaRetorno = currentItem.fechaRetorno;
+    if (!allItems || allItems.length === 0) return;
 
+    // The reference origin for ALL calculations is the origin of the first leg of the trip.
+    const mainTripOrigin = allItems[0]?.origen;
+    const currentItem = allItems[index];
+    const { destino, fechaSalida, fechaRetorno } = currentItem;
+
+    // Abort if essential data for the current row is missing or invalid.
     if (!mainTripOrigin || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
-      // Not enough info to calculate, or invalid dates.
-      // We don't clear values here to allow manual override.
+      // Clear values if dates are invalid to prevent confusion
+      if (new Date(fechaRetorno) < new Date(fechaSalida)) {
+        setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
+        setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+        setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+        setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+        setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+      }
       return;
     }
 
-    // Pass the destination of the current leg, but the origin of the *entire trip*
+    // Fetch the base rates for the destination from the main origin hub.
     const rates = getViaticoRates(destino, mainTripOrigin);
 
     const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
     const noches = dias > 0 ? dias - 1 : 0;
     
-    // --- Transporte Intermunicipal ---
-    let transporteIntermunicipalRate = rates && rates[2] ? rates[2] : 0;
-    
-    // If it's a multi-leg trip (more than one row), each leg's transport cost is halved.
+    // --- 1. Transporte Intermunicipal ---
+    let transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
+    // If it is a multi-leg trip (a "ruta"), the transport cost for EACH leg is halved.
     if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
     setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate, { shouldDirty: true });
 
-    // --- Pernoctado / Sin Pernoctar and related costs ---
-    if (noches > 0) { // Trip with overnight stays
+
+    // --- 2. Per-diem expenses (allowances for overnight stays or single-day trips) ---
+    if (noches > 0) {
+      // --- Case A: Trip leg WITH overnight stays ---
       const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
       setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate, { shouldDirty: true });
-      setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+      setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true }); // No "sin pernoctar" if there are nights
 
-      // Alimentación y Transporte Urbano (only apply if pernoctado)
       const destinoUpper = destino.toUpperCase();
       const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
       const esMunicipio = !principalesCiudades.includes(destinoUpper);
@@ -344,16 +350,17 @@ export function ViaticosForm({}: ViaticosFormProps) {
         : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destinoUpper);
       const transporteUrbanoRate = transporteUrbanoRateInfo?.valorDiario ?? 0;
       setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate, { shouldDirty: true });
-      
-    } else { // Single-day trip (no overnight stays)
+
+    } else {
+      // --- Case B: Single-day trip leg (NO overnight stays) ---
+      // This applies to the return leg of a trip.
       setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-      const viaticosSinPernoctarRate = rates && rates[1] ? rates[1] : 0;
-      setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate, { shouldDirty: true });
-      
       setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
       setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+      
+      const viaticosSinPernoctarRate = rates && rates[1] ? rates[1] : 0;
+      setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate, { shouldDirty: true });
     }
-
   }, [getValues, setValue]);
 
 
