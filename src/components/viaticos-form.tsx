@@ -295,14 +295,11 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const allItems = getValues('items');
     if (!allItems || allItems.length === 0) return;
 
-    // The reference origin for ALL calculations is the origin of the first leg of the trip.
     const mainTripOrigin = allItems[0]?.origen;
     const currentItem = allItems[index];
     const { destino, fechaSalida, fechaRetorno } = currentItem;
 
-    // Abort if essential data for the current row is missing or invalid.
     if (!mainTripOrigin || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
-      // Clear values if dates are invalid to prevent confusion
       if (new Date(fechaRetorno) < new Date(fechaSalida)) {
         setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -313,27 +310,21 @@ export function ViaticosForm({}: ViaticosFormProps) {
       return;
     }
 
-    // Fetch the base rates for the destination from the main origin hub.
     const rates = getViaticoRates(destino, mainTripOrigin);
 
     const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
     const noches = dias > 0 ? dias - 1 : 0;
     
-    // --- 1. Transporte Intermunicipal ---
     let transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
-    // If it is a multi-leg trip (a "ruta"), the transport cost for EACH leg is halved.
     if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
     setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate, { shouldDirty: true });
 
-
-    // --- 2. Per-diem expenses (allowances for overnight stays or single-day trips) ---
     if (noches > 0) {
-      // --- Case A: Trip leg WITH overnight stays ---
       const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
       setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate, { shouldDirty: true });
-      setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true }); // No "sin pernoctar" if there are nights
+      setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
 
       const destinoUpper = destino.toUpperCase();
       const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
@@ -352,8 +343,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
       setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate, { shouldDirty: true });
 
     } else {
-      // --- Case B: Single-day trip leg (NO overnight stays) ---
-      // This applies to the return leg of a trip.
       setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
       setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
       setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
@@ -410,16 +399,9 @@ export function ViaticosForm({}: ViaticosFormProps) {
     });
   }, [items]);
 
-  // This is a simplified version. A real implementation would be more complex.
   useEffect(() => {
-    // This is a placeholder for a number-to-words conversion
     form.setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
   }, [totals.total, form]);
-
-  const municipiosOptions = React.useMemo(() => viaticosData.map(item => ({
-    value: item.municipio.toUpperCase(),
-    label: item.municipio.charAt(0) + item.municipio.slice(1).toLowerCase()
-  })), []);
 
   const allLocationsOptions = React.useMemo(() => {
     const allLabels = new Set(viaticosData.map(m => m.municipio.charAt(0) + m.municipio.slice(1).toLowerCase()));
@@ -431,163 +413,166 @@ export function ViaticosForm({}: ViaticosFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-md" id="viaticos-form-container">
-        <header className="mb-4 relative">
-            <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
+          <header className="mb-4 relative">
+              <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
+              <Image 
+                  src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
+                  alt="Encabezado de Viáticos" 
+                  width={1200}
+                  height={150}
+                  className="w-full h-auto"
+                  priority
+              />
+          </header>
+          <main className="p-2 space-y-2">
+              {/* Top Info Section */}
+              <div className="border border-gray-400 rounded-md text-xs">
+                  <div className="grid grid-cols-12">
+                      <div className="col-span-3 border-r border-gray-400 p-1"><FormLabel>REGIONAL:</FormLabel><FormField control={form.control} name="regional" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1 border-gray-300" />} /></div>
+                      <div className="col-span-5 border-r border-gray-400 p-1">
+                          <FormLabel>CIUDAD/MUNICIPIO:</FormLabel>
+                          <ComboboxField name="ciudadMunicipio" options={allLocationsOptions} placeholder="Seleccionar ubicación" />
+                      </div>
+                      <div className="col-span-4 p-1">
+                          <FormLabel>FECHA:</FormLabel>
+                          <FormField control={form.control} name="fecha" render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} />
+                      </div>
+                  </div>
+                  <div className="grid grid-cols-12 border-t border-gray-400">
+                      <FormLabel className="col-span-3 border-r border-gray-400 p-1 capitalize">Nombre Trabajador:</FormLabel>
+                      <div className="col-span-9 p-0.5">
+                          <FormField control={form.control} name="nombreTrabajador" render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} />
+                      </div>
+                  </div>
+                  <div className="grid grid-cols-12 border-t border-gray-400">
+                      <FormLabel className="col-span-3 border-r border-gray-400 p-1 capitalize">Documento de Identidad:</FormLabel>
+                      <div className="col-span-9 p-0.5 flex items-center gap-1">
+                          <FormField control={form.control} name="documentoIdentidad" render={({ field }) => (
+                              <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0 flex-grow" placeholder="Documento..." onKeyDown={handleKeyDown} />
+                          )} />
+                          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleSearchByCedula} disabled={isSearching} title="Buscar por documento">
+                              {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4 text-gray-500" />}
+                          </Button>
+                          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleClearSearch} disabled={isSearching} title="Limpiar búsqueda">
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                          </Button>
+                      </div>
+                  </div>
+                  
+                  {['cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
+                      <div key={fieldName} className="grid grid-cols-12 border-t border-gray-400">
+                          <FormLabel className="col-span-3 border-r border-gray-400 p-1 capitalize">{fieldName.replace(/([A-Z])/g, ' $1')}:</FormLabel>
+                          <div className="col-span-9 p-0.5"><FormField control={form.control} name={fieldName as keyof ViaticosData} render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} /></div>
+                      </div>
+                  ))}
+
+                   <div className="grid grid-cols-12 border-t border-gray-400 min-h-[60px]">
+                      <FormLabel className="col-span-3 border-r border-gray-400 p-1">Descripcion</FormLabel>
+                      <div className="col-span-9 p-0.5"><FormField control={form.control} name="descripcion" render={({ field }) => <Textarea {...field} ref={descriptionRef} className="h-full text-xs border-none focus-visible:ring-0" />} /></div>
+                  </div>
+              </div>
+
+              {/* Table Section */}
+              <div className="border border-gray-400 rounded-md overflow-hidden text-xs">
+                  <Table>
+                      <TableHeader>
+                          <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-gray-400 [&_th:last-child]:border-r-0">
+                              <TableHead>Fecha de salida</TableHead>
+                              <TableHead>Fecha de retorno</TableHead>
+                              <TableHead>Ciudad/ Municipio Origen</TableHead>
+                              <TableHead>Ciudad/ Municipio Destino</TableHead>
+                              <TableHead>Transporte Intermunicipal</TableHead>
+                              <TableHead>Transporte Urbano</TableHead>
+                              <TableHead>Viatico Pernoctado</TableHead>
+                              <TableHead>Viaticos sin Pernoctar</TableHead>
+                              <TableHead>Alimentación</TableHead>
+                              <TableHead>Total</TableHead>
+                              <TableHead className="w-[40px]"></TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {fields.map((item, index) => {
+                               const rowTotal = (Number(items[index]?.transporteIntermunicipal) || 0) + (Number(items[index]?.transporteUrbano) || 0) + (Number(items[index]?.viaticoPernoctado) || 0) + (Number(items[index]?.viaticosSinPernoctar) || 0) + (Number(items[index]?.alimentacion) || 0);
+                              return (
+                                  <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-gray-400 [&_td:last-child]:border-r-0">
+                                      <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
+                                      <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
+                                      <TableCell>
+                                          <ComboboxField name={`items.${index}.origen`} options={allLocationsOptions} placeholder="Origen" />
+                                      </TableCell>
+                                      <TableCell>
+                                          <ComboboxField name={`items.${index}.destino`} options={allLocationsOptions} placeholder="Destino" />
+                                      </TableCell>
+                                      <TableCell><FormField control={form.control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                      <TableCell><FormField control={form.control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                      <TableCell><FormField control={form.control} name={`items.${index}.viaticoPernoctado`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                      <TableCell><FormField control={form.control} name={`items.${index}.viaticosSinPernoctar`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                      <TableCell><FormField control={form.control} name={`items.${index}.alimentacion`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
+                                      <TableCell className="font-bold text-right">{formatCurrency(rowTotal)}</TableCell>
+                                      <TableCell className="text-center"><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => remove(index)}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
+                                  </TableRow>
+                              )
+                          })}
+                      </TableBody>
+                      <TableFooter>
+                          <TableRow className="bg-gray-100 font-bold [&_td]:p-1 [&_td]:border-r [&_td]:border-gray-400 [&_td:last-child]:border-r-0 text-right">
+                               <TableCell colSpan={4} className="text-center">Total</TableCell>
+                               <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell>
+                               <TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
+                               <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell>
+                               <TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
+                               <TableCell>{formatCurrency(totals.alimentacion)}</TableCell>
+                               <TableCell>{formatCurrency(totals.total)}</TableCell>
+                               <TableCell></TableCell>
+                          </TableRow>
+                      </TableFooter>
+                  </Table>
+                  <Button type="button" onClick={() => append({
+                      fechaSalida: new Date(),
+                      fechaRetorno: new Date(),
+                      origen: '',
+                      destino: '',
+                      transporteIntermunicipal: 0,
+                      transporteUrbano: 0,
+                      viaticoPernoctado: 0,
+                      viaticosSinPernoctar: 0,
+                      alimentacion: 0,
+                  })} variant="outline" size="sm" className="m-1"><PlusCircle className="mr-2 h-4 w-4"/>Agregar Fila</Button>
+              </div>
+               <div className="border border-gray-400 rounded-md grid grid-cols-12 text-xs">
+                  <FormLabel className="col-span-2 border-r border-gray-400 p-1 font-bold">Valor en letras:</FormLabel>
+                  <div className="col-span-10 p-0.5"><FormField control={form.control} name="valorEnLetras" render={({ field }) => <Input {...field} className="h-full font-bold text-xs border-none focus-visible:ring-0" />} /></div>
+              </div>
+
+              {/* Signature Section */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
+                  <div className="border border-gray-400 rounded-md p-2 space-y-2">
+                      <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full" />
+                      <FormField control={form.control} name="firmaSolicitanteNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma Solicitante:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
+                  </div>
+                  <div className="border border-gray-400 rounded-md p-2 space-y-2">
+                       <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full" />
+                      <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
+                  </div>
+              </div>
+          </main>
+
+          <footer className="mt-4 border-t pt-4">
             <Image 
-                src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
-                alt="Encabezado de Viáticos" 
-                width={1200}
-                height={150}
-                className="w-full h-auto"
-                priority
+              src="https://i.ibb.co/WN4W5Z7C/PIE-DE-PAGINA-tabla-de-viaticos.png" 
+              alt="Pie de página de Viáticos" 
+              width={1200}
+              height={150}
+              className="w-full h-auto"
             />
-        </header>
-        <main className="p-2 space-y-2">
-            {/* Top Info Section */}
-            <div className="border border-gray-400 rounded-md text-xs">
-                <div className="grid grid-cols-12">
-                    <div className="col-span-3 border-r border-gray-400 p-1"><FormLabel>REGIONAL:</FormLabel><FormField control={form.control} name="regional" render={({ field }) => <Input {...field} className="h-6 text-xs mt-1 border-gray-300" />} /></div>
-                    <div className="col-span-5 border-r border-gray-400 p-1">
-                        <FormLabel>CIUDAD/MUNICIPIO:</FormLabel>
-                        <ComboboxField name="ciudadMunicipio" options={allLocationsOptions} placeholder="Seleccionar ubicación" />
-                    </div>
-                    <div className="col-span-4 p-1">
-                        <FormLabel>FECHA:</FormLabel>
-                        <FormField control={form.control} name="fecha" render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} />
-                    </div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400">
-                    <FormLabel className="col-span-3 border-r border-gray-400 p-1 capitalize">Nombre Trabajador:</FormLabel>
-                    <div className="col-span-9 p-0.5">
-                        <FormField control={form.control} name="nombreTrabajador" render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} />
-                    </div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400">
-                    <FormLabel className="col-span-3 border-r border-gray-400 p-1 capitalize">Documento de Identidad:</FormLabel>
-                    <div className="col-span-9 p-0.5 flex items-center gap-1">
-                        <FormField control={form.control} name="documentoIdentidad" render={({ field }) => (
-                            <Input {...field} className="h-6 text-xs border-none focus-visible:ring-0 flex-grow" placeholder="Documento..." onKeyDown={handleKeyDown} />
-                        )} />
-                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleSearchByCedula} disabled={isSearching} title="Buscar por documento">
-                            {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4 text-gray-500" />}
-                        </Button>
-                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={handleClearSearch} disabled={isSearching} title="Limpiar búsqueda">
-                            <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
-                    </div>
-                </div>
-                
-                {['cargo', 'dependencia', 'nombreSuperior'].map(fieldName => (
-                    <div key={fieldName} className="grid grid-cols-12 border-t border-gray-400">
-                        <FormLabel className="col-span-3 border-r border-gray-400 p-1 capitalize">{fieldName.replace(/([A-Z])/g, ' $1')}:</FormLabel>
-                        <div className="col-span-9 p-0.5"><FormField control={form.control} name={fieldName as keyof ViaticosData} render={({ field }) => <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />} /></div>
-                    </div>
-                ))}
+          </footer>
+        </div>
 
-                 <div className="grid grid-cols-12 border-t border-gray-400 min-h-[60px]">
-                    <FormLabel className="col-span-3 border-r border-gray-400 p-1">Descripcion</FormLabel>
-                    <div className="col-span-9 p-0.5"><FormField control={form.control} name="descripcion" render={({ field }) => <Textarea {...field} ref={descriptionRef} className="h-full text-xs border-none focus-visible:ring-0" />} /></div>
-                </div>
-            </div>
-
-            {/* Table Section */}
-            <div className="border border-gray-400 rounded-md overflow-hidden text-xs">
-                <Table>
-                    <TableHeader>
-                        <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-gray-400 [&_th:last-child]:border-r-0">
-                            <TableHead>Fecha de salida</TableHead>
-                            <TableHead>Fecha de retorno</TableHead>
-                            <TableHead>Ciudad/ Municipio Origen</TableHead>
-                            <TableHead>Ciudad/ Municipio Destino</TableHead>
-                            <TableHead>Transporte Intermunicipal</TableHead>
-                            <TableHead>Transporte Urbano</TableHead>
-                            <TableHead>Viatico Pernoctado</TableHead>
-                            <TableHead>Viaticos sin Pernoctar</TableHead>
-                            <TableHead>Alimentación</TableHead>
-                            <TableHead>Total</TableHead>
-                            <TableHead className="w-[40px]"></TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {fields.map((item, index) => {
-                             const rowTotal = (Number(items[index]?.transporteIntermunicipal) || 0) + (Number(items[index]?.transporteUrbano) || 0) + (Number(items[index]?.viaticoPernoctado) || 0) + (Number(items[index]?.viaticosSinPernoctar) || 0) + (Number(items[index]?.alimentacion) || 0);
-                            return (
-                                <TableRow key={item.id} className="[&_td]:p-0.5 [&_td]:border-r [&_td]:border-gray-400 [&_td:last-child]:border-r-0">
-                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
-                                    <TableCell>
-                                        <ComboboxField name={`items.${index}.origen`} options={allLocationsOptions} placeholder="Origen" />
-                                    </TableCell>
-                                    <TableCell>
-                                        <ComboboxField name={`items.${index}.destino`} options={allLocationsOptions} placeholder="Destino" />
-                                    </TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.viaticoPernoctado`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.viaticosSinPernoctar`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
-                                    <TableCell><FormField control={form.control} name={`items.${index}.alimentacion`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
-                                    <TableCell className="font-bold text-right">{formatCurrency(rowTotal)}</TableCell>
-                                    <TableCell className="text-center"><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => remove(index)}><Trash2 className="h-3 w-3 text-destructive" /></Button></TableCell>
-                                </TableRow>
-                            )
-                        })}
-                    </TableBody>
-                    <TableFooter>
-                        <TableRow className="bg-gray-100 font-bold [&_td]:p-1 [&_td]:border-r [&_td]:border-gray-400 [&_td:last-child]:border-r-0 text-right">
-                             <TableCell colSpan={4} className="text-center">Total</TableCell>
-                             <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell>
-                             <TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
-                             <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell>
-                             <TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
-                             <TableCell>{formatCurrency(totals.alimentacion)}</TableCell>
-                             <TableCell>{formatCurrency(totals.total)}</TableCell>
-                             <TableCell></TableCell>
-                        </TableRow>
-                    </TableFooter>
-                </Table>
-                <Button type="button" onClick={() => append({
-                    fechaSalida: new Date(),
-                    fechaRetorno: new Date(),
-                    origen: '',
-                    destino: '',
-                    transporteIntermunicipal: 0,
-                    transporteUrbano: 0,
-                    viaticoPernoctado: 0,
-                    viaticosSinPernoctar: 0,
-                    alimentacion: 0,
-                })} variant="outline" size="sm" className="m-1"><PlusCircle className="mr-2 h-4 w-4"/>Agregar Fila</Button>
-            </div>
-             <div className="border border-gray-400 rounded-md grid grid-cols-12 text-xs">
-                <FormLabel className="col-span-2 border-r border-gray-400 p-1 font-bold">Valor en letras:</FormLabel>
-                <div className="col-span-10 p-0.5"><FormField control={form.control} name="valorEnLetras" render={({ field }) => <Input {...field} className="h-full font-bold text-xs border-none focus-visible:ring-0" />} /></div>
-            </div>
-
-            {/* Signature Section */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
-                <div className="border border-gray-400 rounded-md p-2 space-y-2">
-                    <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full" />
-                    <FormField control={form.control} name="firmaSolicitanteNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma Solicitante:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
-                </div>
-                <div className="border border-gray-400 rounded-md p-2 space-y-2">
-                     <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full" />
-                    <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
-                </div>
-            </div>
-        </main>
-
-        <div className="flex justify-end p-2">
+        <div className="flex justify-end p-2 mt-4">
             <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
         </div>
-        <footer className="mt-4 border-t pt-4">
-          <Image 
-            src="https://i.ibb.co/WN4W5Z7C/PIE-DE-PAGINA-tabla-de-viaticos.png" 
-            alt="Pie de página de Viáticos" 
-            width={1200}
-            height={150}
-            className="w-full h-auto"
-          />
-        </footer>
       </form>
     </Form>
   );
