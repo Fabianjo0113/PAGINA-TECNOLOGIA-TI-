@@ -12,23 +12,26 @@ import { CheckCircle, Users, ClipboardList, Workflow, FileText } from 'lucide-re
 const flowchartDefinition = `
 graph TD
     subgraph "Detección y Solicitud"
-        A(Necesidad de Mantenimiento) --> B{Usuario reporta problema};
-        B --> C[Se crea ticket en JSM];
+        A(Inicio de Mantenimiento) --> B{Origen de la solicitud};
+        B -->|"Líder de Proceso"| C[Líder crea actividad programada];
+        B -->|"Usuario"| D[Usuario reporta problema];
+        C --> E(Se crea ticket en JSM);
+        D --> E;
     end
 
     subgraph "Ejecución del Mantenimiento"
-        C --> D[Auxiliar de TI recibe el ticket];
-        D --> E[Busca equipo en inventario];
-        E --> F[Inicia 'Acta de Mantenimiento' desde inventario];
-        F --> G[Rellena checklist y observaciones];
-        G --> H[Usuario y técnico firman el acta];
+        E --> F[Auxiliar de TI recibe el ticket];
+        F --> G[Busca equipo en inventario];
+        G --> H[Inicia 'Acta de Mantenimiento' desde inventario];
+        H --> I[Rellena checklist y observaciones];
+        I --> J[Usuario y técnico firman el acta];
     end
 
     subgraph "Documentación y Cierre"
-        H --> I[Guarda el acta en el sistema];
-        I --> J{Genera PDF del acta};
-        J --> K[Se adjunta PDF al ticket de JSM];
-        K --> L(Cierre del caso);
+        J --> K[Guarda el acta en el sistema];
+        K --> L{Genera PDF del acta};
+        L --> M[Se adjunta PDF al ticket de JSM];
+        M --> N(Cierre del caso);
     end
 `;
 
