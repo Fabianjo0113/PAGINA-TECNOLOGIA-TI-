@@ -236,51 +236,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader className="bg-white items-center justify-center py-2">
-           {isAdmin ? (
-              <Link href="/">
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
-              </Link>
-            ) : (
-              <div>
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
-              </div>
-            )}
+        <SidebarHeader className="bg-sidebar items-center justify-center p-4 border-b border-sidebar-border">
+           <Link href="/" className="flex items-center gap-2">
+            <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={40} height={40} className="object-contain" />
+            <div className="text-lg font-bold text-sidebar-foreground group-data-[collapsible=icon]:hidden">
+                Gerencia de T.I.
+            </div>
+          </Link>
         </SidebarHeader>
-
-        <div className="flex justify-between items-center p-2 text-sidebar-foreground">
-          <div className='flex items-center gap-3'>
-            <div className="bg-white rounded-full p-1.5">
-                <UserIcon className="h-6 w-6 text-[hsl(var(--sidebar-background))]" />
-            </div>
-            <div>
-                <p className="font-bold text-sm leading-tight">Soporte TI</p>
-                <p className="text-xs opacity-80">{user.email}</p>
-            </div>
-          </div>
-          <button className='opacity-70 hover:opacity-100'>
-             <ChevronsLeft className="h-5 w-5" />
-          </button>
-        </div>
-        
-        <div className="flex justify-around items-center text-center text-sidebar-foreground p-3 border-y border-sidebar-border/50">
-            <Link href="/" className="flex flex-col items-center gap-1 hover:text-white">
-                <Home className="h-5 w-5" />
-                <span className="text-xs font-medium">Inicio</span>
-            </Link>
-            <Link href="/dashboard" className="flex flex-col items-center gap-1 hover:text-white">
-                <LayoutDashboard className="h-5 w-5" />
-                <span className="text-xs font-medium">Reportes</span>
-            </Link>
-            <div className="flex flex-col items-center gap-1 text-sidebar-foreground/50 cursor-not-allowed">
-                <KeyRound className="h-5 w-5" />
-                <span className="text-xs font-medium">Permisos</span>
-            </div>
-        </div>
-
-        <div className="p-3">
-          <Input placeholder="Buscar" className="bg-white/90 text-black placeholder:text-gray-500 h-9" />
-        </div>
 
         <SidebarContent>
           <SidebarMenu>
@@ -292,9 +255,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={item.href ? getIsActive(item.href) : item.subItems.some(si => getIsActive(si.href))} className="justify-between">
                         <div className="flex gap-2 items-center">
                             <item.icon className="h-4 w-4 shrink-0" />
-                            <span>{item.label}</span>
+                            <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
                         </div>
-                        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-180")} />
+                        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200 group-data-[collapsible=icon]:hidden", openMenus === item.label && "rotate-180")} />
                       </SidebarMenuButton>
                       <SidebarMenuSub data-state={openMenus === item.label ? 'open' : 'closed'} className="border-sidebar-border/50">
                         {item.subItems.map(subItem => (
@@ -314,7 +277,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       <Link href={item.href!} className="justify-between">
                         <div className="flex gap-2 items-center">
                           <item.icon className="h-4 w-4 shrink-0" />
-                          <span>{item.label}</span>
+                          <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
                         </div>
                       </Link>
                     </SidebarMenuButton>
@@ -324,170 +287,83 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             ))}
           </SidebarMenu>
         </SidebarContent>
-        <SidebarFooter className="p-4 mt-auto">
-          <SidebarMenu>
-            <SidebarMenuItem>
-               <SidebarMenuButton onClick={handleLogout} tooltip="Cerrar Sesión" className="mt-2">
-                  <LogOut />
-                  <span>Cerrar Sesión</span>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+        <SidebarFooter className="p-2 border-t border-sidebar-border">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="w-full justify-start items-center gap-2 p-2 hover:bg-sidebar-accent/50">
+                     <UserIcon className="h-8 w-8 rounded-full bg-primary text-primary-foreground p-1.5"/>
+                     <div className="text-left group-data-[collapsible=icon]:hidden">
+                        <p className="font-semibold text-sm">{user.displayName || user.email}</p>
+                        <p className="text-xs text-sidebar-foreground/70">{isAdmin ? 'Administrador' : 'Auxiliar de TI'}</p>
+                     </div>
+                </Button>
+            </DropdownMenuTrigger>
+             <DropdownMenuContent side="right" align="start" className="w-56">
+                <DropdownMenuLabel>{user.displayName}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                    <Link href="/perfil"><UserIcon className="mr-2"/>Mi Perfil</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link href="/settings"><Settings className="mr-2"/>Configuración</Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2"/>Cerrar Sesión
+                </DropdownMenuItem>
+             </DropdownMenuContent>
+          </DropdownMenu>
         </SidebarFooter>
       </Sidebar>
       <div className="relative flex min-h-svh flex-1 flex-col bg-background peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))] md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow">
-        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
-            {/* Left Group */}
-            <div className="flex items-center gap-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm px-6">
+            <div className="flex items-center gap-2">
                 <SidebarTrigger className="md:hidden" />
-                <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
-                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
-                </div>
-            </div>
-            
-            {/* Center Group - Welcome Message */}
-            <div className="hidden md:block">
-                <p className="font-semibold uppercase text-[#5cb85c]">
-                    Hola, {getDisplayName(user)}
-                </p>
+                <h1 className="text-xl font-semibold">{navConfig.find(item => getIsActive(item.href || ''))?.label || pathname.split('/').pop()?.replace(/-/g, ' ')}</h1>
             </div>
 
-
-            {/* Right Group */}
             <div className="flex items-center gap-4">
-                 {/* Desktop Menu */}
-                <div className="hidden md:flex items-center gap-5 text-xs font-semibold" style={{ color: '#5cb85c' }}>
-                    {isAdmin && (
-                      <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
-                          <ShoppingCart className="h-5 w-5" />
-                          <span>Carrito</span>
-                          {cartCount > 0 && (
-                              <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center rounded-full p-0">{cartCount}</Badge>
-                          )}
-                      </Link>
-                    )}
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5" disabled>
-                        <Users className="h-5 w-5" />
-                        <div className="flex items-center">
-                            <span>Colaborador</span>
-                            <ChevronDown className="h-3 w-3 ml-0.5" />
-                        </div>
-                    </button>
+                {isAdmin && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
-                            <Settings className="h-5 w-5" />
-                            <span>Configuración</span>
-                        </button>
+                        <Button variant="ghost" size="icon" className="relative">
+                            <Bell className="h-5 w-5" />
+                            {totalNotifications > 0 && !isNotifLoading && (
+                            <span className="absolute top-1 right-1 flex h-3 w-3">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+                            </span>
+                            )}
+                        </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="text-foreground">
-                        <DropdownMenuLabel>Configuración</DropdownMenuLabel>
+                      <DropdownMenuContent align="end" className="w-80">
+                        <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild className="cursor-pointer">
-                           <Link href="/perfil">
-                               <UserIcon className="mr-2 h-4 w-4" />
-                              <span>Mi perfil</span>
-                           </Link>
-                        </DropdownMenuItem>
+                        {isNotifLoading ? (
+                            <div className="p-2 flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin"/></div>
+                        ) : totalNotifications > 0 ? (
+                            <>
+                            <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                            <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                            <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
+                            <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
+                            </>
+                        ) : (
+                            <div className="p-4 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    {isAdmin && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
-                              <Bell className="h-5 w-5" />
-                              <span>Notificaciones</span>
-                              {totalNotifications > 0 && !isNotifLoading && (
-                                <Badge variant="destructive" className="absolute -top-1 right-1 h-5 w-5 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
-                              )}
-                              {isNotifLoading && (
-                                <span className="absolute -top-1 right-1 flex h-3 w-3">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-primary/80"></span>
-                                </span>
-                              )}
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-64 text-foreground">
-                            <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            {isNotifLoading ? (
-                              <div className="p-2 flex items-center justify-center">
-                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                              </div>
-                            ) : totalNotifications > 0 ? (
-                              <>
-                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                                <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                                <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
-                                <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
-                              </>
-                            ) : (
-                              <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                No tienes notificaciones.
-                              </div>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5" disabled>
-                        <Layers className="h-5 w-5" />
-                        <span>Más</span>
-                    </button>
-                    <button onClick={handleLogout} className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
-                        <LogOut className="h-5 w-5" />
-                        <span>Salir</span>
-                    </button>
-                </div>
-
-                {/* Mobile Menu */}
-                <div className="md:hidden flex items-center gap-2">
-                     {isAdmin && (
-                        <Link href="/cart" className="relative">
-                            <Button variant="ghost" size="icon">
-                                <ShoppingCart className="h-5 w-5 text-gray-600" />
-                            </Button>
-                            {cartCount > 0 && (
-                                <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
-                            )}
-                        </Link>
-                     )}
-                    {isAdmin && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="relative">
-                                  <Bell className="h-5 w-5 text-gray-600" />
-                                  {totalNotifications > 0 && !isNotifLoading && (
-                                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
-                                  )}
-                              </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-64 text-foreground">
-                            <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            {isNotifLoading ? (
-                              <div className="p-2 flex items-center justify-center">
-                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                              </div>
-                            ) : totalNotifications > 0 ? (
-                              <>
-                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                                <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                                <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
-                                <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
-                              </>
-                            ) : (
-                              <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                No tienes notificaciones.
-                              </div>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-                    <Button onClick={handleLogout} variant="ghost" size="icon">
-                        <LogOut className="h-5 w-5 text-gray-600" />
-                    </Button>
-                </div>
+                )}
+                 {isAdmin && (
+                    <Link href="/cart" className="relative">
+                        <Button variant="ghost" size="icon">
+                            <ShoppingCart className="h-5 w-5" />
+                        </Button>
+                        {cartCount > 0 && (
+                            <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
+                        )}
+                    </Link>
+                 )}
             </div>
         </header>
         <main className="flex-1 p-4 sm:p-6 md:p-8">
