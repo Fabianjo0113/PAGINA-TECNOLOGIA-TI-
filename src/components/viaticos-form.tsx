@@ -236,21 +236,14 @@ export function ViaticosForm({}: ViaticosFormProps) {
                 .normalize("NFD")
                 .replace(/[\u0300-\u036f]/g, "") // Remove accents
                 .toUpperCase()
-                .trim();
+                .trim()
+                .replace(/[.,]/g, ''); // Remove dots and commas
             
             const dependenciaNormalizada = normalizeString(inventarioData.dependencia);
             
             const liderEncontrado = lideresDeProceso.find(lider => {
-                const cargoLiderNormalizado = normalizeString(lider.cargo);
-                
-                const dependenciaPalabras = new Set(dependenciaNormalizada.split(/\s+/));
-                const cargoLiderPalabras = new Set(cargoLiderNormalizado.split(/\s+/));
-
-                const intersection = new Set([...dependenciaPalabras].filter(x => cargoLiderPalabras.has(x)));
-                
-                // If they share at least two words (e.g., "DE", "SOPORTE"), consider it a match.
-                // This is robust to typos like "COORDINACION" vs "COORDINADOR".
-                return intersection.size >= 2;
+                const areaLiderNormalizada = normalizeString(lider.area);
+                return dependenciaNormalizada.includes(areaLiderNormalizada);
             });
 
             if (liderEncontrado) {
@@ -313,9 +306,8 @@ export function ViaticosForm({}: ViaticosFormProps) {
             const fechaRetorno = item.fechaRetorno;
             
             if (fechaSalida && fechaRetorno && new Date(fechaRetorno) >= new Date(fechaSalida)) {
-                const numberOfDays = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
                 
-                const newViaticosSinPernoctar = (sinPernoctarRate ?? 0) * numberOfDays;
+                const newViaticosSinPernoctar = sinPernoctarRate ?? 0;
                 
                 if (getValues(`items.${index}.transporteIntermunicipal`) !== transporteRate) {
                    setValue(`items.${index}.transporteIntermunicipal`, transporteRate ?? 0);
@@ -406,9 +398,9 @@ export function ViaticosForm({}: ViaticosFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <header className="mb-4 relative">
-            <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
+             <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
             <Image 
-                src="https://i.ibb.co/dXYvDRc/ECABEZADO-TABLA-DE-VIATICOS.png" 
+                src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
                 alt="Encabezado de Viáticos" 
                 width={1200}
                 height={150}
