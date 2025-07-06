@@ -243,11 +243,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
             
             const liderEncontrado = lideresDeProceso.find(lider => {
                 const areaLiderNormalizada = normalizeString(lider.area);
-                const dependenciaWords = dependenciaNormalizada.split(' ');
-                const areaWords = areaLiderNormalizada.split(' ');
-                const commonWords = dependenciaWords.filter(word => areaWords.includes(word));
-                // Find a match if at least two significant words are common
-                return commonWords.filter(w => w.length > 2).length >= 2;
+                return dependenciaNormalizada.includes(areaLiderNormalizada);
             });
 
             if (liderEncontrado) {
@@ -305,8 +301,9 @@ export function ViaticosForm({}: ViaticosFormProps) {
         const fechaRetorno = item.fechaRetorno;
         
         if (fechaSalida && fechaRetorno && new Date(fechaRetorno) >= new Date(fechaSalida)) {
-            // --- Urban Transport Calculation ---
             const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
+
+            // --- Urban Transport Calculation ---
             const destinoData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino);
             let transporteUrbanoRate = 0;
 
@@ -415,9 +412,8 @@ export function ViaticosForm({}: ViaticosFormProps) {
   }, []);
 
   return (
-    <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-md" id="viaticos-form-container">
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-md" id="viaticos-form-container">
         <header className="mb-4 relative">
             <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
             <Image 
@@ -503,10 +499,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
                                     <TableCell><FormField control={form.control} name={`items.${index}.fechaSalida`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.fechaRetorno`} render={({ field }) => <DatePickerInPopover value={field.value} onChange={field.onChange} />} /></TableCell>
                                     <TableCell>
-                                        <ComboboxField name={`items.${index}.origen`} options={municipiosOptions} placeholder="Origen" />
+                                        <ComboboxField name={`items.${index}.origen`} options={allLocationsOptions} placeholder="Origen" />
                                     </TableCell>
                                     <TableCell>
-                                        <ComboboxField name={`items.${index}.destino`} options={municipiosOptions} placeholder="Destino" />
+                                        <ComboboxField name={`items.${index}.destino`} options={allLocationsOptions} placeholder="Destino" />
                                     </TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
@@ -576,6 +572,5 @@ export function ViaticosForm({}: ViaticosFormProps) {
         </footer>
       </form>
     </Form>
-    </div>
   );
 }
