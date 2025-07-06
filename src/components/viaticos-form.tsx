@@ -41,7 +41,7 @@ const formatCurrency = (value: number | undefined | null) => {
 const lideresDeProceso = [
   {
     nombre: 'DIANA CAROLINA GIRALDO ROSERO',
-    cargo: 'COORDINADORA DE SOPORTE',
+    cargo: 'COORDINADOR DE SOPORTE',
     area: 'GERENCIA DE TI',
   },
   {
@@ -231,21 +231,26 @@ export function ViaticosForm({}: ViaticosFormProps) {
             setValue('dependencia', inventarioData.dependencia || '');
             setValue('cargo', inventarioData.cargo || '');
 
-            // Find the superior based on the employee's dependencia, matching it to the leader's AREA.
             const normalizeString = (str: string) => 
                 (str || '')
                 .normalize("NFD")
                 .replace(/[\u0300-\u036f]/g, "") // Remove accents
-                .replace(/[.-]/g, "") // Remove dots and hyphens
                 .toUpperCase()
                 .trim();
             
             const dependenciaNormalizada = normalizeString(inventarioData.dependencia);
             
             const liderEncontrado = lideresDeProceso.find(lider => {
-                const areaNormalizada = normalizeString(lider.area);
-                // Check if the normalized dependency matches the normalized area.
-                return areaNormalizada === dependenciaNormalizada;
+                const cargoLiderNormalizado = normalizeString(lider.cargo);
+                
+                const dependenciaPalabras = new Set(dependenciaNormalizada.split(/\s+/));
+                const cargoLiderPalabras = new Set(cargoLiderNormalizado.split(/\s+/));
+
+                const intersection = new Set([...dependenciaPalabras].filter(x => cargoLiderPalabras.has(x)));
+                
+                // If they share at least two words (e.g., "DE", "SOPORTE"), consider it a match.
+                // This is robust to typos like "COORDINACION" vs "COORDINADOR".
+                return intersection.size >= 2;
             });
 
             if (liderEncontrado) {
@@ -255,7 +260,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
                 if (inventarioData.dependencia) {
                      toast({
                         title: "Superior no asignado",
-                        description: `No se encontró un líder para la dependencia: "${inventarioData.dependencia}".`,
+                        description: `No se pudo encontrar un líder para la dependencia "${inventarioData.dependencia}".`,
                         variant: "default",
                     });
                 }
