@@ -1,34 +1,78 @@
+
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
-import { type ActaData } from '@/lib/schema';
-import { saveActa } from '@/app/actions';
+import { type ActaData, EquiposEnum } from '@/lib/schema';
+import { saveActa, getInventarioEquipo } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
-import { useRouter } from 'next/navigation';
-import { Skeleton } from '@/components/ui/skeleton';
-import { auth } from '@/lib/firebase'; // Import auth
+import { useRouter, useSearchParams } from 'next/navigation';
+import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
+import CreateActaLoading from './loading';
 
-export default function CreateActaPage() {
+function CreateActaPageContent() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [isLoading, setIsLoading] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const [isDataLoading, setIsDataLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [initialData, setInitialData] = useState<Partial<ActaData> | null>(null);
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged(user => {
+    const inventarioId = searchParams.get('inventarioId');
+
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
       setCurrentUser(user);
-      setIsMounted(true);
+
+      if (inventarioId) {
+        const item = await getInventarioEquipo(inventarioId);
+        if (item) {
+          const equiposActa: ActaData['equipos'] = [];
+          const tipoMapping: { [key: string]: typeof EquiposEnum[number] | undefined } = {
+            'computador': 'ESCRITORIO',
+            'portatil': 'PORTATIL',
+            'monitor': 'MONITOR',
+            'impresora': 'IMPRESORA',
+            'escaner': 'ESCANER',
+            'telefono_ip': 'TELEFONO',
+          };
+
+          const mainTipo = item.tipoEquipo ? tipoMapping[item.tipoEquipo] : undefined;
+          if (mainTipo) {
+            equiposActa.push({
+              tipo: mainTipo,
+              modelo: item.modelo || '',
+              serial: item.numeroSerie || '',
+              placa: item.activoFijo || '',
+            });
+          }
+
+          if (item.monitor?.serial) { equiposActa.push({ tipo: 'MONITOR', modelo: item.monitor.marcaModelo || '', serial: item.monitor.serial, placa: item.monitor.placa || '' }); }
+          if (item.impresora?.serial) { equiposActa.push({ tipo: 'IMPRESORA', modelo: item.impresora.marcaModelo || '', serial: item.impresora.serial, placa: item.impresora.placa || '' }); }
+          if (item.escaner?.serial) { equiposActa.push({ tipo: 'ESCANER', modelo: item.escaner.marcaModelo || '', serial: item.escaner.serial, placa: item.escaner.placa || '' }); }
+          if (item.telefonoIp?.serial) { equiposActa.push({ tipo: 'TELEFONO', modelo: item.telefonoIp.marcaModelo || '', serial: item.telefonoIp.serial, placa: item.telefonoIp.placa || '' }); }
+
+          setInitialData({
+            nombreUsuario: item.responsable || '',
+            cedula: item.cedula || '',
+            cargo: item.cargo || '',
+            sede: item.ubicacion || '',
+            equipos: equiposActa,
+          });
+        }
+      }
+      setIsDataLoading(false);
     });
+
     return () => unsubscribe();
-  }, []);
+  }, [searchParams, toast]);
 
   const handleSubmit = async (data: ActaData) => {
     console.log("Attempting to save Acta. Data:", data);
 
-    console.log("Current Firebase user (from auth.currentUser) before calling saveActa:", auth.currentUser);
     if (!auth.currentUser) {
       console.error("User is not authenticated. Aborting saveActa call.");
       toast({
@@ -37,8 +81,7 @@ export default function CreateActaPage() {
         variant: "destructive",
       });
       setIsLoading(false);
-      // Podrías considerar redirigir al login: router.push('/login');
-      return; 
+      return;
     }
     
     setIsLoading(true);
@@ -57,28 +100,13 @@ export default function CreateActaPage() {
         description: result.error || "No se pudo guardar el acta.",
         variant: "destructive",
       });
-      if (result.issues) {
-        console.error("Validation Issues:", result.issues);
-      }
-       // Loguear el error completo que viene de saveActa si existe
-      if (result.error) {
-        console.error("Detailed error from saveActa:", result.error);
-      }
+      if (result.issues) { console.error("Validation Issues:", result.issues); }
+      if (result.error) { console.error("Detailed error from saveActa:", result.error); }
     }
   };
 
-  if (!isMounted) {
-    return (
-      <div className="min-h-screen bg-background p-4 md:p-8 flex justify-center">
-        <div className="w-full max-w-5xl space-y-6">
-          <Skeleton className="h-12 w-1/4 mb-6 rounded-lg" />
-          <Skeleton className="h-24 w-full rounded-lg" />
-          <Skeleton className="h-48 w-full rounded-lg" />
-          <Skeleton className="h-[500px] w-full rounded-lg" />
-          <Skeleton className="h-12 w-1/3 mx-auto rounded-lg" />
-        </div>
-      </div>
-    );
+  if (isDataLoading) {
+    return <CreateActaLoading />;
   }
 
   return (
@@ -86,6 +114,15 @@ export default function CreateActaPage() {
       onSubmit={handleSubmit} 
       isLoading={isLoading} 
       userNameForSignature={currentUser?.displayName || ''} 
+      initialData={initialData || undefined}
     />
+  );
+}
+
+export default function CreateActaPage() {
+  return (
+    <Suspense fallback={<CreateActaLoading />}>
+      <CreateActaPageContent />
+    </Suspense>
   );
 }

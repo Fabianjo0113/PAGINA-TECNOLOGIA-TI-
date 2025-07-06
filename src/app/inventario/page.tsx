@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, parse as parseDateFns, isValid } from 'date-fns';
-import { Download, Search, PlusCircle, Upload, Pencil, Eye } from 'lucide-react';
+import { Download, Search, PlusCircle, Upload, Pencil, Eye, Wrench } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -308,6 +308,11 @@ export default function InventoryPage() {
                           <Button variant="outline" size="sm" asChild>
                             <Link href={`/inventario/${item.id}/edit`}>
                               <Pencil className="mr-2 h-4 w-4" /> Editar
+                            </Link>
+                          </Button>
+                          <Button variant="outline" size="sm" asChild>
+                            <Link href={`/crear-acta?inventarioId=${item.id}`}>
+                              <Wrench className="mr-2 h-4 w-4" /> Mantenimiento
                             </Link>
                           </Button>
                         </div>

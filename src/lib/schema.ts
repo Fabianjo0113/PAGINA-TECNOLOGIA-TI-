@@ -382,10 +382,10 @@ export const ViaticosDataSchema = z.object({
   
   valorEnLetras: z.string().optional().default(''),
   
-  firmaSolicitanteNombre: z.string().min(1, 'El nombre del solicitante es requerido.'),
+  firmaSolicitanteNombre: z.string().optional().default(''),
   firmaSolicitanteFirma: z.string().optional().default(''),
   
-  firmaAutorizaNombre: z.string().min(1, 'El nombre de quien autoriza es requerido.'),
+  firmaAutorizaNombre: z.string().optional().default(''),
   firmaAutorizaFirma: z.string().optional().default(''),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
