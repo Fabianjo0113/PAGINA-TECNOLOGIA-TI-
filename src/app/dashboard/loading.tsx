@@ -71,6 +71,18 @@ export default function DashboardLoading() {
               </CardContent>
           </Card>
       </div>
+      
+      <div className="grid grid-cols-1 gap-6">
+        <Card>
+          <CardHeader>
+              <Skeleton className="h-6 w-1/3" />
+              <Skeleton className="h-4 w-1/2 mt-2" />
+          </CardHeader>
+          <CardContent>
+              <Skeleton className="h-[400px] w-full" />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

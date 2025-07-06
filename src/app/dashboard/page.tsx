@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getActas, getEntregaRetiroActas, getInventarioEquipos } from '@/app/actions';
@@ -128,6 +129,18 @@ export default function DashboardPage() {
     }, {} as Record<string, number>);
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [inventory]);
+
+  const inventoryByMunicipio = useMemo(() => {
+    const counts = inventory.reduce((acc, item) => {
+        const municipio = item.ubicacion || 'Sin Ubicación';
+        acc[municipio] = (acc[municipio] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+    return Object.entries(counts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a,b) => b.value - a.value);
+  }, [inventory]);
+
 
   if (loading) {
     return <DashboardLoading />;
@@ -303,6 +316,44 @@ export default function DashboardPage() {
                             <Tooltip content={<CustomTooltip />} />
                             <Bar dataKey="value" name="Equipos" radius={[4, 4, 0, 0]}>
                                 {inventoryByRegional.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                ))}
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6">
+            <Card className="transition-all duration-300 hover:shadow-xl">
+                <CardHeader>
+                    <CardTitle>Inventario por Municipio</CardTitle>
+                    <CardDescription>Top municipios por cantidad de equipos</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={400}>
+                        <BarChart
+                            data={inventoryByMunicipio}
+                            layout="vertical"
+                            margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
+                        >
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+                            <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                            <YAxis
+                                dataKey="name"
+                                type="category"
+                                stroke="hsl(var(--muted-foreground))"
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                                width={120}
+                                interval={0}
+                            />
+                            <Tooltip cursor={{fill: 'hsl(var(--muted))'}} content={<CustomTooltip />} />
+                            <Legend />
+                            <Bar dataKey="value" name="Equipos" radius={[0, 4, 4, 0]}>
+                                {inventoryByMunicipio.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                                 ))}
                             </Bar>
