@@ -5,7 +5,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { FilePlus, List, PackageOpen, LayoutDashboard, Store, Wrench, ClipboardList, Archive, Users, Truck, FilePenLine } from 'lucide-react';
+import { FilePlus, List, PackageOpen, LayoutDashboard, Store, Wrench, ClipboardList, Archive, Users, Truck, FilePenLine, Presentation } from 'lucide-react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -16,6 +16,12 @@ const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 // Configuration for menu sections and their items
 const menuSections = [
     {
+    title: 'Proyecto',
+    items: [
+      { href: '/presentacion', label: 'Presentación del Proyecto', icon: Presentation, description: 'Detalles, formatos y flujos del proyecto Auxiliares de TI.' },
+    ]
+  },
+    {
     title: 'Utilidades',
     items: [
       { href: '/sign-ease', label: 'SignEase', icon: FilePenLine, description: 'Crear y validar firmas digitales.' },
@@ -25,7 +31,7 @@ const menuSections = [
     title: 'Actas y Mantenimiento',
     items: [
       { href: '/crear-acta', label: 'Checklist de Mantenimiento', icon: FilePlus, description: 'Crear un nuevo checklist.' },
-      { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, description: 'Registrar entregas o retiros.', admin: true },
+      { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, admin: true },
       { href: '/actas', label: 'Historial de Mantenimiento', icon: List, description: 'Consultar actas existentes.', admin: true },
       { href: '/actas-entrega-retiro', label: 'Historial Entrega/Retiro', icon: List, description: 'Consultar actas de entrega.', admin: true },
     ]
@@ -33,7 +39,7 @@ const menuSections = [
   {
     title: 'Inventario y Remisiones',
     items: [
-      { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, description: 'Gestionar el inventario de equipos.', admin: true },
+      { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, description: 'Gestionar el inventario de equipos.' },
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, description: 'Crear y enviar una remisión.', admin: true },
       { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List, description: 'Consultar remisiones existentes.', admin: true }
     ]

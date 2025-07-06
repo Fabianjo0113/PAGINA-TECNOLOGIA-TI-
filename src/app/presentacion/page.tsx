@@ -1,0 +1,212 @@
+
+"use client";
+
+import { useEffect, useState } from 'react';
+import mermaid from 'mermaid';
+import Image from 'next/image';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { CheckCircle, Users, ClipboardList, Workflow, FileText } from 'lucide-react';
+
+const flowchartDefinition = `
+graph TD
+    subgraph "Detección y Solicitud"
+        A(Necesidad de Mantenimiento) --> B{Usuario reporta problema};
+        B --> C[Se crea ticket en JSM];
+    end
+
+    subgraph "Ejecución del Mantenimiento"
+        C --> D[Auxiliar de TI recibe el ticket];
+        D --> E[Busca equipo en inventario];
+        E --> F[Inicia 'Acta de Mantenimiento' desde inventario];
+        F --> G[Rellena checklist y observaciones];
+        G --> H[Usuario y técnico firman el acta];
+    end
+
+    subgraph "Documentación y Cierre"
+        H --> I[Guarda el acta en el sistema];
+        I --> J{Genera PDF del acta};
+        J --> K[Se adjunta PDF al ticket de JSM];
+        K --> L(Cierre del caso);
+    end
+`;
+
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  themeVariables: {
+    background: '#ffffff',
+    primaryColor: '#F8F9FA', 
+    primaryTextColor: '#1C2B3A', 
+    primaryBorderColor: '#DEE2E6', 
+    lineColor: '#3B82F6', 
+    textColor: '#030712', 
+    fontSize: '14px',
+    clusterBkg: '#FFFFFF', 
+    clusterBorder: '#DEE2E6', 
+  }
+});
+
+
+export default function PresentationPage() {
+    const [svg, setSvg] = useState('');
+    const [loadingDiagram, setLoadingDiagram] = useState(true);
+
+    useEffect(() => {
+        async function renderDiagram() {
+          try {
+            const { svg } = await mermaid.render('flowchart-svg-presentation', flowchartDefinition);
+            setSvg(svg);
+          } catch (error) {
+            console.error("Error rendering mermaid diagram:", error);
+          } finally {
+            setLoadingDiagram(false);
+          }
+        }
+        // Delay rendering to ensure the DOM is ready
+        const timer = setTimeout(renderDiagram, 100);
+        return () => clearTimeout(timer);
+    }, []);
+
+    return (
+        <div className="w-full space-y-6">
+            <header className="space-y-1">
+                <h1 className="text-3xl font-bold tracking-tight">Presentación del Proyecto: Auxiliares de TI</h1>
+                <p className="text-muted-foreground">Una visión general del sistema de gestión para los procesos de soporte técnico.</p>
+            </header>
+
+            <Tabs defaultValue="general">
+                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+                    <TabsTrigger value="general">Descripción General</TabsTrigger>
+                    <TabsTrigger value="acta">Acta de Mantenimiento</TabsTrigger>
+                    <TabsTrigger value="inventario">Inventario</TabsTrigger>
+                    <TabsTrigger value="flujo">Flujo del Proceso</TabsTrigger>
+                </TabsList>
+                
+                {/* Tab 1: General Description */}
+                <TabsContent value="general">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Users className="text-primary"/><span>Descripción del Proyecto</span></CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4 text-base">
+                            <p>El proyecto "Auxiliares de TI" es una solución digital diseñada para optimizar y estandarizar los procesos clave del departamento de soporte técnico de Mutual Ser. Su objetivo principal es centralizar la gestión de mantenimientos, el control de inventario y la generación de documentación oficial en una única plataforma accesible y fácil de usar.</p>
+                            
+                            <ul className="list-disc space-y-2 pl-5">
+                                <li><span className="font-semibold">Centralización:</span> Unifica la información de actas, equipos y usuarios en una sola base de datos.</li>
+                                <li><span className="font-semibold">Eficiencia:</span> Agiliza la creación de actas de mantenimiento y remisiones mediante formularios inteligentes y autocompletado.</li>
+                                <li><span className="font-semibold">Control:</span> Ofrece un inventario de equipos actualizado y fácil de consultar, permitiendo un seguimiento preciso de los activos.</li>
+                                <li><span className="font-semibold">Estandarización:</span> Asegura que toda la documentación generada (actas, remisiones) siga un formato oficial y consistente.</li>
+                            </ul>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                {/* Tab 2: Maintenance Form */}
+                <TabsContent value="acta">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><FileText className="text-primary"/><span>Formato de Acta de Mantenimiento</span></CardTitle>
+                            <CardDescription>El formato digital estandariza la recolección de datos durante los mantenimientos preventivos.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <p>El formulario del acta de mantenimiento es el corazón del sistema. Permite al técnico registrar de manera sistemática toda la información relevante del proceso, desde los datos del equipo y del usuario hasta el checklist de tareas realizadas y las firmas de conformidad.</p>
+                            
+                            <div className="border-2 border-dashed rounded-lg p-4 bg-gray-50">
+                                <h3 className="text-center font-semibold mb-4">Representación Visual del Formato</h3>
+                                <div className="w-full bg-white p-4 rounded-lg shadow-lg border">
+                                    {/* Header */}
+                                    <div className="flex justify-between items-center pb-2 border-b">
+                                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Logo" width={120} height={30} data-ai-hint="logo company" />
+                                        <div className="text-right">
+                                            <p className="font-bold text-lg">Checklist de Mantenimiento</p>
+                                            <p className="text-sm text-red-600 font-bold">ACTA-00123</p>
+                                        </div>
+                                    </div>
+                                    {/* User data */}
+                                    <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+                                        <div><span className="font-semibold">Usuario:</span> Juan Pérez</div>
+                                        <div><span className="font-semibold">Cédula:</span> 123456789</div>
+                                        <div><span className="font-semibold">Sede:</span> Oficina Principal</div>
+                                        <div><span className="font-semibold">Cargo:</span> Analista</div>
+                                    </div>
+                                    {/* Equipment data */}
+                                    <div className="mt-4">
+                                        <h4 className="font-semibold border-b pb-1 mb-2">Datos del Equipo</h4>
+                                        <p className="text-sm"><span className="font-semibold">Tipo:</span> PORTATIL, <span className="font-semibold">Serial:</span> ABC123XYZ</p>
+                                    </div>
+                                     {/* Checklist */}
+                                    <div className="mt-4">
+                                        <h4 className="font-semibold border-b pb-1 mb-2">Checklist de Tareas</h4>
+                                        <div className="flex items-center gap-2 text-sm"><CheckCircle className="h-4 w-4 text-green-500"/> Limpieza de partes internas y externas.</div>
+                                        <div className="flex items-center gap-2 text-sm"><CheckCircle className="h-4 w-4 text-green-500"/> Verificación de Antivirus.</div>
+                                    </div>
+                                     {/* Signatures */}
+                                    <div className="mt-6 flex justify-between text-center text-sm">
+                                        <div>
+                                            <div className="w-40 h-16 bg-gray-200 rounded border-2 border-dashed flex items-center justify-center text-gray-400">Firma Usuario</div>
+                                            <p className="mt-1 border-t pt-1">Firma Recibido</p>
+                                        </div>
+                                         <div>
+                                            <div className="w-40 h-16 bg-gray-200 rounded border-2 border-dashed flex items-center justify-center text-gray-400">Firma Técnico</div>
+                                            <p className="mt-1 border-t pt-1">Firma Entrega</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                {/* Tab 3: Inventory */}
+                <TabsContent value="inventario">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><ClipboardList className="text-primary"/><span>Gestión de Inventario</span></CardTitle>
+                            <CardDescription>Control total sobre los activos de TI de la organización.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                             <p>El módulo de inventario permite un registro detallado de todos los equipos y dispositivos. Los auxiliares pueden buscar, actualizar, y lo más importante, iniciar un proceso de mantenimiento directamente desde un registro de inventario, precargando automáticamente toda la información del equipo en el acta.</p>
+                             
+                             <div className="border-2 border-dashed rounded-lg p-4 bg-gray-50">
+                                <h3 className="text-center font-semibold mb-4">Ejemplo de Tabla de Inventario</h3>
+                                 <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Nombre Equipo</TableHead>
+                                            <TableHead>No. Serie</TableHead>
+                                            <TableHead>Responsable</TableHead>
+                                            <TableHead>Ubicación</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        <TableRow><TableCell>DELL OPTIPLEX 7090</TableCell><TableCell>S1A2B3C</TableCell><TableCell>Ana García</TableCell><TableCell>Piso 3, Contabilidad</TableCell></TableRow>
+                                        <TableRow><TableCell>HP PROBOOK 440 G8</TableCell><TableCell>X4Y5Z6A</TableCell><TableCell>Carlos Ruiz</TableCell><TableCell>Oficina Gerencia</TableCell></TableRow>
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                {/* Tab 4: Process Flow */}
+                <TabsContent value="flujo">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Flujo del Proceso de Mantenimiento</span></CardTitle>
+                            <CardDescription>Paso a paso del ciclo de vida de un mantenimiento.</CardDescription>
+                        </CardHeader>
+                         <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
+                            {loadingDiagram ? (
+                                <p>Cargando diagrama...</p>
+                            ) : (
+                                <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
+}
