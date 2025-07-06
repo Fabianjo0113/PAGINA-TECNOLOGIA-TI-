@@ -316,6 +316,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const noches = dias > 0 ? dias - 1 : 0;
     
     let transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
+    // Si hay más de un tramo, se divide el transporte
     if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
@@ -414,8 +415,11 @@ export function ViaticosForm({}: ViaticosFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
+        {/* Main container for the printable document */}
         <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
-          <header className="mb-4 relative">
+          
+          {/* Header */}
+          <div className="relative">
               <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
               <Image 
                   src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
@@ -425,8 +429,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
                   className="w-full h-auto"
                   priority
               />
-          </header>
-          <main className="p-2 space-y-2">
+          </div>
+
+          {/* Main Content */}
+          <div className="p-2 space-y-2">
               {/* Top Info Section */}
               <div className="border border-gray-400 rounded-md text-xs">
                   <div className="grid grid-cols-12">
@@ -557,9 +563,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
                       <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
                   </div>
               </div>
-          </main>
+          </div>
 
-          <footer className="mt-4 border-t pt-4">
+          {/* Footer */}
+          <div className="border-t pt-4">
             <Image 
               src="https://i.ibb.co/WN4W5Z7C/PIE-DE-PAGINA-tabla-de-viaticos.png" 
               alt="Pie de página de Viáticos" 
@@ -567,9 +574,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
               height={150}
               className="w-full h-auto"
             />
-          </footer>
+          </div>
         </div>
 
+        {/* Submit button, kept outside of the printable container */}
         <div className="flex justify-end p-2 mt-4">
             <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
         </div>
