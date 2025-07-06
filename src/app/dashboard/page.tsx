@@ -130,17 +130,30 @@ export default function DashboardPage() {
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
   }, [inventory]);
 
-  const inventoryByMunicipio = useMemo(() => {
+  const inventoryByRegionalAndMunicipio = useMemo(() => {
     const counts = inventory.reduce((acc, item) => {
-        const municipio = item.ubicacion || 'Sin Ubicación';
-        acc[municipio] = (acc[municipio] || 0) + 1;
-        return acc;
-    }, {} as Record<string, number>);
-    return Object.entries(counts)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a,b) => b.value - a.value);
-  }, [inventory]);
+      const regional = item.regional || 'Sin Regional';
+      const municipio = item.ubicacion || 'Sin Ubicación';
 
+      if (!acc[regional]) {
+        acc[regional] = {};
+      }
+      if (!acc[regional][municipio]) {
+        acc[regional][municipio] = 0;
+      }
+      acc[regional][municipio]++;
+      
+      return acc;
+    }, {} as Record<string, Record<string, number>>);
+
+    const chartData: Record<string, { name: string; value: number }[]> = {};
+    for (const regional in counts) {
+      chartData[regional] = Object.entries(counts[regional])
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value);
+    }
+    return chartData;
+  }, [inventory]);
 
   if (loading) {
     return <DashboardLoading />;
@@ -325,42 +338,40 @@ export default function DashboardPage() {
             </Card>
         </div>
 
-        <div className="grid grid-cols-1 gap-6">
-            <Card className="transition-all duration-300 hover:shadow-xl">
-                <CardHeader>
-                    <CardTitle>Inventario por Municipio</CardTitle>
-                    <CardDescription>Top municipios por cantidad de equipos</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ResponsiveContainer width="100%" height={400}>
-                        <BarChart
-                            data={inventoryByMunicipio}
-                            layout="vertical"
-                            margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
-                        >
-                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-                            <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
-                            <YAxis
-                                dataKey="name"
-                                type="category"
-                                stroke="hsl(var(--muted-foreground))"
-                                fontSize={12}
-                                tickLine={false}
-                                axisLine={false}
-                                width={120}
-                                interval={0}
-                            />
-                            <Tooltip cursor={{fill: 'hsl(var(--muted))'}} content={<CustomTooltip />} />
-                            <Legend />
-                            <Bar dataKey="value" name="Equipos" radius={[0, 4, 4, 0]}>
-                                {inventoryByMunicipio.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                ))}
-                            </Bar>
-                        </BarChart>
-                    </ResponsiveContainer>
-                </CardContent>
-            </Card>
+        <div className="space-y-6">
+            <div className="text-center">
+                <h2 className="text-2xl font-bold">Distribución de Equipos por Regional</h2>
+                <p className="text-muted-foreground">Desglose de la cantidad de equipos en cada municipio por regional.</p>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {Object.entries(inventoryByRegionalAndMunicipio).map(([regional, data]) => (
+                     <Card key={regional} className="transition-all duration-300 hover:shadow-xl">
+                        <CardHeader>
+                            <CardTitle>{regional}</CardTitle>
+                            <CardDescription>Equipos por municipio en esta regional</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <ResponsiveContainer width="100%" height={Math.max(200, data.length * 40)}>
+                                <BarChart
+                                    data={data}
+                                    layout="vertical"
+                                    margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                                >
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+                                    <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                                    <YAxis dataKey="name" type="category" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} width={120} interval={0} />
+                                    <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<CustomTooltip />} />
+                                    <Bar dataKey="value" name="Equipos" radius={[0, 4, 4, 0]}>
+                                        {data.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
         </div>
     </div>
   );

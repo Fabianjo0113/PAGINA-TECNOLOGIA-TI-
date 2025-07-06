@@ -72,16 +72,24 @@ export default function DashboardLoading() {
           </Card>
       </div>
       
-      <div className="grid grid-cols-1 gap-6">
-        <Card>
-          <CardHeader>
-              <Skeleton className="h-6 w-1/3" />
-              <Skeleton className="h-4 w-1/2 mt-2" />
-          </CardHeader>
-          <CardContent>
-              <Skeleton className="h-[400px] w-full" />
-          </CardContent>
-        </Card>
+      <div className="space-y-6">
+        <div className="space-y-2 text-center">
+          <Skeleton className="h-8 w-1/2 mx-auto" />
+          <Skeleton className="h-4 w-3/4 mx-auto" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {[...Array(2)].map((_, i) => (
+            <Card key={i}>
+              <CardHeader>
+                  <Skeleton className="h-7 w-1/3" />
+                  <Skeleton className="h-4 w-1/2 mt-2" />
+              </CardHeader>
+              <CardContent>
+                  <Skeleton className="h-[250px] w-full" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   );
