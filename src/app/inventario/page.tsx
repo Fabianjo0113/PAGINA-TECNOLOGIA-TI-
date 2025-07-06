@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
@@ -6,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, parse as parseDateFns, isValid } from 'date-fns';
-import { Download, Search, PlusCircle, Upload, Pencil, Eye, Wrench } from 'lucide-react';
+import { Download, Search, PlusCircle, Upload, Pencil, Eye, Wrench, BarChart } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -253,11 +252,19 @@ export default function InventoryPage() {
             </div>
             <Button asChild>
               <Link href="/inventario/nuevo">
-                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Equipo
+                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo
               </Link>
             </Button>
             <Button variant="outline" onClick={handleImportClick}>
               <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
+             <Button asChild variant="outline">
+              <Link href="/inventario/reportes">
+                <BarChart className="mr-2 h-4 w-4" /> Reportes
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="mr-2 h-4 w-4" /> Exportar
             </Button>
             <input
               type="file"
@@ -266,9 +273,6 @@ export default function InventoryPage() {
               className="hidden"
               accept=".csv"
             />
-            <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" /> Exportar
-            </Button>
           </div>
         </div>
 
