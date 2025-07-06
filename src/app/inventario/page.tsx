@@ -259,7 +259,7 @@ export default function InventoryPage() {
               <Upload className="mr-2 h-4 w-4" /> Importar
             </Button>
              <Button asChild variant="outline">
-              <Link href="/inventario/reportes">
+              <Link href="/dashboard">
                 <BarChart className="mr-2 h-4 w-4" /> Reportes
               </Link>
             </Button>

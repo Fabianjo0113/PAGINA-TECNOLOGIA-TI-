@@ -1,13 +1,12 @@
-
 "use client";
 
-import { getActas, getEntregaRetiroActas } from '@/app/actions';
+import { getActas, getEntregaRetiroActas, getInventarioEquipos } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { FileText, Package, Clock, AlertTriangle } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
-import type { ActaData, EntregaRetiroActaData } from '@/lib/schema';
+import type { ActaData, EntregaRetiroActaData, InventarioEquipoData } from '@/lib/schema';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { PolarGrid, RadialBarChart, RadialBar, Legend, Bar, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, AreaChart, Area, Cell } from 'recharts';
+import { PolarGrid, RadialBarChart, RadialBar, Legend, Bar, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, AreaChart, Area, Cell, ResponsiveContainer } from 'recharts';
 import { addMonths, isPast, differenceInDays, format, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import DashboardLoading from './loading';
@@ -23,20 +22,27 @@ const barChartConfig = {
   vencido: { label: 'Vencido', color: 'hsl(var(--chart-5))' },
 };
 
+interface RegionalData {
+  [key: string]: { name: string; equipos: number }[];
+}
+
 export default function DashboardPage() {
   const [maintenanceActas, setMaintenanceActas] = useState<(ActaData & { id: string })[]>([]);
   const [deliveryActas, setDeliveryActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
+  const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
       setLoading(true);
-      const [maintenanceData, deliveryData] = await Promise.all([
+      const [maintenanceData, deliveryData, inventoryData] = await Promise.all([
         getActas(),
-        getEntregaRetiroActas()
+        getEntregaRetiroActas(),
+        getInventarioEquipos()
       ]);
       setMaintenanceActas(maintenanceData);
       setDeliveryActas(deliveryData);
+      setInventory(inventoryData);
       setLoading(false);
     }
     fetchData();
@@ -91,6 +97,40 @@ export default function DashboardPage() {
     }
     return data;
   }, [maintenanceActas, deliveryActas]);
+
+  const dataByRegional = useMemo(() => {
+    if (inventory.length === 0) return {};
+
+    const grouped = inventory.reduce((acc, item) => {
+      const regional = item.regional || 'Sin Regional';
+      const ubicacion = item.ubicacion || 'Sin Ubicación';
+
+      if (!acc[regional]) {
+        acc[regional] = {};
+      }
+      if (!acc[regional][ubicacion]) {
+        acc[regional][ubicacion] = { name: ubicacion, equipos: 0 };
+      }
+      acc[regional][ubicacion].equipos++;
+
+      return acc;
+    }, {} as Record<string, Record<string, { name: string; equipos: number }>>);
+
+    const finalData: RegionalData = {};
+    for (const regional in grouped) {
+      finalData[regional] = Object.values(grouped[regional]).sort((a,b) => b.equipos - a.equipos);
+    }
+
+    return finalData;
+  }, [inventory]);
+
+  const regionColors = [
+    'hsl(var(--chart-1))',
+    'hsl(var(--chart-2))',
+    'hsl(var(--chart-3))',
+    'hsl(var(--chart-4))',
+    'hsl(var(--chart-5))',
+  ];
 
   if (loading) {
     return <DashboardLoading />;
@@ -254,6 +294,43 @@ export default function DashboardPage() {
                     </ChartContainer>
                 </CardContent>
             </Card>
+        </div>
+
+         <div className="border-t pt-6">
+            <h2 className="text-2xl font-bold mb-4">Reportes de Inventario</h2>
+            <p className="text-muted-foreground mb-6">Distribución de equipos por regional y ubicación.</p>
+            {Object.keys(dataByRegional).length === 0 ? (
+                 <Card>
+                    <CardContent className="pt-6 text-center text-muted-foreground">
+                        No hay datos de inventario para generar reportes.
+                    </CardContent>
+                </Card>
+            ) : (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                {Object.entries(dataByRegional).map(([regional, data], index) => (
+                    <Card key={regional}>
+                    <CardHeader>
+                        <CardTitle>{regional}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={data} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis type="number" allowDecimals={false} />
+                            <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 12 }} />
+                            <Tooltip
+                            formatter={(value) => [`${value} equipos`, 'Cantidad']}
+                            cursor={{fill: 'hsl(var(--muted))'}}
+                            />
+                            <Legend />
+                            <Bar dataKey="equipos" name="Cantidad de Equipos" fill={regionColors[index % regionColors.length]} />
+                        </BarChart>
+                        </ResponsiveContainer>
+                    </CardContent>
+                    </Card>
+                ))}
+                </div>
+            )}
         </div>
     </div>
   );

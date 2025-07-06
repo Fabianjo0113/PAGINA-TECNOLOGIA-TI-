@@ -61,6 +61,22 @@ export default function DashboardLoading() {
               </Card>
           ))}
       </div>
+
+      <div className="border-t pt-6 space-y-4">
+          <Skeleton className="h-8 w-1/2" />
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {[...Array(2)].map((_, i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <Skeleton className="h-7 w-1/3" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-[300px] w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+      </div>
     </div>
   );
 }
