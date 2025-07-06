@@ -18,7 +18,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, viaticosData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula } from '@/app/actions';
@@ -243,7 +243,11 @@ export function ViaticosForm({}: ViaticosFormProps) {
             
             const liderEncontrado = lideresDeProceso.find(lider => {
                 const areaLiderNormalizada = normalizeString(lider.area);
-                return dependenciaNormalizada.includes(areaLiderNormalizada);
+                const dependenciaWords = dependenciaNormalizada.split(' ');
+                const areaWords = areaLiderNormalizada.split(' ');
+                const commonWords = dependenciaWords.filter(word => areaWords.includes(word));
+                // Find a match if at least two significant words are common
+                return commonWords.filter(w => w.length > 2).length >= 2;
             });
 
             if (liderEncontrado) {
@@ -297,16 +301,33 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const destino = item.destino?.toUpperCase();
 
     if (origen && destino) {
-        const rates = getViaticoRates(origen, destino);
+        const fechaSalida = item.fechaSalida;
+        const fechaRetorno = item.fechaRetorno;
         
-        if (rates) {
-            const [_pernoctadoRate, sinPernoctarRate, transporteRate] = rates;
+        if (fechaSalida && fechaRetorno && new Date(fechaRetorno) >= new Date(fechaSalida)) {
+            // --- Urban Transport Calculation ---
+            const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
+            const destinoData = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino);
+            let transporteUrbanoRate = 0;
 
-            const fechaSalida = item.fechaSalida;
-            const fechaRetorno = item.fechaRetorno;
+            if (destinoData) {
+                transporteUrbanoRate = destinoData.valorDiario || 0;
+            } else {
+                const esMunicipio = viaticosData.some(m => m.municipio.toUpperCase() === destino);
+                if (esMunicipio) {
+                    const municipiosRate = transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS');
+                    transporteUrbanoRate = municipiosRate?.valorDiario || 0;
+                }
+            }
+            const newTransporteUrbano = dias * transporteUrbanoRate;
+            setValue(`items.${index}.transporteUrbano`, newTransporteUrbano);
             
-            if (fechaSalida && fechaRetorno && new Date(fechaRetorno) >= new Date(fechaSalida)) {
-                
+            // --- Other Rates Calculation ---
+            const rates = getViaticoRates(origen, destino);
+            
+            if (rates) {
+                const [_pernoctadoRate, sinPernoctarRate, transporteRate] = rates;
+
                 const newViaticosSinPernoctar = sinPernoctarRate ?? 0;
                 
                 if (getValues(`items.${index}.transporteIntermunicipal`) !== transporteRate) {
@@ -318,6 +339,11 @@ export function ViaticosForm({}: ViaticosFormProps) {
                 if (getValues(`items.${index}.viaticoPernoctado`) !== 0) {
                     setValue(`items.${index}.viaticoPernoctado`, 0);
                 }
+            } else {
+                 // If no direct rate, clear the fields
+                setValue(`items.${index}.transporteIntermunicipal`, 0);
+                setValue(`items.${index}.viaticoPernoctado`, 0);
+                setValue(`items.${index}.viaticosSinPernoctar`, 0);
             }
         }
     }
@@ -380,25 +406,20 @@ export function ViaticosForm({}: ViaticosFormProps) {
     label: item.municipio.charAt(0) + item.municipio.slice(1).toLowerCase()
   })), []);
 
-  const ciudadesDestinoOptions = React.useMemo(() => ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'].map(city => ({
-    value: city.toUpperCase(),
-    label: city.charAt(0) + city.slice(1).toLowerCase().replace('_', ' ')
-  })), []);
-
   const allLocationsOptions = React.useMemo(() => {
-    const allLabels = new Set([...municipiosOptions.map(m => m.label), ...ciudadesDestinoOptions.map(c => c.label)]);
+    const allLabels = new Set(viaticosData.map(m => m.municipio.charAt(0) + m.municipio.slice(1).toLowerCase()));
     return Array.from(allLabels).sort().map(loc => ({
         value: loc.toUpperCase(),
         label: loc
     }));
-  }, [municipiosOptions, ciudadesDestinoOptions]);
+  }, []);
 
   return (
     <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-md" id="viaticos-form-container">
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <header className="mb-4 relative">
-             <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
+            <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
             <Image 
                 src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
                 alt="Encabezado de Viáticos" 
@@ -485,7 +506,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
                                         <ComboboxField name={`items.${index}.origen`} options={municipiosOptions} placeholder="Origen" />
                                     </TableCell>
                                     <TableCell>
-                                        <ComboboxField name={`items.${index}.destino`} options={ciudadesDestinoOptions} placeholder="Destino" />
+                                        <ComboboxField name={`items.${index}.destino`} options={municipiosOptions} placeholder="Destino" />
                                     </TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteIntermunicipal`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
                                     <TableCell><FormField control={form.control} name={`items.${index}.transporteUrbano`} render={({ field }) => <Input type="number" {...field} className="h-6 text-xs border-none focus-visible:ring-0 text-right" />} /></TableCell>
