@@ -231,6 +231,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
             setValue('dependencia', inventarioData.dependencia || '');
             setValue('cargo', inventarioData.cargo || '');
 
+            // Find and set the superior based on the employee's department
             const normalizeString = (str: string) => 
                 (str || '')
                 .normalize("NFD")
@@ -295,11 +296,13 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const allItems = getValues('items');
     if (!allItems || allItems.length === 0) return;
 
+    // Use the origin from the first item as the reference for all calculations
     const mainTripOrigin = allItems[0]?.origen;
     const currentItem = allItems[index];
     const { destino, fechaSalida, fechaRetorno } = currentItem;
 
     if (!mainTripOrigin || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
+      // Clear values if dates are invalid or destination is missing
       if (new Date(fechaRetorno) < new Date(fechaSalida)) {
         setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -315,14 +318,16 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
     const noches = dias > 0 ? dias - 1 : 0;
     
+    // Transporte Intermunicipal: 50% if more than one leg, 100% otherwise.
     let transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
-    // Si hay más de un tramo, se divide el transporte
     if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
     setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate, { shouldDirty: true });
 
+    // Viaticos, Alimentacion y Transporte Urbano based on nights
     if (noches > 0) {
+      // PERNOCTADO
       const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
       setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate, { shouldDirty: true });
       setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
@@ -331,12 +336,14 @@ export function ViaticosForm({}: ViaticosFormProps) {
       const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
       const esMunicipio = !principalesCiudades.includes(destinoUpper);
       
+      // ALIMENTACION
       const alimentacionRateInfo = esMunicipio
         ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')
         : alimentacionData.find(d => d.ciudad.toUpperCase() === destinoUpper);
       const alimentacionRate = alimentacionRateInfo?.valorDiario ?? 0;
       setValue(`items.${index}.alimentacion`, noches * alimentacionRate, { shouldDirty: true });
 
+      // TRANSPORTE URBANO
       const transporteUrbanoRateInfo = esMunicipio
         ? transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')
         : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destinoUpper);
@@ -344,6 +351,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
       setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate, { shouldDirty: true });
 
     } else {
+      // VIAJE DE UN DÍA (SIN PERNOCTAR)
       setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
       setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
       setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
@@ -416,7 +424,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
-          <div className="flex justify-between items-center pb-2 border-b border-gray-400">
+            <div className="flex justify-between items-center pb-2 border-b border-gray-400">
                 <Image 
                     src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" 
                     alt="Encabezado Viáticos" 
@@ -563,17 +571,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
                       <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel><Input {...field} className="h-6 text-xs border-none focus-visible:ring-0" /></div>} />
                   </div>
               </div>
-          </div>
-
-          {/* Footer */}
-          <div className="border-t pt-4">
-            <Image 
-              src="https://i.ibb.co/WN4W5Z7C/PIE-DE-PAGINA-tabla-de-viaticos.png" 
-              alt="Pie de página de Viáticos" 
-              width={1200}
-              height={150}
-              className="w-full h-auto"
-            />
           </div>
         </div>
         <div className="flex justify-end p-2 mt-4">
