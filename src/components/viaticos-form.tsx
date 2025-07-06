@@ -418,19 +418,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
         {/* Main container for the printable document */}
         <div className="bg-white p-4 rounded-xl shadow-md" id="viaticos-form-container">
           
-          {/* Header */}
-          <div className="relative">
-              <h1 className="absolute bottom-2 left-4 text-xl font-bold text-[#00529A]">FORMATO DE TRANSPORTE Y VIÁTICO</h1>
-              <Image 
-                  src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
-                  alt="Encabezado de Viáticos" 
-                  width={1200}
-                  height={150}
-                  className="w-full h-auto"
-                  priority
-              />
-          </div>
-
           {/* Main Content */}
           <div className="p-2 space-y-2">
               {/* Top Info Section */}
