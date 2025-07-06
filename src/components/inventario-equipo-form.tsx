@@ -83,7 +83,7 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
                 <FormItem><FormLabel>Tipo de Equipo</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo" /></SelectTrigger></FormControl>
                     <SelectContent>
-                      <SelectItem value="computador">Computador</SelectItem>
+                      <SelectItem value="escritorio">Escritorio</SelectItem>
                       <SelectItem value="portatil">Portátil</SelectItem>
                       <SelectItem value="impresora">Impresora</SelectItem>
                       <SelectItem value="escaner">Escáner</SelectItem>

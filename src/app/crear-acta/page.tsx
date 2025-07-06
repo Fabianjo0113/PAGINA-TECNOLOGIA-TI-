@@ -32,7 +32,7 @@ function CreateActaPageContent() {
         if (item) {
           const equiposActa: ActaData['equipos'] = [];
           const tipoMapping: { [key: string]: typeof EquiposEnum[number] | undefined } = {
-            'computador': 'ESCRITORIO',
+            'escritorio': 'ESCRITORIO',
             'portatil': 'PORTATIL',
             'monitor': 'MONITOR',
             'impresora': 'IMPRESORA',
