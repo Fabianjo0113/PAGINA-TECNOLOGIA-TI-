@@ -295,8 +295,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const allItems = getValues('items');
     const currentItem = allItems[index];
     
-    const isLastItem = index === allItems.length - 1;
-
     const origen = currentItem.origen?.toUpperCase();
     const destino = currentItem.destino?.toUpperCase();
     const fechaSalida = currentItem.fechaSalida;
@@ -312,9 +310,11 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const rates = getViaticoRates(origen, destino);
     
     let transporteIntermunicipalRate = rates ? (rates[2] ?? 0) : 0;
-    if (allItems.length > 1 && !isLastItem) {
+    
+    if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
+
     setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate);
 
     if (noches > 0) {
@@ -336,7 +336,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
       const transporteUrbanoRate = transporteUrbanoRateInfo?.valorDiario ?? 0;
       setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate);
       
-    } else {
+    } else { // This is for single day trips (no overnight stays)
       setValue(`items.${index}.viaticoPernoctado`, 0);
       
       const viaticosSinPernoctarRate = rates ? (rates[1] ?? 0) : 0;
