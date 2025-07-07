@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -157,7 +156,6 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
 
-      // Ensure user profile exists in Firestore
       await ensureUserProfileExists({
         uid: user.uid,
         email: user.email,
@@ -170,12 +168,7 @@ export default function LoginPage() {
         description: "Bienvenido de nuevo!",
       });
 
-      const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      if (isAdmin) {
-        router.push('/');
-      } else {
-        router.push('/crear-acta');
-      }
+      router.push('/');
 
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión.";
@@ -200,7 +193,6 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      // Ensure user profile exists in Firestore
       await ensureUserProfileExists({
         uid: user.uid,
         email: user.email,
@@ -212,16 +204,9 @@ export default function LoginPage() {
         title: "Inicio de Sesión Exitoso",
         description: `Bienvenido de nuevo, ${user.displayName || user.email}!`,
       });
-
-      const isAdmin = user.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      if (isAdmin) {
-        router.push('/');
-      } else {
-        router.push('/crear-acta');
-      }
+      router.push('/');
       
-    } catch (error: any)
-{
+    } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión con Microsoft.";
       if (error.code === 'auth/account-exists-with-different-credential') {
         errorMessage = "Ya existe una cuenta con este correo, pero con un método de inicio de sesión diferente.";
@@ -242,11 +227,13 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#E9F2FA] flex items-center justify-center p-4 font-sans">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4 font-sans">
       <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden my-8">
         
         {/* Left Side: Form */}
         <div className="p-8 sm:p-12 flex flex-col justify-center">
+          <h1 className="text-2xl font-bold text-gray-800 mb-2">Bienvenido de Nuevo</h1>
+          <p className="text-muted-foreground mb-8">Ingresa a tu cuenta para continuar.</p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
@@ -288,8 +275,8 @@ export default function LoginPage() {
                 <ForgotPasswordDialog />
               </div>
               <div className="pt-2">
-                <Button type="submit" className="w-full bg-[#00529A] hover:bg-[#00417A] h-12 text-base font-bold" disabled={isLoading}>
-                    {isLoading ? "Ingresando..." : "Ingresar"}
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90 h-12 text-base font-bold" disabled={isLoading}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Ingresar"}
                 </Button>
               </div>
               
@@ -318,13 +305,12 @@ export default function LoginPage() {
         </div>
 
         {/* Right Side: Image and Promo */}
-        <div className="hidden lg:flex flex-col items-center justify-center relative bg-[#F6FBFF] p-12">
+        <div className="hidden lg:flex flex-col items-center justify-center relative bg-muted p-12">
             <div className="absolute top-8 right-8">
                  <Image src="https://i.ibb.co/fGZLD80h/logo-mutualser-largo.png" alt="Mutualser Logo" width={200} height={40} className="object-contain" />
             </div>
-            <div className="logo-container">
-                <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={300} height={180} className="logo-image object-contain" />
-                <div className="shine-effect"></div>
+            <div>
+                <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
             </div>
         </div>
       </div>

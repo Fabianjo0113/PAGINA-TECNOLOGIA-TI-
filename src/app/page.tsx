@@ -1,27 +1,24 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FilePlus, List, PackageOpen, LayoutDashboard, Store, Wrench, ClipboardList, Archive, Users, Truck, FilePenLine, Presentation } from 'lucide-react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
-// Configuration for menu sections and their items
 const menuSections = [
-    {
+  {
     title: 'Proyecto',
     items: [
-      { href: '/presentacion', label: 'Presentación del Proyecto', icon: Presentation, description: 'Detalles, formatos y flujos del proyecto Auxiliares de TI.' },
+      { href: '/presentacion', label: 'Presentación del Proyecto', icon: Presentation, description: 'Detalles, formatos y flujos del proyecto.' },
     ]
   },
-    {
+  {
     title: 'Utilidades',
     items: [
       { href: '/sign-ease', label: 'SignEase', icon: FilePenLine, description: 'Crear y validar firmas digitales.' },
@@ -30,17 +27,17 @@ const menuSections = [
   {
     title: 'Actas y Mantenimiento',
     items: [
-      { href: '/crear-acta', label: 'Checklist de Mantenimiento', icon: FilePlus, description: 'Crear un nuevo checklist.' },
-      { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, admin: true },
-      { href: '/actas', label: 'Historial de Mantenimiento', icon: List, description: 'Consultar actas existentes.', admin: true },
-      { href: '/actas-entrega-retiro', label: 'Historial Entrega/Retiro', icon: List, description: 'Consultar actas de entrega.', admin: true },
+      { href: '/crear-acta', label: 'Checklist de Mantenimiento', icon: FilePlus, description: 'Crear un nuevo checklist de mantenimiento.' },
+      { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, description: 'Registrar la entrega o retiro de equipos.', admin: true },
+      { href: '/actas', label: 'Historial de Mantenimiento', icon: List, description: 'Consultar actas de mantenimiento existentes.', admin: true },
+      { href: '/actas-entrega-retiro', label: 'Historial Entrega/Retiro', icon: List, description: 'Revisar actas de entrega/retiro.', admin: true },
     ]
   },
   {
     title: 'Inventario y Remisiones',
     items: [
-      { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, description: 'Gestionar el inventario de equipos.' },
-      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, description: 'Crear y enviar una remisión.', admin: true },
+      { href: '/inventario', label: 'Inventario de Equipos', icon: Archive, description: 'Gestionar el inventario de todos los equipos.' },
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, description: 'Crear una nueva remisión para envío de equipos.', admin: true },
       { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List, description: 'Consultar remisiones existentes.', admin: true }
     ]
   },
@@ -48,36 +45,61 @@ const menuSections = [
     title: 'e-lab Tienda',
     admin: true,
     items: [
-      { href: '/elab', label: 'Tienda', icon: Store, description: 'Explorar y comprar productos.' },
-      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench, description: 'Añadir o editar productos.' },
-      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList, description: 'Consultar los pedidos de la tienda.' }
+      { href: '/elab', label: 'Tienda', icon: Store, description: 'Explorar y comprar productos de la tienda interna.' },
+      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench, description: 'Añadir o editar los productos de la tienda.' },
+      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList, description: 'Consultar y gestionar los pedidos de la tienda.' }
     ]
   },
   {
     title: 'Reportes y Administración',
     admin: true,
     items: [
-      { href: '/dashboard', label: 'Reporte de Actas', icon: LayoutDashboard, description: 'Visualizar estadísticas y reportes.' },
-      { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users, description: 'Administrar los usuarios del sistema.' },
+      { href: '/dashboard', label: 'Reportes y Estadísticas', icon: LayoutDashboard, description: 'Visualizar estadísticas y reportes de la operación.' },
+      { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users, description: 'Administrar roles y perfiles de los usuarios.' },
     ]
   }
 ];
 
 const MenuCard = ({ href, label, icon: Icon, description }: { href: string; label:string; icon: React.ElementType; description: string }) => (
-    <Link href={href} className="block group menu-card-container">
-        <Card className="h-full overflow-hidden transition-all duration-300 ease-in-out bg-card hover:border-primary hover:shadow-2xl hover:-translate-y-1.5 transform-gpu">
-            <CardHeader className="flex flex-col items-center text-center gap-4 p-6">
-                <div className="bg-primary/10 p-4 rounded-full transition-all duration-300 ease-in-out group-hover:bg-primary group-hover:scale-110">
-                    <Icon className="h-8 w-8 text-primary transition-colors duration-300 ease-in-out group-hover:text-primary-foreground" />
+    <Link href={href} className="block group">
+        <Card className="h-full overflow-hidden transition-all duration-300 ease-in-out bg-card hover:border-primary/50 hover:shadow-lg hover:-translate-y-1">
+            <CardHeader className="flex flex-row items-center gap-4 p-4">
+                <div className="bg-primary/10 p-3 rounded-lg text-primary">
+                    <Icon className="h-6 w-6" />
                 </div>
                 <div className="flex-1">
-                    <CardTitle className="text-lg mb-1">{label}</CardTitle>
-                    <CardDescription className="text-sm">{description}</CardDescription>
+                    <CardTitle className="text-base mb-1">{label}</CardTitle>
+                    <CardDescription className="text-xs">{description}</CardDescription>
                 </div>
             </CardHeader>
         </Card>
-        <div className="shine-effect"></div>
     </Link>
+);
+
+
+const MenuSkeleton = () => (
+    <div className="space-y-8">
+        <div className="flex flex-col items-center">
+            <Skeleton className="h-8 w-80 mb-3" />
+            <Skeleton className="h-5 w-96" />
+        </div>
+        {[1, 2, 3].map(s => (
+            <div key={s}>
+                <Skeleton className="h-7 w-56 mb-4" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {[1, 2, 3, 4].map(i => (
+                        <div key={i} className="flex flex-row items-center gap-4 p-4 border rounded-lg">
+                            <Skeleton className="h-12 w-12 rounded-lg" />
+                            <div className="flex-1 space-y-2">
+                                <Skeleton className="h-4 w-3/4" />
+                                <Skeleton className="h-3 w-full" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        ))}
+    </div>
 );
 
 
@@ -111,39 +133,29 @@ export default function MainMenuPage() {
     }, [isAdmin]);
 
     if (loading || !user) {
-        return (
-            <div className="flex justify-center items-center h-[calc(100vh-200px)]">
-                <Loader2 className="h-10 w-10 animate-spin text-primary"/>
-            </div>
-        );
+        return <MenuSkeleton />;
     }
 
     return (
-        <div className="space-y-8">
-            <div className="text-center flex flex-col items-center">
-                <div className="logo-container mb-4">
-                <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia de T.I. Logo" width={280} height={100} className="logo-image object-contain"/>
-                <div className="shine-effect"></div>
-                </div>
-                <h1 className="text-4xl font-bold tracking-tight text-foreground">Bienvenido a la Gerencia de T.I.</h1>
-                <p className="text-muted-foreground mt-3 max-w-2xl">
+        <div className="space-y-10">
+            <div className="text-center">
+                <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                    Bienvenido, {user.displayName?.split(' ')[0] || 'Usuario'}
+                </h1>
+                <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
                     Tu portal centralizado para la gestión de mantenimiento, inventario, remisiones y nuestra tienda de componentes e-lab.
                 </p>
             </div>
 
             {filteredMenuSections.map(section => (
-                 <Card key={section.title} className="w-full">
-                    <CardHeader>
-                        <CardTitle className="text-2xl">{section.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {section.items.map(item => (
-                                <MenuCard key={item.href} href={item.href} label={item.label} icon={item.icon} description={item.description} />
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
+                 <div key={section.title}>
+                    <h2 className="text-xl font-semibold mb-4">{section.title}</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        {section.items.map(item => (
+                            <MenuCard key={item.href} href={item.href} label={item.label} icon={item.icon} description={item.description} />
+                        ))}
+                    </div>
+                </div>
             ))}
         </div>
     );

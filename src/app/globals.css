@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -19,19 +18,19 @@ body {
 
 @layer base {
   :root {
-    --background: 220 60% 97%;
-    --foreground: 224 71% 4%;
+    --background: 220 60% 97%; /* Light Gray */
+    --foreground: 224 71% 4%; /* Dark Blue/Black */
     --card: 0 0% 100%;
     --card-foreground: 224 71% 4%;
     --popover: 0 0% 100%;
     --popover-foreground: 224 71% 4%;
-    --primary: 217 91% 60%;
+    --primary: 217 91% 60%; /* Moderate Blue */
     --primary-foreground: 210 40% 98%;
     --secondary: 220 14% 96%;
     --secondary-foreground: 220 13% 9%;
     --muted: 220 14% 96%;
     --muted-foreground: 220 9% 46%;
-    --accent: 173 80% 40%;
+    --accent: 173 80% 40%; /* Soft Cyan */
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
@@ -45,6 +44,16 @@ body {
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 0 84.2% 60.2%;
+
+    /* New sidebar variables */
+    --sidebar-background: 222 47% 11%; /* Dark blue from template */
+    --sidebar-foreground: 210 40% 98%; /* Light text for dark bg */
+    --sidebar-primary: 210 40% 98%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 33% 25%;
+    --sidebar-ring: 210 40% 98%;
   }
   .dark {
     --background: 222.2 84% 4.9%;
@@ -72,6 +81,16 @@ body {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+
+    /* Sidebar dark theme variables */
+    --sidebar-background: 222.2 84% 4.9%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 210 40% 98%;
+    --sidebar-primary-foreground: 222.2 47.4% 11.2%;
+    --sidebar-accent: 217.2 32.6% 17.5%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-ring: 212.7 26.8% 83.9%;
   }
 }
 
@@ -188,56 +207,4 @@ body {
   .prevent-split {
      page-break-inside: avoid !important;
   }
-}
-
-/* Custom logo animation */
-.logo-container {
-  position: relative;
-  perspective: 1000px;
-  overflow: hidden;
-  border-radius: 1rem;
-}
-
-.logo-image {
-  transition: transform 0.4s ease-out;
-}
-
-.logo-container:hover .logo-image {
-  transform: scale(1.08) rotateY(15deg);
-}
-
-.shine-effect {
-  position: absolute;
-  top: 0;
-  left: -150%;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(
-    to right,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.3) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: skewX(-25deg);
-  pointer-events: none;
-}
-
-.logo-container:hover .shine-effect {
-  animation: shine-animation 1.2s ease-out;
-}
-
-@keyframes shine-animation {
-  100% {
-    left: 150%;
-  }
-}
-
-.menu-card-container {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius);
-}
-
-.menu-card-container:hover .shine-effect {
-  animation: shine-animation 1.2s ease-out;
 }
