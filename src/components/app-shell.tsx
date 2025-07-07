@@ -8,7 +8,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, User as UserIcon, Search, Users } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -204,9 +204,19 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     }
   }, [loading, user, pathname, router, publicRoutes]);
   
-  if (publicRoutes.includes(pathname)) {
-    return <>{children}</>;
-  }
+  const getPageTitle = () => {
+    if (pathname === '/') return 'Inicio';
+    
+    const allItems = navItems.flatMap(item => item.subItems ? item.subItems : [item]);
+    
+    const bestMatch = allItems
+      .filter(item => pathname.startsWith(item.href))
+      .sort((a, b) => b.href.length - a.href.length)[0];
+      
+    return bestMatch?.label || 'Inicio';
+  };
+
+  const pageTitle = getPageTitle();
 
   if (loading || !user) {
     return (
@@ -279,7 +289,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/95 px-6 shadow-sm backdrop-blur-sm">
             <div className="flex items-center gap-2">
                 <SidebarTrigger className="md:hidden" />
-                <h1 className="text-lg font-semibold">{navItems.find(item => item.href === pathname)?.label || navItems.flatMap(i => i.subItems || []).find(si => pathname.startsWith(si.href))?.label || "Inicio"}</h1>
+                <h1 className="text-lg font-semibold">{pageTitle}</h1>
             </div>
             
             <div className="flex items-center gap-4">
@@ -351,7 +361,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                    <DropdownMenuItem asChild className="cursor-pointer">
-                     <Link href="/perfil"><UserIcon className="mr-2 h-4 w-4" /><span>Mi Perfil</span></Link>
+                     <Link href="/perfil"><User className="mr-2 h-4 w-4" /><span>Mi Perfil</span></Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="cursor-pointer">
                     <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /><span>Reportes</span></Link>
