@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -8,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -210,7 +211,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     const allItems = navItems.flatMap(item => item.subItems ? item.subItems : [item]);
     
     const bestMatch = allItems
-      .filter(item => pathname.startsWith(item.href))
+      .filter(item => item && item.href && pathname.startsWith(item.href))
       .sort((a, b) => b.href.length - a.href.length)[0];
       
     return bestMatch?.label || 'Inicio';
@@ -237,8 +238,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       <Sidebar collapsible="icon">
         <SidebarHeader className="p-4">
           <Link href="/">
-              <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={100} height={40} className="object-contain group-data-[collapsible=icon]:hidden"/>
-              <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={32} height={32} className="object-contain hidden group-data-[collapsible=icon]:block"/>
+              <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={100} height={40} className="object-contain group-data-[collapsible=icon]:hidden" data-ai-hint="logo"/>
+              <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={32} height={32} className="object-contain hidden group-data-[collapsible=icon]:block" data-ai-hint="logo"/>
           </Link>
         </SidebarHeader>
         <SidebarContent>
@@ -361,7 +362,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                    <DropdownMenuItem asChild className="cursor-pointer">
-                     <Link href="/perfil"><User className="mr-2 h-4 w-4" /><span>Mi Perfil</span></Link>
+                     <Link href="/perfil"><UserIcon className="mr-2 h-4 w-4" /><span>Mi Perfil</span></Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild className="cursor-pointer">
                     <Link href="/dashboard"><LayoutDashboard className="mr-2 h-4 w-4" /><span>Reportes</span></Link>
