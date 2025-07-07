@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -7,7 +6,7 @@ import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CheckCircle, Users, ClipboardList, Workflow, FileText } from 'lucide-react';
+import { CheckCircle, Users, ClipboardList, Workflow, FileText, Bot, Youtube } from 'lucide-react';
 
 const flowchartDefinition = `
 graph TD
@@ -80,11 +79,12 @@ export default function PresentationPage() {
             </header>
 
             <Tabs defaultValue="general">
-                <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+                <TabsList className="grid w-full grid-cols-2 md:grid-cols-5">
                     <TabsTrigger value="general">Descripción General</TabsTrigger>
                     <TabsTrigger value="acta">Acta de Mantenimiento</TabsTrigger>
                     <TabsTrigger value="inventario">Inventario</TabsTrigger>
                     <TabsTrigger value="flujo">Flujo del Proceso</TabsTrigger>
+                    <TabsTrigger value="firebase-studio">Firebase Studio y la IA</TabsTrigger>
                 </TabsList>
                 
                 {/* Tab 1: General Description */}
@@ -209,6 +209,54 @@ export default function PresentationPage() {
                         </CardContent>
                     </Card>
                 </TabsContent>
+
+                {/* Tab 5: Firebase Studio & AI */}
+                <TabsContent value="firebase-studio">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Bot className="text-primary"/><span>Firebase Studio y la IA de Google</span></CardTitle>
+                            <CardDescription>Cómo la inteligencia artificial impulsa el desarrollo de esta aplicación.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6 text-base">
+                            <div>
+                                <h3 className="font-semibold text-lg mb-2">¿Qué es Firebase Studio?</h3>
+                                <p>Firebase Studio es un entorno de desarrollo web que integra la potencia de la Inteligencia Artificial de Google para acelerar la creación de aplicaciones. Funciona como un socio de codificación, permitiendo a los desarrolladores construir y modificar aplicaciones complejas a través de una conversación en lenguaje natural.</p>
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-lg mb-2">¿Cómo funciona la IA en este proyecto?</h3>
+                                <ul className="list-disc space-y-3 pl-5">
+                                    <li>
+                                        <span className="font-semibold">Asistente de Codificación (¡Hola, soy yo!):</span> La interacción principal se realiza a través de este chat. Simplemente describes los cambios que deseas (ej. "Crea un formulario para registrar usuarios", "Cambia el color del botón principal a verde"), y yo genero y aplico el código necesario en segundo plano. Esto agiliza enormemente el desarrollo, especialmente para tareas comunes y la creación de interfaces.
+                                    </li>
+                                    <li>
+                                        <span className="font-semibold">IA Integrada en la Aplicación (Genkit):</span> Además de ayudar a construir la aplicación, este proyecto utiliza <a href="https://firebase.google.com/docs/genkit" target="_blank" rel="noopener noreferrer" className="text-primary underline">Genkit</a>, el framework de IA de Google, para añadir funcionalidades inteligentes directamente en la aplicación. Un ejemplo en este proyecto es la herramienta <a href="/sign-ease" className="text-primary underline">SignEase</a>, que utiliza un modelo de IA para analizar la validez de una firma digital.
+                                    </li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-lg mb-2">Videos de Demostración</h3>
+                                <p className="text-muted-foreground mb-4">Aprende más sobre cómo funciona Firebase Studio con estos videos.</p>
+                                <div className="space-y-3">
+                                    <a href="https://youtu.be/SfxEa4h9TzU" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted transition-colors">
+                                        <Youtube className="h-8 w-8 text-red-600"/>
+                                        <div>
+                                            <p className="font-medium">Introducción a Firebase Studio (Video en Inglés)</p>
+                                            <p className="text-sm text-muted-foreground">Un vistazo general a las capacidades de Firebase Studio.</p>
+                                        </div>
+                                    </a>
+                                     <a href="https://youtu.be/7_s948nkuCM" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted transition-colors">
+                                        <Youtube className="h-8 w-8 text-red-600"/>
+                                        <div>
+                                            <p className="font-medium">Construyendo una App con Firebase y Gemini (Video en Inglés)</p>
+                                            <p className="text-sm text-muted-foreground">Demostración de cómo construir una aplicación completa con la ayuda de la IA.</p>
+                                        </div>
+                                    </a>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
             </Tabs>
         </div>
     );
