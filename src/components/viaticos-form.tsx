@@ -561,6 +561,15 @@ export function ViaticosForm({}: ViaticosFormProps) {
                   </div>
               </div>
           </div>
+          <div className="flex justify-center items-center border-t border-gray-400">
+            <Image 
+              src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" 
+              alt="Pie de página" 
+              width={1200}
+              height={60}
+              className="w-full object-contain"
+            />
+          </div>
         </div>
         <div className="flex justify-end p-2 mt-4">
             <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
