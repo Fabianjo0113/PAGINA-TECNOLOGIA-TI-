@@ -296,13 +296,11 @@ export function ViaticosForm({}: ViaticosFormProps) {
     const allItems = getValues('items');
     if (!allItems || allItems.length === 0) return;
 
-    // Use the origin from the first item as the reference for all calculations
     const mainTripOrigin = allItems[0]?.origen;
     const currentItem = allItems[index];
     const { destino, fechaSalida, fechaRetorno } = currentItem;
 
     if (!mainTripOrigin || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
-      // Clear values if dates are invalid or destination is missing
       if (new Date(fechaRetorno) < new Date(fechaSalida)) {
         setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -314,20 +312,16 @@ export function ViaticosForm({}: ViaticosFormProps) {
     }
 
     const rates = getViaticoRates(destino, mainTripOrigin);
-
     const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
     const noches = dias > 0 ? dias - 1 : 0;
     
-    // Transporte Intermunicipal: 50% if more than one leg, 100% otherwise.
     let transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
     if (allItems.length > 1) {
         transporteIntermunicipalRate /= 2;
     }
     setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate, { shouldDirty: true });
 
-    // Viaticos, Alimentacion y Transporte Urbano based on nights
     if (noches > 0) {
-      // PERNOCTADO
       const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
       setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate, { shouldDirty: true });
       setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
@@ -336,14 +330,12 @@ export function ViaticosForm({}: ViaticosFormProps) {
       const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
       const esMunicipio = !principalesCiudades.includes(destinoUpper);
       
-      // ALIMENTACION
       const alimentacionRateInfo = esMunicipio
         ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')
         : alimentacionData.find(d => d.ciudad.toUpperCase() === destinoUpper);
       const alimentacionRate = alimentacionRateInfo?.valorDiario ?? 0;
       setValue(`items.${index}.alimentacion`, noches * alimentacionRate, { shouldDirty: true });
 
-      // TRANSPORTE URBANO
       const transporteUrbanoRateInfo = esMunicipio
         ? transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')
         : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destinoUpper);
@@ -351,7 +343,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
       setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate, { shouldDirty: true });
 
     } else {
-      // VIAJE DE UN DÍA (SIN PERNOCTAR)
       setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
       setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
       setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
@@ -382,7 +373,6 @@ export function ViaticosForm({}: ViaticosFormProps) {
   const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
 
   const onSubmit = (data: ViaticosData) => {
-    // Handle form submission
     console.log(data);
   };
   
@@ -423,23 +413,23 @@ export function ViaticosForm({}: ViaticosFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="bg-white p-4 rounded-xl shadow-md relative" id="viaticos-form-container">
+        <div className="bg-white rounded-xl shadow-md relative overflow-hidden" id="viaticos-form-container">
             <div 
                 className="absolute right-0 top-1/2 transform -translate-y-1/2 -mr-3 text-xs font-bold text-gray-400"
                 style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg) translateY(50%)', right: '-12px', top: 'auto', bottom: '20%' }}
             >
                 VIGILADO Supersalud
             </div>
-            <div className="flex justify-between items-center pb-2 border-b border-gray-400">
+            <div className="flex justify-center items-center border-b border-gray-400">
                 <Image 
                     src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" 
                     alt="Encabezado Viáticos" 
-                    width={700}
-                    height={80}
-                    className="object-contain"
+                    width={1200}
+                    height={137}
+                    className="w-full object-contain"
                 />
             </div>
-          <div className="p-2 space-y-2">
+          <div className="p-4 space-y-2">
               {/* Top Info Section */}
               <div className="border border-gray-400 rounded-md text-xs">
                   <div className="grid grid-cols-12">
