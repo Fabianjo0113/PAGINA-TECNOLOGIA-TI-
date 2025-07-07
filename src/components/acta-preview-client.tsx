@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ActaData } from '@/lib/schema';
@@ -53,7 +54,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
     
-    // Preload footer image
     const footerImageUrl = 'https://i.ibb.co/4w1zvJKL/pie-de-pagina.png';
     const footerImage = await new Promise<HTMLImageElement | null>((resolve) => {
         const img = new Image();
@@ -82,78 +82,57 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         backgroundColor: '#ffffff',
         logging: false,
         scrollX: 0,
-        scrollY: 0,
-        windowWidth: formCardElement.scrollWidth,
-        windowHeight: formCardElement.scrollHeight,
+        scrollY: -window.scrollY,
       });
 
       if (canvas.width === 0 || canvas.height === 0) {
         throw new Error("No se pudo capturar el contenido del formulario.");
       }
       
+      const imgData = canvas.toDataURL('image/png', 1.0);
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
       
       const margin = 0;
       const topMargin = 10;
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      
+      const pageContentHeight = pdfHeight - (topMargin * 2);
       const contentWidth = pdfWidth - (margin * 2);
-      
-      const canvasProps = {
-        width: canvas.width,
-        height: canvas.height,
-        ratio: canvas.height / canvas.width,
+
+      const imgProps = pdf.getImageProperties(imgData);
+      const imgRatio = imgProps.height / imgProps.width;
+      const totalImgHeight = contentWidth * imgRatio;
+
+      let yPosition = 0;
+      let pages = 0;
+
+      const addFooterToPage = (pdfInstance: jsPDF) => {
+          const pageCount = pdfInstance.getNumberOfPages();
+          for (let i = 1; i <= pageCount; i++) {
+              pdfInstance.setPage(i);
+              const footerHeight = 10;
+              const footerY = pdfHeight - footerHeight - 2;
+              pdfInstance.addImage(footerImage, 'PNG', margin, footerY, contentWidth, footerHeight);
+          }
       };
-
-      const addFooterToPage = (pdfInstance: jsPDF, pageNum: number) => {
-          pdfInstance.setPage(pageNum);
-          const footerHeight = 10;
-          const footerY = pdfHeight - footerHeight - 2;
-          pdfInstance.addImage(footerImage, 'PNG', margin, footerY, contentWidth, footerHeight);
-      };
-
-      const breakElement = formCardElement.querySelector('.print-break-before') as HTMLElement;
       
-      if (!breakElement) {
-        // Fallback to old slicing logic if no break element is found
-        const totalPdfHeight = contentWidth * canvasProps.ratio;
-        pdf.addImage(canvas.toDataURL('image/png', 1.0), 'PNG', margin, topMargin, contentWidth, totalPdfHeight);
-        addFooterToPage(pdf, 1);
-        return pdf;
-      }
+      while (yPosition > -totalImgHeight) {
+          if (pages > 0) {
+              pdf.addPage();
+          }
+          pdf.addImage(imgData, 'PNG', margin, yPosition + topMargin, contentWidth, totalImgHeight);
+          
+          yPosition -= pageContentHeight;
+          pages++;
 
-      // Calculate the split point
-      const splitPointPx = breakElement.offsetTop * 2; // scale is 2
-
-      // --- Page 1 ---
-      const page1Canvas = document.createElement('canvas');
-      page1Canvas.width = canvasProps.width;
-      page1Canvas.height = splitPointPx;
-      const ctx1 = page1Canvas.getContext('2d');
-      if (ctx1) {
-        ctx1.drawImage(canvas, 0, 0, canvasProps.width, splitPointPx, 0, 0, canvasProps.width, splitPointPx);
-        const page1ImgData = page1Canvas.toDataURL('image/png', 1.0);
-        const page1PdfHeight = contentWidth * (page1Canvas.height / page1Canvas.width);
-        
-        pdf.addImage(page1ImgData, 'PNG', margin, topMargin, contentWidth, page1PdfHeight);
-        addFooterToPage(pdf, 1);
+          if (pages > 20) { 
+              console.error("PDF generation stopped: Exceeded 20 pages.");
+              break;
+          }
       }
       
-      
-      // --- Page 2 ---
-      pdf.addPage();
-      const page2Canvas = document.createElement('canvas');
-      page2Canvas.width = canvasProps.width;
-      page2Canvas.height = canvasProps.height - splitPointPx;
-      const ctx2 = page2Canvas.getContext('2d');
-      if (ctx2) {
-        ctx2.drawImage(canvas, 0, splitPointPx, canvasProps.width, page2Canvas.height, 0, 0, canvasProps.width, page2Canvas.height);
-        const page2ImgData = page2Canvas.toDataURL('image/png', 1.0);
-        const page2PdfHeight = contentWidth * (page2Canvas.height / page2Canvas.width);
-        
-        pdf.addImage(page2ImgData, 'PNG', margin, topMargin, contentWidth, page2PdfHeight);
-        addFooterToPage(pdf, 2);
-      }
+      addFooterToPage(pdf);
       
       return pdf;
 
