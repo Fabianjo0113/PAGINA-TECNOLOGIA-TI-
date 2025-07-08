@@ -7,6 +7,9 @@ import { CartProvider } from '@/context/cart-context';
 export const metadata: Metadata = {
   title: 'Gerencia de T.I.',
   description: 'Aplicación para la gestión de actas de la Gerencia de T.I.',
+  icons: {
+    icon: 'https://i.ibb.co/sxPm1Kj/logo-ti.png',
+  },
 };
 
 export default function RootLayout({
