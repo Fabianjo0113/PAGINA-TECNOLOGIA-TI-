@@ -275,18 +275,20 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
                 style={{ backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')` }}
               >
+              </div>
+            )}
+            
+            {readOnly && (
+              <div className="flex justify-end items-baseline gap-2 px-6 pt-2 -mb-2">
+                <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
                 {initialData?.consecutivo && (
-                  <div className="absolute bottom-1 right-4 text-right">
-                    <div className="flex justify-end items-baseline gap-2">
-                      <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
-                      <p className="text-lg font-bold text-red-600 font-sans">
-                        {initialData.consecutivo}
-                      </p>
-                    </div>
-                  </div>
+                  <p className="text-lg font-bold text-red-600 font-sans">
+                    {initialData.consecutivo}
+                  </p>
                 )}
               </div>
             )}
+
             <CardContent className="p-3 md:p-6 space-y-3">
               <section className="grid grid-cols-12 gap-x-2 text-xs">
                     {/* LEFT COLUMN */}
