@@ -51,6 +51,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       return null;
     }
     
+    window.scrollTo(0, 0);
+    await new Promise(resolve => setTimeout(resolve, 100)); 
+
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
     
@@ -81,12 +84,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
-        scrollX: 0,
-        scrollY: -window.scrollY,
+        width: formCardElement.scrollWidth,
+        height: formCardElement.scrollHeight,
+        windowWidth: formCardElement.scrollWidth,
+        windowHeight: formCardElement.scrollHeight,
       });
 
       if (canvas.width === 0 || canvas.height === 0) {
-        throw new Error("No se pudo capturar el contenido del formulario.");
+        throw new Error("No se pudo capturar el contenido del formulario. El canvas generado está vacío.");
       }
       
       const imgData = canvas.toDataURL('image/png', 1.0);
@@ -118,13 +123,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       };
       
       while (yPosition > -totalImgHeight) {
-          if (pages > 0) {
+          pages++;
+          if (pages > 1) {
               pdf.addPage();
           }
           pdf.addImage(imgData, 'PNG', margin, yPosition + topMargin, contentWidth, totalImgHeight);
           
           yPosition -= pageContentHeight;
-          pages++;
 
           if (pages > 20) { 
               console.error("PDF generation stopped: Exceeded 20 pages.");

@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { EntregaRetiroActaData } from '@/lib/schema';
@@ -50,10 +51,12 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       return null;
     }
     
+    window.scrollTo(0, 0);
+    await new Promise(resolve => setTimeout(resolve, 100));
+
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
 
-    // Preload footer image
     const footerImageUrl = 'https://i.ibb.co/4w1zvJKL/pie-de-pagina.png';
     const footerImage = await new Promise<HTMLImageElement | null>((resolve) => {
         const img = new Image();
@@ -77,8 +80,14 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       await waitForImagesToLoad(formCardElement);
 
       const canvas = await html2canvas(formCardElement, {
-        scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
-        scrollX: 0, scrollY: -window.scrollY,
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        width: formCardElement.scrollWidth,
+        height: formCardElement.scrollHeight,
+        windowWidth: formCardElement.scrollWidth,
+        windowHeight: formCardElement.scrollHeight,
       });
 
       if (canvas.width === 0 || canvas.height === 0) {
@@ -114,13 +123,13 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
       };
       
       while (yPosition > -totalImgHeight) {
-          if (pages > 0) {
+          pages++;
+          if (pages > 1) {
               pdf.addPage();
           }
           pdf.addImage(imgData, 'PNG', margin, yPosition + topMargin, contentWidth, totalImgHeight);
           
           yPosition -= pageContentHeight;
-          pages++;
 
           if (pages > 20) {
               console.error("PDF generation stopped: Exceeded 20 pages.");
