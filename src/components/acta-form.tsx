@@ -277,7 +277,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               >
                 {initialData?.consecutivo && (
                   <div className="absolute bottom-1 right-4 text-right">
-                    <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
                     <div className="flex justify-end items-baseline gap-2">
                       <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
                       <p className="text-lg font-bold text-red-600 font-sans">
