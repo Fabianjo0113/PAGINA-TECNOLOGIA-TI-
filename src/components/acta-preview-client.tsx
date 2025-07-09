@@ -57,7 +57,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
     
-    const footerImageUrl = 'https://i.ibb.co/4w1zvJKL/pie-de-pagina.png';
+    const footerImageUrl = 'https://i.ibb.co/WN4W5Z7C/PIE-DE-PAGINA-tabla-de-viaticos.png';
     const footerImage = await new Promise<HTMLImageElement | null>((resolve) => {
         const img = new Image();
         img.crossOrigin = 'Anonymous';

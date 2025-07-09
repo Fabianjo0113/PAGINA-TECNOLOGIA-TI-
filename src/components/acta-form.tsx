@@ -273,7 +273,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             {readOnly && (
               <div
                 className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
-                style={{ backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')` }}
+                style={{ backgroundImage: `url('https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png')` }}
               >
               </div>
             )}
