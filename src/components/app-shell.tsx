@@ -293,7 +293,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       </Sidebar>
 
       <div className="flex-1 flex flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-sidebar-border bg-sidebar text-sidebar-foreground px-6 shadow-sm">
             <div className="flex items-center gap-2">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-lg font-semibold">{pageTitle}</h1>
@@ -301,14 +301,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             
             <div className="flex items-center gap-4">
               <div className="relative hidden sm:block">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Buscar..." className="pl-8 h-9 w-40 lg:w-64" />
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-sidebar-foreground/60" />
+                  <Input placeholder="Buscar..." className="pl-8 h-9 w-40 lg:w-64 bg-sidebar-border border-sidebar-border placeholder:text-sidebar-foreground/60 focus:bg-sidebar-accent" />
               </div>
               
               {isAdmin && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="relative">
+                    <Button variant="ghost" size="icon" className="relative hover:bg-sidebar-accent">
                       <Bell className="h-5 w-5" />
                        {totalNotifications > 0 && !isNotifLoading && (
                           <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
@@ -343,7 +343,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                {isAdmin && (
                   <Link href="/cart" className="relative">
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="icon" className="hover:bg-sidebar-accent">
                           <ShoppingCart className="h-5 w-5" />
                       </Button>
                       {cartCount > 0 && (
@@ -354,7 +354,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full hover:bg-sidebar-accent">
                     <Avatar className="h-8 w-8">
                        <AvatarImage src={user.photoURL ?? undefined} alt={user.displayName || 'Avatar'} />
                       <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
@@ -391,5 +391,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
