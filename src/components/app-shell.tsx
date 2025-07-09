@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -9,7 +8,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search, User as UserIcon, Bot, Sparkles } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search, User as UserIcon, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -403,10 +402,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <TooltipTrigger asChild>
                     <Button
                         onClick={() => setIsChatOpen(true)}
-                        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-40 bg-primary hover:bg-primary/90 transition-transform hover:scale-110"
+                        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-40 bg-card hover:bg-muted p-2 transition-transform hover:scale-110"
                         aria-label="Abrir Asistente de TI"
                     >
-                        <Sparkles className="h-8 w-8" />
+                        <Image src="https://i.ibb.co/DH4Vrkmr/195.png" alt="Asistente de TI" width={56} height={56} className="object-contain" />
                     </Button>
                 </TooltipTrigger>
                 <TooltipContent side="left">
