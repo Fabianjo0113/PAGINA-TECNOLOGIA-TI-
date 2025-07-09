@@ -20,6 +20,7 @@ import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesC
 import { Input } from '@/components/ui/input';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
 
 const navConfig = [
   { href: '/', label: 'Inicio', icon: Home, adminOnly: false },
@@ -138,6 +139,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase(), [user]);
+  const isFinanciera = useMemo(() => user?.email?.trim().toLowerCase() === FINANCIERA_EMAIL.toLowerCase(), [user]);
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -168,6 +170,11 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
   const navItems = useMemo(() => {
+    if (isFinanciera) {
+      const financieraSection = navConfig.find(item => item.label === 'Financiera');
+      return financieraSection ? [financieraSection] : [];
+    }
+
     return navConfig
         .filter(item => !item.adminOnly || isAdmin) 
         .map(item => {
@@ -179,7 +186,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             return item;
         })
         .filter(Boolean) as (typeof navConfig[number] & { subItems?: typeof navConfig[number]['subItems'] })[];
-  }, [isAdmin]);
+  }, [isAdmin, isFinanciera]);
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;
@@ -382,7 +389,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
               </DropdownMenu>
             </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-auto">
+        <main className="flex-1 bg-muted/30 p-4 sm:p-6 md:p-8 overflow-auto">
             {children}
         </main>
       </div>
