@@ -85,7 +85,11 @@ const knowledgeBaseFlow = ai.defineFlow(
 
       return text;
     } catch (error) {
+      // Specific check for the 503 overload error to provide a user-friendly message.
       if (error instanceof Error) {
+        if (error.message.includes('503') && error.message.includes('model is overloaded')) {
+          return 'El servicio de IA está experimentando una alta demanda en este momento. Por favor, inténtalo de nuevo en unos momentos.';
+        }
         return `Error al procesar la solicitud: ${error.message}`;
       }
       return 'Ocurrió un error inesperado.';
