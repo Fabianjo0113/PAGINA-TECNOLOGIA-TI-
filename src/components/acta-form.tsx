@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
+import SignatureCanvas from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -25,6 +25,7 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findLatestActaBySerial } from '@/app/actions';
+import type { SignatureCanvasRef } from '@/components/signature-canvas';
 
 
 interface ActaFormProps {
@@ -271,10 +272,14 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             className="w-full max-w-5xl shadow-2xl rounded-lg bg-white"
           >
             {readOnly && (
-              <div
-                className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
-                style={{ backgroundImage: `url('https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png')` }}
-              >
+              <div className="w-full relative">
+                <Image
+                  src="https://i.ibb.co/gMPKRrc/ECABEZADO-TABLA-DE-VIATICOS.png"
+                  alt="Encabezado de Acta"
+                  width={2100}
+                  height={200}
+                  className="w-full h-auto"
+                />
               </div>
             )}
             
