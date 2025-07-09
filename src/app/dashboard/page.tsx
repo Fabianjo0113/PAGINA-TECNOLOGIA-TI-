@@ -91,6 +91,23 @@ const renderActiveShape = (props: any) => {
   );
 };
 
+const CustomizedYAxisTick = (props: any) => {
+  const { x, y, payload } = props;
+  const maxChars = 20; // Max characters to show before truncating
+  const tickValue = payload.value.length > maxChars
+    ? `${payload.value.substring(0, maxChars)}...`
+    : payload.value;
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <title>{payload.value}</title>
+      <text x={0} y={0} dy={4} textAnchor="end" fill="hsl(var(--muted-foreground))" fontSize={11}>
+        {tickValue}
+      </text>
+    </g>
+  );
+};
+
 
 export default function DashboardPage() {
   const [maintenanceActas, setMaintenanceActas] = useState<(ActaData & { id: string })[]>([]);
@@ -355,10 +372,8 @@ export default function DashboardPage() {
         </div>
 
         <div className="space-y-4">
-            <div className="space-y-1">
-                <h2 className="text-2xl font-bold">Distribución de Equipos por Regional</h2>
-                <p className="text-muted-foreground">Desglose de activos por municipio en cada regional.</p>
-            </div>
+            <h2 className="text-2xl font-bold">Distribución de Equipos por Regional</h2>
+            <p className="text-muted-foreground">Desglose de activos por municipio en cada regional.</p>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {inventoryByRegionalAndLocation.map(({ regional, locations }) => (
                     <Card key={regional} className="transition-all duration-300 hover:shadow-xl">
@@ -368,10 +383,10 @@ export default function DashboardPage() {
                         </CardHeader>
                         <CardContent>
                             <ResponsiveContainer width="100%" height={250}>
-                                <BarChart data={locations} layout="vertical" margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
+                                <BarChart data={locations} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
                                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
                                     <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={100} stroke="hsl(var(--muted-foreground))" interval={0} />
+                                    <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={<CustomizedYAxisTick />} />
                                     <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<CustomTooltip />} />
                                     <Bar dataKey="value" name="Equipos" radius={[0, 8, 8, 0]} barSize={15}>
                                         {locations.map((entry, index) => (
