@@ -39,7 +39,7 @@ const navConfig = [
     icon: Wrench,
     adminOnly: false,
     subItems: [
-        { href: '/sign-ease', label: 'SignEase', icon: FilePenLine, adminOnly: false },
+        { href: '/dashboard', label: 'Reportes y Estadísticas', icon: LayoutDashboard, adminOnly: false },
     ]
   },
   {
@@ -89,7 +89,6 @@ const navConfig = [
     adminOnly: true,
     subItems: [
         { href: '/admin/users', label: 'Usuarios', icon: Users, adminOnly: true },
-        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard, adminOnly: true },
         { href: '/admin/lider-proceso', label: 'Líderes', icon: Briefcase, adminOnly: true },
     ]
   }
