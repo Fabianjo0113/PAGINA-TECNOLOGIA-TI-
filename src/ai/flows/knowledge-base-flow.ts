@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview A knowledge base AI agent that answers questions based on a specific webpage.
+ * @fileOverview A knowledge base AI agent that answers questions based on specific webpages.
  *
  * - queryKnowledgeBase - A function that handles querying the knowledge base.
  * - KnowledgeBaseInput - The input type for the queryKnowledgeBase function.
@@ -16,8 +16,11 @@ export type KnowledgeBaseInput = z.infer<typeof KnowledgeBaseInputSchema>;
 const KnowledgeBaseOutputSchema = z.string();
 export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
 
-const KNOWLEDGE_BASE_URL =
-  'https://mutualsereps.atlassian.net/wiki/spaces/MDS/overview';
+// Changed to an array to support multiple sources
+const KNOWLEDGE_BASE_URLS = [
+  'https://mutualsereps.atlassian.net/wiki/spaces/MDS/overview',
+  'https://mutualsereps.atlassian.net/wiki/spaces/MDS/pages/3012198509/TI-MA-003+Configurar+VPN'
+];
 
 async function fetchPageContent(url: string): Promise<string> {
   try {
@@ -25,21 +28,23 @@ async function fetchPageContent(url: string): Promise<string> {
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
         throw new Error(
-          'Could not access the knowledge base URL. The page might be private and require a login.'
+          `Could not access the knowledge base URL: ${url}. The page might be private and require a login.`
         );
       }
       throw new Error(
-        `Failed to fetch page: ${response.status} ${response.statusText}`
+        `Failed to fetch page ${url}: ${response.status} ${response.statusText}`
       );
     }
+    // Get the text content from the HTML to provide cleaner data to the model
     return await response.text();
   } catch (error) {
-    console.error('Error fetching knowledge base content:', error);
+    console.error(`Error fetching knowledge base content from ${url}:`, error);
     if (error instanceof Error) {
-      throw error;
+      // Re-throwing to be caught in the flow and reported to the user
+      throw new Error(`Error fetching content from ${url}. Details: ${error.message}`);
     }
     throw new Error(
-      'An unknown error occurred while fetching the knowledge base content.'
+      `An unknown error occurred while fetching content from ${url}.`
     );
   }
 }
@@ -58,16 +63,21 @@ const knowledgeBaseFlow = ai.defineFlow(
   },
   async query => {
     try {
-      const pageContent = await fetchPageContent(KNOWLEDGE_BASE_URL);
+      // Fetch content from all configured URLs in parallel
+      const pageContentPromises = KNOWLEDGE_BASE_URLS.map(url => fetchPageContent(url));
+      const allPageContents = await Promise.all(pageContentPromises);
+      
+      // Join the content from all pages, separated by a clear marker
+      const combinedContent = allPageContents.join('\n\n--- SEPARADOR DE DOCUMENTO ---\n\n');
 
       const {text} = await ai.generate({
-        prompt: `You are an expert assistant. You will be given the HTML content of a knowledge base article.
+        prompt: `You are an expert assistant. You will be given the HTML content of one or more knowledge base articles.
             Your task is to answer the user's question based *only* on the information contained within that HTML document.
             Ignore HTML tags and focus on the textual content. If the answer is not in the document, state that you cannot find the information in the provided context.
             
             DOCUMENT HTML:
             ---
-            ${pageContent}
+            ${combinedContent}
             ---
             
             USER'S QUESTION:
