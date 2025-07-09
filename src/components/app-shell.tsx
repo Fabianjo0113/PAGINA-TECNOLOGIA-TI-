@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search, User as UserIcon, Bot } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search, User as UserIcon, Bot, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount } from '@/app/actions';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { FloatingChat } from './floating-chat';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -40,7 +41,6 @@ const navConfig = [
     adminOnly: false,
     subItems: [
         { href: '/sign-ease', label: 'SignEase', icon: FilePenLine, adminOnly: false },
-        { href: '/knowledge-base', label: 'Asistente de TI', icon: Bot, adminOnly: false },
     ]
   },
   {
@@ -124,6 +124,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [openMenus, setOpenMenus] = useState<string | null>(null);
   const { cartCount } = useCart();
+  const [isChatOpen, setIsChatOpen] = useState(false);
   
   const [notificationCounts, setNotificationCounts] = useState({
     pendingOrders: 0,
@@ -396,17 +397,16 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             {children}
         </main>
         
+        <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
         <TooltipProvider>
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Button
-                        asChild
-                        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-40 bg-primary hover:bg-primary/90"
-                        aria-label="Asistente de TI"
+                        onClick={() => setIsChatOpen(true)}
+                        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-40 bg-primary hover:bg-primary/90 transition-transform hover:scale-110"
+                        aria-label="Abrir Asistente de TI"
                     >
-                        <Link href="/knowledge-base">
-                            <Bot className="h-7 w-7" />
-                        </Link>
+                        <Sparkles className="h-8 w-8" />
                     </Button>
                 </TooltipTrigger>
                 <TooltipContent side="left">
