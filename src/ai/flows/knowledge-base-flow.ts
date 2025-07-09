@@ -17,7 +17,7 @@ const KnowledgeBaseOutputSchema = z.string();
 export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
 
 const KNOWLEDGE_BASE_URL =
-  'https://mutualsereps.atlassian.net/wiki/spaces/MDS/pages/3012198509/TI-MA-003+Configurar+VPN';
+  'https://mutualsereps.atlassian.net/wiki/spaces/MDS/overview';
 
 async function fetchPageContent(url: string): Promise<string> {
   try {
