@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -17,6 +18,8 @@ import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount } from '@/app/actions';
 import { Input } from '@/components/ui/input';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
@@ -392,6 +395,26 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <main className="flex-1 bg-muted/30 p-4 sm:p-6 md:p-8 overflow-auto">
             {children}
         </main>
+        
+        <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button
+                        asChild
+                        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-40 bg-primary hover:bg-primary/90"
+                        aria-label="Asistente de TI"
+                    >
+                        <Link href="/knowledge-base">
+                            <Bot className="h-7 w-7" />
+                        </Link>
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="left">
+                    <p>Asistente de TI</p>
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+
       </div>
     </SidebarProvider>
   );
