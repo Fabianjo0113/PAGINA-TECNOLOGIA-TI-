@@ -287,7 +287,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       </Sidebar>
 
       <div className="flex-1 flex flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-sidebar text-sidebar-foreground px-6 shadow-sm">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
             <div className="flex items-center gap-2">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-lg font-semibold">{pageTitle}</h1>
@@ -296,13 +296,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             <div className="flex items-center gap-4">
               <div className="relative hidden sm:block">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Buscar..." className="pl-8 h-9 w-40 lg:w-64 bg-background text-foreground" />
+                  <Input placeholder="Buscar..." className="pl-8 h-9 w-40 lg:w-64" />
               </div>
               
               {isAdmin && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="relative hover:bg-sidebar-accent">
+                    <Button variant="ghost" size="icon" className="relative">
                       <Bell className="h-5 w-5" />
                        {totalNotifications > 0 && !isNotifLoading && (
                           <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
@@ -337,7 +337,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                {isAdmin && (
                   <Link href="/cart" className="relative">
-                      <Button variant="ghost" size="icon" className="hover:bg-sidebar-accent">
+                      <Button variant="ghost" size="icon">
                           <ShoppingCart className="h-5 w-5" />
                       </Button>
                       {cartCount > 0 && (
