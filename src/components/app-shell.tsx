@@ -196,7 +196,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   }, [pathname, navItems]);
 
   const toggleMenu = (label: string) => {
-    setOpenMenus(prev => prev === label ? null : label);
+    setOpenMenus(prev => 
+        prev === label ? null : label
+    );
   };
 
   useEffect(() => {
@@ -218,6 +220,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   };
 
   const pageTitle = getPageTitle();
+
+  if (publicRoutes.includes(pathname)) {
+    return <>{children}</>;
+  }
 
   if (loading || !user) {
     return (
@@ -385,3 +391,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
