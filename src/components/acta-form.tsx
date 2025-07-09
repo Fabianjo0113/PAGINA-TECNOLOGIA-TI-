@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

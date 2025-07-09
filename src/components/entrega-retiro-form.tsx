@@ -15,7 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Eye, Save, Trash2, PlusCircle, Trash, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { cn } from '@/lib/utils';

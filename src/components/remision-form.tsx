@@ -17,7 +17,7 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import Image from 'next/image';
 
 interface RemisionFormProps {
