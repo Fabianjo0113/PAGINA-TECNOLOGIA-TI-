@@ -18,8 +18,7 @@ export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
 
 // Changed to an array to support multiple sources
 const KNOWLEDGE_BASE_URLS = [
-  'https://mutualsereps.atlassian.net/wiki/spaces/MDS/overview',
-  'https://mutualsereps.atlassian.net/wiki/spaces/MDS/pages/3012198509/TI-MA-003+Configurar+VPN'
+  'https://www.mutualser.com/'
 ];
 
 async function fetchPageContent(url: string): Promise<string> {

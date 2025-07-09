@@ -64,7 +64,7 @@ export function FloatingChat({ isOpen, onClose }: FloatingChatProps) {
             <CardHeader className="flex flex-row items-center justify-between border-b p-4">
                 <div className="space-y-1">
                     <CardTitle className="text-lg flex items-center gap-2">
-                        <Image src="https://i.ibb.co/DH4Vrkmr/195.png" alt="Asistente de TI Icon" width={24} height={24} />
+                        <Image src="https://i.ibb.co/PZmsLqqZ/logo-chat.png" alt="Asistente de TI Icon" width={24} height={24} />
                         Asistente de TI
                     </CardTitle>
                     <CardDescription className="text-xs">Respuestas basadas en la documentación oficial.</CardDescription>

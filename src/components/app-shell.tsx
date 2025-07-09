@@ -405,7 +405,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-40 bg-card hover:bg-muted p-2 transition-transform hover:scale-110"
                         aria-label="Abrir Asistente de TI"
                     >
-                        <Image src="https://i.ibb.co/DH4Vrkmr/195.png" alt="Asistente de TI" width={56} height={56} className="object-contain" />
+                        <Image src="https://i.ibb.co/PZmsLqqZ/logo-chat.png" alt="Asistente de TI" width={56} height={56} className="object-contain" />
                     </Button>
                 </TooltipTrigger>
                 <TooltipContent side="left">
