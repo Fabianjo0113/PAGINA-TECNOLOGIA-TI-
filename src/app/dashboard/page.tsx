@@ -20,7 +20,6 @@ import {
   ResponsiveContainer,
   Legend,
   Tooltip,
-  Sector,
 } from 'recharts';
 import { addMonths, isPast, differenceInDays, format, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -43,52 +42,6 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     );
   }
   return null;
-};
-
-const renderActiveShape = (props: any) => {
-  const RADIAN = Math.PI / 180;
-  const { cx, cy, midAngle, innerRadius, outerRadius, startAngle, endAngle, fill, payload, percent, value } = props;
-  const sin = Math.sin(-RADIAN * midAngle);
-  const cos = Math.cos(-RADIAN * midAngle);
-  const sx = cx + (outerRadius + 10) * cos;
-  const sy = cy + (outerRadius + 10) * sin;
-  const mx = cx + (outerRadius + 30) * cos;
-  const my = cy + (outerRadius + 30) * sin;
-  const ex = mx + (cos >= 0 ? 1 : -1) * 22;
-  const ey = my;
-  const textAnchor = cos >= 0 ? 'start' : 'end';
-
-  return (
-    <g>
-      <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill} className="font-bold text-lg">
-        {payload.name}
-      </text>
-      <Sector
-        cx={cx}
-        cy={cy}
-        innerRadius={innerRadius}
-        outerRadius={outerRadius}
-        startAngle={startAngle}
-        endAngle={endAngle}
-        fill={fill}
-      />
-      <Sector
-        cx={cx}
-        cy={cy}
-        startAngle={startAngle}
-        endAngle={endAngle}
-        innerRadius={outerRadius + 6}
-        outerRadius={outerRadius + 10}
-        fill={fill}
-      />
-      <path d={`M${sx},${sy}L${mx},${my}L${ex},${ey}`} stroke={fill} fill="none" />
-      <circle cx={ex} cy={ey} r={2} fill={fill} stroke="none" />
-      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} textAnchor={textAnchor} fill="hsl(var(--foreground))">{`${value} Equipos`}</text>
-      <text x={ex + (cos >= 0 ? 1 : -1) * 12} y={ey} dy={18} textAnchor={textAnchor} fill="hsl(var(--muted-foreground))">
-        {`( ${(percent * 100).toFixed(2)}% )`}
-      </text>
-    </g>
-  );
 };
 
 const CustomizedYAxisTick = (props: any) => {
@@ -114,8 +67,6 @@ export default function DashboardPage() {
   const [deliveryActas, setDeliveryActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeIndex, setActiveIndex] = useState(0);
-
 
   useEffect(() => {
     async function fetchData() {
@@ -211,10 +162,40 @@ export default function DashboardPage() {
       locations: Object.entries(locations).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value),
     }));
   }, [inventory]);
-  
-  const onPieEnter = useCallback((_: any, index: number) => {
-    setActiveIndex(index);
-  }, []);
+
+  const aggregateByModel = (type: string, isAssociatedDevice = false) => {
+    const items = isAssociatedDevice
+        ? inventory.map(item => item[type as keyof typeof item]).filter(Boolean)
+        : inventory.filter(item => item.tipoEquipo && item.tipoEquipo.toLowerCase() === type.toLowerCase());
+
+    const counts = items.reduce((acc, item) => {
+        const model = (isAssociatedDevice ? (item as any)?.marcaModelo : (item as InventarioEquipoData)?.modelo) || 'Sin Modelo';
+        acc[model] = (acc[model] || 0) + 1;
+        return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(counts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a,b) => b.value - a.value)
+      .slice(0, 10);
+  };
+
+  const computersByModel = useMemo(() => {
+      const desktopCounts = aggregateByModel('escritorio');
+      const laptopCounts = aggregateByModel('portatil');
+      const combined = [...desktopCounts, ...laptopCounts].reduce((acc, item) => {
+          acc[item.name] = (acc[item.name] || 0) + item.value;
+          return acc;
+      }, {} as Record<string, number>);
+      
+      return Object.entries(combined)
+          .map(([name, value]) => ({ name, value }))
+          .sort((a,b) => b.value - a.value)
+          .slice(0, 10);
+  }, [inventory]);
+
+  const printersByModel = useMemo(() => aggregateByModel('impresora', true), [inventory]);
+  const scannersByModel = useMemo(() => aggregateByModel('escaner', true), [inventory]);
 
   if (loading) {
     return <DashboardLoading />;
@@ -341,31 +322,91 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 gap-6">
             <Card className="transition-all duration-300 hover:shadow-xl">
                 <CardHeader>
-                    <CardTitle>Inventario por Tipo</CardTitle>
+                    <CardTitle>Inventario por Tipo de Equipo</CardTitle>
                     <CardDescription>Distribución de equipos por tipo.</CardDescription>
                 </CardHeader>
-                <CardContent>
-                     <ResponsiveContainer width="100%" height={260}>
+                <CardContent className="h-[250px]">
+                     <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                           <Pie
                             data={inventoryByType}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            innerRadius={60}
-                            outerRadius={100}
-                            paddingAngle={5}
                             dataKey="value"
                             nameKey="name"
-                            activeIndex={activeIndex}
-                            activeShape={renderActiveShape}
-                            onMouseEnter={onPieEnter}
+                            cx="50%"
+                            cy="50%"
+                            outerRadius={80}
+                            fill="hsl(var(--chart-1))"
+                            label={(entry) => `${entry.name} (${entry.value})`}
                           >
                             {inventoryByType.map((entry, index) => (
                               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                             ))}
                           </Pie>
+                          <Tooltip content={<CustomTooltip />} />
+                          <Legend />
                         </PieChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="transition-all duration-300 hover:shadow-xl">
+                <CardHeader>
+                    <CardTitle>Equipos de Cómputo por Modelo</CardTitle>
+                    <CardDescription>Top 10 modelos de computadores y portátiles.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={computersByModel} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+                            <XAxis type="number" hide />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={<CustomizedYAxisTick />} />
+                            <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<CustomTooltip />} />
+                            <Bar dataKey="value" name="Cantidad" radius={[0, 8, 8, 0]} barSize={15}>
+                                {computersByModel.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+             <Card className="transition-all duration-300 hover:shadow-xl">
+                <CardHeader>
+                    <CardTitle>Impresoras por Modelo</CardTitle>
+                    <CardDescription>Top 10 modelos de impresoras.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={printersByModel} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+                            <XAxis type="number" hide />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={<CustomizedYAxisTick />} />
+                            <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<CustomTooltip />} />
+                            <Bar dataKey="value" name="Cantidad" radius={[0, 8, 8, 0]} barSize={15}>
+                                {printersByModel.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+        </div>
+        <div className="grid grid-cols-1 gap-6">
+             <Card className="transition-all duration-300 hover:shadow-xl">
+                <CardHeader>
+                    <CardTitle>Escáneres por Modelo</CardTitle>
+                    <CardDescription>Top 10 modelos de escáneres.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={scannersByModel} layout="vertical" margin={{ top: 5, right: 20, left: 20, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
+                            <XAxis type="number" hide />
+                            <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} width={120} tick={<CustomizedYAxisTick />} />
+                            <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<CustomTooltip />} />
+                            <Bar dataKey="value" name="Cantidad" radius={[0, 8, 8, 0]} barSize={15}>
+                                {scannersByModel.map((entry, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
+                            </Bar>
+                        </BarChart>
                     </ResponsiveContainer>
                 </CardContent>
             </Card>
