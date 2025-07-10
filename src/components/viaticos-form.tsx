@@ -22,6 +22,7 @@ import { getViaticoRates, viaticosData, transporteUrbanoData, alimentacionData }
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula } from '@/app/actions';
+import { conversor } from 'numero-a-letras';
 
 interface ViaticosFormProps {
   onSubmit: (data: ViaticosData) => Promise<void>;
@@ -415,8 +416,14 @@ export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
   }, [items]);
 
   useEffect(() => {
-    form.setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
-  }, [totals.total, form]);
+    try {
+      const textValue = conversor.aLetras(totals.total);
+      setValue('valorEnLetras', `SON: ${textValue} PESOS M/CTE`);
+    } catch (error) {
+      console.error("Error converting number to words:", error);
+      setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
+    }
+  }, [totals.total, setValue]);
 
   const allLocationsOptions = React.useMemo(() => {
     const allLabels = new Set(viaticosData.map(m => m.municipio.charAt(0) + m.municipio.slice(1).toLowerCase()));
