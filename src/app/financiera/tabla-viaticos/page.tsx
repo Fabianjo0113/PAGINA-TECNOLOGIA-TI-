@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plane, Bus, Utensils } from 'lucide-react';
 import { viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { cn } from '@/lib/utils';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -45,9 +46,9 @@ export default function TablaViaticosPage() {
             <CardContent>
             <div className="overflow-auto max-h-[600px] relative">
                 <Table className="border border-collapse min-w-full">
-                <TableHeader className="sticky top-0 z-10">
+                <TableHeader className="sticky top-0 z-30">
                     <TableRow className="bg-gray-100">
-                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px] sticky left-0 bg-gray-100 z-20">MUNICIPIO</TableHead>
+                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px] sticky left-0 bg-gray-100 z-40">MUNICIPIO</TableHead>
                     {cities.map(city => (
                         <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black p-1 bg-gray-100">{city}</TableHead>
                     ))}
