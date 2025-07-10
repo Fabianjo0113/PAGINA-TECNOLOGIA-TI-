@@ -24,7 +24,8 @@ import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula } from '@/app/actions';
 
 interface ViaticosFormProps {
-  // Define props if needed, e.g., onSubmit, initialData
+  onSubmit: (data: ViaticosData) => Promise<void>;
+  isLoading: boolean;
 }
 
 // Function to format numbers as currency
@@ -153,7 +154,7 @@ const DatePickerInPopover = ({ value, onChange }: { value?: Date, onChange: (dat
 };
 
 
-export function ViaticosForm({}: ViaticosFormProps) {
+export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
   const form = useForm<ViaticosData>({
     resolver: zodResolver(ViaticosDataSchema),
     defaultValues: {
@@ -377,9 +378,18 @@ export function ViaticosForm({}: ViaticosFormProps) {
 
   const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
   const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
+  
+  const handleFormSubmit = (data: ViaticosData) => {
+    const solicitanteFirma = solicitanteSignatureRef.current?.toDataURL();
+    const autorizaFirma = autorizaSignatureRef.current?.toDataURL();
 
-  const onSubmit = (data: ViaticosData) => {
-    console.log(data);
+    const finalData = {
+      ...data,
+      firmaSolicitanteFirma: solicitanteFirma || '',
+      firmaAutorizaFirma: autorizaFirma || '',
+    };
+    
+    onSubmit(finalData);
   };
   
   const items = form.watch('items');
@@ -418,7 +428,7 @@ export function ViaticosForm({}: ViaticosFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+      <form onSubmit={form.handleSubmit(handleFormSubmit)}>
         <div className="bg-white rounded-xl shadow-md relative overflow-hidden" id="viaticos-form-container">
             <div 
                 className="absolute right-0 top-1/2 transform -translate-y-1/2 -mr-3 text-xs font-bold text-gray-400"
@@ -578,7 +588,10 @@ export function ViaticosForm({}: ViaticosFormProps) {
           </div>
         </div>
         <div className="flex justify-end p-2 mt-4">
-            <Button type="submit"><Save className="mr-2 h-4 w-4" /> Generar Viático</Button>
+            <Button type="submit" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                {isLoading ? 'Guardando...' : 'Guardar Viático'}
+            </Button>
         </div>
       </form>
     </Form>
