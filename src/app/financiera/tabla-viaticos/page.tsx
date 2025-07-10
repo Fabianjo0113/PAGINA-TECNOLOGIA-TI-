@@ -43,21 +43,21 @@ export default function TablaViaticosPage() {
             </CardTitle>
             </CardHeader>
             <CardContent>
-            <div className="overflow-x-auto">
+            <div className="overflow-auto max-h-[600px] relative">
                 <Table className="border border-collapse min-w-full">
-                <TableHeader>
+                <TableHeader className="sticky top-0 z-10">
                     <TableRow className="bg-gray-100">
-                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px]">MUNICIPIO</TableHead>
+                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px] sticky left-0 bg-gray-100 z-20">MUNICIPIO</TableHead>
                     {cities.map(city => (
-                        <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black p-1">{city}</TableHead>
+                        <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black p-1 bg-gray-100">{city}</TableHead>
                     ))}
                     </TableRow>
                     <TableRow className="bg-gray-100">
                     {cities.map(city => (
                         <React.Fragment key={`${city}-cols`}>
-                        <TableHead className="border text-center font-semibold text-black text-xs p-1">VIATICOS PERNOCTADOS</TableHead>
-                        <TableHead className="border text-center font-semibold text-black text-xs p-1">VIATICO SIN PERNOCTAR</TableHead>
-                        <TableHead className="border text-center font-semibold text-black text-xs p-1">TRANSPORTE</TableHead>
+                        <TableHead className="border text-center font-semibold text-black text-xs p-1 bg-gray-100">VIATICOS PERNOCTADOS</TableHead>
+                        <TableHead className="border text-center font-semibold text-black text-xs p-1 bg-gray-100">VIATICO SIN PERNOCTAR</TableHead>
+                        <TableHead className="border text-center font-semibold text-black text-xs p-1 bg-gray-100">TRANSPORTE</TableHead>
                         </React.Fragment>
                     ))}
                     </TableRow>
@@ -66,12 +66,12 @@ export default function TablaViaticosPage() {
                     {Object.entries(groupedData).map(([sectionName, items]) => (
                         <React.Fragment key={sectionName}>
                             <TableRow>
-                                <TableCell className="font-bold border p-2 bg-gray-50">{sectionName}</TableCell>
+                                <TableCell className="font-bold border p-2 bg-gray-50 sticky left-0 z-20">{sectionName}</TableCell>
                                 <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50"></TableCell>
                             </TableRow>
                             {items.map((item) => (
                             <TableRow key={item.municipio}>
-                                <TableCell className="border p-2 font-medium">{item.municipio}</TableCell>
+                                <TableCell className="border p-2 font-medium sticky left-0 bg-white z-10">{item.municipio}</TableCell>
                                 <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[0])}</TableCell>
                                 <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[1])}</TableCell>
                                 <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[2])}</TableCell>
