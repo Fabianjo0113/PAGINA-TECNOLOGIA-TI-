@@ -13,14 +13,14 @@ export const viaticosData = [
   { municipio: "SOPLAVIENTO", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 84000] },
 
   // BOLIVAR CENTRO
-  { municipio: "EL CARMEN DE BOLIVAR", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 100000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 80000], elCarmen: [], magangue: [150000, 110000, 80000] },
-  { municipio: "SAN JUAN NEPOMUCENO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 115000], elCarmen: [100000, 30000, 40000] },
-  { municipio: "SAN JACINTO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 115000], elCarmen: [100000, 30000, 30000] },
-  { municipio: "CORDOBA", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 100000], elCarmen: [100000, 30000, 60000] },
-  { municipio: "ZAMBRANO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 90000], elCarmen: [100000, 30000, 30000] },
-  { municipio: "EL GUAMO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 100000], elCarmen: [100000, 30000, 75000] },
-  { municipio: "CALAMAR", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 110000], elCarmen: [100000, 30000, 100000] },
-  { municipio: "ARROYO HONDO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 130000], elCarmen: [100000, 30000, 120000] },
+  { municipio: "EL CARMEN DE BOLIVAR", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 100000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 80000], elCarmen: [], magangue: [150000, 110000, 80000] },
+  { municipio: "SAN JUAN NEPOMUCENO", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 115000], elCarmen: [100000, 30000, 40000] },
+  { municipio: "SAN JACINTO", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 115000], elCarmen: [100000, 30000, 30000] },
+  { municipio: "CORDOBA", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 100000], elCarmen: [100000, 30000, 60000] },
+  { municipio: "ZAMBRANO", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 90000], elCarmen: [100000, 30000, 30000] },
+  { municipio: "EL GUAMO", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 100000], elCarmen: [100000, 30000, 75000] },
+  { municipio: "CALAMAR", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 110000], elCarmen: [100000, 30000, 100000] },
+  { municipio: "ARROYO HONDO", section: "BOLIVAR CENTRO", cartagena: [100000, 110000, 130000], elCarmen: [100000, 30000, 120000] },
   
   // BOLIVAR SUR
   { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
