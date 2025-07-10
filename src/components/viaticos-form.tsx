@@ -295,58 +295,64 @@ export function ViaticosForm({}: ViaticosFormProps) {
   const calculateAndSetValues = useCallback((index: number) => {
     const allItems = getValues('items');
     if (!allItems || allItems.length === 0) return;
-
+  
     const mainTripOrigin = allItems[0]?.origen;
     const currentItem = allItems[index];
     const { destino, fechaSalida, fechaRetorno } = currentItem;
-
-    if (!mainTripOrigin || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
-      if (new Date(fechaRetorno) < new Date(fechaSalida)) {
-        setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
-        setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-      }
+  
+    // Clear values and exit if dates are invalid
+    if (!fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
+      setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
+      setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+      setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+      setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+      setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
       return;
     }
-
+  
     const rates = getViaticoRates(destino, mainTripOrigin);
     const dias = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
     const noches = dias > 0 ? dias - 1 : 0;
-    
+  
+    // --- Transporte Intermunicipal ---
     let transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
+    // Divide by 2 if it's a multi-destination trip (more than one item)
     if (allItems.length > 1) {
-        transporteIntermunicipalRate /= 2;
+      transporteIntermunicipalRate /= 2;
     }
     setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate, { shouldDirty: true });
-
+  
+    // --- Calculations based on whether the trip is overnight ---
     if (noches > 0) {
+      // OVERNIGHT TRIP
       const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
       setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate, { shouldDirty: true });
       setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-
-      const destinoUpper = destino.toUpperCase();
+  
+      const destinoUpper = destino?.toUpperCase() || '';
       const principalesCiudades = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'BOGOTA', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
       const esMunicipio = !principalesCiudades.includes(destinoUpper);
-      
+  
+      // Alimentacion
       const alimentacionRateInfo = esMunicipio
         ? alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')
         : alimentacionData.find(d => d.ciudad.toUpperCase() === destinoUpper);
       const alimentacionRate = alimentacionRateInfo?.valorDiario ?? 0;
       setValue(`items.${index}.alimentacion`, noches * alimentacionRate, { shouldDirty: true });
-
+  
+      // Transporte Urbano
       const transporteUrbanoRateInfo = esMunicipio
         ? transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')
         : transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destinoUpper);
       const transporteUrbanoRate = transporteUrbanoRateInfo?.valorDiario ?? 0;
       setValue(`items.${index}.transporteUrbano`, noches * transporteUrbanoRate, { shouldDirty: true });
-
+  
     } else {
+      // SAME-DAY TRIP
       setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
       setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
       setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-      
+  
       const viaticosSinPernoctarRate = rates && rates[1] ? rates[1] : 0;
       setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate, { shouldDirty: true });
     }
