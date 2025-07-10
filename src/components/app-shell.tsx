@@ -69,7 +69,8 @@ const navConfig = [
     adminOnly: true,
     subItems: [
         { href: '/financiera', label: 'Dashboard', icon: LayoutDashboard, adminOnly: true },
-        { href: '/financiera/viaticos', label: 'Viáticos', icon: Plane, adminOnly: true },
+        { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: Plane, adminOnly: true },
+        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List, adminOnly: true },
         { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, adminOnly: true },
     ]
   },

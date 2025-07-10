@@ -1,8 +1,7 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -1045,4 +1044,118 @@ export async function updateUserProfileByAdmin(userId: string, data: Partial<Use
         console.error("Error updating user profile by admin: ", error);
         return { error: `Failed to update user profile. Details: ${error.message}` };
     }
+}
+
+
+// --- Viaticos Actions ---
+
+export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = ViaticosDataSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'viaticosConsecutivo');
+  let consecutivoFormattedForToast = 'N/A';
+
+  try {
+    const newViaticoId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextConsecutivoValue = 1;
+      if (counterSnap.exists()) {
+        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+
+      const consecutivoFormatted = `VIA-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      consecutivoFormattedForToast = consecutivoFormatted;
+
+      const payload = {
+        ...validation.data,
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+        fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : Timestamp.now(),
+        items: validation.data.items.map(item => ({
+          ...item,
+          fechaSalida: item.fechaSalida ? Timestamp.fromDate(new Date(item.fechaSalida)) : null,
+          fechaRetorno: item.fechaRetorno ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null,
+        })),
+      };
+      
+      const newViaticoRef = doc(collection(db, 'viaticos'));
+      transaction.set(newViaticoRef, payload);
+
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      return newViaticoRef.id;
+    });
+
+    revalidatePath('/financiera/viaticos/historial');
+    revalidatePath(`/financiera/viaticos/${newViaticoId}`);
+    return { id: newViaticoId, consecutivoPlaceholder: consecutivoFormattedForToast };
+
+  } catch (error: any) {
+    console.error("Error saving viatico with transaction: ", error);
+    let detailedErrorMessage = 'An unknown error occurred during the transaction.';
+    if (error instanceof Error) {
+        detailedErrorMessage = error.message;
+    }
+    return { error: `Failed to save viatico. Details: ${detailedErrorMessage}` };
+  }
+}
+
+export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> {
+  try {
+    const viaticosCollection = collection(db, 'viaticos');
+    const q = query(viaticosCollection, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: (data.fecha as Timestamp)?.toDate(),
+        items: data.items.map((item: any) => ({
+          ...item,
+          fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
+          fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
+        })),
+      } as ViaticosData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching viaticos: ", error);
+    return [];
+  }
+}
+
+export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'viaticos', id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: (data.fecha as Timestamp)?.toDate(),
+         items: data.items.map((item: any) => ({
+          ...item,
+          fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
+          fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
+        })),
+      } as ViaticosData & { id: string };
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching viatico: ", error);
+    return null;
+  }
 }
