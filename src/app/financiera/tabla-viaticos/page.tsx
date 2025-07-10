@@ -1,12 +1,13 @@
 
 "use client";
 
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils } from 'lucide-react';
+import { Plane, Bus, Utensils, Search } from 'lucide-react';
 import { viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -20,21 +21,53 @@ const formatCurrency = (value: number | undefined | null) => {
 
 export default function TablaViaticosPage() {
   const cities = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredGroupedData = useMemo(() => {
+    const grouped = viaticosData.reduce((acc, item) => {
+      const section = (item as any).section || 'INDEFINIDO';
+      if (!acc[section]) {
+        acc[section] = [];
+      }
+      acc[section].push(item);
+      return acc;
+    }, {} as Record<string, typeof viaticosData>);
   
-  const groupedData = viaticosData.reduce((acc, item) => {
-    const section = (item as any).section || 'INDEFINIDO';
-    if (!acc[section]) {
-      acc[section] = [];
+    if (!searchTerm) {
+      return grouped;
     }
-    acc[section].push(item);
-    return acc;
-  }, {} as Record<string, typeof viaticosData>);
+
+    const lowercasedFilter = searchTerm.toLowerCase();
+    const filtered: Record<string, typeof viaticosData> = {};
+
+    for (const section in grouped) {
+      const matchingItems = grouped[section].filter(item =>
+        item.municipio.toLowerCase().includes(lowercasedFilter)
+      );
+      if (matchingItems.length > 0) {
+        filtered[section] = matchingItems;
+      }
+    }
+    return filtered;
+
+  }, [searchTerm]);
+
 
   return (
     <div className="w-full space-y-8">
       <div>
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
             <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
+             <div className="relative w-full sm:w-64">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Buscar municipio..."
+                    className="pl-8"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
         </div>
         <Card>
             <CardHeader>
@@ -64,40 +97,48 @@ export default function TablaViaticosPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {Object.entries(groupedData).map(([sectionName, items]) => (
-                        <React.Fragment key={sectionName}>
-                            <TableRow>
-                                <TableCell className="font-bold border p-2 bg-gray-50 sticky left-0 z-20">{sectionName}</TableCell>
-                                <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50"></TableCell>
-                            </TableRow>
-                            {items.map((item) => (
-                            <TableRow key={item.municipio}>
-                                <TableCell className="border p-2 font-medium sticky left-0 bg-white z-10">{item.municipio}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[0])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[1])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[2])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[0])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[1])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[2])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[0])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[1])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[2])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[0])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[1])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[2])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[0])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[1])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[2])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[0])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[1])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[2])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[0])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[1])}</TableCell>
-                                <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[2])}</TableCell>
-                            </TableRow>
-                            ))}
-                        </React.Fragment>
-                    ))}
+                    {Object.keys(filteredGroupedData).length > 0 ? (
+                        Object.entries(filteredGroupedData).map(([sectionName, items]) => (
+                            <React.Fragment key={sectionName}>
+                                <TableRow>
+                                    <TableCell className="font-bold border p-2 bg-gray-50 sticky left-0 z-20">{sectionName}</TableCell>
+                                    <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50"></TableCell>
+                                </TableRow>
+                                {items.map((item) => (
+                                <TableRow key={item.municipio}>
+                                    <TableCell className="border p-2 font-medium sticky left-0 bg-white z-10">{item.municipio}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).elCarmen?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).magangue?.[2])}</TableCell>
+                                </TableRow>
+                                ))}
+                            </React.Fragment>
+                        ))
+                    ) : (
+                        <TableRow>
+                            <TableCell colSpan={cities.length * 3 + 1} className="text-center h-24 text-muted-foreground">
+                                No se encontraron municipios que coincidan con "{searchTerm}".
+                            </TableCell>
+                        </TableRow>
+                    )}
                 </TableBody>
                 </Table>
             </div>
@@ -158,3 +199,4 @@ export default function TablaViaticosPage() {
     </div>
   );
 }
+
