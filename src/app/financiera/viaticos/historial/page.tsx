@@ -6,7 +6,17 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Eye, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
-import type { ViaticoItem } from '@/lib/schema';
+import type { ViaticoItem, ViaticosData } from '@/lib/schema';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+
+
+const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
+  Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  Aprobado: 'bg-blue-100 text-blue-800 border-blue-200',
+  Rechazado: 'bg-red-100 text-red-800 border-red-200',
+  Pagado: 'bg-green-100 text-green-800 border-green-200',
+};
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -59,6 +69,7 @@ export default async function ViaticosHistorialPage() {
                   <TableHead>Fecha Solicitud</TableHead>
                   <TableHead>Trabajador</TableHead>
                   <TableHead>Valor Total</TableHead>
+                  <TableHead>Estado</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -71,6 +82,11 @@ export default async function ViaticosHistorialPage() {
                     </TableCell>
                     <TableCell>{viatico.nombreTrabajador || 'N/A'}</TableCell>
                     <TableCell>{formatCurrency(calculateTotal(viatico.items))}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={cn(statusColors[viatico.status || 'Pendiente'])}>
+                          {viatico.status || 'Pendiente'}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" asChild>
                         <Link href={`/financiera/viaticos/${viatico.id}`}>

@@ -1079,6 +1079,7 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
           fechaSalida: item.fechaSalida ? Timestamp.fromDate(new Date(item.fechaSalida)) : null,
           fechaRetorno: item.fechaRetorno ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null,
         })),
+        status: 'Pendiente' as const, // Default status
       };
       
       const newViaticoRef = doc(collection(db, 'viaticos'));
@@ -1157,5 +1158,51 @@ export async function getViatico(id: string): Promise<(ViaticosData & { id: stri
   } catch (error) {
     console.error("Error fetching viatico: ", error);
     return null;
+  }
+}
+
+export async function updateViaticoStatus(
+  id: string, 
+  status: ViaticosData['status'], 
+  firmaAutorizaNombre: string,
+  firmaAutorizaFirma: string,
+  rejectionReason?: string
+): Promise<{ success?: boolean; error?: string }> {
+  const validation = ViaticosDataSchema.shape.status.safeParse(status);
+  if (!validation.success) {
+    return { error: `Invalid status: ${status}` };
+  }
+
+  if (status !== 'Rechazado' && !firmaAutorizaFirma) {
+    return { error: 'Se requiere la firma para autorizar.' };
+  }
+  
+  const docRef = doc(db, 'viaticos', id);
+  
+  try {
+    const updatePayload: { 
+        status: ViaticosData['status'], 
+        firmaAutorizaNombre: string,
+        firmaAutorizaFirma: string,
+        rejectionReason?: string 
+    } = { 
+        status, 
+        firmaAutorizaNombre,
+        firmaAutorizaFirma,
+    };
+
+    if (status === 'Rechazado') {
+        updatePayload.rejectionReason = rejectionReason || 'No se especificó un motivo.';
+    }
+
+    await updateDoc(docRef, updatePayload as any);
+
+    revalidatePath('/financiera/viaticos/historial');
+    revalidatePath(`/financiera/viaticos/${id}`);
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating viatico status: ", error);
+    return { error: `Failed to update viatico status. Details: ${error.message}` };
   }
 }

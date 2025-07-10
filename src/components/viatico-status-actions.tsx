@@ -1,0 +1,183 @@
+
+"use client";
+
+import { useState, useRef } from 'react';
+import { updateViaticoStatus } from '@/app/actions';
+import type { ViaticosData } from '@/lib/schema';
+import { Button } from '@/components/ui/button';
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, UserCheck, ShieldCheck, ShieldX, Check } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
+import { Input } from './ui/input';
+
+interface ViaticoStatusActionsProps {
+  viaticoId: string;
+  currentStatus: NonNullable<ViaticosData['status']>;
+}
+
+const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado', 'Rechazado', 'Pagado'];
+
+export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatusActionsProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<ViaticosData['status']>(currentStatus);
+  const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
+  const [autorizaNombre, setAutorizaNombre] = useState('');
+
+  const { toast } = useToast();
+
+  const handleStatusChange = async () => {
+    if (selectedStatus === currentStatus) return;
+
+    if (selectedStatus === 'Rechazado') {
+      setIsDialogOpen(true);
+      return;
+    }
+    
+    setIsLoading(true);
+    const firmaAutorizaFirma = autorizaSignatureRef.current?.toDataURL() || '';
+
+    if (selectedStatus === 'Aprobado' && firmaAutorizaFirma.trim() === '') {
+        toast({ title: "Firma Requerida", description: "Se requiere la firma para aprobar la solicitud.", variant: "destructive" });
+        setIsLoading(false);
+        return;
+    }
+
+    const result = await updateViaticoStatus(viaticoId, selectedStatus!, autorizaNombre, firmaAutorizaFirma);
+    setIsLoading(false);
+
+    if (result.success) {
+      toast({
+        title: "Estado Actualizado",
+        description: `La solicitud de viático ahora está en estado: ${selectedStatus}.`,
+      });
+    } else {
+      toast({
+        title: "Error al Actualizar",
+        description: result.error || "No se pudo actualizar el estado.",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  const handleConfirmRejection = async () => {
+    setIsLoading(true);
+    const result = await updateViaticoStatus(viaticoId, 'Rechazado', '', '', rejectionReason);
+    setIsLoading(false);
+    setIsDialogOpen(false);
+    setRejectionReason("");
+
+    if (result.success) {
+        toast({
+            title: "Solicitud Rechazada",
+            description: "La solicitud de viático ha sido marcada como rechazada.",
+        });
+    } else {
+        toast({
+            title: "Error al Rechazar",
+            description: result.error || "No se pudo rechazar la solicitud.",
+            variant: "destructive",
+        });
+    }
+  };
+
+  const isFinalState = currentStatus === 'Aprobado' || currentStatus === 'Rechazado' || currentStatus === 'Pagado';
+
+  return (
+    <>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div className="flex-1 w-full sm:w-auto">
+                <Label>Gestión de la Solicitud</Label>
+                <div className="flex items-center gap-2 mt-1">
+                    <Select 
+                      onValueChange={(value: NonNullable<ViaticosData['status']>) => setSelectedStatus(value)} 
+                      defaultValue={currentStatus} 
+                      disabled={isLoading || isFinalState}
+                    >
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Seleccionar estado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {allStatuses.map(status => (
+                            <SelectItem key={status} value={status}>
+                                {status}
+                            </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    
+                    <Button onClick={handleStatusChange} disabled={isLoading || isFinalState || selectedStatus === currentStatus}>
+                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {selectedStatus === 'Aprobado' && <ShieldCheck className="mr-2 h-4 w-4"/>}
+                        {selectedStatus === 'Rechazado' && <ShieldX className="mr-2 h-4 w-4"/>}
+                        {selectedStatus === 'Pagado' && <Check className="mr-2 h-4 w-4"/>}
+                        Actualizar
+                    </Button>
+                </div>
+            </div>
+
+             <div className="flex-1 w-full sm:w-auto">
+                <Label>Firma de Autorización</Label>
+                <div className="flex items-center gap-2 mt-1">
+                    <Input 
+                        placeholder="Nombre de quien autoriza" 
+                        value={autorizaNombre} 
+                        onChange={(e) => setAutorizaNombre(e.target.value)}
+                        disabled={isLoading || isFinalState}
+                    />
+                    <div className="bg-background border rounded-md p-1">
+                      <SignatureCanvas ref={autorizaSignatureRef} width={200} height={50} />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>¿Confirmar rechazo?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Por favor, ingresa el motivo del rechazo. Esta acción no se puede deshacer.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="py-4 space-y-2">
+                    <Label htmlFor="rejection-reason">Motivo del rechazo</Label>
+                    <Textarea
+                        id="rejection-reason"
+                        placeholder="Escribe el motivo aquí..."
+                        value={rejectionReason}
+                        onChange={(e) => setRejectionReason(e.target.value)}
+                    />
+                </div>
+                <AlertDialogFooter>
+                    <AlertDialogCancel onClick={() => setRejectionReason("")}>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleConfirmRejection} disabled={!rejectionReason.trim() || isLoading}>
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Confirmar Rechazo
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    </>
+  );
+}

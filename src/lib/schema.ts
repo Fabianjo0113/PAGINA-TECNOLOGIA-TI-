@@ -382,6 +382,9 @@ export const ViaticosDataSchema = z.object({
   
   valorEnLetras: z.string().optional().default(''),
   
+  status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Pagado']).optional().default('Pendiente'),
+  rejectionReason: z.string().optional(),
+
   firmaSolicitanteNombre: z.string().optional().default(''),
   firmaSolicitanteFirma: z.string().optional().default(''),
   
