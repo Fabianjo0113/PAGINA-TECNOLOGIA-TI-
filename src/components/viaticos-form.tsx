@@ -62,6 +62,11 @@ const lideresDeProceso = [
   },
 ];
 
+const allLocationsOptions = viaticosData.map(item => ({
+  label: item.municipio,
+  value: item.municipio,
+}));
+
 const ComboboxField = ({ name, options, placeholder }: { name: string, options: {label: string, value: string}[], placeholder: string }) => {
   const { control } = useFormContext<ViaticosData>();
   const [open, setOpen] = React.useState(false);
@@ -416,6 +421,11 @@ export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
       total: 0,
     });
   }, [items]);
+  
+  useEffect(() => {
+    setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
+  }, [totals, setValue]);
+
 
   return (
     <Form {...form}>
