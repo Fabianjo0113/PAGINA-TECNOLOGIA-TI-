@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plane, Bus, Utensils, Search } from 'lucide-react';
@@ -21,6 +21,7 @@ const formatCurrency = (value: number | undefined | null) => {
 export default function TablaViaticosPage() {
   const cities = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedRow, setSelectedRow] = useState<string | null>(null);
 
   const filteredGroupedData = useMemo(() => {
     const grouped = viaticosData.reduce((acc, item) => {
@@ -50,6 +51,19 @@ export default function TablaViaticosPage() {
     return filtered;
 
   }, [searchTerm]);
+  
+  useEffect(() => {
+    if (searchTerm) {
+      const sections = Object.values(filteredGroupedData);
+      if (sections.length === 1 && sections[0].length === 1) {
+        setSelectedRow(sections[0][0].municipio);
+      } else {
+        setSelectedRow(null);
+      }
+    } else {
+        setSelectedRow(null);
+    }
+  }, [searchTerm, filteredGroupedData]);
 
 
   return (
@@ -76,11 +90,11 @@ export default function TablaViaticosPage() {
             </CardTitle>
             </CardHeader>
             <CardContent>
-            <div className="overflow-auto max-h-[600px] relative">
+            <div className="overflow-auto relative">
                 <Table className="border border-collapse min-w-full">
-                <TableHeader className="sticky top-0 z-10">
+                <TableHeader>
                     <TableRow className="bg-gray-100">
-                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px] sticky left-0 bg-gray-100 z-20">MUNICIPIO</TableHead>
+                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[150px]">MUNICIPIO</TableHead>
                     {cities.map(city => (
                         <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black p-1 bg-gray-100">{city}</TableHead>
                     ))}
@@ -100,12 +114,16 @@ export default function TablaViaticosPage() {
                         Object.entries(filteredGroupedData).map(([sectionName, items]) => (
                             <React.Fragment key={sectionName}>
                                 <TableRow>
-                                    <TableCell className="font-bold border p-2 bg-gray-50 sticky left-0 z-10">{sectionName}</TableCell>
+                                    <TableCell className="font-bold border p-2 bg-gray-50">{sectionName}</TableCell>
                                     <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50"></TableCell>
                                 </TableRow>
                                 {items.map((item) => (
-                                <TableRow key={item.municipio}>
-                                    <TableCell className="border p-2 font-medium sticky left-0 bg-white z-10">{item.municipio}</TableCell>
+                                <TableRow 
+                                  key={item.municipio} 
+                                  onClick={() => setSelectedRow(item.municipio)}
+                                  className={cn("cursor-pointer", selectedRow === item.municipio && 'bg-primary/10')}
+                                >
+                                    <TableCell className="border p-2 font-medium">{item.municipio}</TableCell>
                                     <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[0])}</TableCell>
                                     <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[1])}</TableCell>
                                     <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[2])}</TableCell>
