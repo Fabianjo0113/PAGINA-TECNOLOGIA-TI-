@@ -396,6 +396,9 @@ export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
   const items = form.watch('items');
 
   const totals = React.useMemo(() => {
+    if (!items || !Array.isArray(items)) {
+      return { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 };
+    }
     return items.reduce((acc, item) => {
       acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
       acc.transporteUrbano += Number(item.transporteUrbano) || 0;
@@ -417,7 +420,7 @@ export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
 
   useEffect(() => {
     try {
-      const textValue = conversor.aLetras(totals.total);
+      const textValue = conversor(totals.total);
       setValue('valorEnLetras', `SON: ${textValue} PESOS M/CTE`);
     } catch (error) {
       console.error("Error converting number to words:", error);
