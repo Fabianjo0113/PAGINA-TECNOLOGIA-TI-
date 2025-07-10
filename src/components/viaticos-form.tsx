@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search } from 'lucide-react';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/sign-ease/signature-canvas';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
