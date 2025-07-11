@@ -15,8 +15,33 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+
+const lideresDeProceso = [
+  {
+    nombre: 'DIANA CAROLINA GIRALDO ROSERO',
+    cargo: 'COORDINADOR DE SOPORTE',
+    area: 'GERENCIA DE TI',
+  },
+  {
+    nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ',
+    cargo: 'ASISTENTE ADMINISTRATIVO',
+    area: 'ADMINISTRATIVA',
+  },
+  {
+    nombre: 'NARVAEZ SAENZ ANGELA ESTHER',
+    cargo: 'COORDINADORA REGIONAL BSUR',
+    area: 'SERVICIOS',
+  },
+  {
+    nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES',
+    cargo: 'ANALISTA DE OPERACIONES',
+    area: 'OPERACIONES',
+  },
+];
+
 
 export default function PerfilPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -31,6 +56,9 @@ export default function PerfilPage() {
   const [cargo, setCargo] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [location, setLocation] = useState('');
+  const [documentoIdentidad, setDocumentoIdentidad] = useState('');
+  const [dependencia, setDependencia] = useState('');
+  const [nombreSuperior, setNombreSuperior] = useState('');
   
   // State to hold initial data for cancellation
   const [initialData, setInitialData] = useState({
@@ -40,6 +68,9 @@ export default function PerfilPage() {
     phoneNumber: '',
     location: '',
     photoURL: null as string | null,
+    documentoIdentidad: '',
+    dependencia: '',
+    nombreSuperior: '',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -57,23 +88,16 @@ export default function PerfilPage() {
         const currentUserIsAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
         setIsAdmin(currentUserIsAdmin);
 
-        const name = currentUser.displayName || '';
-        const nameParts = name.split(' ').filter(part => part);
-        let initialFirstName = '';
-        let initialLastName = '';
-
-        if (nameParts.length <= 1) {
-          initialFirstName = name;
-        } else if (nameParts.length === 2) {
-          initialFirstName = nameParts[0];
-          initialLastName = nameParts[1];
-        } else if (nameParts.length === 3) {
-          initialFirstName = nameParts[0];
-          initialLastName = nameParts.slice(1).join(' ');
-        } else {
-          initialFirstName = nameParts.slice(0, 2).join(' ');
-          initialLastName = nameParts.slice(2).join(' ');
-        }
+        let profileData = {
+            phoneNumber: currentUser.phoneNumber || '',
+            cargo: '',
+            location: '',
+            firstName: '',
+            lastName: '',
+            documentoIdentidad: '',
+            dependencia: '',
+            nombreSuperior: '',
+        };
         
         setImagePreview(currentUser.photoURL);
         
@@ -81,41 +105,38 @@ export default function PerfilPage() {
             const userDocRef = doc(db, 'users', currentUser.uid);
             const userDocSnap = await getDoc(userDocRef);
 
-            let profileData = {
-                phoneNumber: currentUser.phoneNumber || '',
-                cargo: '',
-                location: '',
-            };
-
             if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
                 profileData.phoneNumber = userData.phoneNumber || '';
                 profileData.cargo = userData.cargo || '';
                 profileData.location = userData.location || '';
+                profileData.firstName = userData.firstName || '';
+                profileData.lastName = userData.lastName || '';
+                profileData.documentoIdentidad = userData.documentoIdentidad || '';
+                profileData.dependencia = userData.dependencia || '';
+                profileData.nombreSuperior = userData.nombreSuperior || '';
             }
 
             if (!currentUserIsAdmin) {
                 profileData.cargo = 'AUXILIAR DE SERVICIO TI';
             }
             
-            setFirstName(initialFirstName);
-            setLastName(initialLastName);
+            setFirstName(profileData.firstName);
+            setLastName(profileData.lastName);
             setPhoneNumber(profileData.phoneNumber);
             setCargo(profileData.cargo);
             setLocation(profileData.location);
+            setDocumentoIdentidad(profileData.documentoIdentidad);
+            setDependencia(profileData.dependencia);
+            setNombreSuperior(profileData.nombreSuperior);
 
             setInitialData({
-                firstName: initialFirstName,
-                lastName: initialLastName,
-                cargo: profileData.cargo,
-                phoneNumber: profileData.phoneNumber,
-                location: profileData.location,
+                ...profileData,
                 photoURL: currentUser.photoURL,
             });
 
         } catch (error) {
             console.error("Error fetching user profile data:", error);
-            setPhoneNumber(currentUser.phoneNumber || '');
             if (!currentUserIsAdmin) {
                 setCargo('AUXILIAR DE SERVICIO TI');
             }
@@ -158,10 +179,17 @@ export default function PerfilPage() {
       });
 
       const userDocRef = doc(db, "users", user.uid);
-      const dataToSave: { phoneNumber: string; location: string; cargo: string; } = {
+      const dataToSave = {
+        firstName,
+        lastName,
+        displayName: newDisplayName,
+        photoURL: photoURL || '',
         phoneNumber,
         location,
-        cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI'
+        cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI',
+        documentoIdentidad,
+        dependencia,
+        nombreSuperior,
       };
 
       await setDoc(userDocRef, dataToSave, { merge: true });
@@ -170,14 +198,9 @@ export default function PerfilPage() {
         title: "Perfil Actualizado",
         description: "Tus datos han sido actualizados correctamente.",
       });
-      setUser(auth.currentUser); // Refresh user state
-      setInitialData({ // Update initial data to new saved state
-        firstName,
-        lastName,
-        cargo: dataToSave.cargo,
-        phoneNumber,
-        location,
-        photoURL,
+      setUser(auth.currentUser); 
+      setInitialData({
+        ...dataToSave,
       });
       setIsEditing(false);
       setImageFile(null);
@@ -201,6 +224,9 @@ export default function PerfilPage() {
     setPhoneNumber(initialData.phoneNumber);
     setLocation(initialData.location);
     setImagePreview(initialData.photoURL);
+    setDocumentoIdentidad(initialData.documentoIdentidad);
+    setDependencia(initialData.dependencia);
+    setNombreSuperior(initialData.nombreSuperior);
     setImageFile(null);
     setIsEditing(false);
   };
@@ -276,21 +302,46 @@ export default function PerfilPage() {
                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <Label htmlFor="cargo">Cargo</Label>
-                        <Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/>
+                        <Label htmlFor="documentoIdentidad">Documento de Identidad</Label>
+                        <Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="email">Correo Electrónico</Label>
                         <Input id="email" type="email" value={user.email || ''} disabled />
                     </div>
                 </div>
-              <div className="space-y-2">
-                <Label htmlFor="telefono">Teléfono</Label>
-                <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="ubicacion">Ubicación</Label>
-                <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="cargo">Cargo</Label>
+                        <Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="dependencia">Dependencia</Label>
+                        <Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/>
+                    </div>
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="nombreSuperior">Nombre Superior</Label>
+                    <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
+                        <SelectTrigger id="nombreSuperior">
+                            <SelectValue placeholder="Seleccionar superior" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {lideresDeProceso.map(lider => (
+                                <SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre} - ({lider.area})</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="telefono">Teléfono</Label>
+                  <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="ubicacion">Ubicación</Label>
+                  <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
+                </div>
               </div>
             </div>
           </CardContent>

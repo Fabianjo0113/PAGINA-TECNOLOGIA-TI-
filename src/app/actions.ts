@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -994,6 +995,9 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
             phoneNumber: '',
             firstName: firstName,
             lastName: lastName,
+            documentoIdentidad: '',
+            dependencia: '',
+            nombreSuperior: '',
         });
     }
 }

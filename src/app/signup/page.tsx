@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -21,6 +22,9 @@ const signupSchema = z.object({
   lastName: z.string().min(1, { message: "El apellido es requerido." }),
   phoneNumber: z.string().optional(),
   location: z.string().optional(),
+  documentoIdentidad: z.string().optional(),
+  dependencia: z.string().optional(),
+  nombreSuperior: z.string().optional(),
   email: z.string().email({ message: "Por favor ingrese un correo válido." }),
   password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
   confirmPassword: z.string(),
@@ -43,6 +47,9 @@ export default function SignupPage() {
       lastName: '',
       phoneNumber: '',
       location: '',
+      documentoIdentidad: '',
+      dependencia: '',
+      nombreSuperior: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -72,7 +79,10 @@ export default function SignupPage() {
         location: data.location || '',
         phoneNumber: data.phoneNumber || '',
         firstName: data.firstName,
-        lastName: data.lastName
+        lastName: data.lastName,
+        documentoIdentidad: data.documentoIdentidad || '',
+        dependencia: data.dependencia || '',
+        nombreSuperior: data.nombreSuperior || '',
       });
       
       toast({
@@ -146,6 +156,35 @@ export default function SignupPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 <FormField
+                  control={form.control}
+                  name="documentoIdentidad"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Documento (Opcional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Tu número de documento" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={form.control}
+                  name="dependencia"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Dependencia (Opcional)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Ej: GERENCIA DE TI" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
                   name="phoneNumber"
