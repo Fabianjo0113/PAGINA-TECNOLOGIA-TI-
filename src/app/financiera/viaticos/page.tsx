@@ -1,16 +1,45 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ViaticosForm } from '@/components/viaticos-form';
-import type { ViaticosData } from '@/lib/schema';
-import { saveViatico } from '@/app/actions';
+import type { ViaticosData, UserProfileData } from '@/lib/schema';
+import { saveViatico, getUserProfile } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
+import { auth } from '@/lib/firebase';
+import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 export default function ViaticosPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [initialData, setInitialData] = useState<Partial<ViaticosData> | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+
+
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        const userProfile = await getUserProfile(user.uid);
+        if (userProfile) {
+          setInitialData({
+            nombreTrabajador: userProfile.displayName || '',
+            documentoIdentidad: userProfile.documentoIdentidad || '',
+            cargo: userProfile.cargo || '',
+            dependencia: userProfile.dependencia || '',
+            nombreSuperior: userProfile.nombreSuperior || '',
+            firmaSolicitanteNombre: userProfile.displayName || '',
+          });
+        }
+      }
+      setLoadingProfile(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const handleSubmit = async (data: ViaticosData) => {
     setIsLoading(true);
@@ -31,6 +60,19 @@ export default function ViaticosPage() {
       });
     }
   };
+
+  if (loadingProfile) {
+      return (
+        <div className="w-full space-y-4">
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <div className="flex justify-end">
+            <Skeleton className="h-10 w-32" />
+          </div>
+        </div>
+      );
+  }
   
-  return <ViaticosForm onSubmit={handleSubmit} isLoading={isLoading} />;
+  return <ViaticosForm onSubmit={handleSubmit} isLoading={isLoading} initialData={initialData || {}} />;
 }

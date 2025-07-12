@@ -26,6 +26,7 @@ import { findInventarioByCedula } from '@/app/actions';
 interface ViaticosFormProps {
   onSubmit: (data: ViaticosData) => Promise<void>;
   isLoading: boolean;
+  initialData: Partial<ViaticosData>;
 }
 
 // Function to format numbers as currency
@@ -159,7 +160,7 @@ const DatePickerInPopover = ({ value, onChange }: { value?: Date, onChange: (dat
 };
 
 
-export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
+export function ViaticosForm({ onSubmit, isLoading, initialData }: ViaticosFormProps) {
   const form = useForm<ViaticosData>({
     resolver: zodResolver(ViaticosDataSchema),
     defaultValues: {
@@ -186,6 +187,7 @@ export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
         valorEnLetras: '',
         firmaSolicitanteNombre: '',
         firmaAutorizaNombre: '',
+        ...initialData
     },
   });
 
@@ -198,7 +200,15 @@ export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
     name: "items",
   });
   
-  const { watch, setValue, getValues } = form;
+  const { watch, setValue, getValues, reset } = form;
+
+  useEffect(() => {
+    reset({
+      ...ViaticosDataSchema.parse({}),
+      ...initialData,
+    });
+  }, [initialData, reset]);
+
 
   const handleClearSearch = () => {
     setValue('documentoIdentidad', '');
@@ -563,7 +573,7 @@ export function ViaticosForm({ onSubmit, isLoading }: ViaticosFormProps) {
               </div>
                <div className="border border-gray-400 rounded-md grid grid-cols-12 text-xs">
                   <FormLabel className="col-span-2 border-r border-gray-400 p-1 font-bold">Valor en letras:</FormLabel>
-                  <div className="col-span-10 p-0.5"><FormField control={form.control} name="valorEnLetras" render={({ field }) => <Input {...field} className="h-full font-bold text-xs border-none focus-visible:ring-0" />} /></div>
+                  <div className="col-span-10 p-0.5"><FormField control={form.control} name="valorEnLetras" render={({ field }) => <Input {...field} placeholder="SON: CERO PESOS M/CTE" className="h-full font-bold text-xs border-none focus-visible:ring-0" />} /></div>
               </div>
 
               {/* Signature Section */}

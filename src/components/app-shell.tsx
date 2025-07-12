@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -66,12 +67,12 @@ const navConfig = [
   {
     label: 'Financiera',
     icon: Landmark,
-    adminOnly: true,
+    adminOnly: false, // Changed from true to false to enable for all users
     subItems: [
-        { href: '/financiera', label: 'Dashboard', icon: LayoutDashboard, adminOnly: true },
-        { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: Plane, adminOnly: true },
-        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List, adminOnly: true },
-        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, adminOnly: true },
+        { href: '/financiera', label: 'Dashboard', icon: LayoutDashboard, adminOnly: true }, // Kept as admin
+        { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: Plane, adminOnly: false },
+        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List, adminOnly: false },
+        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, adminOnly: false },
     ]
   },
   {
