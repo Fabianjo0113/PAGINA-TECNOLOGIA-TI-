@@ -204,7 +204,29 @@ export function ViaticosForm({ onSubmit, isLoading, initialData }: ViaticosFormP
 
   useEffect(() => {
     reset({
-      ...ViaticosDataSchema.parse({}),
+        regional: '',
+        ciudadMunicipio: 'EL CARMEN DE BOLIVAR',
+        fecha: new Date(),
+        nombreTrabajador: '',
+        documentoIdentidad: '',
+        cargo: '',
+        dependencia: '',
+        nombreSuperior: '',
+        descripcion: '',
+        items: [{
+            fechaSalida: new Date(),
+            fechaRetorno: new Date(),
+            origen: '',
+            destino: '',
+            transporteIntermunicipal: 0,
+            transporteUrbano: 0,
+            viaticoPernoctado: 0,
+            viaticosSinPernoctar: 0,
+            alimentacion: 0,
+        }],
+        valorEnLetras: '',
+        firmaSolicitanteNombre: '',
+        firmaAutorizaNombre: '',
       ...initialData,
     });
   }, [initialData, reset]);
