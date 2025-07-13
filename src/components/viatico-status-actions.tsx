@@ -6,7 +6,7 @@ import { updateViaticoStatus } from '@/app/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, UserCheck, ShieldCheck, ShieldX, Check } from 'lucide-react';
+import { Loader2, UserCheck, ShieldCheck, ShieldX, Check, Upload } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -28,6 +28,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { Input } from './ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Image from 'next/image';
 
 interface ViaticoStatusActionsProps {
   viaticoId: string;
@@ -43,6 +45,10 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
   const [selectedStatus, setSelectedStatus] = useState<ViaticosData['status']>(currentStatus);
   const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
   const [autorizaNombre, setAutorizaNombre] = useState('');
+  
+  const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
+  const [uploadedSignature, setUploadedSignature] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { toast } = useToast();
 
@@ -55,7 +61,13 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
     }
     
     setIsLoading(true);
-    const firmaAutorizaFirma = autorizaSignatureRef.current?.toDataURL() || '';
+    let firmaAutorizaFirma = '';
+    
+    if (signatureMethod === 'draw') {
+        firmaAutorizaFirma = autorizaSignatureRef.current?.toDataURL() || '';
+    } else {
+        firmaAutorizaFirma = uploadedSignature || '';
+    }
 
     if (selectedStatus === 'Aprobado' && firmaAutorizaFirma.trim() === '') {
         toast({ title: "Firma Requerida", description: "Se requiere la firma para aprobar la solicitud.", variant: "destructive" });
@@ -101,6 +113,17 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
     }
   };
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setUploadedSignature(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const isFinalState = currentStatus === 'Aprobado' || currentStatus === 'Rechazado' || currentStatus === 'Pagado';
 
   return (
@@ -138,16 +161,38 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
 
              <div className="flex-1 w-full sm:w-auto">
                 <Label>Firma de Autorización</Label>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mt-1">
                     <Input 
                         placeholder="Nombre de quien autoriza" 
                         value={autorizaNombre} 
                         onChange={(e) => setAutorizaNombre(e.target.value)}
                         disabled={isLoading || isFinalState}
+                        className="w-full sm:w-auto flex-grow"
                     />
-                    <div className="bg-background border rounded-md p-1">
-                      <SignatureCanvas ref={autorizaSignatureRef} width={200} height={50} />
-                    </div>
+                    <Tabs defaultValue="draw" onValueChange={(value) => setSignatureMethod(value as any)} className="w-full sm:w-auto">
+                      <TabsList className="grid w-full grid-cols-2 h-9">
+                        <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
+                        <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="draw">
+                        <div className="bg-background border rounded-md p-1">
+                           <SignatureCanvas ref={autorizaSignatureRef} width={200} height={50} />
+                        </div>
+                      </TabsContent>
+                       <TabsContent value="upload">
+                        <div className="bg-background border rounded-md p-1 flex items-center justify-center h-[58px]">
+                          {uploadedSignature ? (
+                            <Image src={uploadedSignature} alt="Firma cargada" width={150} height={50} className="object-contain" />
+                          ) : (
+                            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
+                              <Upload className="mr-2 h-4 w-4" />
+                              Subir imagen
+                            </Button>
+                          )}
+                          <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
+                        </div>
+                      </TabsContent>
+                    </Tabs>
                 </div>
             </div>
         </div>
