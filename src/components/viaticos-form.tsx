@@ -1,8 +1,9 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -73,13 +74,12 @@ const allLocationsOptions = viaticosData.map(item => ({
 }));
 
 const ComboboxField = ({ name, options, placeholder, readOnly }: { name: string, options: {label: string, value: string}[], placeholder: string, readOnly?: boolean }) => {
-  const form = useForm<ViaticosData>();
+  const form = useFormContext<ViaticosData>();
   const { control } = form;
   const [open, setOpen] = React.useState(false);
-
-  const field = form.watch(name as any);
   
   if (readOnly) {
+    const field = form.getValues(name as any);
     return <p className="h-6 text-xs p-1">{field || "N/A"}</p>
   }
 
@@ -462,7 +462,10 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
     );
 }
 
-const defaultFormValues: ViaticosData = ViaticosDataSchema.parse({});
+const defaultFormValues: Partial<ViaticosData> = {
+  items: [{}],
+};
+
 
 export function ViaticosForm({ initialData, readOnly = false, onSubmit, isLoading = false }: ViaticosFormProps) {
   const form = useForm<ViaticosData>({
@@ -480,12 +483,28 @@ export function ViaticosForm({ initialData, readOnly = false, onSubmit, isLoadin
         const userProfile = await getUserProfile(user.uid);
         if (userProfile) {
           form.reset({
-            ...defaultFormValues,
+            regional: '',
+            ciudadMunicipio: 'EL CARMEN DE BOLIVAR',
+            fecha: new Date(),
             nombreTrabajador: userProfile.displayName || '',
             documentoIdentidad: userProfile.documentoIdentidad || '',
             cargo: userProfile.cargo || '',
             dependencia: userProfile.dependencia || '',
             nombreSuperior: userProfile.nombreSuperior || '',
+            descripcion: '',
+            items: [{
+              fechaSalida: new Date(),
+              fechaRetorno: new Date(),
+              origen: '',
+              destino: '',
+              transporteIntermunicipal: 0,
+              transporteUrbano: 0,
+              viaticoPernoctado: 0,
+              viaticosSinPernoctar: 0,
+              alimentacion: 0
+            }],
+            valorEnLetras: '',
+            status: 'Pendiente',
             firmaSolicitanteNombre: userProfile.displayName || '',
           });
         }
