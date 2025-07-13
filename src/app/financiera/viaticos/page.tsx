@@ -10,28 +10,80 @@ import { useRouter } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ViaticosPreview } from '@/components/viaticos-preview';
+import { useForm, FormProvider } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ViaticosDataSchema } from '@/lib/schema';
+import { Button } from '@/components/ui/button';
+import { Save } from 'lucide-react';
 
 
 export default function ViaticosPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [initialData, setInitialData] = useState<Partial<ViaticosData> | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
 
+  const methods = useForm<ViaticosData>({
+    resolver: zodResolver(ViaticosDataSchema),
+    defaultValues: {
+        regional: '',
+        ciudadMunicipio: 'EL CARMEN DE BOLIVAR',
+        fecha: new Date(),
+        nombreTrabajador: '',
+        documentoIdentidad: '',
+        cargo: '',
+        dependencia: '',
+        nombreSuperior: '',
+        descripcion: '',
+        items: [{
+            fechaSalida: new Date(),
+            fechaRetorno: new Date(),
+            origen: '',
+            destino: '',
+            transporteIntermunicipal: 0,
+            transporteUrbano: 0,
+            viaticoPernoctado: 0,
+            viaticosSinPernoctar: 0,
+            alimentacion: 0,
+        }],
+        valorEnLetras: '',
+        firmaSolicitanteNombre: '',
+        firmaAutorizaNombre: '',
+    },
+  });
+
+  const formData = methods.watch();
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       if (user) {
         const userProfile = await getUserProfile(user.uid);
         if (userProfile) {
-          setInitialData({
+          methods.reset({
             nombreTrabajador: userProfile.displayName || '',
             documentoIdentidad: userProfile.documentoIdentidad || '',
             cargo: userProfile.cargo || '',
             dependencia: userProfile.dependencia || '',
             nombreSuperior: userProfile.nombreSuperior || '',
             firmaSolicitanteNombre: userProfile.displayName || '',
+             regional: '',
+            ciudadMunicipio: 'EL CARMEN DE BOLIVAR',
+            fecha: new Date(),
+            descripcion: '',
+            items: [{
+                fechaSalida: new Date(),
+                fechaRetorno: new Date(),
+                origen: '',
+                destino: '',
+                transporteIntermunicipal: 0,
+                transporteUrbano: 0,
+                viaticoPernoctado: 0,
+                viaticosSinPernoctar: 0,
+                alimentacion: 0,
+            }],
+            valorEnLetras: '',
+            firmaAutorizaNombre: '',
           });
         }
       }
@@ -39,7 +91,7 @@ export default function ViaticosPage() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [methods]);
 
   const handleSubmit = async (data: ViaticosData) => {
     setIsLoading(true);
@@ -74,5 +126,24 @@ export default function ViaticosPage() {
       );
   }
   
-  return <ViaticosForm onSubmit={handleSubmit} isLoading={isLoading} initialData={initialData || {}} />;
+  return (
+    <FormProvider {...methods}>
+        <div className="space-y-6">
+            <h1 className="text-2xl font-bold">Solicitud de Viáticos</h1>
+            <ViaticosForm onSubmit={handleSubmit} isLoading={isLoading} />
+            
+            <div className="space-y-4">
+                <h2 className="text-xl font-bold">Vista Previa</h2>
+                <ViaticosPreview data={formData} />
+            </div>
+
+            <div className="flex justify-end">
+                <Button onClick={methods.handleSubmit(handleSubmit)} disabled={isLoading}>
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    {isLoading ? 'Guardando...' : 'Guardar Viático'}
+                </Button>
+            </div>
+        </div>
+    </FormProvider>
+  );
 }
