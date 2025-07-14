@@ -30,17 +30,17 @@ const navConfig = [
   {
     label: 'Proyecto',
     icon: Presentation,
-    adminOnly: false,
+    adminOnly: true, // Only for admin
     subItems: [
-      { href: '/presentacion', label: 'Presentación', icon: Presentation, adminOnly: false },
+      { href: '/presentacion', label: 'Presentación', icon: Presentation, adminOnly: true },
     ]
   },
   {
     label: 'Utilidades',
     icon: Wrench,
-    adminOnly: false,
+    adminOnly: true, // Only for admin
     subItems: [
-        { href: '/dashboard', label: 'Reportes y Estadísticas', icon: LayoutDashboard, adminOnly: false },
+        { href: '/dashboard', label: 'Reportes y Estadísticas', icon: LayoutDashboard, adminOnly: true },
     ]
   },
   {
@@ -67,9 +67,9 @@ const navConfig = [
   {
     label: 'Financiera',
     icon: Landmark,
-    adminOnly: false, // Changed from true to false to enable for all users
+    adminOnly: false,
     subItems: [
-        { href: '/financiera', label: 'Dashboard', icon: LayoutDashboard, adminOnly: true }, // Kept as admin
+        { href: '/financiera', label: 'Dashboard', icon: LayoutDashboard, adminOnly: true },
         { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: Plane, adminOnly: false },
         { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List, adminOnly: false },
         { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, adminOnly: false },
@@ -144,6 +144,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase(), [user]);
   const isFinanciera = useMemo(() => user?.email?.trim().toLowerCase() === FINANCIERA_EMAIL.toLowerCase(), [user]);
+  const isBasicUser = useMemo(() => !isAdmin && !isFinanciera, [isAdmin, isFinanciera]);
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -179,6 +180,18 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       return financieraSection ? [financieraSection] : [];
     }
 
+    if (isBasicUser) {
+        const viaticosSection = navConfig.find(item => item.label === 'Financiera');
+        if (viaticosSection) {
+            return [{
+                ...viaticosSection,
+                subItems: viaticosSection.subItems.filter(sub => sub.href === '/financiera/viaticos' || sub.href === '/financiera/tabla-viaticos')
+            }];
+        }
+        return [];
+    }
+
+    // Admin sees everything
     return navConfig
         .filter(item => !item.adminOnly || isAdmin) 
         .map(item => {
@@ -190,7 +203,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             return item;
         })
         .filter(Boolean) as (typeof navConfig[number] & { subItems?: typeof navConfig[number]['subItems'] })[];
-  }, [isAdmin, isFinanciera]);
+  }, [isAdmin, isFinanciera, isBasicUser]);
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;
