@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { updateViaticoStatus } from '@/app/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
@@ -30,15 +30,29 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Image from 'next/image';
+import { auth } from '@/lib/firebase';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import type { User } from 'firebase/auth';
+
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 interface ViaticoStatusActionsProps {
   viaticoId: string;
   currentStatus: NonNullable<ViaticosData['status']>;
 }
 
+const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
+  Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  Aprobado: 'bg-blue-100 text-blue-800 border-blue-200',
+  Rechazado: 'bg-red-100 text-red-800 border-red-200',
+  Pagado: 'bg-green-100 text-green-800 border-green-200',
+};
+
 const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado', 'Rechazado', 'Pagado'];
 
 export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatusActionsProps) {
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -51,6 +65,16 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { toast } = useToast();
+  
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+  
+  const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase(), [user]);
+
 
   const handleStatusChange = async () => {
     if (selectedStatus === currentStatus) return;
@@ -125,6 +149,17 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
   };
 
   const isFinalState = currentStatus === 'Aprobado' || currentStatus === 'Rechazado' || currentStatus === 'Pagado';
+
+  if (!isAdmin) {
+    return (
+        <div className="flex items-center gap-2">
+            <Label>Estado de la Solicitud:</Label>
+            <Badge variant="outline" className={cn("text-base", statusColors[currentStatus])}>
+              {currentStatus}
+            </Badge>
+        </div>
+    );
+  }
 
   return (
     <>
