@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -41,6 +42,7 @@ type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
 
 const MicrosoftIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg viewBox="0 0 21 21" height="1.2em" width="1.2em" {...props} className="mr-2">
@@ -150,6 +152,21 @@ export default function LoginPage() {
     },
   });
 
+  const handleSuccessfulLogin = (userEmail: string) => {
+    toast({
+        title: "Inicio de Sesión Exitoso",
+        description: "Bienvenido de nuevo!",
+    });
+
+    const email = userEmail.toLowerCase();
+    if (email === ADMIN_EMAIL.toLowerCase() || email === FINANCIERA_EMAIL.toLowerCase()) {
+        router.push('/financiera/viaticos');
+    } else {
+        router.push('/crear-acta');
+    }
+  };
+
+
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
     try {
@@ -163,12 +180,7 @@ export default function LoginPage() {
         photoURL: user.photoURL,
       });
 
-      toast({
-        title: "Inicio de Sesión Exitoso",
-        description: "Bienvenido de nuevo!",
-      });
-
-      router.push('/');
+      handleSuccessfulLogin(user.email!);
 
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión.";
@@ -200,11 +212,7 @@ export default function LoginPage() {
         photoURL: user.photoURL,
       });
 
-      toast({
-        title: "Inicio de Sesión Exitoso",
-        description: `Bienvenido de nuevo, ${user.displayName || user.email}!`,
-      });
-      router.push('/');
+      handleSuccessfulLogin(user.email!);
       
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión con Microsoft.";

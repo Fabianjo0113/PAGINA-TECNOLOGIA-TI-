@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
 
 const menuSections = [
   {
@@ -113,10 +114,17 @@ export default function MainMenuPage() {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             if (currentUser) {
                 setUser(currentUser);
+                const email = currentUser.email?.toLowerCase() || '';
+                if (email === ADMIN_EMAIL.toLowerCase() || email === FINANCIERA_EMAIL.toLowerCase()) {
+                    router.replace('/financiera/viaticos');
+                } else {
+                    router.replace('/crear-acta');
+                }
             } else {
-                router.push('/login');
+                router.replace('/login');
             }
-            setLoading(false);
+            // Keep loading until redirect is complete
+            // setLoading(false); 
         });
         return () => unsubscribe();
     }, [router]);
@@ -133,10 +141,13 @@ export default function MainMenuPage() {
             .filter(section => section.items.length > 0);
     }, [isAdmin]);
 
+    // Show a skeleton or loading state while redirecting
     if (loading || !user) {
         return <MenuSkeleton />;
     }
 
+    // This part of the component may not be visible due to the immediate redirection,
+    // but it's good practice to keep it for robustness.
     return (
         <div className="space-y-10">
             <div className="text-center">
