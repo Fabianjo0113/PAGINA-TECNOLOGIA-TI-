@@ -2,14 +2,11 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
-import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ChevronLeft, ChevronRight, FileText, Briefcase, FilePlus, Plane } from 'lucide-react';
 import { TeamMembersCard } from '@/components/team-members-card';
 import { QuickAccessCard } from '@/components/quick-access-card';
 
@@ -72,10 +69,7 @@ export default function MainMenuPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card className="h-[250px] flex flex-col">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Actividades a realizar</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex-1 flex items-center justify-center">
+                    <CardContent className="flex-1 flex items-center justify-center h-full">
                         <p className="text-muted-foreground">No hay actividades pendientes.</p>
                     </CardContent>
                 </Card>

@@ -158,12 +158,7 @@ export default function LoginPage() {
         description: "Bienvenido de nuevo!",
     });
 
-    const email = userEmail.toLowerCase();
-    if (email === ADMIN_EMAIL.toLowerCase() || email === FINANCIERA_EMAIL.toLowerCase()) {
-        router.push('/financiera/viaticos');
-    } else {
-        router.push('/crear-acta');
-    }
+    router.push('/');
   };
 
 
@@ -315,7 +310,7 @@ export default function LoginPage() {
         {/* Right Side: Image and Promo */}
         <div className="hidden lg:flex flex-col items-center justify-center relative bg-muted p-12">
             <div className="absolute top-8 right-8">
-                 <Image src="https://i.ibb.co/fGZLD80h/logo-mutualser-largo.png" alt="Mutualser Logo" width={200} height={40} className="object-contain" />
+                 <Image src="https://i.ibb.co/fGZLD80/logo-mutualser-largo.png" alt="Mutualser Logo" width={200} height={40} className="object-contain" />
             </div>
             <div>
                 <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
