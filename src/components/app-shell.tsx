@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -194,10 +194,25 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       }
 
       return config
-        .filter(section => allowedSections.includes(section.label))
+        .filter(section => {
+          if (userRole === 'admin') return true;
+          if (userRole === 'financiera') return section.label === 'Financiera';
+          if (userRole === 'basic') {
+            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera'].includes(section.label);
+          }
+          return false;
+        })
         .map(section => ({
           ...section,
-          subItems: section.subItems?.filter(subItem => !subItem.adminOnly || userRole === 'admin')
+          subItems: section.subItems?.filter(subItem => {
+            if (userRole === 'admin') return true;
+            if (userRole === 'financiera') return true; // all financiera items are basic
+            if (userRole === 'basic') {
+              // Basic user sees all items except admin-only ones
+              return !subItem.adminOnly;
+            }
+            return false;
+          })
         }))
         .filter(section => section.subItems && section.subItems.length > 0);
     };
@@ -234,7 +249,11 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (!loading && !user && !publicRoutes.includes(pathname)) {
-      router.push('/login');
+      if(user?.email?.toLowerCase().includes('auxiliar')) {
+         router.push('/crear-acta');
+      } else {
+         router.push('/financiera/viaticos');
+      }
     }
   }, [loading, user, pathname, router, publicRoutes]);
   
@@ -365,7 +384,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:hidden" />
                 <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
-                    <Image src="https://i.ibb.co/4wfyS7N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
+                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
                 </div>
             </div>
             
