@@ -1,7 +1,7 @@
 
 import { initializeApp, getApps, FirebaseApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
+import { getAuth, setPersistence, browserSessionPersistence } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
@@ -48,5 +48,14 @@ if (!getApps().length) {
 const db = getFirestore(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
+
+// Set auth persistence to 'session'
+if (typeof window !== 'undefined') {
+    setPersistence(auth, browserSessionPersistence)
+    .catch((error) => {
+        console.error("Firebase Auth persistence error:", error);
+    });
+}
+
 
 export { db, auth, storage };
