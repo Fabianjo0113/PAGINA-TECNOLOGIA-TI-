@@ -83,19 +83,8 @@ export default function MainMenuPage() {
                     <CardHeader>
                         <CardTitle className="text-lg">Últimas noticias</CardTitle>
                     </CardHeader>
-                    <CardContent className="flex-1 flex items-center justify-between relative">
-                        <Button variant="ghost" size="icon" className="absolute left-0 top-1/2 -translate-y-1/2">
-                            <ChevronLeft className="h-6 w-6" />
-                        </Button>
-                        <div className="text-center w-full px-8">
-                            <h3 className="font-semibold text-primary">¡Se acerca nuestras evaluaciones de Competencias!!</h3>
-                            <p className="text-sm text-muted-foreground mt-2">
-                                Recuerda validar el manual sobre el modelo de evaluación que usaremos para este año.
-                            </p>
-                        </div>
-                        <Button variant="ghost" size="icon" className="absolute right-0 top-1/2 -translate-y-1/2">
-                            <ChevronRight className="h-6 w-6" />
-                        </Button>
+                    <CardContent className="flex-1 flex items-center justify-center">
+                        <p className="text-muted-foreground">No hay noticias recientes.</p>
                     </CardContent>
                 </Card>
             </div>
