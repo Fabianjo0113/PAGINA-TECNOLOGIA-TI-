@@ -660,8 +660,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               )}
 
-              <div className="text-center text-xs text-blue-700 font-semibold mt-4 pdf-hide">
-                <p>FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva</p>
+              <div className="flex justify-center items-center border-t border-gray-400 mt-4 pt-2">
+                <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full object-contain" />
               </div>
             </CardContent>
           </Card>
