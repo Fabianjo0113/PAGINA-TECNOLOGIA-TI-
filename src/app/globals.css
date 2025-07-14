@@ -45,7 +45,7 @@ body {
     --chart-5: 0 84.2% 60.2%;
 
     /* New sidebar variables */
-    --sidebar-background: 220 15% 15%;
+    --sidebar-background: 28 80% 40%; /* A dark, rich blue from the image */
     --sidebar-foreground: 210 20% 95%;
     --sidebar-primary: 210 20% 95%;
     --sidebar-primary-foreground: 210 15% 15%;
@@ -82,7 +82,7 @@ body {
     --chart-5: 0 84.2% 70.2%;
 
     /* Sidebar dark theme variables */
-    --sidebar-background: 220 15% 15%;
+    --sidebar-background: 28 80% 40%;
     --sidebar-foreground: 210 20% 95%;
     --sidebar-primary: 210 20% 95%;
     --sidebar-primary-foreground: 210 15% 15%;
