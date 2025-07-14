@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, Upload } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,6 @@ import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/app/actions';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ViaticosPreview } from '@/components/viaticos-preview';
 
 interface ViaticosFormProps {
   initialData?: Partial<ViaticosData>;
@@ -180,6 +179,15 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
     const [isSearching, setIsSearching] = useState(false);
     const { toast } = useToast();
     const descriptionRef = useRef<HTMLTextAreaElement>(null);
+    
+    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
+    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
+
+    const [uploadedSolicitanteSignature, setUploadedSolicitanteSignature] = useState<string | null>(null);
+    const [uploadedAutorizaSignature, setUploadedAutorizaSignature] = useState<string | null>(null);
+
+    const solicitanteFileInputRef = useRef<HTMLInputElement>(null);
+    const autorizaFileInputRef = useRef<HTMLInputElement>(null);
 
     const { fields, append, remove } = useFieldArray({
         control: form.control,
@@ -323,9 +331,6 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
         });
         return () => subscription.unsubscribe();
     }, [watch, calculateAndSetValues]);
-
-    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
-    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const items = form.watch('items');
     const totals = React.useMemo(() => {
@@ -346,6 +351,17 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
     useEffect(() => {
         setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
     }, [totals, setValue]);
+    
+    const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, setter: (value: string | null) => void) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setter(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     return (
         <div className="bg-white rounded-xl shadow-md relative overflow-hidden" id="viaticos-form-container">
@@ -446,11 +462,27 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
                     <div className="border border-gray-400 rounded-md p-2 space-y-2">
-                        {!readOnly && <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full" />}
+                        {!readOnly && (
+                             <>
+                                {uploadedSolicitanteSignature ? <Image src={uploadedSolicitanteSignature} alt="Firma Solicitante" width={400} height={100} className="w-full object-contain" /> : <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full" />}
+                                <div className="flex gap-2">
+                                    <Button type="button" variant="outline" size="sm" onClick={() => solicitanteFileInputRef.current?.click()} className="text-xs h-7"><Upload className="mr-2 h-3 w-3" /> Subir Firma</Button>
+                                    <input type="file" ref={solicitanteFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedSolicitanteSignature)} />
+                                </div>
+                             </>
+                        )}
                         <Controller control={form.control} name="firmaSolicitanteNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma Solicitante:</FormLabel>{readOnly ? <p className="min-h-[24px] p-1">{field.value}</p> : <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />}</div>} />
                     </div>
                     <div className="border border-gray-400 rounded-md p-2 space-y-2">
-                        {!readOnly && <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full" />}
+                        {!readOnly && (
+                            <>
+                                {uploadedAutorizaSignature ? <Image src={uploadedAutorizaSignature} alt="Firma Autoriza" width={400} height={100} className="w-full object-contain" /> : <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full" />}
+                                <div className="flex gap-2">
+                                    <Button type="button" variant="outline" size="sm" onClick={() => autorizaFileInputRef.current?.click()} className="text-xs h-7"><Upload className="mr-2 h-3 w-3" /> Subir Firma</Button>
+                                    <input type="file" ref={autorizaFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedAutorizaSignature)} />
+                                </div>
+                            </>
+                        )}
                         <Controller control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel>{readOnly ? <p className="min-h-[24px] p-1">{field.value}</p> : <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />}</div>} />
                     </div>
                 </div>
@@ -463,7 +495,17 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
 }
 
 const defaultFormValues: Partial<ViaticosData> = {
-  items: [{}],
+  items: [{
+    fechaSalida: new Date(),
+    fechaRetorno: new Date(),
+    origen: '',
+    destino: '',
+    transporteIntermunicipal: 0,
+    transporteUrbano: 0,
+    viaticoPernoctado: 0,
+    viaticosSinPernoctar: 0,
+    alimentacion: 0
+  }],
 };
 
 
@@ -474,7 +516,6 @@ export function ViaticosForm({ initialData, readOnly = false, onSubmit, isLoadin
   });
   
   const [loadingProfile, setLoadingProfile] = useState(!readOnly && !initialData);
-  const formData = form.watch();
 
   useEffect(() => {
     if (readOnly || initialData) return;
@@ -538,18 +579,12 @@ export function ViaticosForm({ initialData, readOnly = false, onSubmit, isLoadin
         <form onSubmit={form.handleSubmit(handleFormSubmit)}>
             <ViaticosFormContent readOnly={readOnly}/>
             {!readOnly && (
-                <>
-                <div className="space-y-4 mt-6">
-                    <h2 className="text-xl font-bold">Vista Previa</h2>
-                    <ViaticosPreview data={formData} />
-                </div>
                 <div className="flex justify-end mt-6">
                     <Button type="submit" disabled={isLoading}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                         {isLoading ? 'Guardando...' : 'Guardar Viático'}
                     </Button>
                 </div>
-                </>
             )}
         </form>
     </Form>
