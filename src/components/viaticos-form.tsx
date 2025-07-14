@@ -25,6 +25,8 @@ import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/app/actions';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 
 interface ViaticosFormProps {
   initialData?: Partial<ViaticosData>;
@@ -183,6 +185,9 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
 
+    const [solicitanteSignatureMethod, setSolicitanteSignatureMethod] = useState<'draw' | 'upload'>('draw');
+    const [autorizaSignatureMethod, setAutorizaSignatureMethod] = useState<'draw' | 'upload'>('draw');
+    
     const [uploadedSolicitanteSignature, setUploadedSolicitanteSignature] = useState<string | null>(null);
     const [uploadedAutorizaSignature, setUploadedAutorizaSignature] = useState<string | null>(null);
 
@@ -463,26 +468,50 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
                     <div className="border border-gray-400 rounded-md p-2 space-y-2">
                         {!readOnly && (
-                             <>
-                                {uploadedSolicitanteSignature ? <Image src={uploadedSolicitanteSignature} alt="Firma Solicitante" width={400} height={100} className="w-full object-contain" /> : <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full" />}
-                                <div className="flex gap-2">
-                                    <Button type="button" variant="outline" size="sm" onClick={() => solicitanteFileInputRef.current?.click()} className="text-xs h-7"><Upload className="mr-2 h-3 w-3" /> Subir Firma</Button>
+                            <Tabs defaultValue="draw" onValueChange={(value) => setSolicitanteSignatureMethod(value as any)}>
+                                <TabsList className="grid w-full grid-cols-2 h-8">
+                                    <TabsTrigger value="draw" className="text-xxs px-1">Dibujar Firma</TabsTrigger>
+                                    <TabsTrigger value="upload" className="text-xxs px-1">Subir Firma</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="draw" className="mt-2">
+                                    <SignatureCanvas ref={solicitanteSignatureRef} width={400} height={100} className="w-full bg-gray-50" />
+                                </TabsContent>
+                                <TabsContent value="upload" className="mt-2 flex items-center justify-center h-[100px] bg-gray-50 rounded-md">
+                                    {uploadedSolicitanteSignature ? (
+                                        <Image src={uploadedSolicitanteSignature} alt="Firma Solicitante" width={200} height={100} className="object-contain" />
+                                    ) : (
+                                        <Button type="button" variant="outline" onClick={() => solicitanteFileInputRef.current?.click()}>
+                                            <Upload className="mr-2 h-4 w-4" /> Subir
+                                        </Button>
+                                    )}
                                     <input type="file" ref={solicitanteFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedSolicitanteSignature)} />
-                                </div>
-                             </>
+                                </TabsContent>
+                            </Tabs>
                         )}
                         <Controller control={form.control} name="firmaSolicitanteNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma Solicitante:</FormLabel>{readOnly ? <p className="min-h-[24px] p-1">{field.value}</p> : <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />}</div>} />
                     </div>
                     <div className="border border-gray-400 rounded-md p-2 space-y-2">
-                        {!readOnly && (
-                            <>
-                                {uploadedAutorizaSignature ? <Image src={uploadedAutorizaSignature} alt="Firma Autoriza" width={400} height={100} className="w-full object-contain" /> : <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full" />}
-                                <div className="flex gap-2">
-                                    <Button type="button" variant="outline" size="sm" onClick={() => autorizaFileInputRef.current?.click()} className="text-xs h-7"><Upload className="mr-2 h-3 w-3" /> Subir Firma</Button>
+                         {!readOnly && (
+                            <Tabs defaultValue="draw" onValueChange={(value) => setAutorizaSignatureMethod(value as any)}>
+                                <TabsList className="grid w-full grid-cols-2 h-8">
+                                    <TabsTrigger value="draw" className="text-xxs px-1">Dibujar Firma</TabsTrigger>
+                                    <TabsTrigger value="upload" className="text-xxs px-1">Subir Firma</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="draw" className="mt-2">
+                                    <SignatureCanvas ref={autorizaSignatureRef} width={400} height={100} className="w-full bg-gray-50" />
+                                </TabsContent>
+                                <TabsContent value="upload" className="mt-2 flex items-center justify-center h-[100px] bg-gray-50 rounded-md">
+                                    {uploadedAutorizaSignature ? (
+                                        <Image src={uploadedAutorizaSignature} alt="Firma Autoriza" width={200} height={100} className="object-contain" />
+                                    ) : (
+                                        <Button type="button" variant="outline" onClick={() => autorizaFileInputRef.current?.click()}>
+                                            <Upload className="mr-2 h-4 w-4" /> Subir
+                                        </Button>
+                                    )}
                                     <input type="file" ref={autorizaFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedAutorizaSignature)} />
-                                </div>
-                            </>
-                        )}
+                                </TabsContent>
+                            </Tabs>
+                         )}
                         <Controller control={form.control} name="firmaAutorizaNombre" render={({ field }) => <div className="border-t border-gray-400 pt-1"><FormLabel className="block">Nombre y Firma de quien autoriza:</FormLabel>{readOnly ? <p className="min-h-[24px] p-1">{field.value}</p> : <Input {...field as any} className="h-6 text-xs border-none focus-visible:ring-0" />}</div>} />
                     </div>
                 </div>
