@@ -79,10 +79,7 @@ export default function MainMenuPage() {
                         <p className="text-muted-foreground">No hay actividades pendientes.</p>
                     </CardContent>
                 </Card>
-                <Card className="h-[250px] flex flex-col">
-                    <CardHeader>
-                        <CardTitle className="text-lg">Últimas noticias</CardTitle>
-                    </CardHeader>
+                <Card className="h-[250px] flex flex-col justify-center">
                     <CardContent className="flex-1 flex items-center justify-center">
                         <p className="text-muted-foreground">No hay noticias recientes.</p>
                     </CardContent>
