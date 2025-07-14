@@ -174,35 +174,36 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
-  const navItems = useMemo(() => {
+ const navItems = useMemo(() => {
+    const filterNav = (config: typeof navConfig, userRole: 'admin' | 'financiera' | 'basic') => {
+      let allowedSections: string[] = [];
+      if (userRole === 'admin') {
+          return config; // Admin sees all
+      }
+      if (userRole === 'financiera') {
+          allowedSections = ['Financiera'];
+      }
+      if (userRole === 'basic') {
+          allowedSections = ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera'];
+      }
+
+      return config
+        .filter(section => allowedSections.includes(section.label))
+        .map(section => ({
+          ...section,
+          subItems: section.subItems?.filter(subItem => !subItem.adminOnly || userRole === 'admin')
+        }))
+        .filter(section => section.subItems && section.subItems.length > 0);
+    };
+
+    if (isAdmin) {
+        return filterNav(navConfig, 'admin');
+    }
     if (isFinanciera) {
-      const financieraSection = navConfig.find(item => item.label === 'Financiera');
-      return financieraSection ? [financieraSection] : [];
+        return filterNav(navConfig, 'financiera');
     }
-
-    if (isBasicUser) {
-        const viaticosSection = navConfig.find(item => item.label === 'Financiera');
-        if (viaticosSection) {
-            return [{
-                ...viaticosSection,
-                subItems: viaticosSection.subItems.filter(sub => sub.href === '/financiera/viaticos' || sub.href === '/financiera/tabla-viaticos')
-            }];
-        }
-        return [];
-    }
-
-    // Admin sees everything
-    return navConfig
-        .filter(item => !item.adminOnly || isAdmin) 
-        .map(item => {
-            if (item.subItems) {
-                const filteredSubItems = item.subItems.filter(sub => !sub.adminOnly || isAdmin);
-                if (filteredSubItems.length === 0) return null;
-                return { ...item, subItems: filteredSubItems };
-            }
-            return item;
-        })
-        .filter(Boolean) as (typeof navConfig[number] & { subItems?: typeof navConfig[number]['subItems'] })[];
+    // Basic User
+    return filterNav(navConfig, 'basic');
   }, [isAdmin, isFinanciera, isBasicUser]);
 
   const getIsActive = (href: string) => {
