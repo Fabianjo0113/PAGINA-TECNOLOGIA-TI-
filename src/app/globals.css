@@ -45,14 +45,14 @@ body {
     --chart-5: 0 84.2% 60.2%;
 
     /* New sidebar variables */
-    --sidebar-background: 28 80% 40%; /* A dark, rich blue from the image */
-    --sidebar-foreground: 210 20% 95%;
-    --sidebar-primary: 210 20% 95%;
-    --sidebar-primary-foreground: 210 15% 15%;
-    --sidebar-accent: 211 90% 25%;
-    --sidebar-accent-foreground: 210 20% 95%;
-    --sidebar-border: 210 15% 25%;
-    --sidebar-ring: 210 20% 95%;
+    --sidebar-background: 240 100% 50%; /* Electric Blue */
+    --sidebar-foreground: 210 20% 98%;
+    --sidebar-primary: 210 20% 98%;
+    --sidebar-primary-foreground: 240 100% 15%;
+    --sidebar-accent: 240 100% 60%; /* Lighter electric blue for accents */
+    --sidebar-accent-foreground: 210 20% 98%;
+    --sidebar-border: 240 100% 40%;
+    --sidebar-ring: 210 20% 98%;
   }
   .dark {
     --background: 220 15% 10%;
@@ -82,14 +82,14 @@ body {
     --chart-5: 0 84.2% 70.2%;
 
     /* Sidebar dark theme variables */
-    --sidebar-background: 28 80% 40%;
-    --sidebar-foreground: 210 20% 95%;
-    --sidebar-primary: 210 20% 95%;
-    --sidebar-primary-foreground: 210 15% 15%;
-    --sidebar-accent: 211 90% 25%;
-    --sidebar-accent-foreground: 210 20% 95%;
-    --sidebar-border: 210 15% 25%;
-    --sidebar-ring: 210 20% 95%;
+    --sidebar-background: 240 100% 50%;
+    --sidebar-foreground: 210 20% 98%;
+    --sidebar-primary: 210 20% 98%;
+    --sidebar-primary-foreground: 240 100% 15%;
+    --sidebar-accent: 240 100% 60%;
+    --sidebar-accent-foreground: 210 20% 98%;
+    --sidebar-border: 240 100% 40%;
+    --sidebar-ring: 210 20% 98%;
   }
 }
 
