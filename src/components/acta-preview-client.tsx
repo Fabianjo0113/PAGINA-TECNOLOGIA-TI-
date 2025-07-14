@@ -57,7 +57,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
     
-    const footerImageUrl = 'https://i.ibb.co/WN4W5Z7C/PIE-DE-PAGINA-tabla-de-viaticos.png';
+    const footerImageUrl = 'https://i.ibb.co/WN4W5Z7/PIE-DE-PAGINA-tabla-de-viaticos.png';
     const footerImage = await new Promise<HTMLImageElement | null>((resolve) => {
         const img = new Image();
         img.crossOrigin = 'Anonymous';
@@ -98,7 +98,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       
       const margin = 0;
-      const topMargin = 10;
+      const topMargin = 0;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       

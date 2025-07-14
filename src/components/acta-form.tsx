@@ -299,7 +299,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             {readOnly && (
               <div className="w-full relative">
                 <Image
-                  src="https://i.ibb.co/gMPKRrc/ECABEZADO-TABLA-DE-VIATICOS.png"
+                  src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png"
                   alt="Encabezado de Acta"
                   width={2100}
                   height={200}
