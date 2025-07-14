@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findLatestActaBySerial } from '@/app/actions';
 import type { SignatureCanvasRef } from '@/components/signature-canvas';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 interface ActaFormProps {
@@ -134,6 +135,13 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
   const recibiSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+  const recibiFileInputRef = useRef<HTMLInputElement>(null);
+  const entregaFileInputRef = useRef<HTMLInputElement>(null);
+
+  const [recibiSignatureMethod, setRecibiSignatureMethod] = useState<'draw' | 'upload'>('draw');
+  const [entregaSignatureMethod, setEntregaSignatureMethod] = useState<'draw' | 'upload'>('draw');
+  const [uploadedRecibiSignature, setUploadedRecibiSignature] = useState<string | null>(initialData?.firmaRecibiFirma || null);
+  const [uploadedEntregaSignature, setUploadedEntregaSignature] = useState<string | null>(initialData?.firmaEntregaFirma || null);
   
   const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
@@ -209,15 +217,32 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     }
   };
 
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, setter: (value: string | null) => void) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setter(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
 
     if (!readOnly) {
-      const recibiSignatureDataUrl = recibiSignatureCanvasRef.current?.toDataURL();
-      fullFormData.firmaRecibiFirma = recibiSignatureDataUrl || initialData?.firmaRecibiFirma || '';
+      if (recibiSignatureMethod === 'draw') {
+        fullFormData.firmaRecibiFirma = recibiSignatureCanvasRef.current?.toDataURL() || initialData?.firmaRecibiFirma || '';
+      } else {
+        fullFormData.firmaRecibiFirma = uploadedRecibiSignature || initialData?.firmaRecibiFirma || '';
+      }
 
-      const entregaSignatureDataUrl = entregaSignatureCanvasRef.current?.toDataURL();
-      fullFormData.firmaEntregaFirma = entregaSignatureDataUrl || initialData?.firmaEntregaFirma || '';
+      if (entregaSignatureMethod === 'draw') {
+        fullFormData.firmaEntregaFirma = entregaSignatureCanvasRef.current?.toDataURL() || initialData?.firmaEntregaFirma || '';
+      } else {
+        fullFormData.firmaEntregaFirma = uploadedEntregaSignature || initialData?.firmaEntregaFirma || '';
+      }
     }
     
     if (onSubmit) { 
@@ -555,19 +580,33 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                       <div className={cn("p-2 rounded-md font-semibold text-sm flex items-center justify-center border border-black", readOnly ? "bg-transparent text-black" : "bg-gray-100")}>
                         <span className="text-center">Recibí a conformidad:</span>
                       </div>
-                      
                       <div className="border border-black rounded-md p-1">
                         <FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (readOnly ? <p className="h-full text-xs p-2">{field.value || 'N/A'}</p> : <Input placeholder="Nombre Completo" {...field} value={field.value || ''} className="h-full text-xs w-full border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent"/>)} />
                       </div>
-
                       <div className="border border-black rounded-md p-1 flex flex-col items-center justify-center">
                         {readOnly ? (
-                            initialData?.firmaRecibiFirma ? <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
+                          initialData?.firmaRecibiFirma ? <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={100} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
                         ) : (
-                            <div className="space-y-1">
-                                <SignatureCanvas ref={recibiSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaRecibiFirma}/>
-                                <div className="flex justify-center gap-2"><Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
-                            </div>
+                          <Tabs defaultValue="draw" onValueChange={(v) => setRecibiSignatureMethod(v as any)} className="w-full">
+                            <TabsList className="grid w-full grid-cols-2 h-8">
+                              <TabsTrigger value="draw" className="text-xxs px-1">Dibujar</TabsTrigger>
+                              <TabsTrigger value="upload" className="text-xxs px-1">Subir</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="draw" className="mt-1">
+                              <SignatureCanvas ref={recibiSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaRecibiFirma}/>
+                              <div className="flex justify-center gap-2 mt-1"><Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
+                            </TabsContent>
+                            <TabsContent value="upload" className="mt-1 flex items-center justify-center h-[128px] bg-gray-50 rounded-md">
+                                {uploadedRecibiSignature ? (
+                                    <Image src={uploadedRecibiSignature} alt="Firma Recibido" width={200} height={100} className="object-contain" />
+                                ) : (
+                                    <Button type="button" variant="outline" onClick={() => recibiFileInputRef.current?.click()}>
+                                        <Upload className="mr-2 h-4 w-4" /> Subir
+                                    </Button>
+                                )}
+                                <input type="file" ref={recibiFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedRecibiSignature)} />
+                            </TabsContent>
+                          </Tabs>
                         )}
                       </div>
                     </div>
@@ -583,10 +622,26 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             {readOnly ? (
                                 initialData?.firmaEntregaFirma ? <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={100} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>
                             ) : (
-                                <div className="space-y-1">
-                                    <SignatureCanvas ref={entregaSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaEntregaFirma}/>
-                                    <div className="flex justify-center gap-2"><Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
-                                </div>
+                              <Tabs defaultValue="draw" onValueChange={(v) => setEntregaSignatureMethod(v as any)} className="w-full">
+                                <TabsList className="grid w-full grid-cols-2 h-8">
+                                  <TabsTrigger value="draw" className="text-xxs px-1">Dibujar</TabsTrigger>
+                                  <TabsTrigger value="upload" className="text-xxs px-1">Subir</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="draw" className="mt-1">
+                                  <SignatureCanvas ref={entregaSignatureCanvasRef} width={300} height={100} className="rounded-md" initialDataURL={initialData?.firmaEntregaFirma}/>
+                                  <div className="flex justify-center gap-2 mt-1"><Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
+                                </TabsContent>
+                                <TabsContent value="upload" className="mt-1 flex items-center justify-center h-[128px] bg-gray-50 rounded-md">
+                                    {uploadedEntregaSignature ? (
+                                        <Image src={uploadedEntregaSignature} alt="Firma Entregado" width={200} height={100} className="object-contain" />
+                                    ) : (
+                                        <Button type="button" variant="outline" onClick={() => entregaFileInputRef.current?.click()}>
+                                            <Upload className="mr-2 h-4 w-4" /> Subir
+                                        </Button>
+                                    )}
+                                    <input type="file" ref={entregaFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedEntregaSignature)} />
+                                </TabsContent>
+                              </Tabs>
                             )}
                         </div>
                     </div>
