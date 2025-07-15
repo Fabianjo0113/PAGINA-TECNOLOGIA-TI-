@@ -20,16 +20,15 @@ export default function ViaticosPage() {
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       if (user) {
         const userProfile = await getUserProfile(user.uid);
-        if (userProfile) {
-          setInitialData({
+        let defaultData: Partial<ViaticosData> = {
             regional: '',
             ciudadMunicipio: 'EL CARMEN DE BOLIVAR',
             fecha: new Date(),
-            nombreTrabajador: userProfile.displayName || '',
-            documentoIdentidad: userProfile.documentoIdentidad || '',
-            cargo: userProfile.cargo || '',
-            dependencia: userProfile.dependencia || '',
-            nombreSuperior: userProfile.nombreSuperior || '',
+            nombreTrabajador: user.displayName || '',
+            documentoIdentidad: '',
+            cargo: '',
+            dependencia: '',
+            nombreSuperior: '',
             descripcion: '',
             items: [{
               fechaSalida: new Date(),
@@ -44,9 +43,21 @@ export default function ViaticosPage() {
             }],
             valorEnLetras: '',
             status: 'Pendiente',
-            firmaSolicitanteNombre: userProfile.displayName || '',
-          });
+            firmaSolicitanteNombre: user.displayName || '',
+        };
+
+        if (userProfile) {
+          defaultData = {
+            ...defaultData,
+            nombreTrabajador: userProfile.displayName || user.displayName || '',
+            documentoIdentidad: userProfile.documentoIdentidad || '',
+            cargo: userProfile.cargo || '',
+            dependencia: userProfile.dependencia || '',
+            nombreSuperior: userProfile.nombreSuperior || '',
+            firmaSolicitanteNombre: userProfile.displayName || user.displayName || '',
+          };
         }
+        setInitialData(defaultData);
       }
       setLoadingProfile(false);
     });
