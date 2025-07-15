@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -6,7 +7,7 @@ import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CheckCircle, Users, ClipboardList, Workflow, FileText, Bot, Youtube } from 'lucide-react';
+import { CheckCircle, Users, ClipboardList, Workflow, FileText, Bot, Youtube, HardDrive, Cpu } from 'lucide-react';
 
 const flowchartDefinition = `
 graph TD
@@ -79,12 +80,13 @@ export default function PresentationPage() {
             </header>
 
             <Tabs defaultValue="general">
-                <TabsList className="grid w-full grid-cols-2 md:grid-cols-5">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-6">
                     <TabsTrigger value="general">Descripción General</TabsTrigger>
                     <TabsTrigger value="acta">Acta de Mantenimiento</TabsTrigger>
                     <TabsTrigger value="inventario">Inventario</TabsTrigger>
                     <TabsTrigger value="flujo">Flujo del Proceso</TabsTrigger>
                     <TabsTrigger value="firebase-studio">Firebase Studio y la IA</TabsTrigger>
+                    <TabsTrigger value="requisitos">Requisitos</TabsTrigger>
                 </TabsList>
                 
                 {/* Tab 1: General Description */}
@@ -252,6 +254,59 @@ export default function PresentationPage() {
                                         </div>
                                     </a>
                                 </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                {/* Tab 6: Requirements and Storage */}
+                <TabsContent value="requisitos">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><HardDrive className="text-primary"/><span>Requisitos y Almacenamiento</span></CardTitle>
+                            <CardDescription>Información técnica sobre el almacenamiento y los requisitos mínimos de uso.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                            <div>
+                                <h3 className="font-semibold text-lg mb-2">Almacenamiento para Usuarios (Plan Gratuito de Firebase)</h3>
+                                <p>Esta aplicación está construida sobre la infraestructura de Firebase y utiliza su generoso plan gratuito (Spark Plan) para el almacenamiento de datos. Los límites para los usuarios sin costo son los siguientes:</p>
+                                <ul className="list-disc space-y-2 pl-5 mt-2">
+                                    <li><strong>Firestore (Base de Datos):</strong> 1 GiB de almacenamiento total. Esto es suficiente para miles de actas y registros de inventario.</li>
+                                    <li><strong>Firebase Storage (Almacenamiento de Archivos):</strong> 5 GiB de almacenamiento total. Aquí se guardan los archivos PDF generados y las imágenes de las firmas.</li>
+                                    <li><strong>Tráfico de Red:</strong> El plan gratuito incluye 10 GiB de descargas por mes desde Firebase Storage.</li>
+                                </ul>
+                                <p className="text-sm text-muted-foreground mt-2">Estos límites son amplios para un uso normal y moderado. Si la aplicación crece y se acerca a estos límites, se puede actualizar a un plan de pago de Firebase para obtener más capacidad.</p>
+                            </div>
+
+                             <div>
+                                <h3 className="font-semibold text-lg mb-2">Requisitos Mínimos del Sistema</h3>
+                                <p>La aplicación es una plataforma web moderna, diseñada para ser accesible desde la mayoría de los dispositivos actuales. Los requisitos mínimos son:</p>
+                                 <Table className="mt-2">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="w-[150px]">Componente</TableHead>
+                                            <TableHead>Requisito Mínimo</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        <TableRow>
+                                            <TableCell className="font-medium">Navegador Web</TableCell>
+                                            <TableCell>Una de las 2 últimas versiones de Google Chrome, Mozilla Firefox, Microsoft Edge o Safari.</TableCell>
+                                        </TableRow>
+                                         <TableRow>
+                                            <TableCell className="font-medium">Sistema Operativo</TableCell>
+                                            <TableCell>Cualquier sistema operativo capaz de ejecutar un navegador web moderno (Windows, macOS, Linux, Android, iOS).</TableCell>
+                                        </TableRow>
+                                         <TableRow>
+                                            <TableCell className="font-medium">Conexión a Internet</TableCell>
+                                            <TableCell>Se requiere una conexión a internet activa y estable para acceder a los datos y guardar cambios.</TableCell>
+                                        </TableRow>
+                                         <TableRow>
+                                            <TableCell className="font-medium">Hardware</TableCell>
+                                            <TableCell>Cualquier dispositivo (computador de escritorio, portátil, tablet o smartphone) con al menos 2GB de RAM y un procesador moderno.</TableCell>
+                                        </TableRow>
+                                    </TableBody>
+                                </Table>
                             </div>
                         </CardContent>
                     </Card>
