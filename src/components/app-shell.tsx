@@ -248,12 +248,20 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    if (!loading && !user && !publicRoutes.includes(pathname)) {
-      if(user?.email?.toLowerCase().includes('auxiliar')) {
-         router.push('/crear-acta');
-      } else {
-         router.push('/financiera/viaticos');
-      }
+    if (loading) return; // Wait until auth state is resolved
+
+    if (!user && !publicRoutes.includes(pathname)) {
+        router.push('/login');
+    } else if (user && pathname === '/login') {
+        // If user is logged in and on the login page, redirect them.
+        const userEmail = user.email?.toLowerCase();
+        if (userEmail === ADMIN_EMAIL) {
+            router.push('/');
+        } else if (userEmail?.includes('auxiliar')) {
+            router.push('/crear-acta');
+        } else {
+            router.push('/financiera/viaticos');
+        }
     }
   }, [loading, user, pathname, router, publicRoutes]);
   
