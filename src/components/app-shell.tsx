@@ -248,20 +248,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   };
 
   useEffect(() => {
-    if (loading) return; // Wait until auth state is resolved
+    if (loading) return;
 
     if (!user && !publicRoutes.includes(pathname)) {
         router.push('/login');
-    } else if (user && pathname === '/login') {
-        // If user is logged in and on the login page, redirect them.
-        const userEmail = user.email?.toLowerCase();
-        if (userEmail === ADMIN_EMAIL) {
-            router.push('/');
-        } else if (userEmail?.includes('auxiliar')) {
-            router.push('/crear-acta');
-        } else {
-            router.push('/financiera/viaticos');
-        }
+    } else if (user && (pathname === '/login' || pathname === '/signup')) {
+        router.push('/');
     }
   }, [loading, user, pathname, router, publicRoutes]);
   
@@ -391,8 +383,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             {/* Left Group */}
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:hidden" />
-                <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
-                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
+                <div className="hidden md:flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm">
+                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain h-10" />
+                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain h-10" />
                 </div>
             </div>
             
