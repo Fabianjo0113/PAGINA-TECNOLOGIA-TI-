@@ -31,6 +31,7 @@ const navConfig = [
     adminOnly: true, // Only for admin
     subItems: [
       { href: '/presentacion', label: 'Presentación', icon: Presentation, adminOnly: true },
+      { href: '/sign-ease', label: 'SignEase', icon: FilePenLine, adminOnly: true },
     ]
   },
   {
@@ -383,7 +384,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             {/* Left Group */}
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:hidden" />
-                <div className="hidden md:flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm">
+                <div className="flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm">
                      <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain h-10" />
                     <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain h-10" />
                 </div>
