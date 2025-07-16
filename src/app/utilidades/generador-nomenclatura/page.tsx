@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { nomenclatureData, regionalData } from '@/lib/nomenclatura-data';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const Combobox = ({
   options,
@@ -44,28 +45,30 @@ const Combobox = ({
         <Command>
           <CommandInput placeholder="Buscar..." />
           <CommandList>
-            <CommandEmpty>No se encontraron resultados.</CommandEmpty>
-            <CommandGroup>
-              {options.map((option) => (
-                <CommandItem
-                  key={`${option.value}-${option.label}`} // unique key
-                  value={option.label} // Search against the visible label
-                  onSelect={(currentLabel) => {
-                    const selectedValue = options.find(opt => opt.label.toLowerCase() === currentLabel)?.value || "";
-                    onChange(selectedValue === value ? "" : selectedValue);
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      value === option.value ? "opacity-100" : "opacity-0"
-                    )}
-                  />
-                  {option.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            <ScrollArea className="h-[200px]">
+                <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+                <CommandGroup>
+                {options.map((option) => (
+                    <CommandItem
+                    key={option.value + option.label} // More unique key
+                    value={option.label} // Search against the visible label
+                    onSelect={(currentLabel) => {
+                        const selectedValue = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase())?.value || "";
+                        onChange(selectedValue === value ? "" : selectedValue);
+                        setOpen(false);
+                    }}
+                    >
+                    <Check
+                        className={cn(
+                        "mr-2 h-4 w-4",
+                        value === option.value ? "opacity-100" : "opacity-0"
+                        )}
+                    />
+                    {option.label}
+                    </CommandItem>
+                ))}
+                </CommandGroup>
+            </ScrollArea>
           </CommandList>
         </Command>
       </PopoverContent>
@@ -224,6 +227,3 @@ const NomenclatureGenerator = () => {
 };
 
 export default NomenclatureGenerator;
-
-
-    
