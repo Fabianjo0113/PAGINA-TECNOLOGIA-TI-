@@ -337,7 +337,28 @@ const regionalData = [
   { departamento: 'SUCRE', municipio: 'SAN BENITO ABAD', nom: 'SBA' },
   { departamento: 'SUCRE', municipio: 'SAN MARCOS', nom: 'MRC' },
   { departamento: 'SUCRE', municipio: 'SAN ONOFRE', nom: 'SON' },
+  { departamento: 'SUCRE', municipio: 'SAN PEDRO', nom: 'PDR' },
+  { departamento: 'SUCRE', municipio: 'SINCE', nom: 'SIN' },
+  { departamento: 'SUCRE', municipio: 'SINCELEJO', nom: 'SCL' },
+  { departamento: 'SUCRE', municipio: 'SUCRE', nom: 'SRE' },
+  { departamento: 'SUCRE', municipio: 'TOLU', nom: 'TLU' },
+  { departamento: 'SUCRE', municipio: 'TOLUVIEJO', nom: 'TVJ' },
+  { departamento: 'BOGOTA', municipio: 'BOGOTA', nom: 'BGT' },
+  { departamento: 'CENTRAL', municipio: 'CENTRAL', nom: 'CTR' },
+  { departamento: 'RONDA P1', municipio: 'RONDA P1', nom: 'RD1' },
+  { departamento: 'RONDA P2', municipio: 'RONDA P2', nom: 'RD2' },
+  { departamento: 'RONDA P7', municipio: 'RONDA P7', nom: 'RD7' },
+  { departamento: 'CANAPOTE', municipio: 'CANAPOTE', nom: 'CPT' },
+  { departamento: 'SAN FERNANDO', municipio: 'SAN FERNANDO', nom: 'SFE' },
+  { departamento: 'MAGDALENA', municipio: 'SAN ZENON', nom: 'SZN' },
+  { departamento: 'MAGDALENA', municipio: 'SANTA ANA', nom: 'SANA' },
+  { departamento: 'MAGDALENA', municipio: 'SANTA BARABARA DE PINTO', nom: 'SBP' },
+  { departamento: 'MAGDALENA', municipio: 'SANTA MARTA', nom: 'SMT' },
+  { departamento: 'MAGDALENA', municipio: 'SITIONUEVO', nom: 'SNV' },
+  { departamento: 'MAGDALENA', municipio: 'TENERIFE', nom: 'TEE' },
+  { departamento: 'MAGDALENA', municipio: 'ZAPAYAN', nom: 'ZPY' },
 ];
+
 
 const RegionalTable = ({ data, title }: { data: { departamento: string, municipio: string, nom: string }[], title: string }) => {
   const half = Math.ceil(data.length / 2);
@@ -473,6 +494,33 @@ export default function NomenclaturaPage() {
            {filteredRegionalData.length === 0 && <p className="text-muted-foreground text-center">No se encontraron regionales.</p>}
         </CardContent>
       </Card>
+      
+      <Card>
+        <CardHeader>
+            <CardTitle className="text-xl">4. Propósitos de la Nomenclatura</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <p>El uso de esta nomenclatura tiene como objetivos principales:</p>
+            <ul className="list-disc list-inside mt-2 space-y-1">
+                <li>Claridad organizacional.</li>
+                <li>Facilidad de reporte y análisis.</li>
+                <li>Rápida identificación.</li>
+            </ul>
+        </CardContent>
+      </Card>
+      
+      <Card>
+        <CardHeader>
+            <CardTitle className="text-xl">5. Actualización y Uso Correcto</CardTitle>
+        </CardHeader>
+        <CardContent>
+            <p>
+                Cada miembro del equipo de soporte es responsable de mantener actualizado el nombre y estado del equipo en los sistemas corporativos e inventarios. Es fundamental utilizar correctamente la nomenclatura en plataformas de gestión y documentos, para garantizar consistencia y transparencia.
+            </p>
+        </CardContent>
+      </Card>
+
     </div>
   );
 }
+
