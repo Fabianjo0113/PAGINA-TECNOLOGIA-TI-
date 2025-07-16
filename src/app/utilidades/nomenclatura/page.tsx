@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
 
-const NomenclaturaSection = ({ title, headers, data, example, exampleDescription }: { title: string; headers: string[]; data: string[]; example: string; exampleDescription?: string }) => (
+const NomenclaturaSection = ({ title, headers, data, example, exampleDescription }: { title: string; headers: string[]; data: { text: string; color: string }[]; example: string; exampleDescription?: React.ReactNode }) => (
   <div className="space-y-3">
     <h3 className="font-semibold text-lg text-center text-foreground">{title}</h3>
     <div className="border rounded-lg overflow-hidden">
@@ -22,7 +22,7 @@ const NomenclaturaSection = ({ title, headers, data, example, exampleDescription
         <TableBody>
           <TableRow>
             {data.map((cell, index) => (
-              <TableCell key={index} className="text-center">{cell}</TableCell>
+              <TableCell key={index} className="text-center" style={{ backgroundColor: cell.color }}>{cell.text}</TableCell>
             ))}
           </TableRow>
         </TableBody>
@@ -453,25 +453,44 @@ export default function NomenclaturaPage() {
           <CardDescription>La nomenclatura de los equipos sigue la siguiente estructura:</CardDescription>
         </CardHeader>
         <CardContent className="space-y-8">
-          <NomenclaturaSection 
-            title="USUARIOS ATUS"
-            headers={["CARGO", "MODULO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
-            data={["ATU", "UNO", "TUR", "BNT"]}
-            example="EJEMPLO: ATU-UNO-TUR-BNT"
-          />
-           <NomenclaturaSection 
-            title="USUARIOS GERENCIAS"
-            headers={["CARGO", "AREA", "INICIALES USUARIO", "REGIONAL"]}
-            data={["AUX", "FIN", "EMO", "BNT"]}
-            example="EJEMPLO: AUX-FIN-EMO-BNT"
-            exampleDescription="AUXILIAR FINACIERO EMORALES BOLIVAR NORTE"
-          />
-           <NomenclaturaSection 
-            title="EQUIPOS SOPORTE"
-            headers={["TIPO EQUIPO", "CONSECUTIVO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
-            data={["SOP", "1", "TUR", "BNT"]}
-            example="EJEMPLO: SOP-001-TUR-BNT"
-          />
+            <NomenclaturaSection 
+                title="USUARIOS ATUS"
+                headers={["CARGO", "MODULO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
+                data={[
+                    { text: 'ATU', color: '#a5f3fc' },
+                    { text: 'UNO', color: '#bbf7d0' },
+                    { text: 'TUR', color: '#f0abfc' },
+                    { text: 'BNT', color: '#bfdbfe' }
+                ]}
+                example="EJEMPLO: ATU-UNO-TUR-BNT"
+            />
+            <NomenclaturaSection 
+                title="USUARIOS GERENCIAS"
+                headers={["CARGO", "AREA", "INICIALES USUARIO", "REGIONAL"]}
+                data={[
+                    { text: 'AUX', color: '#a5f3fc' },
+                    { text: 'FIN', color: '#bbf7d0' },
+                    { text: 'EMO', color: '#f0abfc' },
+                    { text: 'BNT', color: '#bfdbfe' }
+                ]}
+                example="EJEMPLO: AUX-FIN-EMO-BNT"
+                exampleDescription={(
+                    <span>
+                        <span style={{color: '#00BFFF'}}>AUXILIAR</span> <span style={{color: '#32CD32'}}>FINACIERO</span> <span style={{color: '#DA70D6'}}>EMORALES</span> <span style={{color: '#6495ED'}}>BOLIVAR NORTE</span>
+                    </span>
+                )}
+            />
+            <NomenclaturaSection 
+                title="EQUIPOS SOPORTE"
+                headers={["TIPO EQUIPO", "CONSECUTIVO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
+                data={[
+                    { text: 'SOP', color: '#a5f3fc' },
+                    { text: '1', color: '#bbf7d0' },
+                    { text: 'TUR', color: '#fde047' },
+                    { text: 'BNT', color: '#bfdbfe' }
+                ]}
+                example="EJEMPLO: SOP-001-TUR-BNT"
+            />
         </CardContent>
       </Card>
       
@@ -524,3 +543,4 @@ export default function NomenclaturaPage() {
   );
 }
 
+    
