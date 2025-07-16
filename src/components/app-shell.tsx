@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FilePenLine, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, FileSignature } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -31,7 +31,6 @@ const navConfig = [
     adminOnly: true, // Only for admin
     subItems: [
       { href: '/presentacion', label: 'Presentación', icon: Presentation, adminOnly: true },
-      { href: '/sign-ease', label: 'SignEase', icon: FilePenLine, adminOnly: true },
     ]
   },
   {
@@ -41,6 +40,7 @@ const navConfig = [
     subItems: [
         { href: '/dashboard', label: 'Reportes y Estadísticas', icon: LayoutDashboard, adminOnly: true },
         { href: '/utilidades/nomenclatura', label: 'Nomenclatura de Equipos', icon: FileSignature, adminOnly: true },
+        { href: '/utilidades/generador-nomenclatura', label: 'Generador de Nomenclatura', icon: Wand2, adminOnly: true },
     ]
   },
   {
