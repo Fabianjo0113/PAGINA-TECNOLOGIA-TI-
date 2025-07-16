@@ -70,7 +70,7 @@ const NomenclatureGenerator = () => {
                                <Select onValueChange={(value) => setGerenciasState(s => ({ ...s, cargo: value }))}>
                                     <SelectTrigger><SelectValue placeholder="Seleccionar Cargo..." /></SelectTrigger>
                                     <SelectContent>
-                                        {nomenclatureData.map(c => <SelectItem key={c.nom} value={c.nom}>{c.cargo}</SelectItem>)}
+                                        {nomenclatureData.map(c => <SelectItem key={`${c.item}-${c.nom}`} value={c.nom}>{c.cargo}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                                 <Input placeholder="Iniciales Usuario (ej: JPEREZ)" onChange={(e) => setGerenciasState(s => ({ ...s, iniciales: e.target.value }))} />
