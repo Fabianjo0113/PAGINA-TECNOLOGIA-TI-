@@ -1,8 +1,11 @@
 
 "use client";
 
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
 
 const NomenclaturaSection = ({ title, headers, data, example, exampleDescription }: { title: string; headers: string[]; data: string[]; example: string; exampleDescription?: string }) => (
   <div className="space-y-3">
@@ -167,7 +170,7 @@ const nomenclatureData = [
 
 const NomenclatureTable = ({ data, title }: { data: typeof nomenclatureData, title: string }) => (
     <div className="space-y-2">
-        <h4 className="font-medium text-center">{title}</h4>
+        {title && <h4 className="font-medium text-center">{title}</h4>}
         <div className="border rounded-lg overflow-hidden">
             <Table>
                 <TableHeader>
@@ -262,36 +265,40 @@ const regionalData = [
   { departamento: 'BOLIVAR', municipio: 'SAN JACINTO', nom: 'JCT' },
 ];
 
-const RegionalTable = ({ data, title }: { data: typeof regionalData, title: string }) => {
+const RegionalTable = ({ data, title }: { data: { departamento: string, municipio: string, nom: string }[], title: string }) => {
   const half = Math.ceil(data.length / 2);
   const firstHalf = data.slice(0, half);
   const secondHalf = data.slice(half);
+
+  if (data.length === 0) return null;
 
   return (
     <div className="space-y-4">
       <h3 className="font-semibold text-xl text-center text-foreground">{title}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {[firstHalf, secondHalf].map((columnData, colIndex) => (
-          <div key={colIndex} className="border rounded-lg overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted">
-                  <TableHead className="text-center font-bold text-card-foreground">DEPARTAMENTO</TableHead>
-                  <TableHead className="text-center font-bold text-card-foreground">MUNICIPIO</TableHead>
-                  <TableHead className="text-center font-bold text-card-foreground">NOM</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {columnData.map(({ departamento, municipio, nom }, rowIndex) => (
-                  <TableRow key={rowIndex}>
-                    <TableCell className="text-center">{departamento}</TableCell>
-                    <TableCell className="text-center">{municipio}</TableCell>
-                    <TableCell className="text-center font-medium">{nom}</TableCell>
+          columnData.length > 0 && (
+            <div key={colIndex} className="border rounded-lg overflow-hidden">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted">
+                    <TableHead className="text-center font-bold text-card-foreground">DEPARTAMENTO</TableHead>
+                    <TableHead className="text-center font-bold text-card-foreground">MUNICIPIO</TableHead>
+                    <TableHead className="text-center font-bold text-card-foreground">NOM</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {columnData.map(({ departamento, municipio, nom }, rowIndex) => (
+                    <TableRow key={rowIndex}>
+                      <TableCell className="text-center">{departamento}</TableCell>
+                      <TableCell className="text-center">{municipio}</TableCell>
+                      <TableCell className="text-center font-medium">{nom}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )
         ))}
       </div>
     </div>
@@ -300,9 +307,30 @@ const RegionalTable = ({ data, title }: { data: typeof regionalData, title: stri
 
 
 export default function NomenclaturaPage() {
-    const half = Math.ceil(nomenclatureData.length / 2);
-    const firstHalf = nomenclatureData.slice(0, half);
-    const secondHalf = nomenclatureData.slice(half);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const filteredNomenclatureData = useMemo(() => {
+        if (!searchTerm) return nomenclatureData;
+        const lowercasedFilter = searchTerm.toLowerCase();
+        return nomenclatureData.filter(item =>
+            item.cargo.toLowerCase().includes(lowercasedFilter) ||
+            item.nom.toLowerCase().includes(lowercasedFilter) ||
+            String(item.item).toLowerCase().includes(lowercasedFilter)
+        );
+    }, [searchTerm]);
+    
+    const filteredRegionalData = useMemo(() => {
+      if (!searchTerm) return regionalData;
+      const lowercasedFilter = searchTerm.toLowerCase();
+      return regionalData.filter(item =>
+        item.departamento.toLowerCase().includes(lowercasedFilter) ||
+        item.municipio.toLowerCase().includes(lowercasedFilter) ||
+        item.nom.toLowerCase().includes(lowercasedFilter)
+      );
+    }, [searchTerm]);
+
+    const firstHalf = filteredNomenclatureData.slice(0, Math.ceil(filteredNomenclatureData.length / 2));
+    const secondHalf = filteredNomenclatureData.slice(Math.ceil(filteredNomenclatureData.length / 2));
 
   return (
     <div className="w-full space-y-8">
@@ -312,6 +340,17 @@ export default function NomenclaturaPage() {
           Utilizamos un sistema de nomenclatura estandarizado para identificar y clasificar a nuestros equipos de trabajo. Este sistema facilita una rápida identificación de los equipos que hacen parte de nuestro parque tecnológico.
         </p>
       </header>
+
+      <div className="relative w-full max-w-md">
+        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          type="search"
+          placeholder="Buscar cargo, nomenclatura o municipio..."
+          className="pl-8"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
 
       <Card>
         <CardHeader>
@@ -346,8 +385,8 @@ export default function NomenclaturaPage() {
               <CardTitle className="text-xl">2. Nomenclaturas de cargos</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <NomenclatureTable data={firstHalf} title="" />
-              <NomenclatureTable data={secondHalf} title="" />
+              {firstHalf.length > 0 ? <NomenclatureTable data={firstHalf} title="" /> : <p className="text-muted-foreground">No se encontraron cargos.</p>}
+              {secondHalf.length > 0 && <NomenclatureTable data={secondHalf} title="" />}
           </CardContent>
       </Card>
 
@@ -356,7 +395,8 @@ export default function NomenclaturaPage() {
             <CardTitle className="text-xl">3. Nomenclaturas de Regional</CardTitle>
         </CardHeader>
         <CardContent>
-           <RegionalTable data={regionalData} title="" />
+           <RegionalTable data={filteredRegionalData} title="" />
+           {filteredRegionalData.length === 0 && <p className="text-muted-foreground text-center">No se encontraron regionales.</p>}
         </CardContent>
       </Card>
     </div>
