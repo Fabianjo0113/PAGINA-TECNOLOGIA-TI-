@@ -12,17 +12,6 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 
-const getDisplayName = (user: FirebaseUser | null): string => {
-    if (!user) return 'Usuario';
-    if (user.displayName) {
-        return user.displayName.toUpperCase();
-    }
-    if (user.email) {
-        return user.email.split('@')[0].toUpperCase();
-    }
-    return 'USUARIO';
-};
-
 const LoadingSkeleton = () => (
   <div className="space-y-8 animate-pulse">
     <div className="text-center space-y-4">
@@ -58,9 +47,8 @@ export default function MainMenuPage() {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
             if (currentUser) {
                 setUser(currentUser);
-            } else {
-                router.replace('/login');
             }
+            // If no user, the AppShell will handle redirection to login
             setLoading(false); 
         });
         return () => unsubscribe();
