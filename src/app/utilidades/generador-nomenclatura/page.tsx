@@ -83,7 +83,7 @@ const NomenclatureGenerator = () => {
                                     <Select onValueChange={(value) => setGerenciasState(s => ({ ...s, regional: value }))}>
                                         <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Regional..." /></SelectTrigger>
                                         <SelectContent>
-                                           {uniqueDepartments.map(d => <SelectItem key={d.nom} value={d.nom}>{d.departamento}</SelectItem>)}
+                                           {uniqueDepartments.map(d => <SelectItem key={`${d.departamento}-${d.nom}`} value={d.nom}>{d.departamento}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -104,13 +104,13 @@ const NomenclatureGenerator = () => {
                                     <Select onValueChange={(value) => setAtusState(s => ({ ...s, ciudad: value }))}>
                                         <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Ciudad..." /></SelectTrigger>
                                         <SelectContent>
-                                             {uniqueCities.map(city => <SelectItem key={city.nom} value={city.nom}>{city.municipio}</SelectItem>)}
+                                             {uniqueCities.map(city => <SelectItem key={`${city.municipio}-${city.nom}`} value={city.nom}>{city.municipio}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                     <Select onValueChange={(value) => setAtusState(s => ({ ...s, regional: value }))}>
                                         <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Regional..." /></SelectTrigger>
                                          <SelectContent>
-                                           {uniqueDepartments.map(d => <SelectItem key={d.nom} value={d.nom}>{d.departamento}</SelectItem>)}
+                                           {uniqueDepartments.map(d => <SelectItem key={`${d.departamento}-${d.nom}`} value={d.nom}>{d.departamento}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -132,13 +132,13 @@ const NomenclatureGenerator = () => {
                                     <Select onValueChange={(value) => setSoporteState(s => ({ ...s, ciudad: value }))}>
                                         <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Ciudad..." /></SelectTrigger>
                                          <SelectContent>
-                                             {uniqueCities.map(city => <SelectItem key={city.nom} value={city.nom}>{city.municipio}</SelectItem>)}
+                                             {uniqueCities.map(city => <SelectItem key={`${city.municipio}-${city.nom}`} value={city.nom}>{city.municipio}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                     <Select onValueChange={(value) => setSoporteState(s => ({ ...s, regional: value }))}>
                                         <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Regional..." /></SelectTrigger>
                                          <SelectContent>
-                                           {uniqueDepartments.map(d => <SelectItem key={d.nom} value={d.nom}>{d.departamento}</SelectItem>)}
+                                           {uniqueDepartments.map(d => <SelectItem key={`${d.departamento}-${d.nom}`} value={d.nom}>{d.departamento}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -158,5 +158,3 @@ const NomenclatureGenerator = () => {
 };
 
 export default NomenclatureGenerator;
-
-    
