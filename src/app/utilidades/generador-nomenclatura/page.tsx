@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Copy, Check, Wand2, Users, User, Server, ChevronsUpDown } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { nomenclatureData, regionalData } from '@/lib/nomenclatura-data';
@@ -49,10 +48,11 @@ const Combobox = ({
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={(currentValue) => {
-                    onChange(currentValue === value ? "" : currentValue);
+                  key={`${option.value}-${option.label}`} // unique key
+                  value={option.label} // Search against the visible label
+                  onSelect={(currentLabel) => {
+                    const selectedValue = options.find(opt => opt.label.toLowerCase() === currentLabel)?.value || "";
+                    onChange(selectedValue === value ? "" : selectedValue);
                     setOpen(false);
                   }}
                 >
@@ -86,12 +86,10 @@ const NomenclatureGenerator = () => {
     }, [atusState]);
 
     const gerenciasName = useMemo(() => {
-        const cargoInfo = nomenclatureData.find(c => c.nom === gerenciasState.cargo);
         return `${gerenciasState.cargo || 'CARGO'}-${(gerenciasState.iniciales || 'INICIALES').toUpperCase()}-${gerenciasState.regional || 'REG'}`;
     }, [gerenciasState]);
 
     const soporteName = useMemo(() => {
-        const regionalInfo = regionalData.find(r => r.nom === soporteState.regional);
         return `${soporteState.tipo || 'TIPO'}-${soporteState.consecutivo.padStart(3, '0')}-${soporteState.ciudad || 'CIUDAD'}-${soporteState.regional || 'REG'}`;
     }, [soporteState]);
 
@@ -104,9 +102,9 @@ const NomenclatureGenerator = () => {
     const uniqueCities = [...new Map(regionalData.map(item => [item.municipio, item])).values()].sort((a,b) => a.municipio.localeCompare(b.municipio));
     const uniqueDepartments = [...new Map(regionalData.map(item => [item.departamento, item])).values()].sort((a,b) => a.departamento.localeCompare(b.departamento));
     
-    const cargoOptions = nomenclatureData.map(c => ({ value: c.nom, label: c.cargo }));
-    const regionalOptions = uniqueDepartments.map(d => ({ value: d.nom, label: d.departamento }));
-    const cityOptions = uniqueCities.map(city => ({ value: city.nom, label: city.municipio }));
+    const cargoOptions = useMemo(() => nomenclatureData.map(c => ({ value: c.nom, label: c.cargo })), []);
+    const regionalOptions = useMemo(() => uniqueDepartments.map(d => ({ value: d.nom, label: d.departamento })), [uniqueDepartments]);
+    const cityOptions = useMemo(() => uniqueCities.map(city => ({ value: city.nom, label: city.municipio })), [uniqueCities]);
 
 
     return (
@@ -125,13 +123,13 @@ const NomenclatureGenerator = () => {
             <CardContent>
                 <Tabs defaultValue="gerencias" className="w-full">
                     <TabsList className="grid w-full grid-cols-3 bg-muted p-1 h-auto rounded-lg">
-                         <TabsTrigger value="gerencias" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md">
+                         <TabsTrigger value="gerencias" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                            <Users className="h-4 w-4" /> Usuarios Gerencias
                          </TabsTrigger>
-                         <TabsTrigger value="atus" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md">
+                         <TabsTrigger value="atus" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                            <User className="h-4 w-4" /> Usuarios ATUS
                          </TabsTrigger>
-                         <TabsTrigger value="soporte" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md">
+                         <TabsTrigger value="soporte" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                            <Server className="h-4 w-4" /> Equipos Soporte
                          </TabsTrigger>
                     </TabsList>
