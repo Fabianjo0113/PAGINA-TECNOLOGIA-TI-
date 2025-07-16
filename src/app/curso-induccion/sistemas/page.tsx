@@ -3,8 +3,10 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
-import { ChevronUp } from 'lucide-react';
+import { ChevronUp, ArrowRight } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 const hardwareRecommendations = [
     "El uso de los equipos informáticos es personal e intransferible, y deberá ser utilizado para realizar actividades relacionadas con su cargo.",
@@ -116,6 +118,20 @@ export default function SystemInductionPage() {
                 </AccordionContent>
             </AccordionItem>
         </Accordion>
+      </section>
+
+      <section className="text-center py-8">
+        <h2 className="text-3xl font-bold tracking-tight text-primary">
+            Bienvenidos al Curso de Inducción
+        </h2>
+        <p className="mt-2 text-md text-muted-foreground">
+            Tu guía para empezar con el pie derecho en Mutual Ser.
+        </p>
+        <Button asChild className="mt-6">
+            <Link href="/curso-induccion">
+                Comenzar Curso <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+        </Button>
       </section>
     </div>
   );
