@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +14,16 @@ const hardwareRecommendations = [
     "No se debe mover ni trasladar el equipo y/o periféricos de un lugar a otro, porque pueden deteriorarse por una manipulación inadecuada.",
     "Está prohibido desmontar, abrir o manipular los dispositivos para retirar o reemplazar componentes del equipo.",
     "Dentro y fuera de Mutual SER EPS, el usuario es responsable de la integridad de los equipos informáticos, hardware, software y/o periféricos que se encuentren asignados."
+];
+
+const softwareRecommendations = [
+    "Es facultad exclusiva de la Gerencia de Tecnología de la Información realizar la instalación, manipulación y desinstalación de software en los equipos de cómputo propiedad de Mutual SER EPS.",
+    "No es responsabilidad de la Gerencia de Tecnología de la Información, el soporte de aplicaciones o dispositivos que no estén estipulados en la tabla de homogenización y que no sean de propiedad o uso de la empresa.",
+    "La solicitud de software especializado deberá ser solicitado por un gerente o líder de área a la cual el usuario pertenece, por medio de la mesa de ayuda.",
+    "Todo proceso de desarrollo, demostración, adquisición o implementación de aplicaciones del sistema de información debe ser aprobado y supervisado por la Gerencia de Tecnología de la Información, de acuerdo con los lineamientos establecidos.",
+    "Juegos y/o entretenimientos. Con independencia de contar o no con licencia de uso respectiva, ningún tipo de software de entretenimiento deberá ser utilizado en los equipos propiedad de MUTUALSER EPS.",
+    "Material considerado pornográfico, queda estrictamente prohibida la visualización, descarga y acceso a este tipo de material en los dispositivos suministrados para cumplir sus funciones.",
+    "Instalación de software “pirata”. Programas o paquetería, en donde el usuario no cuenta con la licencia y/o el documenta expedido por Instituciones externas, fabricante o autor que ampare su instalación en los equipos de MUTUALSER EPS."
 ];
 
 export default function SystemInductionPage() {
@@ -63,6 +74,40 @@ export default function SystemInductionPage() {
                             </p>
                              <ul className="list-disc list-inside space-y-2">
                                 {hardwareRecommendations.map((rec, index) => (
+                                    <li key={index}>{rec}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
+      </section>
+      
+      <section className="bg-teal-700 text-white p-6 rounded-lg">
+        <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
+            <AccordionItem value="item-1" className="border-b-0">
+                <AccordionTrigger className="w-full text-xl font-semibold uppercase tracking-wider hover:no-underline [&>svg]:hidden">
+                    <div className="w-full flex justify-center items-center gap-2">
+                        <span>RECOMENDACIONES BUEN USO DE SOFTWARE</span>
+                        <ChevronUp className="h-6 w-6 transition-transform duration-200" />
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                    <div className="flex flex-col md:flex-row items-center gap-8 mt-4">
+                        <div className="flex-shrink-0">
+                             <Image 
+                                src="https://i.ibb.co/Ssvz0J4/software.png" 
+                                alt="Software concepts" 
+                                width={250} 
+                                height={250} 
+                                className="rounded-lg shadow-lg border-4 border-white/50 object-cover"
+                                data-ai-hint="software interface"
+                              />
+                        </div>
+                        <div className="space-y-4 text-base">
+                             <ul className="list-disc list-inside space-y-2">
+                                {softwareRecommendations.map((rec, index) => (
                                     <li key={index}>{rec}</li>
                                 ))}
                             </ul>
