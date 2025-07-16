@@ -44,27 +44,26 @@ const Combobox = ({
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
         <Command>
           <CommandInput placeholder="Buscar..." />
-          <CommandList>
-            <ScrollArea className="h-[200px]">
+           <CommandList>
+             <ScrollArea className="h-[200px]">
                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                 <CommandGroup>
                 {options.map((option) => (
                     <CommandItem
-                    key={option.value + option.label} // More unique key
-                    value={option.label} // Search against the visible label
-                    onSelect={(currentLabel) => {
-                        const selectedValue = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase())?.value || "";
-                        onChange(selectedValue === value ? "" : selectedValue);
+                      key={option.value + option.label}
+                      value={option.value}
+                      onSelect={(currentValue) => {
+                        onChange(currentValue === value ? "" : currentValue);
                         setOpen(false);
-                    }}
+                      }}
                     >
-                    <Check
-                        className={cn(
-                        "mr-2 h-4 w-4",
-                        value === option.value ? "opacity-100" : "opacity-0"
-                        )}
-                    />
-                    {option.label}
+                      <Check
+                          className={cn(
+                          "mr-2 h-4 w-4",
+                          value === option.value ? "opacity-100" : "opacity-0"
+                          )}
+                      />
+                      {option.label}
                     </CommandItem>
                 ))}
                 </CommandGroup>
@@ -125,14 +124,14 @@ const NomenclatureGenerator = () => {
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="gerencias" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3 bg-muted p-1 h-auto rounded-lg">
-                         <TabsTrigger value="gerencias" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                     <TabsList className="grid w-full grid-cols-3 bg-muted p-1 h-auto rounded-lg">
+                         <TabsTrigger value="gerencias" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md border-b-2 border-transparent data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:border-primary">
                            <Users className="h-4 w-4" /> Usuarios Gerencias
                          </TabsTrigger>
-                         <TabsTrigger value="atus" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                         <TabsTrigger value="atus" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md border-b-2 border-transparent data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:border-primary">
                            <User className="h-4 w-4" /> Usuarios ATUS
                          </TabsTrigger>
-                         <TabsTrigger value="soporte" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                         <TabsTrigger value="soporte" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md border-b-2 border-transparent data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:border-primary">
                            <Server className="h-4 w-4" /> Equipos Soporte
                          </TabsTrigger>
                     </TabsList>
