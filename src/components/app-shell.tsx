@@ -39,6 +39,7 @@ const navConfig = [
     adminOnly: false,
     subItems: [
       { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookUser, adminOnly: false },
+      { href: '/curso-induccion/sistemas', label: 'Sistemas de Información', icon: FileSignature, adminOnly: false },
     ]
   },
   {
