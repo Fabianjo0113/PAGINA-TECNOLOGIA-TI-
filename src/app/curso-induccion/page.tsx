@@ -55,7 +55,7 @@ export default function InductionCoursePage() {
                     {/* Aquí podríamos agregar una barra de progreso en el futuro */}
                 </CardHeader>
                 <CardContent>
-                    <Accordion type="single" collapsible className="w-full">
+                    <Accordion type="single" collapsible className="w-full" defaultValue="item-0">
                         {lessons.map((lesson, index) => (
                             <AccordionItem value={`item-${index}`} key={lesson.topic}>
                                 <AccordionTrigger className="text-lg font-semibold hover:no-underline">
