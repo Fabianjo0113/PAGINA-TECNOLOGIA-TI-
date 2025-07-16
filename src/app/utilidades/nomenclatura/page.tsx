@@ -168,32 +168,6 @@ const nomenclatureData = [
     { item: 126, cargo: 'EQUIPO DE SOPORTE', nom: 'SOP-XXX-' },
 ];
 
-const NomenclatureTable = ({ data, title }: { data: typeof nomenclatureData, title: string }) => (
-    <div className="space-y-2">
-        {title && <h4 className="font-medium text-center">{title}</h4>}
-        <div className="border rounded-lg overflow-hidden">
-            <Table>
-                <TableHeader>
-                    <TableRow className="bg-muted">
-                        <TableHead className="w-16 text-center font-bold text-card-foreground">ITEM</TableHead>
-                        <TableHead className="text-center font-bold text-card-foreground">CARGOS</TableHead>
-                        <TableHead className="text-center font-bold text-card-foreground">NOM</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {data.map(({ item, cargo, nom }) => (
-                        <TableRow key={item}>
-                            <TableCell className="text-center font-medium">{item}</TableCell>
-                            <TableCell>{cargo}</TableCell>
-                            <TableCell className="text-center">{nom}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-        </div>
-    </div>
-);
-
 const regionalData = [
   { departamento: 'ATLANTICO', municipio: 'ATLANTICO', nom: 'ATL' },
   { departamento: 'ATLANTICO', municipio: 'BARANOA', nom: 'BAA' },
@@ -360,6 +334,32 @@ const regionalData = [
 ];
 
 
+const NomenclatureTable = ({ data, title }: { data: typeof nomenclatureData, title: string }) => (
+    <div className="space-y-2">
+        {title && <h4 className="font-medium text-center">{title}</h4>}
+        <div className="border rounded-lg overflow-hidden">
+            <Table>
+                <TableHeader>
+                    <TableRow className="bg-muted">
+                        <TableHead className="w-16 text-center font-bold text-card-foreground">ITEM</TableHead>
+                        <TableHead className="text-center font-bold text-card-foreground">CARGOS</TableHead>
+                        <TableHead className="text-center font-bold text-card-foreground">NOM</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {data.map(({ item, cargo, nom }) => (
+                        <TableRow key={item}>
+                            <TableCell className="text-center font-medium">{item}</TableCell>
+                            <TableCell>{cargo}</TableCell>
+                            <TableCell className="text-center">{nom}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+    </div>
+);
+
 const RegionalTable = ({ data, title }: { data: { departamento: string, municipio: string, nom: string }[], title: string }) => {
   const half = Math.ceil(data.length / 2);
   const firstHalf = data.slice(0, half);
@@ -452,45 +452,47 @@ export default function NomenclaturaPage() {
           <CardTitle className="text-xl">1. Estructura General de la Nomenclatura</CardTitle>
           <CardDescription>La nomenclatura de los equipos sigue la siguiente estructura:</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-8">
-            <NomenclaturaSection 
-                title="USUARIOS ATUS"
-                headers={["CARGO", "MODULO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
-                data={[
-                    { text: 'ATU', color: '#a5f3fc' },
-                    { text: 'UNO', color: '#bbf7d0' },
-                    { text: 'TUR', color: '#f0abfc' },
-                    { text: 'BNT', color: '#bfdbfe' }
-                ]}
-                example="EJEMPLO: ATU-UNO-TUR-BNT"
-            />
-            <NomenclaturaSection 
-                title="USUARIOS GERENCIAS"
-                headers={["CARGO", "AREA", "INICIALES USUARIO", "REGIONAL"]}
-                data={[
-                    { text: 'AUX', color: '#a5f3fc' },
-                    { text: 'FIN', color: '#bbf7d0' },
-                    { text: 'EMO', color: '#f0abfc' },
-                    { text: 'BNT', color: '#bfdbfe' }
-                ]}
-                example="EJEMPLO: AUX-FIN-EMO-BNT"
-                exampleDescription={(
-                    <span>
-                        <span style={{color: '#00BFFF'}}>AUXILIAR</span> <span style={{color: '#32CD32'}}>FINACIERO</span> <span style={{color: '#DA70D6'}}>EMORALES</span> <span style={{color: '#6495ED'}}>BOLIVAR NORTE</span>
-                    </span>
-                )}
-            />
-            <NomenclaturaSection 
-                title="EQUIPOS SOPORTE"
-                headers={["TIPO EQUIPO", "CONSECUTIVO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
-                data={[
-                    { text: 'SOP', color: '#a5f3fc' },
-                    { text: '1', color: '#bbf7d0' },
-                    { text: 'TUR', color: '#fde047' },
-                    { text: 'BNT', color: '#bfdbfe' }
-                ]}
-                example="EJEMPLO: SOP-001-TUR-BNT"
-            />
+        <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <NomenclaturaSection 
+                    title="USUARIOS GERENCIAS"
+                    headers={["CARGO", "AREA", "INICIALES USUARIO", "REGIONAL"]}
+                    data={[
+                        { text: 'AUX', color: '#a5f3fc' },
+                        { text: 'FIN', color: '#bbf7d0' },
+                        { text: 'EMO', color: '#f0abfc' },
+                        { text: 'BNT', color: '#bfdbfe' }
+                    ]}
+                    example="EJEMPLO: AUX-FIN-EMO-BNT"
+                    exampleDescription={(
+                        <span>
+                            <span style={{color: '#00BFFF'}}>AUXILIAR</span> <span style={{color: '#32CD32'}}>FINACIERO</span> <span style={{color: '#DA70D6'}}>EMORALES</span> <span style={{color: '#6495ED'}}>BOLIVAR NORTE</span>
+                        </span>
+                    )}
+                />
+                <NomenclaturaSection 
+                    title="EQUIPOS SOPORTE"
+                    headers={["TIPO EQUIPO", "CONSECUTIVO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
+                    data={[
+                        { text: 'SOP', color: '#a5f3fc' },
+                        { text: '1', color: '#bbf7d0' },
+                        { text: 'TUR', color: '#fde047' },
+                        { text: 'BNT', color: '#bfdbfe' }
+                    ]}
+                    example="EJEMPLO: SOP-001-TUR-BNT"
+                />
+                <NomenclaturaSection 
+                    title="USUARIOS ATUS"
+                    headers={["CARGO", "MODULO", "CIUDAD/MUNICIPIO", "REGIONAL"]}
+                    data={[
+                        { text: 'ATU', color: '#a5f3fc' },
+                        { text: 'UNO', color: '#bbf7d0' },
+                        { text: 'TUR', color: '#f0abfc' },
+                        { text: 'BNT', color: '#bfdbfe' }
+                    ]}
+                    example="EJEMPLO: ATU-UNO-TUR-BNT"
+                />
+            </div>
         </CardContent>
       </Card>
       
@@ -542,5 +544,7 @@ export default function NomenclaturaPage() {
     </div>
   );
 }
+
+    
 
     
