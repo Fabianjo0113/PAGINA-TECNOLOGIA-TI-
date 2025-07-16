@@ -29,6 +29,7 @@ const lessons = [
     {
         topic: "Herramientas Ofimáticas: Microsoft 365 / Outlook",
         modules: [
+            { title: "Agregar una cuenta de correo electrónico a Outlook", completed: false, href: "/curso-induccion/outlook/agregar-cuenta" },
             { title: "Crear, enviar y responder correos", completed: false, href: "/curso-induccion/outlook/correos" },
             { title: "Enviar y recibir archivos adjuntos", completed: false, href: "/curso-induccion/outlook/adjuntos" },
             { title: "Recuperar un correo electrónico", completed: false, href: "/curso-induccion/outlook/recuperar" },
