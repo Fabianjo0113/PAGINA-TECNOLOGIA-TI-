@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2 } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2, BookUser } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -31,6 +31,14 @@ const navConfig = [
     adminOnly: true, // Only for admin
     subItems: [
       { href: '/presentacion', label: 'Presentación', icon: Presentation, adminOnly: true },
+    ]
+  },
+  {
+    label: 'Capacitación',
+    icon: BookUser,
+    adminOnly: false,
+    subItems: [
+      { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookUser, adminOnly: false },
     ]
   },
   {
@@ -192,7 +200,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           allowedSections = ['Financiera'];
       }
       if (userRole === 'basic') {
-          allowedSections = ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera'];
+          allowedSections = ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Capacitación'];
       }
 
       return config
@@ -200,7 +208,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           if (userRole === 'admin') return true;
           if (userRole === 'financiera') return section.label === 'Financiera';
           if (userRole === 'basic') {
-            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera'].includes(section.label);
+            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Capacitación'].includes(section.label);
           }
           return false;
         })
