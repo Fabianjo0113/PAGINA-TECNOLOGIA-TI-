@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,9 +40,18 @@ export default function NomenclaturaPage() {
       <header className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">Nomenclatura de Equipos</h1>
         <p className="text-muted-foreground">
-          Utilizamos un sistema de nomenclatura estandarizado para facilitar una rápida identificación de los equipos que hacen parte de nuestro parque tecnológico.
+          Utilizamos un sistema de nomenclatura estandarizado para identificar y clasificar a nuestros equipos de trabajo. Este sistema facilita una rápida identificación de los equipos que hacen parte de nuestro parque tecnológico.
         </p>
       </header>
+
+       <Card className="bg-blue-50 border-blue-200">
+        <CardHeader>
+          <CardTitle className="text-lg text-blue-800">Estructura General de la Nomenclatura</CardTitle>
+        </CardHeader>
+        <CardContent>
+           <p className="text-sm text-blue-700">La nomenclatura de los equipos sigue la siguiente estructura:</p>
+        </CardContent>
+      </Card>
 
       <div className="space-y-6">
         <NomenclaturaCard 
