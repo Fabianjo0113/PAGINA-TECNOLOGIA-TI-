@@ -5,11 +5,74 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Wand2, Users, User, Server } from 'lucide-react';
+import { Copy, Check, Wand2, Users, User, Server, ChevronsUpDown } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { nomenclatureData, regionalData } from '@/lib/nomenclatura-data';
 import { cn } from '@/lib/utils';
+
+const Combobox = ({
+  options,
+  value,
+  onChange,
+  placeholder
+}: {
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full h-10 justify-between text-base font-normal"
+        >
+          {value
+            ? options.find((option) => option.value === value)?.label
+            : placeholder}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Buscar..." />
+          <CommandList>
+            <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  value={option.value}
+                  onSelect={(currentValue) => {
+                    onChange(currentValue === value ? "" : currentValue);
+                    setOpen(false);
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      value === option.value ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {option.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 
 const NomenclatureGenerator = () => {
     const [atusState, setAtusState] = useState({ modulo: 'UNO', ciudad: '', regional: '' });
@@ -40,6 +103,11 @@ const NomenclatureGenerator = () => {
     
     const uniqueCities = [...new Map(regionalData.map(item => [item.municipio, item])).values()].sort((a,b) => a.municipio.localeCompare(b.municipio));
     const uniqueDepartments = [...new Map(regionalData.map(item => [item.departamento, item])).values()].sort((a,b) => a.departamento.localeCompare(b.departamento));
+    
+    const cargoOptions = nomenclatureData.map(c => ({ value: c.nom, label: c.cargo }));
+    const regionalOptions = uniqueDepartments.map(d => ({ value: d.nom, label: d.departamento }));
+    const cityOptions = uniqueCities.map(city => ({ value: city.nom, label: city.municipio }));
+
 
     return (
         <Card className="w-full max-w-4xl mx-auto shadow-lg">
@@ -56,14 +124,14 @@ const NomenclatureGenerator = () => {
             </CardHeader>
             <CardContent>
                 <Tabs defaultValue="gerencias" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3 bg-muted p-1 h-auto">
-                         <TabsTrigger value="gerencias" className="flex gap-2 items-center text-xs sm:text-sm py-2.5 transition-all duration-200">
+                    <TabsList className="grid w-full grid-cols-3 bg-muted p-1 h-auto rounded-lg">
+                         <TabsTrigger value="gerencias" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md">
                            <Users className="h-4 w-4" /> Usuarios Gerencias
                          </TabsTrigger>
-                         <TabsTrigger value="atus" className="flex gap-2 items-center text-xs sm:text-sm py-2.5 transition-all duration-200">
+                         <TabsTrigger value="atus" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md">
                            <User className="h-4 w-4" /> Usuarios ATUS
                          </TabsTrigger>
-                         <TabsTrigger value="soporte" className="flex gap-2 items-center text-xs sm:text-sm py-2.5 transition-all duration-200">
+                         <TabsTrigger value="soporte" className="flex gap-2 items-center text-xs sm:text-sm py-2 transition-all duration-200 rounded-md">
                            <Server className="h-4 w-4" /> Equipos Soporte
                          </TabsTrigger>
                     </TabsList>
@@ -73,19 +141,19 @@ const NomenclatureGenerator = () => {
                         <TabsContent value="gerencias">
                             <div className="space-y-6">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-                                   <Select onValueChange={(value) => setGerenciasState(s => ({ ...s, cargo: value }))}>
-                                        <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Cargo..." /></SelectTrigger>
-                                        <SelectContent>
-                                            {nomenclatureData.map(c => <SelectItem key={`${c.item}-${c.nom}`} value={c.nom}>{c.cargo}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <Combobox
+                                        options={cargoOptions}
+                                        value={gerenciasState.cargo}
+                                        onChange={(value) => setGerenciasState(s => ({ ...s, cargo: value }))}
+                                        placeholder="Seleccionar Cargo..."
+                                    />
                                     <Input placeholder="Iniciales Usuario" className="h-10 text-base" onChange={(e) => setGerenciasState(s => ({ ...s, iniciales: e.target.value }))} />
-                                    <Select onValueChange={(value) => setGerenciasState(s => ({ ...s, regional: value }))}>
-                                        <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Regional..." /></SelectTrigger>
-                                        <SelectContent>
-                                           {uniqueDepartments.map(d => <SelectItem key={`${d.departamento}-${d.nom}`} value={d.nom}>{d.departamento}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                     <Combobox
+                                        options={regionalOptions}
+                                        value={gerenciasState.regional}
+                                        onChange={(value) => setGerenciasState(s => ({ ...s, regional: value }))}
+                                        placeholder="Seleccionar Regional..."
+                                    />
                                 </div>
                                 <div className="bg-primary/5 border-2 border-dashed border-primary/20 p-4 rounded-lg flex justify-between items-center transition-all hover:border-primary/50">
                                     <span className="font-mono font-semibold text-xl sm:text-2xl text-primary tracking-wider">{gerenciasName}</span>
@@ -101,18 +169,18 @@ const NomenclatureGenerator = () => {
                              <div className="space-y-6">
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                                     <Input placeholder="Módulo (ej: UNO)" defaultValue="UNO" className="h-10 text-base" onChange={(e) => setAtusState(s => ({ ...s, modulo: e.target.value }))} />
-                                    <Select onValueChange={(value) => setAtusState(s => ({ ...s, ciudad: value }))}>
-                                        <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Ciudad..." /></SelectTrigger>
-                                        <SelectContent>
-                                             {uniqueCities.map(city => <SelectItem key={`${city.municipio}-${city.nom}`} value={city.nom}>{city.municipio}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                    <Select onValueChange={(value) => setAtusState(s => ({ ...s, regional: value }))}>
-                                        <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Regional..." /></SelectTrigger>
-                                         <SelectContent>
-                                           {uniqueDepartments.map(d => <SelectItem key={`${d.departamento}-${d.nom}`} value={d.nom}>{d.departamento}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                     <Combobox
+                                        options={cityOptions}
+                                        value={atusState.ciudad}
+                                        onChange={(value) => setAtusState(s => ({ ...s, ciudad: value }))}
+                                        placeholder="Seleccionar Ciudad..."
+                                    />
+                                    <Combobox
+                                        options={regionalOptions}
+                                        value={atusState.regional}
+                                        onChange={(value) => setAtusState(s => ({ ...s, regional: value }))}
+                                        placeholder="Seleccionar Regional..."
+                                    />
                                 </div>
                                 <div className="bg-primary/5 border-2 border-dashed border-primary/20 p-4 rounded-lg flex justify-between items-center transition-all hover:border-primary/50">
                                     <span className="font-mono font-semibold text-xl sm:text-2xl text-primary tracking-wider">{atusName}</span>
@@ -129,18 +197,18 @@ const NomenclatureGenerator = () => {
                                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
                                    <Input placeholder="Tipo Equipo" defaultValue="SOP" className="h-10 text-base" onChange={(e) => setSoporteState(s => ({ ...s, tipo: e.target.value }))} />
                                     <Input type="number" placeholder="Consecutivo" defaultValue="001" className="h-10 text-base" onChange={(e) => setSoporteState(s => ({ ...s, consecutivo: e.target.value }))} />
-                                    <Select onValueChange={(value) => setSoporteState(s => ({ ...s, ciudad: value }))}>
-                                        <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Ciudad..." /></SelectTrigger>
-                                         <SelectContent>
-                                             {uniqueCities.map(city => <SelectItem key={`${city.municipio}-${city.nom}`} value={city.nom}>{city.municipio}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                    <Select onValueChange={(value) => setSoporteState(s => ({ ...s, regional: value }))}>
-                                        <SelectTrigger className="h-10 text-base"><SelectValue placeholder="Regional..." /></SelectTrigger>
-                                         <SelectContent>
-                                           {uniqueDepartments.map(d => <SelectItem key={`${d.departamento}-${d.nom}`} value={d.nom}>{d.departamento}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                     <Combobox
+                                        options={cityOptions}
+                                        value={soporteState.ciudad}
+                                        onChange={(value) => setSoporteState(s => ({ ...s, ciudad: value }))}
+                                        placeholder="Seleccionar Ciudad..."
+                                    />
+                                    <Combobox
+                                        options={regionalOptions}
+                                        value={soporteState.regional}
+                                        onChange={(value) => setSoporteState(s => ({ ...s, regional: value }))}
+                                        placeholder="Seleccionar Regional..."
+                                    />
                                 </div>
                                 <div className="bg-primary/5 border-2 border-dashed border-primary/20 p-4 rounded-lg flex justify-between items-center transition-all hover:border-primary/50">
                                     <span className="font-mono font-semibold text-xl sm:text-2xl text-primary tracking-wider">{soporteName}</span>
@@ -158,3 +226,6 @@ const NomenclatureGenerator = () => {
 };
 
 export default NomenclatureGenerator;
+
+
+    
