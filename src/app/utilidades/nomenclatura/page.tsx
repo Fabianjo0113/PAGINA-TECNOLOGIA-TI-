@@ -3,7 +3,6 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, UserCog, HardDrive } from "lucide-react";
 
 const NomenclaturaSection = ({ title, headers, data, example, exampleDescription }: { title: string; headers: string[]; data: string[]; example: string; exampleDescription?: string }) => (
   <div className="space-y-3">
@@ -37,7 +36,104 @@ const NomenclaturaSection = ({ title, headers, data, example, exampleDescription
   </div>
 );
 
+const nomenclatureData = [
+    { item: 1, cargo: "ANALISTA DE TI", nom: "ANA-DTI" },
+    { item: 2, cargo: "ANALISTA DE CONTABILIDAD", nom: "ANA-CON" },
+    { item: 3, cargo: "AUXILIAR DE OPERACIONES", nom: "AUX-OPE" },
+    { item: 4, cargo: "DIRECTOR DE OPERACIONES", nom: "DIR-OPR" },
+    { item: 5, cargo: "AUXILIAR DE ATENCION AL USUARIO", nom: "ATU-" },
+    { item: 6, cargo: "DIRECTOR DEL DEPARTAMENTO CONTABILIDAD", nom: "DIR-CON" },
+    { item: 7, cargo: "ANALISTA DE AUDITORIA INTERNA", nom: "ANA-AUD" },
+    { item: 8, cargo: "AUXILIAR ADMINISTRATIVO SERVICIO GENERAL", nom: "AUX-ADM-" },
+    { item: 9, cargo: "AUDITOR DE GESTION DE CALIDAD", nom: "AUD-CAL" },
+    { item: 10, cargo: "ANALISTA DE CONCILIACION DE CUENTAS", nom: "ANA-CUE" },
+    { item: 11, cargo: "COORDINADOR DE DATOS E INFORMACION", nom: "COR-DTI" },
+    { item: 12, cargo: "REVISOR DE FACTURA", nom: "REV-FAC" },
+    { item: 13, cargo: "ANALISTA DE OPERACIONES", nom: "ANA-OPE" },
+    { item: 14, cargo: "GERENTE DE GESTION DEL RIESGO", nom: "GER-RIES" },
+    { item: 15, cargo: "COORDINADOR CARTERA PRESUPUESTO MAXIMO", nom: "COR-CART" },
+    { item: 16, cargo: "ANALISTA FINANCIERO", nom: "ANA-FIN" },
+    { item: 17, cargo: "GESTOR DE CALIDAD", nom: "GES-CAL" },
+    { item: 18, cargo: "DIRECTOR DE DATOS E INFORMACION", nom: "DIR-DTI-DAT" },
+    { item: 19, cargo: "AUXILIAR DE SERVICIO TI", nom: "AUX-DTI" },
+    { item: 20, cargo: "AUDITOR DE ALTO COSTO", nom: "AUD-ACOS" },
+    { item: 21, cargo: "ANALISTA DE SERVICIOS DE SALUD", nom: "ANA-SER" },
+    { item: 22, cargo: "DIRECTOR DEL DEPARTAMENTO DE PAGADURIA", nom: "DIR-PAG-" },
+    { item: 23, cargo: "COORDINADOR ATENCION AL USUARIO", nom: "COR-ATU-" },
+    { item: 24, cargo: "GESTOR DEL RIESGO EN SALUD", nom: "GES-RIAS" },
+    { item: 25, cargo: "GERENTE GENERAL", nom: "GER-GEN-" },
+    { item: 26, cargo: "GERENTE REGIONAL", nom: "GER-REG-" },
+    { item: 27, cargo: "DIRECTOR DE AUDITORIA INTERNA", nom: "DIR-AUD" },
+    { item: 28, cargo: "COORDINADOR SIAU Y PARTICIPACION SOCIAL", nom: "COR-SIA" },
+    { item: 29, cargo: "ASISTENTE ADMINISTRATIVO", nom: "ASI-ADM" },
+    { item: 30, cargo: "SECRETARIO (A) AUXILIAR GEST DOCUMENTAL", nom: "AUX-GDO-" },
+    { item: 31, cargo: "COORDINADOR REGIONAL DE SERVICIO", nom: "COR-REG-" },
+    { item: 41, cargo: "ASISTENTE DE GERENCIA REGIONAL", nom: "ASI-GER" },
+    { item: 42, cargo: "AUXILIAR DE ARCHIVO", nom: "AUX-ARC" },
+    { item: 43, cargo: "GESTOR CALIDAD CONTRATACION", nom: "GES-CNT" },
+    { item: 44, cargo: "SECRETARIO(A) AUXILIAR GESTION DEL RIESG", nom: "SEC-RIA" },
+    { item: 45, cargo: "DIRECTOR DE ACCESO SERVICIOS DE SALUD", nom: "DIR-SVS" },
+    { item: 46, cargo: "ASISTENTE DEPARTAMENTO DE PAGADURIA", nom: "ASI-PAG" },
+    { item: 47, cargo: "COORDINADOR GEST CONOCIMIENTO E INNOVAC", nom: "COR-GCO" },
+    { item: 48, cargo: "COORDINADOR OPERATIVO RED DE SERVICIOS", nom: "COR-RSE" },
+    { item: 49, cargo: "ANALISTA DE GESTION MIPRES", nom: "ANA-MPR" },
+    { item: 50, cargo: "ANALISTA DE NOMINA", nom: "ANA-NOM" },
+    { item: 51, cargo: "GESTOR DE SERVICIOS COMPLEMENTARIOS", nom: "GES-SVC" },
+    { item: 52, cargo: "DIRECTOR DE ALTO COSTO", nom: "DIR-ACO" },
+    { item: 53, cargo: "DIRECTOR JURIDICO", nom: "DIR-JUR" },
+    { item: 54, cargo: "DIRECTOR DPTO DE GESTION HUMANA", nom: "DIR-GTH" },
+    { item: 55, cargo: "ANALISTA DE RECAUDO", nom: "ANA-RCA" },
+    { item: 56, cargo: "ASISTENTE DEPARTAMENTO DE CONTABILIDAD", nom: "ASI-CON" },
+    { item: 57, cargo: "ASISTENTE ORGAN DIREC CONTROL Y COMITES", nom: "ASI-CTR" },
+    { item: 58, cargo: "COORDINADOR OPERATIVO PRESUPUESTO MAXIMO", nom: "COR-PRE" },
+    { item: 59, cargo: "SECRETARIO (A) AUXILIAR PAGADURIA", nom: "AUX-PAG" },
+    { item: 60, cargo: "COORDINADOR DE GESTION JURIDICA", nom: "COR-JUR" },
+    { item: 61, cargo: "DIRECTOR PLANEACION Y GESTION INTEGRAL", nom: "DIR-PLA" },
+    { item: 62, cargo: "GERENTE DE EXPE Y FIDELIZ DEL CLIENTE", nom: "GER-EXP" },
+    { item: 63, cargo: "GERENTE DE MERCADEO Y OPERACIONES", nom: "GER-MER" },
+    { item: 64, cargo: "DIRECTOR DE AUDITORIA", nom: "DIR-AUD" },
+    { item: 65, cargo: "ADMINISTRADOR DE RIESGO FINANCIERO", nom: "ADM-RFI" },
+    { item: 66, cargo: "DIRECTOR DE VIGILANCIA EN SALUD PUBLICA", nom: "DIR-SLP" },
+    { item: 67, cargo: "DIRECTOR DE MEDICAMENTOS Y TECNOLOGIA EN", nom: "DIR-MED" },
+    { item: 68, cargo: "ANALISTA DE CONTRATACION", nom: "ANA-CONT" },
+    { item: 69, cargo: "GERENTE DE REDES INTEGRALES", nom: "GER-RINT" },
+    { item: 70, cargo: "DIRECTOR CIENTIFICO", nom: "DIR-CIEN" },
+    { item: 71, cargo: "COORDINADOR CLOUD Y SERVICIOS TI", nom: "COR-DTI-" },
+];
+
+
+const NomenclatureTable = ({ data, title }: { data: typeof nomenclatureData, title: string }) => (
+    <div className="space-y-2">
+        <h4 className="font-medium text-center">{title}</h4>
+        <div className="border rounded-lg overflow-hidden">
+            <Table>
+                <TableHeader>
+                    <TableRow className="bg-muted">
+                        <TableHead className="w-16 text-center font-bold text-card-foreground">ITEM</TableHead>
+                        <TableHead className="text-center font-bold text-card-foreground">CARGOS</TableHead>
+                        <TableHead className="text-center font-bold text-card-foreground">NOM</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {data.map(({ item, cargo, nom }) => (
+                        <TableRow key={item}>
+                            <TableCell className="text-center font-medium">{item}</TableCell>
+                            <TableCell>{cargo}</TableCell>
+                            <TableCell className="text-center">{nom}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+    </div>
+);
+
+
 export default function NomenclaturaPage() {
+    const half = Math.ceil(nomenclatureData.length / 2);
+    const firstHalf = nomenclatureData.slice(0, half);
+    const secondHalf = nomenclatureData.slice(half);
+
   return (
     <div className="w-full space-y-8">
       <header className="space-y-1">
@@ -73,6 +169,16 @@ export default function NomenclaturaPage() {
             example="EJEMPLO: SOP-001-TUR-BNT"
           />
         </CardContent>
+      </Card>
+      
+      <Card>
+          <CardHeader>
+              <CardTitle className="text-xl">2. Nomenclaturas de cargos</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <NomenclatureTable data={firstHalf} title="" />
+              <NomenclatureTable data={secondHalf} title="" />
+          </CardContent>
       </Card>
     </div>
   );
