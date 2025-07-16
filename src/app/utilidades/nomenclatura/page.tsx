@@ -165,7 +165,6 @@ const nomenclatureData = [
     { item: 126, cargo: 'EQUIPO DE SOPORTE', nom: 'SOP-XXX-' },
 ];
 
-
 const NomenclatureTable = ({ data, title }: { data: typeof nomenclatureData, title: string }) => (
     <div className="space-y-2">
         <h4 className="font-medium text-center">{title}</h4>
@@ -191,6 +190,113 @@ const NomenclatureTable = ({ data, title }: { data: typeof nomenclatureData, tit
         </div>
     </div>
 );
+
+const regionalData = [
+  { departamento: 'ATLANTICO', municipio: 'ATLANTICO', nom: 'ATL' },
+  { departamento: 'ATLANTICO', municipio: 'BARANOA', nom: 'BAA' },
+  { departamento: 'ATLANTICO', municipio: 'BARRANQUILLA', nom: 'BAQ' },
+  { departamento: 'ATLANTICO', municipio: 'CAMPO DE LA CRUZ', nom: 'CLC' },
+  { departamento: 'ATLANTICO', municipio: 'CANDELARIA', nom: 'CDL' },
+  { departamento: 'ATLANTICO', municipio: 'GALAPA', nom: 'GAL' },
+  { departamento: 'ATLANTICO', municipio: 'JUAN DE ACOSTA', nom: 'JUA' },
+  { departamento: 'ATLANTICO', municipio: 'LURUACO', nom: 'LRC' },
+  { departamento: 'ATLANTICO', municipio: 'MALAMBO', nom: 'MMB' },
+  { departamento: 'ATLANTICO', municipio: 'MANATI', nom: 'MTI' },
+  { departamento: 'ATLANTICO', municipio: 'PALMAR DE VARELA', nom: 'PDV' },
+  { departamento: 'ATLANTICO', municipio: 'PIOJO', nom: 'PIO' },
+  { departamento: 'ATLANTICO', municipio: 'POLO NUEVO', nom: 'PNV' },
+  { departamento: 'ATLANTICO', municipio: 'PONEDERA', nom: 'PON' },
+  { departamento: 'ATLANTICO', municipio: 'PUERTO COLOMBIA', nom: 'PCO' },
+  { departamento: 'ATLANTICO', municipio: 'REPELON', nom: 'REP' },
+  { departamento: 'ATLANTICO', municipio: 'SABANAGRANDE', nom: 'SGR' },
+  { departamento: 'ATLANTICO', municipio: 'SABANALARGA', nom: 'SBG' },
+  { departamento: 'ATLANTICO', municipio: 'SANTA LUCIA', nom: 'STL' },
+  { departamento: 'ATLANTICO', municipio: 'SANTO TOMAS', nom: 'STO' },
+  { departamento: 'ATLANTICO', municipio: 'SOLEDAD', nom: 'SOL' },
+  { departamento: 'ATLANTICO', municipio: 'SUAN', nom: 'SUN' },
+  { departamento: 'ATLANTICO', municipio: 'TUBARA', nom: 'TUB' },
+  { departamento: 'ATLANTICO', municipio: 'USIACURI', nom: 'USI' },
+  { departamento: 'CORDOBA', municipio: 'CORDOBA', nom: 'COR' },
+  { departamento: 'CORDOBA', municipio: 'AYAPEL', nom: 'AYA' },
+  { departamento: 'CORDOBA', municipio: 'BUENAVISTA', nom: 'BVI' },
+  { departamento: 'CORDOBA', municipio: 'CANALETE', nom: 'CAN' },
+  { departamento: 'CORDOBA', municipio: 'CERETE', nom: 'CEE' },
+  { departamento: 'CORDOBA', municipio: 'CHIMA', nom: 'CHM' },
+  { departamento: 'CORDOBA', municipio: 'CHINU', nom: 'CHU' },
+  { departamento: 'CORDOBA', municipio: 'CIENAGA DE ORO', nom: 'DE' },
+  { departamento: 'CORDOBA', municipio: 'COTORRA', nom: 'CTR' },
+  { departamento: 'CORDOBA', municipio: 'LA APARTADA', nom: 'LAA' },
+  { departamento: 'BOLIVAR', municipio: 'BOLIVAR', nom: 'BOL' },
+  { departamento: 'BOLIVAR', municipio: 'BOLIVAR NORTE', nom: 'BNT' },
+  { departamento: 'BOLIVAR', municipio: 'BOLIVAR CENTRO', nom: 'BCT' },
+  { departamento: 'BOLIVAR', municipio: 'BOLIVAR SUR', nom: 'BSR' },
+  { departamento: 'BOLIVAR', municipio: 'ACHI', nom: 'AHI' },
+  { departamento: 'BOLIVAR', municipio: 'ALTOS DEL ROSARIO', nom: 'ALR' },
+  { departamento: 'BOLIVAR', municipio: 'ARENAL', nom: 'ARE' },
+  { departamento: 'BOLIVAR', municipio: 'ARJONA', nom: 'ARJ' },
+  { departamento: 'BOLIVAR', municipio: 'ARROYOHONDO', nom: 'ARR' },
+  { departamento: 'BOLIVAR', municipio: 'BARRANCO DE LOBA', nom: 'DE' },
+  { departamento: 'BOLIVAR', municipio: 'CALAMAR', nom: 'CLM' },
+  { departamento: 'BOLIVAR', municipio: 'CANTAGALLO', nom: 'CGL' },
+  { departamento: 'BOLIVAR', municipio: 'CARTAGENA', nom: 'CTG' },
+  { departamento: 'BOLIVAR', municipio: 'CICUCO', nom: 'CIC' },
+  { departamento: 'BOLIVAR', municipio: 'CLEMENCIA', nom: 'CLE' },
+  { departamento: 'BOLIVAR', municipio: 'CORDOBA', nom: 'CDB' },
+  { departamento: 'BOLIVAR', municipio: 'EL CARMEN DE BOLIVAR', nom: 'ELC' },
+  { departamento: 'BOLIVAR', municipio: 'EL GUAMO', nom: 'ELG' },
+  { departamento: 'BOLIVAR', municipio: 'EL PEÑON', nom: 'ELP' },
+  { departamento: 'BOLIVAR', municipio: 'HATILLO DE LOBA', nom: 'HAT' },
+  { departamento: 'BOLIVAR', municipio: 'MAGANGUE', nom: 'MGG' },
+  { departamento: 'BOLIVAR', municipio: 'MAHATES', nom: 'MAH' },
+  { departamento: 'BOLIVAR', municipio: 'MARGARITA', nom: 'MAG' },
+  { departamento: 'BOLIVAR', municipio: 'MARIA LA BAJA', nom: 'MBJ' },
+  { departamento: 'BOLIVAR', municipio: 'MOMPOS', nom: 'MPS' },
+  { departamento: 'BOLIVAR', municipio: 'MONTECRISTO', nom: 'MTC' },
+  { departamento: 'BOLIVAR', municipio: 'MORALES', nom: 'MRL' },
+  { departamento: 'BOLIVAR', municipio: 'PINILLOS', nom: 'PNL' },
+  { departamento: 'BOLIVAR', municipio: 'REGIDOR', nom: 'REG' },
+  { departamento: 'BOLIVAR', municipio: 'RIO VIEJO', nom: 'RVJ' },
+  { departamento: 'BOLIVAR', municipio: 'SAN CRISTOBAL', nom: 'SCR' },
+  { departamento: 'BOLIVAR', municipio: 'SAN ESTANISLAO', nom: 'SST' },
+  { departamento: 'BOLIVAR', municipio: 'SAN FERNANDO', nom: 'SFE' },
+  { departamento: 'BOLIVAR', municipio: 'SAN JACINTO', nom: 'JCT' },
+];
+
+const RegionalTable = ({ data, title }: { data: typeof regionalData, title: string }) => {
+  const half = Math.ceil(data.length / 2);
+  const firstHalf = data.slice(0, half);
+  const secondHalf = data.slice(half);
+
+  return (
+    <div className="space-y-4">
+      <h3 className="font-semibold text-xl text-center text-foreground">{title}</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {[firstHalf, secondHalf].map((columnData, colIndex) => (
+          <div key={colIndex} className="border rounded-lg overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted">
+                  <TableHead className="text-center font-bold text-card-foreground">DEPARTAMENTO</TableHead>
+                  <TableHead className="text-center font-bold text-card-foreground">MUNICIPIO</TableHead>
+                  <TableHead className="text-center font-bold text-card-foreground">NOM</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {columnData.map(({ departamento, municipio, nom }, rowIndex) => (
+                  <TableRow key={rowIndex}>
+                    <TableCell className="text-center">{departamento}</TableCell>
+                    <TableCell className="text-center">{municipio}</TableCell>
+                    <TableCell className="text-center font-medium">{nom}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 
 export default function NomenclaturaPage() {
@@ -243,6 +349,15 @@ export default function NomenclaturaPage() {
               <NomenclatureTable data={firstHalf} title="" />
               <NomenclatureTable data={secondHalf} title="" />
           </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+            <CardTitle className="text-xl">3. Nomenclaturas de Regional</CardTitle>
+        </CardHeader>
+        <CardContent>
+           <RegionalTable data={regionalData} title="" />
+        </CardContent>
       </Card>
     </div>
   );
