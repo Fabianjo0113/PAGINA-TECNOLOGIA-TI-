@@ -45,12 +45,12 @@ export default function InductionCoursePage() {
         className="relative w-full h-64 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-end p-8 text-white"
         style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
       >
-        <div className="absolute inset-0 bg-black/50 z-0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
         <div className="relative z-10">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight animate-in fade-in zoom-in-95 duration-500">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight animate-in fade-in zoom-in-95 duration-500" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.5)' }}>
             COMPETENCIAS BÁSICAS TECNOLÓGICAS Y OFIMÁTICAS
           </h1>
-          <p className="mt-2 text-lg md:text-xl max-w-3xl animate-in fade-in zoom-in-95 duration-500 delay-200">
+          <p className="mt-2 text-lg md:text-xl max-w-3xl animate-in fade-in zoom-in-95 duration-500 delay-200" style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.5)' }}>
             Bienvenido/a. Selecciona una lección para comenzar tu aprendizaje.
           </p>
           <div className="mt-4 max-w-xl">
@@ -67,14 +67,14 @@ export default function InductionCoursePage() {
         {lessons.map((lesson) => {
           const isCompleted = completedLessons.includes(lesson.id);
           return (
-            <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-200 hover:shadow-lg">
+            <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-2">
               <CardHeader className="flex-grow">
                 <div className="flex justify-between items-start">
                   <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
                       <lesson.icon className="h-8 w-8" />
                   </div>
                   {isCompleted && (
-                    <div className="flex items-center gap-1 text-green-600 bg-green-100 px-2 py-1 rounded-full text-xs">
+                    <div className="flex items-center gap-1 text-green-600 bg-green-100 px-2 py-1 rounded-full text-xs font-semibold">
                       <CheckCircle className="h-4 w-4" />
                       <span>Completado</span>
                     </div>
@@ -84,7 +84,7 @@ export default function InductionCoursePage() {
                 <CardDescription>{lesson.description}</CardDescription>
               </CardHeader>
               <CardContent>
-                <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground">
+                <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
                   <Link href={lesson.href}>
                     {isCompleted ? 'Repasar Lección' : 'Iniciar Lección'} <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
