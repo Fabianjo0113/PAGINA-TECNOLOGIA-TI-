@@ -1,53 +1,36 @@
+
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { CheckCircle, HardDrive, PlayCircle, FileText, Lock, Globe, MessageSquare, Palette, Cloud, Mail } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-const courseModules = [
-  {
-    title: "Gerencia de TI",
-    icon: HardDrive,
-    completed: false,
-    lessons: [
-      { title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileText, type: "Documento" },
-      { title: "Ingreso al Dominio Corporativo", href: "/curso-induccion/dominio", icon: Globe, type: "Lección" },
-      { title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: Lock, type: "Lección" },
-      { title: "Uso del Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, type: "Video" },
-      { title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, type: "Lección" },
-      { title: "Conceptos de OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, type: "Lección" },
-      { title: "Manejo de Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, type: "Lección" },
-    ]
-  },
+const lessons = [
+  { title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
+  { title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
+  { title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
+  { title: "Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, description: "Cómo solicitar soporte y reportar incidentes." },
+  { title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, description: "Uso correcto de la identidad visual de la empresa." },
+  { title: "OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, description: "Manejo y respaldo de archivos en la nube." },
+  { title: "Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, description: "Configuración y uso del correo electrónico." },
 ];
 
-const LessonTypeIcon = ({ type }: { type: string }) => {
-  switch (type) {
-    case 'Video': return <PlayCircle className="h-4 w-4 text-red-500" />;
-    case 'Lección': return <FileText className="h-4 w-4 text-blue-500" />;
-    case 'Documento': return <FileText className="h-4 w-4 text-green-500" />;
-    default: return <FileText className="h-4 w-4 text-gray-500" />;
-  }
-};
-
-
 export default function InductionCoursePage() {
-  const completedCount = courseModules.filter((m) => m.completed).length;
-  const totalCount = courseModules.length;
+  // En una aplicación real, el progreso vendría de una base de datos.
+  const completedCount = 2; 
+  const totalCount = lessons.length;
   const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
   return (
-    <div className="w-full space-y-6">
-      <header className="bg-white p-6 rounded-lg shadow-sm">
-        <h1 className="text-3xl font-bold text-gray-800">
-          COMPETENCIAS BASICAS TECNOLOGICAS Y OFIMATICAS
+    <div className="w-full space-y-8">
+      <header className="bg-card p-6 rounded-lg shadow-sm border">
+        <h1 className="text-3xl font-bold text-primary">
+          COMPETENCIAS BÁSICAS TECNOLÓGICAS Y OFIMÁTICAS
         </h1>
         <p className="text-muted-foreground mt-1">
-          Bienvenido/a. Selecciona un módulo para comenzar o expande una sección para ver sus temas.
+          Bienvenido/a. Selecciona una lección para comenzar tu aprendizaje.
         </p>
         <div className="mt-4 space-y-2">
             <div className="flex justify-between text-sm font-medium text-gray-600">
@@ -58,50 +41,26 @@ export default function InductionCoursePage() {
         </div>
       </header>
 
-      <Accordion type="single" collapsible className="w-full space-y-4" defaultValue="item-0">
-        {courseModules.map((module, index) => (
-          <AccordionItem value={`item-${index}`} key={index} className="border bg-card rounded-lg shadow-sm data-[state=open]:shadow-md">
-            <AccordionTrigger className="p-4 hover:no-underline rounded-lg">
-                <div className="flex items-center gap-4 w-full">
-                    <div className="bg-primary/10 p-3 rounded-full">
-                       <module.icon className="h-6 w-6 text-primary"/>
-                    </div>
-                    <div className="flex-1 text-left">
-                        <h3 className="font-semibold text-base text-card-foreground">{module.title}</h3>
-                        <p className="text-sm text-muted-foreground">{module.lessons.length} lecciones</p>
-                    </div>
-                    {module.completed && (
-                        <Badge variant="default" className="bg-green-100 text-green-700 border-green-200 hover:bg-green-200">
-                            <CheckCircle className="h-4 w-4 mr-1" />
-                            Completado
-                        </Badge>
-                    )}
-                </div>
-            </AccordionTrigger>
-            <AccordionContent>
-                <div className="p-4 pt-0">
-                  {module.lessons.length > 0 ? (
-                    <ul className="space-y-2">
-                      {module.lessons.map((lesson, lessonIndex) => (
-                        <li key={lessonIndex}>
-                          <Link href={lesson.href} className="flex items-center gap-3 p-3 rounded-md hover:bg-muted transition-colors">
-                              <LessonTypeIcon type={lesson.type} />
-                              <span className="flex-1 text-sm font-medium text-foreground">{lesson.title}</span>
-                              <Badge variant="outline">Ver</Badge>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      No hay lecciones disponibles en este módulo por el momento.
-                    </p>
-                  )}
-                </div>
-            </AccordionContent>
-          </AccordionItem>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {lessons.map((lesson, index) => (
+          <Card key={index} className="flex flex-col group hover:border-primary transition-all duration-200 hover:shadow-lg">
+            <CardHeader className="flex-grow">
+              <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
+                  <lesson.icon className="h-8 w-8" />
+              </div>
+              <CardTitle>{lesson.title}</CardTitle>
+              <CardDescription>{lesson.description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground">
+                <Link href={lesson.href}>
+                  Iniciar Lección <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
         ))}
-      </Accordion>
+      </div>
     </div>
   );
 }
