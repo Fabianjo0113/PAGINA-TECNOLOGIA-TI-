@@ -81,6 +81,14 @@ export default function SystemInductionPage() {
                                 className="rounded-lg shadow-lg border-4 border-white/50 object-cover"
                                 data-ai-hint="computer hardware"
                               />
+                              <Image 
+                                src="https://i.ibb.co/xSCfT7qv/hardware1.png" 
+                                alt="Componentes de hardware" 
+                                width={300} 
+                                height={300} 
+                                className="rounded-lg shadow-lg border-4 border-white/50 object-cover mt-4"
+                                data-ai-hint="computer hardware"
+                              />
                         </div>
                         <div className="space-y-4 text-base">
                             <p className="font-semibold italic">
