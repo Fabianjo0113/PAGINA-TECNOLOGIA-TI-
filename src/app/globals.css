@@ -100,6 +100,11 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    background-image: url('https://i.ibb.co/VYSxwZdQ/9744.png');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
   }
 }
 
