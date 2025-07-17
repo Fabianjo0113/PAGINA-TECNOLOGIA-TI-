@@ -34,7 +34,8 @@ export default function SystemInductionPage() {
   return (
     <div className="w-full space-y-4">
        <div className="flex justify-between items-center mb-4">
-        <h1 className="text-3xl font-bold">Inducción de Sistemas</h1>
+        {/* The H1 title was removed from here */}
+        <div/> {/* Empty div to keep the layout consistent */}
         <Button asChild variant="outline">
           <Link href="/curso-induccion">
             <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Curso
