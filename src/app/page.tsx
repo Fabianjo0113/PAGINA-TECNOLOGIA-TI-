@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 
 const sliderImages = [
-  { src: "https://i.ibb.co/ycprfCg/descarga-4.png", alt: "Imagen de soporte técnico" },
   { src: "https://i.ibb.co/fYNBSn59/descarga-7.png", alt: "Imagen de tecnología" },
   { src: "https://i.ibb.co/B5JSkzLq/dispositivos-perifericos-entrada.jpg", alt: "Imagen de periféricos" },
 ];
