@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -7,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Palette, Rows, Type, Star } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { CourseProgressIndicator } from "@/components/course-progress-indicator";
 
 const brandElements = [
   {
@@ -94,6 +94,8 @@ export default function BrandStrategyPage() {
           </Accordion>
         </CardContent>
       </Card>
+
+      <CourseProgressIndicator />
       
       <div className="flex justify-between">
            <Button asChild variant="outline">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,9 +7,10 @@ import { ArrowLeft, ArrowRight, LifeBuoy, Link2, Ticket, CheckCircle } from 'luc
 import { Separator } from "@/components/ui/separator";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import Image from "next/image";
+import { CourseProgressIndicator } from "@/components/course-progress-indicator";
 
 export default function JiraServiceCenterPage() {
-  const jiraPortalUrl = "https://mutualsereps.atlassian.net/servicedesk/customer/portals";
+  const jiraPortalUrl = "https://mutualsereps.atlassian.net/wiki/spaces/MDS/pages/3392241665/TI-IO-007+Crear+Caso+en+Jira+Service+Management+para+Revisores+de+Factura";
   const videoUrl = "https://api.media.atlassian.com/file/0013264a-d024-4bd4-966b-0d6c9fde3fb8/artifact/video_1280.mp4/binary/cdn?client=0ba56815-f35b-44a6-96ba-f5c44011e314&collection=contentId-3392241665&max-age=2592000&token=eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiIwYmE1NjgxNS1mMzViLTQ0YTYtOTZiYS1mNWM0NDAxMWUzMTQiLCJhY2Nlc3MiOnsidXJuOmZpbGVzdG9yZTpjb2xsZWN0aW9uOmNvbnRlbnRJZC0zMzkyMjQxNjY1IjpbInJlYWQiXX0sImV4cCI6MTc1Mjc2MjAyNywibmJmIjoxNzUyNzU5MTQ3LCJhYUlkIjoiNWJmNDE5MzY2N2U0ZDExNzUxNjZjZDNlIn0.Aqgda3Ulpy3tlxA5ZGT5M_27eihHhfbV-oRLpHnJKAo";
   
   return (
@@ -109,6 +109,8 @@ export default function JiraServiceCenterPage() {
 
         </CardContent>
       </Card>
+
+      <CourseProgressIndicator />
       
        <div className="flex justify-between">
            <Button asChild variant="outline">

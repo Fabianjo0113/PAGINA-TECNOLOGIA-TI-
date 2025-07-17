@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -6,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ArrowLeft, ArrowRight, PlayCircle, CheckCircle, Target, Lock, UserCheck } from 'lucide-react';
+import { CourseProgressIndicator } from "@/components/course-progress-indicator";
 
 const objectives = [
   "Conocer cómo acceder al dominio corporativo desde tu equipo de trabajo.",
@@ -123,6 +123,8 @@ export default function DomainAccessPage() {
             </Accordion>
         </CardContent>
       </Card>
+      
+      <CourseProgressIndicator />
       
       <div className="flex justify-end">
           <Button asChild>

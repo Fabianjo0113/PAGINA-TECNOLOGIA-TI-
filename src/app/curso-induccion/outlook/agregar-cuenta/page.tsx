@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -6,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, PlusCircle, Key, CheckCircle } from 'lucide-react';
+import { CourseProgressIndicator } from "@/components/course-progress-indicator";
 
 const steps = [
   {
@@ -83,6 +83,8 @@ export default function OutlookAddAccountPage() {
           ))}
         </CardContent>
       </Card>
+      
+      <CourseProgressIndicator />
       
       <div className="flex justify-center">
           <Button>

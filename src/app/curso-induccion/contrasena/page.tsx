@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -6,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ArrowLeft, ArrowRight, Target, Calendar, KeyRound, BrainCircuit, ShieldCheck, Link2, PlayCircle } from 'lucide-react';
+import { CourseProgressIndicator } from "@/components/course-progress-indicator";
 
 const objectives = [
   "Entender la importancia del cambio periódico de contraseñas.",
@@ -137,6 +137,8 @@ export default function PasswordChangePage() {
         </CardContent>
       </Card>
       
+      <CourseProgressIndicator />
+
       <div className="flex justify-between">
            <Button asChild variant="outline">
               <Link href="/curso-induccion/dominio">

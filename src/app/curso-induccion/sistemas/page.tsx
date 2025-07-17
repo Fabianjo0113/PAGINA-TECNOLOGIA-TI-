@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +6,7 @@ import { ChevronUp, ArrowRight } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { CourseProgressIndicator } from '@/components/course-progress-indicator';
 
 const hardwareRecommendations = [
     "El uso de los equipos informáticos es personal e intransferible, y deberá ser utilizado para realizar actividades relacionadas con su cargo.",
@@ -119,6 +119,8 @@ export default function SystemInductionPage() {
             </AccordionItem>
         </Accordion>
       </section>
+      
+      <CourseProgressIndicator />
 
       <section className="text-center py-8">
         <h2 className="text-3xl font-bold tracking-tight text-primary">
