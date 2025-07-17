@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { ArrowLeft, ArrowRight, Target, Calendar, KeyRound, BrainCircuit, ShieldCheck, Link2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Target, Calendar, KeyRound, BrainCircuit, ShieldCheck, Link2, PlayCircle } from 'lucide-react';
 
 const objectives = [
   "Entender la importancia del cambio periódico de contraseñas.",
@@ -32,6 +32,7 @@ const bestPractices = [
 
 export default function PasswordChangePage() {
   const portalUrl = "https://acceso.mutualser.com/authorization.do";
+  const videoUrl = "https://mutualsereps.sharepoint.com/:v:/r/sites/COMPETENCIASBASICASTECNOLOGICASYOFIMATICAS/SitePages/Plantillas/CAMBIO-DE-CONTRASE%C3%91A-DE-CORREO-DOMINIO.aspx?csf=1&web=1&share=ESzR78bZRlJKj4qA_eNfCSYBCB-aU7H-z63WBTqR7LwRTA";
 
   return (
     <div className="w-full space-y-8">
@@ -112,6 +113,24 @@ export default function PasswordChangePage() {
                                 </li>
                             ))}
                         </ul>
+                    </AccordionContent>
+                </AccordionItem>
+                 <AccordionItem value="item-5">
+                    <AccordionTrigger className="text-lg font-semibold">
+                       <PlayCircle className="mr-2 h-5 w-5 text-primary" /> Tutorial en Video
+                    </AccordionTrigger>
+                    <AccordionContent>
+                        <div className="bg-gray-100 dark:bg-gray-800 p-6 rounded-lg text-center mt-2">
+                            <p className="text-muted-foreground mb-6">
+                                Si prefieres una guía visual, haz clic en el botón de abajo para ver el video tutorial en una nueva pestaña.
+                            </p>
+                            <Button asChild size="lg">
+                            <a href={videoUrl} target="_blank" rel="noopener noreferrer">
+                                <PlayCircle className="mr-2 h-5 w-5" />
+                                Ver Video
+                            </a>
+                            </Button>
+                        </div>
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>
