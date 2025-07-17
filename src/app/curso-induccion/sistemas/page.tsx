@@ -131,6 +131,14 @@ export default function SystemInductionPage() {
       </section>
       
       <CourseProgressIndicator />
+
+       <div className="flex justify-end">
+          <Button asChild>
+              <Link href="/curso-induccion/dominio">
+                Siguiente Lección <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+          </Button>
+      </div>
     </div>
   );
 }

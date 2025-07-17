@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -126,7 +127,12 @@ export default function DomainAccessPage() {
       
       <CourseProgressIndicator />
       
-      <div className="flex justify-end">
+      <div className="flex justify-between">
+           <Button asChild variant="outline">
+              <Link href="/curso-induccion/sistemas">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
+              </Link>
+          </Button>
           <Button asChild>
               <Link href="/curso-induccion/contrasena">
                 Siguiente Lección <ArrowRight className="ml-2 h-4 w-4" />
