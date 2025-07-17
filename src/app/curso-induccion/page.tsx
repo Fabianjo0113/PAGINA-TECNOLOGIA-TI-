@@ -1,46 +1,51 @@
 
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { CheckCircle, Lock, BookOpen } from 'lucide-react';
+import { CheckCircle, Lock, BookOpen, Award } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Progress } from "@/components/ui/progress";
 
 const lessons = [
     { 
         topic: "Introducción y Conceptos Clave",
         modules: [
-            { title: "Ingreso al dominio corporativo", completed: false, href: "/curso-induccion/dominio" },
-            { title: "Cambio de contraseña", completed: false, href: "/curso-induccion/contrasena" },
-            { title: "Uso del centro de servicios: Jira", completed: false, href: "/curso-induccion/jira" },
-            { title: "Acceso y uso de TeamViewer", completed: false, href: "/curso-induccion/teamviewer" },
-            { title: "Importancia de la personalización de marca", completed: false, href: "/curso-induccion/marca" },
+            { id: 'dominio', title: "Ingreso al dominio corporativo", completed: true, href: "/curso-induccion/dominio" },
+            { id: 'contrasena', title: "Cambio de contraseña", completed: true, href: "/curso-induccion/contrasena" },
+            { id: 'jira', title: "Uso del centro de servicios: Jira", completed: false, href: "/curso-induccion/jira" },
+            { id: 'teamviewer', title: "Acceso y uso de TeamViewer", completed: false, href: "/curso-induccion/teamviewer" },
+            { id: 'marca', title: "Importancia de la personalización de marca", completed: false, href: "/curso-induccion/marca" },
         ]
     },
     {
         topic: "Herramientas Ofimáticas: OneDrive",
         modules: [
-            { title: "Conceptos básicos de OneDrive", completed: false, href: "/curso-induccion/onedrive/conceptos" },
-            { title: "Configuración de cuenta en distintas plataformas", completed: false, href: "/curso-induccion/onedrive/configuracion" },
-            { title: "Uso de la aplicación móvil", completed: false, href: "/curso-induccion/onedrive/movil" },
+            { id: 'onedrive-conceptos', title: "Conceptos básicos de OneDrive", completed: false, href: "/curso-induccion/onedrive/conceptos" },
+            { id: 'onedrive-config', title: "Configuración de cuenta en distintas plataformas", completed: false, href: "/curso-induccion/onedrive/configuracion" },
+            { id: 'onedrive-movil', title: "Uso de la aplicación móvil", completed: false, href: "/curso-induccion/onedrive/movil" },
         ]
     },
     {
         topic: "Herramientas Ofimáticas: Microsoft 365 / Outlook",
         modules: [
-            { title: "Agregar una cuenta de correo electrónico a Outlook", completed: false, href: "/curso-induccion/outlook/agregar-cuenta" },
-            { title: "Crear, enviar y responder correos", completed: false, href: "/curso-induccion/outlook/correos" },
-            { title: "Enviar y recibir archivos adjuntos", completed: false, href: "/curso-induccion/outlook/adjuntos" },
-            { title: "Recuperar un correo electrónico", completed: false, href: "/curso-induccion/outlook/recuperar" },
-            { title: "Crear una firma de correo electrónico", completed: false, href: "/curso-induccion/outlook/firma" },
+            { id: 'outlook-agregar', title: "Agregar una cuenta de correo electrónico a Outlook", completed: false, href: "/curso-induccion/outlook/agregar-cuenta" },
+            { id: 'outlook-correos', title: "Crear, enviar y responder correos", completed: false, href: "/curso-induccion/outlook/correos" },
+            { id: 'outlook-adjuntos', title: "Enviar y recibir archivos adjuntos", completed: false, href: "/curso-induccion/outlook/adjuntos" },
+            { id: 'outlook-recuperar', title: "Recuperar un correo electrónico", completed: false, href: "/curso-induccion/outlook/recuperar" },
+            { id: 'outlook-firma', title: "Crear una firma de correo electrónico", completed: false, href: "/curso-induccion/outlook/firma" },
         ]
     }
 ];
 
 export default function InductionCoursePage() {
     // En el futuro, el estado de 'completed' vendrá de la base de datos por usuario.
-    const progress = 0; // Calculado como (lecciones_completadas / total_lecciones) * 100
+    const allModules = lessons.flatMap(l => l.modules);
+    const completedCount = allModules.filter(m => m.completed).length;
+    const totalCount = allModules.length;
+    const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
     return (
         <div className="w-full space-y-8">
@@ -52,10 +57,13 @@ export default function InductionCoursePage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Progreso del Curso</CardTitle>
-                    {/* Aquí podríamos agregar una barra de progreso en el futuro */}
+                    <CardDescription>
+                        Has completado {completedCount} de {totalCount} lecciones.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Accordion type="single" collapsible className="w-full" defaultValue="item-0">
+                    <Progress value={progress} className="w-full" />
+                    <Accordion type="single" collapsible className="w-full mt-4" defaultValue="item-0">
                         {lessons.map((lesson, index) => (
                             <AccordionItem value={`item-${index}`} key={lesson.topic}>
                                 <AccordionTrigger className="text-lg font-semibold hover:no-underline">
@@ -67,7 +75,7 @@ export default function InductionCoursePage() {
                                 <AccordionContent>
                                     <ul className="space-y-3 pl-6 border-l-2 border-primary/20 ml-3">
                                         {lesson.modules.map(module => (
-                                            <li key={module.title} className="pl-4">
+                                            <li key={module.id} className="pl-4">
                                                 <Link href={module.href}>
                                                     <div className="group flex justify-between items-center p-3 rounded-lg hover:bg-muted transition-colors cursor-pointer">
                                                         <div className="flex items-center gap-3">
@@ -78,7 +86,9 @@ export default function InductionCoursePage() {
                                                             )}
                                                             <span className="font-medium text-foreground group-hover:text-primary">{module.title}</span>
                                                         </div>
-                                                        <Button variant="ghost" size="sm">Iniciar</Button>
+                                                        <Button variant="ghost" size="sm">
+                                                            {module.completed ? 'Repasar' : 'Iniciar'}
+                                                        </Button>
                                                     </div>
                                                 </Link>
                                             </li>
@@ -92,10 +102,16 @@ export default function InductionCoursePage() {
             </Card>
 
              <div className="text-center">
-                <Button size="lg" disabled>
-                    Generar Certificado (Bloqueado)
+                <Button size="lg" disabled={progress < 100}>
+                    <Award className="mr-2 h-5 w-5"/>
+                    Generar Certificado
                 </Button>
-                <p className="text-sm text-muted-foreground mt-2">Completa todas las lecciones y aprueba los quizzes para desbloquear tu certificado.</p>
+                <p className="text-sm text-muted-foreground mt-2">
+                    {progress < 100 
+                        ? `Completa todas las lecciones (${Math.round(progress)}% completado) para desbloquear tu certificado.`
+                        : "¡Felicidades! Has completado el curso."
+                    }
+                </p>
             </div>
         </div>
     );
