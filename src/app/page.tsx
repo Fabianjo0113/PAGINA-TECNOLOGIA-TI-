@@ -19,7 +19,7 @@ const sliderImages = [
 export default function MainMenuPage() {
     return (
         <div
-            className="w-full min-h-full p-4 md:p-8 flex items-center justify-center"
+            className="w-full min-h-full flex flex-col items-center justify-center"
             style={{
                 backgroundImage: "url('https://i.ibb.co/VYSxwZdQ/9744.png')",
                 backgroundSize: 'cover',
@@ -27,29 +27,29 @@ export default function MainMenuPage() {
                 backgroundRepeat: 'no-repeat',
             }}
         >
-            <div className="w-full max-w-5xl mx-auto">
-                <header 
-                    className="relative text-center rounded-t-xl overflow-hidden h-64 flex flex-col justify-center items-center text-white p-4"
-                >
-                    <Image
-                        src="https://i.ibb.co/gZprWzjL/pngwing-com-1.png"
-                        alt="Encabezado del Portal de TI"
-                        layout="fill"
-                        objectFit="cover"
-                        className="z-0"
-                        data-ai-hint="header image"
-                    />
-                    <div className="relative z-10 bg-black/50 p-6 rounded-lg">
-                        <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
-                            Bienvenidos al Portal de TI
-                        </h1>
-                        <p className="mt-2 text-lg md:text-xl">
-                            Tu punto de acceso a herramientas, recursos y soporte.
-                        </p>
-                    </div>
-                </header>
-                
-                <div className="w-full space-y-8 bg-white/80 backdrop-blur-sm p-6 md:p-10 rounded-b-xl shadow-lg">
+            <header 
+                className="relative text-center w-full overflow-hidden h-64 flex flex-col justify-center items-center text-white p-4"
+            >
+                <Image
+                    src="https://i.ibb.co/gZprWzjL/pngwing-com-1.png"
+                    alt="Encabezado del Portal de TI"
+                    layout="fill"
+                    objectFit="cover"
+                    className="z-0"
+                    data-ai-hint="header image"
+                />
+                <div className="relative z-10 bg-black/50 p-6 rounded-lg">
+                    <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
+                        Bienvenidos al Portal de TI
+                    </h1>
+                    <p className="mt-2 text-lg md:text-xl">
+                        Tu punto de acceso a herramientas, recursos y soporte.
+                    </p>
+                </div>
+            </header>
+            
+            <div className="w-full max-w-5xl mx-auto p-4 md:p-8">
+                <div className="w-full space-y-8 bg-white/80 backdrop-blur-sm p-6 md:p-10 rounded-xl shadow-lg">
                     <Carousel
                       plugins={[Autoplay({ delay: 5000, stopOnInteraction: true })]}
                       className="w-full"
