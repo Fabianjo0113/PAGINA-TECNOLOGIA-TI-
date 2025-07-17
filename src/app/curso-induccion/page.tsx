@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -42,19 +41,25 @@ export default function InductionCoursePage() {
 
   return (
     <div className="w-full space-y-8">
-      <header className="bg-card p-6 rounded-lg shadow-sm border">
-        <h1 className="text-3xl font-bold text-primary">
-          COMPETENCIAS BÁSICAS TECNOLÓGICAS Y OFIMÁTICAS
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Bienvenido/a. Selecciona una lección para comenzar tu aprendizaje.
-        </p>
-        <div className="mt-4 space-y-2">
-            <div className="flex justify-between text-sm font-medium text-gray-600">
+      <header
+        className="relative w-full h-64 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-end p-8 text-white"
+        style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+      >
+        <div className="absolute inset-0 bg-black/50 z-0" />
+        <div className="relative z-10">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+            COMPETENCIAS BÁSICAS TECNOLÓGICAS Y OFIMÁTICAS
+          </h1>
+          <p className="mt-2 text-lg md:text-xl max-w-3xl">
+            Bienvenido/a. Selecciona una lección para comenzar tu aprendizaje.
+          </p>
+          <div className="mt-4 max-w-xl">
+            <div className="flex justify-between text-sm font-medium">
                 <span>Progreso del Curso</span>
                 <span>{Math.round(progress)}% Completo</span>
             </div>
-          <Progress value={progress} className="w-full h-2" />
+            <Progress value={progress} className="w-full h-2 mt-1" />
+          </div>
         </div>
       </header>
 
