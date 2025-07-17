@@ -47,7 +47,7 @@ export default function MainMenuPage() {
                 </div>
             </header>
             
-            <div className="w-full max-w-5xl mx-auto p-4 md:p-8">
+            <div className="w-full max-w-4xl mx-auto p-4 md:p-8">
                 <div className="w-full space-y-8 bg-white/80 backdrop-blur-sm p-6 md:p-10 rounded-xl shadow-lg">
                     <Carousel
                       plugins={[Autoplay({ delay: 5000, stopOnInteraction: true })]}
@@ -60,7 +60,7 @@ export default function MainMenuPage() {
                         {sliderImages.map((image, index) => (
                           <CarouselItem key={index}>
                             <Card>
-                              <CardContent className="relative aspect-video flex items-center justify-center p-0 overflow-hidden rounded-lg">
+                              <CardContent className="relative aspect-[2.4/1] flex items-center justify-center p-0 overflow-hidden rounded-lg">
                                 <Image
                                   src={image.src}
                                   alt={image.alt}
