@@ -27,9 +27,12 @@ export default function JiraServiceCenterPage() {
 
       <Card>
         <CardHeader>
-            <div className="flex items-center gap-3">
-                <LifeBuoy className="h-8 w-8 text-primary"/>
-                <CardTitle className="text-2xl">Centro de Servicio</CardTitle>
+            <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <LifeBuoy className="h-8 w-8 text-primary"/>
+                    <CardTitle className="text-2xl">Centro de Servicio</CardTitle>
+                </div>
+                 <Image src="https://i.ibb.co/9jPRCsB/Captura-de-pantalla-2025-07-17-124501.png" alt="Centro de Servicios" width={200} height={50} className="object-contain" data-ai-hint="logo" />
             </div>
         </CardHeader>
         <CardContent className="space-y-6 pt-4">
