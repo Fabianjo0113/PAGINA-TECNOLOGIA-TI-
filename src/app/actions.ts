@@ -3,7 +3,7 @@
 
 import { db, auth } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
@@ -1208,5 +1208,42 @@ export async function updateViaticoStatus(
   } catch (error: any) {
     console.error("Error updating viatico status: ", error);
     return { error: `Failed to update viatico status. Details: ${error.message}` };
+  }
+}
+
+// --- Course Progress Actions ---
+export async function getUserCourseProgress(userId: string): Promise<string[]> {
+  if (!userId) return [];
+  try {
+    const progressDocRef = doc(db, 'userCourseProgress', userId);
+    const docSnap = await getDoc(progressDocRef);
+    if (docSnap.exists()) {
+      return docSnap.data().completedLessons || [];
+    }
+    return [];
+  } catch (error) {
+    console.error("Error fetching user course progress:", error);
+    return [];
+  }
+}
+
+export async function markLessonAsCompleted(userId: string, lessonId: string): Promise<{ success: boolean, error?: string }> {
+  if (!userId || !lessonId) {
+    return { success: false, error: 'User ID and Lesson ID are required.' };
+  }
+
+  try {
+    const progressDocRef = doc(db, 'userCourseProgress', userId);
+    await setDoc(progressDocRef, {
+      completedLessons: arrayUnion(lessonId)
+    }, { merge: true });
+    
+    revalidatePath('/curso-induccion'); // Revalidate the main course page
+    revalidatePath(`/curso-induccion/${lessonId}`);
+
+    return { success: true };
+  } catch (error) {
+    console.error("Error marking lesson as completed:", error);
+    return { success: false, error: 'Failed to update progress.' };
   }
 }

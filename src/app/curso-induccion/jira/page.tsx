@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import Image from "next/image";
 import { CourseProgressIndicator } from "@/components/course-progress-indicator";
+import { LessonCompletionButton } from "@/components/lesson-completion-button";
 
 export default function JiraServiceCenterPage() {
   const jiraPortalUrl = "https://mutualsereps.atlassian.net/wiki/spaces/MDS/pages/3392241665/TI-IO-007+Crear+Caso+en+Jira+Service+Management+para+Revisores+de+Factura";
@@ -117,17 +118,13 @@ export default function JiraServiceCenterPage() {
 
       <CourseProgressIndicator />
       
-       <div className="flex justify-between">
+       <div className="flex justify-between items-center">
            <Button asChild variant="outline">
               <Link href="/curso-induccion/contrasena">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
               </Link>
           </Button>
-          <Button asChild>
-              <Link href="/curso-induccion/teamviewer">
-                Siguiente Lección <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-          </Button>
+          <LessonCompletionButton lessonId="jira" nextLessonUrl="/curso-induccion/teamviewer" />
       </div>
     </div>
   );

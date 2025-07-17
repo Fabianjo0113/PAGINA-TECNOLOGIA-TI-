@@ -1,11 +1,13 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, PlusCircle, Key, CheckCircle } from 'lucide-react';
+import { ArrowLeft, PlusCircle, Key, CheckCircle, ArrowRight } from 'lucide-react';
 import { CourseProgressIndicator } from "@/components/course-progress-indicator";
+import { LessonCompletionButton } from "@/components/lesson-completion-button";
 
 const steps = [
   {
@@ -86,12 +88,13 @@ export default function OutlookAddAccountPage() {
       
       <CourseProgressIndicator />
       
-      <div className="flex justify-center">
-          <Button>
-              <Link href="/curso-induccion/outlook/correos">
-                Siguiente Lección: Crear y Enviar Correos
+      <div className="flex justify-between items-center">
+           <Button asChild variant="outline">
+              <Link href="/curso-induccion/onedrive/movil">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
               </Link>
           </Button>
+          <LessonCompletionButton lessonId="outlook-agregar-cuenta" nextLessonUrl="/curso-induccion/outlook/correos" />
       </div>
     </div>
   );

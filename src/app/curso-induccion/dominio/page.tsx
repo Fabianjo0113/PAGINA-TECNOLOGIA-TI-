@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ArrowLeft, ArrowRight, PlayCircle, CheckCircle, Target, Lock, UserCheck } from 'lucide-react';
 import { CourseProgressIndicator } from "@/components/course-progress-indicator";
+import { LessonCompletionButton } from "@/components/lesson-completion-button";
 
 const objectives = [
   "Conocer cómo acceder al dominio corporativo desde tu equipo de trabajo.",
@@ -127,17 +128,13 @@ export default function DomainAccessPage() {
       
       <CourseProgressIndicator />
       
-      <div className="flex justify-between">
-           <Button asChild variant="outline">
+      <div className="flex justify-between items-center">
+          <Button asChild variant="outline">
               <Link href="/curso-induccion/sistemas">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
               </Link>
           </Button>
-          <Button asChild>
-              <Link href="/curso-induccion/contrasena">
-                Siguiente Lección <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-          </Button>
+          <LessonCompletionButton lessonId="dominio" nextLessonUrl="/curso-induccion/contrasena" />
       </div>
     </div>
   );

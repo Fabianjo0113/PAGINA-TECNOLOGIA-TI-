@@ -8,6 +8,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { CourseProgressIndicator } from '@/components/course-progress-indicator';
+import { LessonCompletionButton } from '@/components/lesson-completion-button';
 
 const hardwareRecommendations = [
     "El uso de los equipos informáticos es personal e intransferible, y deberá ser utilizado para realizar actividades relacionadas con su cargo.",
@@ -132,12 +133,9 @@ export default function SystemInductionPage() {
       
       <CourseProgressIndicator />
 
-       <div className="flex justify-end">
-          <Button asChild>
-              <Link href="/curso-induccion/dominio">
-                Siguiente Lección <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-          </Button>
+       <div className="flex justify-between items-center">
+            <span /> {/* Placeholder to push the buttons to the right */}
+            <LessonCompletionButton lessonId="sistemas" nextLessonUrl="/curso-induccion/dominio" />
       </div>
     </div>
   );

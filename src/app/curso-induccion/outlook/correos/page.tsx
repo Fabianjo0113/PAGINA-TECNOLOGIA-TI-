@@ -1,11 +1,13 @@
+
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Mail, Send, Reply, Forward } from 'lucide-react';
+import { ArrowLeft, Mail, Send, Reply, Forward, ArrowRight } from 'lucide-react';
 import { CourseProgressIndicator } from "@/components/course-progress-indicator";
+import { LessonCompletionButton } from "@/components/lesson-completion-button";
 
 const steps = [
   {
@@ -86,12 +88,13 @@ export default function OutlookComposePage() {
 
       <CourseProgressIndicator />
       
-      <div className="flex justify-center">
-          <Button>
-              <Link href="/curso-induccion/outlook/adjuntos">
-                Siguiente Lección: Archivos Adjuntos
+      <div className="flex justify-between items-center">
+          <Button asChild variant="outline">
+              <Link href="/curso-induccion/outlook/agregar-cuenta">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
               </Link>
           </Button>
+          <LessonCompletionButton lessonId="outlook-correos" nextLessonUrl="/curso-induccion/outlook/adjuntos" />
       </div>
     </div>
   );

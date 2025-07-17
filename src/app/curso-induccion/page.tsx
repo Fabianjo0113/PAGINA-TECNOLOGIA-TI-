@@ -4,23 +4,40 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight } from "lucide-react";
+import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { auth } from "@/lib/firebase";
+import { getUserCourseProgress } from "@/app/actions";
+import { onAuthStateChanged } from "firebase/auth";
 
 const lessons = [
-  { title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
-  { title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
-  { title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
-  { title: "Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, description: "Cómo solicitar soporte y reportar incidentes." },
-  { title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, description: "Uso correcto de la identidad visual de la empresa." },
-  { title: "OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, description: "Manejo y respaldo de archivos en la nube." },
-  { title: "Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, description: "Configuración y uso del correo electrónico." },
+  { id: 'sistemas', title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
+  { id: 'dominio', title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
+  { id: 'contrasena', title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
+  { id: 'jira', title: "Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, description: "Cómo solicitar soporte y reportar incidentes." },
+  { id: 'marca', title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, description: "Uso correcto de la identidad visual de la empresa." },
+  { id: 'onedrive-conceptos', title: "OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, description: "Manejo y respaldo de archivos en la nube." },
+  { id: 'outlook-agregar-cuenta', title: "Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, description: "Configuración y uso del correo electrónico." },
 ];
 
 export default function InductionCoursePage() {
-  // En una aplicación real, el progreso vendría de una base de datos.
-  const completedCount = 2; 
+  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const progress = await getUserCourseProgress(user.uid);
+        setCompletedLessons(progress);
+      }
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
   const totalCount = lessons.length;
+  const completedCount = completedLessons.length;
   const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
   return (
@@ -42,24 +59,35 @@ export default function InductionCoursePage() {
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {lessons.map((lesson, index) => (
-          <Card key={index} className="flex flex-col group hover:border-primary transition-all duration-200 hover:shadow-lg">
-            <CardHeader className="flex-grow">
-              <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
-                  <lesson.icon className="h-8 w-8" />
-              </div>
-              <CardTitle>{lesson.title}</CardTitle>
-              <CardDescription>{lesson.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground">
-                <Link href={lesson.href}>
-                  Iniciar Lección <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
+        {lessons.map((lesson) => {
+          const isCompleted = completedLessons.includes(lesson.id);
+          return (
+            <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-200 hover:shadow-lg">
+              <CardHeader className="flex-grow">
+                <div className="flex justify-between items-start">
+                  <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
+                      <lesson.icon className="h-8 w-8" />
+                  </div>
+                  {isCompleted && (
+                    <div className="flex items-center gap-1 text-green-600 bg-green-100 px-2 py-1 rounded-full text-xs">
+                      <CheckCircle className="h-4 w-4" />
+                      <span>Completado</span>
+                    </div>
+                  )}
+                </div>
+                <CardTitle>{lesson.title}</CardTitle>
+                <CardDescription>{lesson.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground">
+                  <Link href={lesson.href}>
+                    {isCompleted ? 'Repasar Lección' : 'Iniciar Lección'} <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

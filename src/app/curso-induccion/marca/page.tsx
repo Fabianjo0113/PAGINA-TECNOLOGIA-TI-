@@ -5,9 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Palette, Rows, Type, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Palette, Rows, Type, Star, Youtube } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { CourseProgressIndicator } from "@/components/course-progress-indicator";
+import { LessonCompletionButton } from "@/components/lesson-completion-button";
 
 const brandElements = [
   {
@@ -99,17 +100,13 @@ export default function BrandStrategyPage() {
 
       <CourseProgressIndicator />
       
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center">
            <Button asChild variant="outline">
               <Link href="/curso-induccion/teamviewer">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
               </Link>
           </Button>
-          <Button asChild>
-              <Link href="/curso-induccion/onedrive/conceptos">
-                Siguiente Lección <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-          </Button>
+          <LessonCompletionButton lessonId="marca" nextLessonUrl="/curso-induccion/onedrive/conceptos" />
       </div>
     </div>
   );
