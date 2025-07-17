@@ -6,46 +6,10 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { CheckCircle, Building, Users, Megaphone, Network, ShieldAlert, HeartHandshake, HardDrive, Banknote, Map, FileCheck, PlayCircle, FileText, Lock, Globe, Tv2, MessageSquare, Palette, Cloud, Mail } from "lucide-react";
+import { CheckCircle, HardDrive, PlayCircle, FileText, Lock, Globe, MessageSquare, Palette, Cloud, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const courseModules = [
-  {
-    title: "Junta Directiva",
-    icon: Building,
-    completed: true,
-    lessons: []
-  },
-  {
-    title: "Gerencia General",
-    icon: Users,
-    completed: true,
-    lessons: []
-  },
-  {
-    title: "Gerencia de Mercadeo",
-    icon: Megaphone,
-    completed: false,
-    lessons: []
-  },
-  {
-    title: "Gerencia de Redes Integrales de Servicios",
-    icon: Network,
-    completed: false,
-    lessons: []
-  },
-  {
-    title: "Gerencia de Gestión del Riesgo",
-    icon: ShieldAlert,
-    completed: false,
-    lessons: []
-  },
-  {
-    title: "Gerencia de Experiencia y Fidelización del Cliente",
-    icon: HeartHandshake,
-    completed: false,
-    lessons: []
-  },
   {
     title: "Gerencia de TI",
     icon: HardDrive,
@@ -59,24 +23,6 @@ const courseModules = [
       { title: "Conceptos de OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, type: "Lección" },
       { title: "Manejo de Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, type: "Lección" },
     ]
-  },
-  {
-    title: "Gerencia Financiera",
-    icon: Banknote,
-    completed: false,
-    lessons: []
-  },
-  {
-    title: "Gerencias Regionales",
-    icon: Map,
-    completed: false,
-    lessons: []
-  },
-  {
-    title: "Evaluación de Inducción General",
-    icon: FileCheck,
-    completed: false,
-    lessons: []
   },
 ];
 
@@ -113,7 +59,7 @@ export default function InductionCoursePage() {
         </div>
       </header>
 
-      <Accordion type="single" collapsible className="w-full space-y-4">
+      <Accordion type="single" collapsible className="w-full space-y-4" defaultValue="item-0">
         {courseModules.map((module, index) => (
           <AccordionItem value={`item-${index}`} key={index} className="border bg-card rounded-lg shadow-sm data-[state=open]:shadow-md">
             <AccordionTrigger className="p-4 hover:no-underline rounded-lg">
