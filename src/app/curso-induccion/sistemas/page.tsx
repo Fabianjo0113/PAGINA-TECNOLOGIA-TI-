@@ -76,8 +76,8 @@ export default function SystemInductionPage() {
                              <Image 
                                 src="https://i.ibb.co/nN80GCWL/que-es-hardware.png" 
                                 alt="Componentes de hardware" 
-                                width={250} 
-                                height={250} 
+                                width={300} 
+                                height={300} 
                                 className="rounded-lg shadow-lg border-4 border-white/50 object-cover"
                                 data-ai-hint="computer hardware"
                               />
