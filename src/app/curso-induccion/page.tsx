@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { CheckCircle, Building, Users, Megaphone, Network, ShieldAlert, HeartHand, HardDrive, Banknote, Map, FileCheck, PlayCircle, FileText, Lock, Globe, Tv2, MessageSquare, Palette, Cloud, Mail } from "lucide-react";
+import { CheckCircle, Building, Users, Megaphone, Network, ShieldAlert, HeartHandshake, HardDrive, Banknote, Map, FileCheck, PlayCircle, FileText, Lock, Globe, Tv2, MessageSquare, Palette, Cloud, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const courseModules = [
@@ -42,7 +42,7 @@ const courseModules = [
   },
   {
     title: "Gerencia de Experiencia y Fidelización del Cliente",
-    icon: HeartHand,
+    icon: HeartHandshake,
     completed: false,
     lessons: []
   },
