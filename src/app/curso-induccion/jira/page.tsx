@@ -4,10 +4,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, LifeBuoy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LifeBuoy, Link2 } from 'lucide-react';
 import { Separator } from "@/components/ui/separator";
 
 export default function JiraServiceCenterPage() {
+  const jiraPortalUrl = "https://mutualsereps.atlassian.net/servicedesk/customer/portals";
+  
   return (
     <div className="w-full space-y-8">
       <div className="flex justify-between items-center">
@@ -45,6 +47,27 @@ export default function JiraServiceCenterPage() {
                     </p>
                 </div>
             </div>
+
+            <Separator />
+            
+            <div className="pt-4 space-y-4">
+              <p className="text-base leading-relaxed">
+                <span className="font-semibold text-primary">Objetivo:</span> Facilitar el uso apropiado que deben tener los usuarios, al momento de gestionar un Ticket dentro herramienta del centro de servicio. Se asignará una serie de pasos en el cuanto se indica el proceso de la gestión del Ticket.
+              </p>
+              
+               <div className="bg-gray-100 dark:bg-gray-800 p-6 rounded-lg text-center mt-2">
+                  <p className="text-muted-foreground mb-6">
+                      Para gestionar tus solicitudes o reportar incidentes, utiliza el portal de Jira Service Management.
+                  </p>
+                  <Button asChild size="lg">
+                    <a href={jiraPortalUrl} target="_blank" rel="noopener noreferrer">
+                        <Link2 className="mr-2 h-5 w-5" />
+                        Acceder al Portal de Jira
+                    </a>
+                  </Button>
+              </div>
+            </div>
+
         </CardContent>
       </Card>
       
