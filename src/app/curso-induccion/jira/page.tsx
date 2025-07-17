@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 
 export default function JiraServiceCenterPage() {
   const jiraPortalUrl = "https://mutualsereps.atlassian.net/servicedesk/customer/portals";
+  const videoUrl = "https://api.media.atlassian.com/file/0013264a-d024-4bd4-966b-0d6c9fde3fb8/artifact/video_1280.mp4/binary/cdn?client=0ba56815-f35b-44a6-96ba-f5c44011e314&collection=contentId-3392241665&max-age=2592000&token=eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiIwYmE1NjgxNS1mMzViLTQ0YTYtOTZiYS1mNWM0NDAxMWUzMTQiLCJhY2Nlc3MiOnsidXJuOmZpbGVzdG9yZTpjb2xsZWN0aW9uOmNvbnRlbnRJZC0zMzkyMjQxNjY1IjpbInJlYWQiXX0sImV4cCI6MTc1Mjc2MjAyNywibmJmIjoxNzUyNzU5MTQ3LCJhYUlkIjoiNWJmNDE5MzY2N2U0ZDExNzUxNjZjZDNlIn0.Aqgda3Ulpy3tlxA5ZGT5M_27eihHhfbV-oRLpHnJKAo";
   
   return (
     <div className="w-full space-y-8">
@@ -65,6 +66,21 @@ export default function JiraServiceCenterPage() {
                         Acceder al Portal de Jira
                     </a>
                   </Button>
+              </div>
+            </div>
+
+            <Separator />
+
+             <div className="pt-4 space-y-4">
+              <h3 className="text-xl font-semibold text-primary">Tutorial en Video</h3>
+              <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg">
+                <video
+                  className="w-full rounded-md"
+                  controls
+                  src={videoUrl}
+                >
+                  Tu navegador no soporta la etiqueta de video.
+                </video>
               </div>
             </div>
 
