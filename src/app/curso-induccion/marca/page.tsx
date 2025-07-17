@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Palette, Rows, Type, Star, Youtube } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Palette, Rows, Type, Star } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { CourseProgressIndicator } from "@/components/course-progress-indicator";
 
@@ -41,7 +41,6 @@ const brandElements = [
 ];
 
 export default function BrandStrategyPage() {
-  const videoUrl = "https://api.media.atlassian.com/file/e0799ae5-768a-40a1-ae1b-5cfac4e2a885/artifact/video_1280.mp4/binary/cdn?client=0ba56815-f35b-44a6-96ba-f5c44011e314&collection=contentId-3385524225&max-age=2592000&token=eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiIwYmE1NjgxNS1mMzViLTQ0YTYtOTZiYS1mNWM0NDAxMWUzMTQiLCJhY2Nlc3MiOnsidXJuOmZpbGVzdG9yZTpjb2xsZWN0aW9uOmNvbnRlbnRJZC0zMzg1NTI0MjI1IjpbInJlYWQiXX0sImV4cCI6MTc1Mjc3NjIwMywibmJmIjoxNzUyNzczMzIzLCJhYUlkIjoiNWJmNDE5MzY2N2U0ZDExNzUxNjZjZDNlIn0.aKeqkE3kNH923xfvm9fbGzFMim_Qb1CxuYDFDItBEWo";
   
   return (
     <div className="w-full space-y-8">
@@ -64,7 +63,7 @@ export default function BrandStrategyPage() {
         <CardContent className="space-y-6">
           <p>Como parte del equipo, cada uno de nosotros es un embajador de la marca. Al utilizar correctamente los elementos de nuestra identidad visual, contribuyes a construir una imagen profesional y unificada. Esto es crucial en cada correo que envías, cada documento que creas y cada presentación que realizas.</p>
           
-          <Accordion type="single" collapsible className="w-full">
+          <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
             <AccordionItem value="item-1">
               <AccordionTrigger className="text-lg font-semibold">
                 Elementos Clave de Nuestra Identidad de Marca
@@ -91,24 +90,6 @@ export default function BrandStrategyPage() {
                       </div>
                     </div>
                   ))}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="item-2">
-               <AccordionTrigger className="text-lg font-semibold">
-                <Youtube className="mr-2 h-5 w-5 text-primary" /> Tutorial en Video
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="pt-4 space-y-4">
-                  <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg">
-                    <video
-                      className="w-full rounded-md"
-                      controls
-                      src={videoUrl}
-                    >
-                      Tu navegador no soporta la etiqueta de video.
-                    </video>
-                  </div>
                 </div>
               </AccordionContent>
             </AccordionItem>
