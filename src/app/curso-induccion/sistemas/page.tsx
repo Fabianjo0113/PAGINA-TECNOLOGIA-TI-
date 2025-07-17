@@ -1,8 +1,9 @@
+
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
-import { ChevronUp, ArrowRight } from 'lucide-react';
+import { ChevronUp, ArrowRight, ArrowLeft } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -31,6 +32,15 @@ const softwareRecommendations = [
 export default function SystemInductionPage() {
   return (
     <div className="w-full space-y-4">
+       <div className="flex justify-between items-center mb-4">
+        <h1 className="text-3xl font-bold">Inducción de Sistemas</h1>
+        <Button asChild variant="outline">
+          <Link href="/curso-induccion">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Curso
+          </Link>
+        </Button>
+      </div>
+
       <header
         className="relative w-full h-48 md:h-64 bg-cover bg-center rounded-lg overflow-hidden"
         style={{ backgroundImage: "url('https://i.ibb.co/gJFqg6b/tipografia.png')" }}
@@ -121,20 +131,6 @@ export default function SystemInductionPage() {
       </section>
       
       <CourseProgressIndicator />
-
-      <section className="text-center py-8">
-        <h2 className="text-3xl font-bold tracking-tight text-primary">
-            Bienvenidos al Curso de Inducción
-        </h2>
-        <p className="mt-2 text-md text-muted-foreground">
-            Tu guía para empezar con el pie derecho en Mutual Ser.
-        </p>
-        <Button asChild className="mt-6">
-            <Link href="/curso-induccion">
-                Comenzar Curso <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-        </Button>
-      </section>
     </div>
   );
 }

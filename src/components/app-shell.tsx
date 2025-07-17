@@ -34,13 +34,10 @@ const navConfig = [
     ]
   },
   {
-    label: 'Capacitación',
+    href: '/curso-induccion',
+    label: 'Curso de Inducción',
     icon: BookUser,
     adminOnly: false,
-    subItems: [
-      { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookUser, adminOnly: false },
-      { href: '/curso-induccion/sistemas', label: 'Sistemas de Información', icon: FileSignature, adminOnly: false },
-    ]
   },
   {
     label: 'Utilidades',
@@ -207,11 +204,11 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       return config
         .filter(section => {
           if (userRole === 'admin') return true;
-          if (userRole === 'financiera') return section.label === 'Financiera';
+          if (userRole === 'financiera') return section.label === 'Financiera' || section.href === '/curso-induccion';
           if (userRole === 'basic') {
-            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Capacitación'].includes(section.label);
+            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Curso de Inducción', 'Inicio'].includes(section.label) || section.href === '/';
           }
-          return false;
+          return !section.adminOnly;
         })
         .map(section => ({
           ...section,
@@ -225,7 +222,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             return false;
           })
         }))
-        .filter(section => section.subItems && section.subItems.length > 0);
+        .filter(section => (section.subItems && section.subItems.length > 0) || section.href);
     };
 
     if (isAdmin) {
