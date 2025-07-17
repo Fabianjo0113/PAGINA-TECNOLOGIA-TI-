@@ -44,7 +44,7 @@ export default function SystemInductionPage() {
 
       <header
         className="relative w-full h-48 md:h-64 bg-cover bg-center rounded-lg overflow-hidden"
-        style={{ backgroundImage: "url('https://i.ibb.co/gJFqg6b/tipografia.png')" }}
+        style={{ backgroundImage: "url('https://i.ibb.co/k248SrG2/descarga-3.png')" }}
       >
         <div className="absolute inset-0 bg-blue-900/60 flex items-center justify-center">
           <h1 className="text-3xl md:text-5xl font-bold text-white text-center tracking-tight">
