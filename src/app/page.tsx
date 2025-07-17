@@ -1,128 +1,67 @@
 
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { useRouter } from 'next/navigation';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import Autoplay from "embla-carousel-autoplay";
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 
-const LoadingSkeleton = () => (
-  <div className="space-y-8 animate-pulse">
-    <div className="text-center space-y-4">
-        <Skeleton className="h-10 w-2/3 mx-auto" />
-        <Skeleton className="h-6 w-1/2 mx-auto" />
-        <Skeleton className="h-12 w-48 mx-auto" />
-    </div>
-    <div className="space-y-8">
-        <Skeleton className="h-8 w-1/4 mx-auto" />
-        <div className="bg-gray-200 p-8 rounded-lg">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-64" />
-                </div>
-                <div className="space-y-4">
-                    <Skeleton className="h-6 w-1/2" />
-                    <Skeleton className="h-64" />
-                </div>
-            </div>
-        </div>
-    </div>
-  </div>
-);
-
+const sliderImages = [
+  { src: "https://i.ibb.co/ycprfCg/descarga-4.png", alt: "Imagen de soporte técnico" },
+  { src: "https://i.ibb.co/G4VB9Yt0/computer-1185569-1920-cke.jpg", alt: "Imagen de computadora" },
+  { src: "https://i.ibb.co/B5JSkzLq/dispositivos-perifericos-entrada.jpg", alt: "Imagen de periféricos" },
+];
 
 export default function MainMenuPage() {
-    const [user, setUser] = useState<FirebaseUser | null>(null);
-    const [loading, setLoading] = useState(true);
-    const router = useRouter();
-
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-            if (currentUser) {
-                setUser(currentUser);
-            }
-            // If no user, the AppShell will handle redirection to login
-            setLoading(false); 
-        });
-        return () => unsubscribe();
-    }, [router]);
-
-
-    if (loading) {
-        return <LoadingSkeleton />;
-    }
-
     return (
         <div className="w-full space-y-8">
             <header className="text-center">
                 <h1 className="text-4xl font-bold tracking-tight text-primary">
-                    Bienvenidos al Curso de Inducción
+                    Bienvenidos al Portal de TI
                 </h1>
                 <p className="mt-2 text-lg text-muted-foreground">
-                    Tu guía para empezar con el pie derecho en Mutual Ser.
+                    Tu punto de acceso a herramientas, recursos y soporte.
                 </p>
-                <Button asChild className="mt-6">
+            </header>
+            
+            <Carousel
+              plugins={[Autoplay({ delay: 5000, stopOnInteraction: true })]}
+              className="w-full max-w-4xl mx-auto"
+              opts={{
+                loop: true,
+              }}
+            >
+              <CarouselContent>
+                {sliderImages.map((image, index) => (
+                  <CarouselItem key={index}>
+                    <Card>
+                      <CardContent className="relative aspect-video flex items-center justify-center p-0 overflow-hidden rounded-lg">
+                        <Image
+                          src={image.src}
+                          alt={image.alt}
+                          fill
+                          className="object-cover"
+                          data-ai-hint="technology office"
+                        />
+                      </CardContent>
+                    </Card>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="hidden sm:flex" />
+              <CarouselNext className="hidden sm:flex" />
+            </Carousel>
+
+            <div className="text-center">
+                 <Button asChild className="mt-6" size="lg">
                     <Link href="/curso-induccion">
-                        Comenzar Curso <ArrowRight className="ml-2 h-4 w-4" />
+                        Ir al Curso de Inducción <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
                 </Button>
-            </header>
-
-            <div className="space-y-8">
-                <h2 className="text-2xl font-semibold text-center text-gray-700">TUTORIALES</h2>
-                
-                <div className="bg-teal-600 p-8 rounded-lg">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        
-                        <div className="space-y-4">
-                            <h3 className="text-xl font-bold text-white">Dominio y Aplicaciones</h3>
-                            <Card className="overflow-hidden">
-                                <Link href="/curso-induccion/dominio" className="block group">
-                                    <div className="relative aspect-[16/10]">
-                                        <Image 
-                                            src="https://i.ibb.co/L5kscfK/paso1.png"
-                                            alt="Ingreso a Dominio"
-                                            fill
-                                            className="object-cover transition-transform duration-300 group-hover:scale-105"
-                                            data-ai-hint="login screen"
-                                        />
-                                    </div>
-                                    <CardContent className="p-4 bg-white">
-                                        <p className="font-semibold text-gray-800">INGRESO A DOMINIO</p>
-                                    </CardContent>
-                                </Link>
-                            </Card>
-                        </div>
-
-                        <div className="space-y-4">
-                            <h3 className="text-xl font-bold text-white">Microsoft</h3>
-                             <Card className="overflow-hidden">
-                                <Link href="/curso-induccion/onedrive/conceptos" className="block group">
-                                    <div className="relative aspect-[16/10]">
-                                        <Image 
-                                            src="https://i.ibb.co/yNnLqgK/onedrive-logo.png"
-                                            alt="OneDrive"
-                                            fill
-                                            className="object-contain p-8 transition-transform duration-300 group-hover:scale-105"
-                                            data-ai-hint="cloud storage"
-                                        />
-                                    </div>
-                                    <CardContent className="p-4 bg-white">
-                                        <p className="font-semibold text-gray-800">ONEDRIVE</p>
-                                    </CardContent>
-                                </Link>
-                            </Card>
-                        </div>
-
-                    </div>
-                </div>
             </div>
         </div>
     );
