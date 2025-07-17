@@ -126,6 +126,14 @@ export default function SystemInductionPage() {
                                 className="rounded-lg shadow-lg border-4 border-white/50 object-cover"
                                 data-ai-hint="software interface"
                               />
+                              <Image 
+                                src="https://i.ibb.co/wVqqBNy/hardware2.png" 
+                                alt="Software concepts" 
+                                width={250} 
+                                height={250} 
+                                className="rounded-lg shadow-lg border-4 border-white/50 object-cover mt-4"
+                                data-ai-hint="software interface"
+                              />
                         </div>
                         <div className="space-y-4 text-base">
                              <ul className="list-disc list-inside space-y-2">
