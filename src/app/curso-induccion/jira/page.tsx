@@ -25,14 +25,15 @@ export default function JiraServiceCenterPage() {
         </Button>
       </div>
 
+      <div className="w-full rounded-lg overflow-hidden shadow-lg">
+        <Image src="https://i.ibb.co/9jPRCsB/Captura-de-pantalla-2025-07-17-124501.png" alt="Banner Centro de Servicios" width={1200} height={400} className="w-full h-auto object-cover" data-ai-hint="logo company" />
+      </div>
+
       <Card>
         <CardHeader>
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <LifeBuoy className="h-8 w-8 text-primary"/>
-                    <CardTitle className="text-2xl">Centro de Servicio</CardTitle>
-                </div>
-                 <Image src="https://i.ibb.co/9jPRCsB/Captura-de-pantalla-2025-07-17-124501.png" alt="Centro de Servicios" width={200} height={50} className="object-contain" data-ai-hint="logo" />
+            <div className="flex items-center gap-3">
+                <LifeBuoy className="h-8 w-8 text-primary"/>
+                <CardTitle className="text-2xl">Centro de Servicio</CardTitle>
             </div>
         </CardHeader>
         <CardContent className="space-y-6 pt-4">
