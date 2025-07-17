@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -45,7 +44,7 @@ export default function InductionCoursePage() {
     <div className="w-full space-y-6">
       <header className="bg-white p-6 rounded-lg shadow-sm">
         <h1 className="text-3xl font-bold text-gray-800">
-          Reinducción General Mutualser 2024-2025
+          COMPETENCIAS BASICAS TECNOLOGICAS Y OFIMATICAS
         </h1>
         <p className="text-muted-foreground mt-1">
           Bienvenido/a. Selecciona un módulo para comenzar o expande una sección para ver sus temas.
