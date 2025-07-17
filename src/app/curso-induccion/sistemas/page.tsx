@@ -74,7 +74,7 @@ export default function SystemInductionPage() {
                     <div className="flex flex-col md:flex-row items-center gap-8 mt-4">
                         <div className="flex-shrink-0">
                              <Image 
-                                src="https://i.ibb.co/gR5yL7W/hardware.png" 
+                                src="https://i.ibb.co/ycprfCg/descarga-4.png" 
                                 alt="Hardware components" 
                                 width={250} 
                                 height={250} 
