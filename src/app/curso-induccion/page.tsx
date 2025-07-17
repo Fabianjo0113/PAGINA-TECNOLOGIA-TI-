@@ -47,10 +47,10 @@ export default function InductionCoursePage() {
       >
         <div className="absolute inset-0 bg-black/50 z-0" />
         <div className="relative z-10">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight animate-in fade-in zoom-in-95 duration-500">
             COMPETENCIAS BÁSICAS TECNOLÓGICAS Y OFIMÁTICAS
           </h1>
-          <p className="mt-2 text-lg md:text-xl max-w-3xl">
+          <p className="mt-2 text-lg md:text-xl max-w-3xl animate-in fade-in zoom-in-95 duration-500 delay-200">
             Bienvenido/a. Selecciona una lección para comenzar tu aprendizaje.
           </p>
           <div className="mt-4 max-w-xl">

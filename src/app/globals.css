@@ -100,7 +100,9 @@ body {
   }
   body {
     @apply text-foreground;
-    background: linear-gradient(to bottom, #e0f2ff, #ffffff 50%, #e6f7d0);
+    background-image: url('https://i.ibb.co/Vc3XR5FR/descarga-14.png');
+    background-repeat: repeat;
+    background-attachment: fixed;
   }
 
   .bg-background {
