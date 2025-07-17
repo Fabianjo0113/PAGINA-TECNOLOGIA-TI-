@@ -99,7 +99,12 @@ body {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background: linear-gradient(to bottom, #e0f2ff, #ffffff 50%, #e6f7d0);
+  }
+
+  .bg-background {
+      background-color: transparent !important;
   }
 }
 
