@@ -38,7 +38,7 @@ export default function MainMenuPage() {
                     className="z-0"
                     data-ai-hint="header image"
                 />
-                <div className="relative z-10 bg-black/50 p-6 rounded-lg">
+                <div className="relative z-10 p-6 rounded-lg">
                     <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
                         Bienvenidos al Portal de TI
                     </h1>
