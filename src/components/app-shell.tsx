@@ -26,18 +26,18 @@ const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
 const navConfig = [
   { href: '/', label: 'Inicio', icon: Home, adminOnly: false },
   {
+    href: '/curso-induccion',
+    label: 'Curso de Inducción',
+    icon: BookUser,
+    adminOnly: false,
+  },
+  {
     label: 'Proyecto',
     icon: Presentation,
     adminOnly: true, // Only for admin
     subItems: [
       { href: '/presentacion', label: 'Presentación', icon: Presentation, adminOnly: true },
     ]
-  },
-  {
-    href: '/curso-induccion',
-    label: 'Curso de Inducción',
-    icon: BookUser,
-    adminOnly: false,
   },
   {
     label: 'Utilidades',

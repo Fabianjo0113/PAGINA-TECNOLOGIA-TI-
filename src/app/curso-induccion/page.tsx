@@ -5,81 +5,90 @@ import Link from "next/link";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { CheckCircle, Building, Users, Megaphone, Network, ShieldAlert, HeartHand, HardDrive, Banknote, Map, FileCheck, PlayCircle, FileText, Lock, Globe, Tv2, MessageSquare, Palette, Cloud, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const courseModules = [
   {
     title: "Junta Directiva",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "board meeting",
-    href: "#",
+    icon: Building,
     completed: true,
+    lessons: []
   },
   {
     title: "Gerencia General",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "presentation speech",
-    href: "#",
+    icon: Users,
     completed: true,
+    lessons: []
   },
   {
     title: "Gerencia de Mercadeo",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "team meeting",
-    href: "#",
+    icon: Megaphone,
     completed: false,
+    lessons: []
   },
   {
     title: "Gerencia de Redes Integrales de Servicios",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "happy team",
-    href: "#",
+    icon: Network,
     completed: false,
+    lessons: []
   },
   {
     title: "Gerencia de Gestión del Riesgo",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "people working",
-    href: "#",
+    icon: ShieldAlert,
     completed: false,
+    lessons: []
   },
   {
     title: "Gerencia de Experiencia y Fidelización del Cliente",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "customer service",
-    href: "#",
+    icon: HeartHand,
     completed: false,
+    lessons: []
   },
   {
     title: "Gerencia de TI",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "technician work",
-    href: "/curso-induccion/sistemas",
+    icon: HardDrive,
     completed: false,
+    lessons: [
+      { title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileText, type: "Documento" },
+      { title: "Ingreso al Dominio Corporativo", href: "/curso-induccion/dominio", icon: Globe, type: "Lección" },
+      { title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: Lock, type: "Lección" },
+      { title: "Uso del Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, type: "Video" },
+      { title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, type: "Lección" },
+      { title: "Conceptos de OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, type: "Lección" },
+      { title: "Manejo de Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, type: "Lección" },
+    ]
   },
   {
     title: "Gerencia Financiera",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "finance office",
-    href: "#",
+    icon: Banknote,
     completed: false,
+    lessons: []
   },
   {
     title: "Gerencias Regionales",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "office building",
-    href: "#",
+    icon: Map,
     completed: false,
+    lessons: []
   },
   {
     title: "Evaluación de Inducción General",
-    image: "https://placehold.co/400x200.png",
-    aiHint: "typing keyboard",
-    href: "#",
+    icon: FileCheck,
     completed: false,
+    lessons: []
   },
 ];
+
+const LessonTypeIcon = ({ type }: { type: string }) => {
+  switch (type) {
+    case 'Video': return <PlayCircle className="h-4 w-4 text-red-500" />;
+    case 'Lección': return <FileText className="h-4 w-4 text-blue-500" />;
+    case 'Documento': return <FileText className="h-4 w-4 text-green-500" />;
+    default: return <FileText className="h-4 w-4 text-gray-500" />;
+  }
+};
+
 
 export default function InductionCoursePage() {
   const completedCount = courseModules.filter((m) => m.completed).length;
@@ -93,7 +102,7 @@ export default function InductionCoursePage() {
           Reinducción General Mutualser 2024-2025
         </h1>
         <p className="text-muted-foreground mt-1">
-          Bienvenido/a. Selecciona un módulo para comenzar.
+          Bienvenido/a. Selecciona un módulo para comenzar o expande una sección para ver sus temas.
         </p>
         <div className="mt-4 space-y-2">
             <div className="flex justify-between text-sm font-medium text-gray-600">
@@ -104,38 +113,50 @@ export default function InductionCoursePage() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+      <Accordion type="single" collapsible className="w-full space-y-4">
         {courseModules.map((module, index) => (
-          <Link href={module.href} key={index}>
-            <Card className="group overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-              <div className="relative">
-                <Image
-                  src={module.image}
-                  alt={module.title}
-                  width={400}
-                  height={200}
-                  className="object-cover w-full h-32"
-                  data-ai-hint={module.aiHint}
-                />
-                <div className="absolute top-2 left-2 bg-white/80 backdrop-blur-sm h-6 w-6 flex items-center justify-center rounded-full text-sm font-bold text-primary">
-                  {index + 1}
-                </div>
-                {module.completed && (
-                    <div className="absolute top-2 right-2">
-                        <Badge variant="default" className="bg-green-600">
-                            <CheckCircle className="h-3 w-3 mr-1" />
+          <AccordionItem value={`item-${index}`} key={index} className="border bg-card rounded-lg shadow-sm data-[state=open]:shadow-md">
+            <AccordionTrigger className="p-4 hover:no-underline rounded-lg">
+                <div className="flex items-center gap-4 w-full">
+                    <div className="bg-primary/10 p-3 rounded-full">
+                       <module.icon className="h-6 w-6 text-primary"/>
+                    </div>
+                    <div className="flex-1 text-left">
+                        <h3 className="font-semibold text-base text-card-foreground">{module.title}</h3>
+                        <p className="text-sm text-muted-foreground">{module.lessons.length} lecciones</p>
+                    </div>
+                    {module.completed && (
+                        <Badge variant="default" className="bg-green-100 text-green-700 border-green-200 hover:bg-green-200">
+                            <CheckCircle className="h-4 w-4 mr-1" />
                             Completado
                         </Badge>
-                    </div>
-                )}
-              </div>
-              <CardContent className="p-3 bg-primary group-hover:bg-primary/90 text-primary-foreground transition-colors">
-                <h3 className="font-semibold text-sm text-center truncate">{module.title}</h3>
-              </CardContent>
-            </Card>
-          </Link>
+                    )}
+                </div>
+            </AccordionTrigger>
+            <AccordionContent>
+                <div className="p-4 pt-0">
+                  {module.lessons.length > 0 ? (
+                    <ul className="space-y-2">
+                      {module.lessons.map((lesson, lessonIndex) => (
+                        <li key={lessonIndex}>
+                          <Link href={lesson.href} className="flex items-center gap-3 p-3 rounded-md hover:bg-muted transition-colors">
+                              <LessonTypeIcon type={lesson.type} />
+                              <span className="flex-1 text-sm font-medium text-foreground">{lesson.title}</span>
+                              <Badge variant="outline">Ver</Badge>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No hay lecciones disponibles en este módulo por el momento.
+                    </p>
+                  )}
+                </div>
+            </AccordionContent>
+          </AccordionItem>
         ))}
-      </div>
+      </Accordion>
     </div>
   );
 }
