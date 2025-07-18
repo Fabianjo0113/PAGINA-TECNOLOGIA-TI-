@@ -69,6 +69,9 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        setAutorizaNombre(currentUser.displayName || '');
+      }
     });
     return () => unsubscribe();
   }, []);
