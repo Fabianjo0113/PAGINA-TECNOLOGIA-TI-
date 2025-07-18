@@ -170,7 +170,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                                                 )}
                                             >
                                                 {field.value ? (
-                                                    format(field.value, "dd 'de' MMMM 'de' yyyy", { locale: es })
+                                                    format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es })
                                                 ) : (
                                                     <span>Seleccione una fecha</span>
                                                 )}
