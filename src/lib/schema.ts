@@ -261,6 +261,7 @@ export type OrderItem = z.infer<typeof OrderItemSchema>;
 
 export const ShippingAddressSchema = z.object({
   fullName: z.string().min(1, "El nombre completo es requerido."),
+  cedula: z.string().min(1, "La cédula es requerida."),
   address: z.string().min(1, "La dirección es requerida."),
   city: z.string().min(1, "La ciudad es requerida."),
   department: z.string().min(1, "El departamento es requerido."),

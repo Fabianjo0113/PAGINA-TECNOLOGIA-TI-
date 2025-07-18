@@ -155,6 +155,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             </CardHeader>
             <CardContent className="space-y-1 text-sm">
               <p>{order.shippingAddress.fullName}</p>
+              <p><strong>C.C:</strong> {order.shippingAddress.cedula}</p>
               <p>{order.shippingAddress.address}</p>
               <p>{order.shippingAddress.city}, {order.shippingAddress.department}</p>
               <p>{order.shippingAddress.zipCode}</p>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -29,6 +28,7 @@ export function CheckoutForm() {
       userEmail: currentUser?.email || '',
       shippingAddress: {
         fullName: currentUser?.displayName || '',
+        cedula: '',
         address: '',
         city: '',
         department: '',
@@ -86,8 +86,11 @@ export function CheckoutForm() {
                 <FormField control={form.control} name="shippingAddress.fullName" render={({ field }) => (
                     <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
+                <FormField control={form.control} name="shippingAddress.cedula" render={({ field }) => (
+                    <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
                 <FormField control={form.control} name="shippingAddress.address" render={({ field }) => (
-                    <FormItem><FormLabel>Dirección</FormLabel><FormControl><Input {...field} placeholder="Calle, número, apartamento" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Dirección</FormLabel><FormControl><Input placeholder="Calle, número, apartamento" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="shippingAddress.city" render={({ field }) => (

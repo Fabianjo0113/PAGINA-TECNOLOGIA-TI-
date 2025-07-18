@@ -689,7 +689,7 @@ export async function updateOrderStatus(id: string, status: OrderData['status'],
                 })),
                 observaciones: `Remisión generada automáticamente para el pedido #${orderData.orderNumber}. Caso Zonatic: ${orderData.zonaticCaseNumber}.`,
                 recibeNombre: orderData.shippingAddress.fullName,
-                recibeCC: orderData.shippingAddress.phone, // Using phone as a stand-in for CC
+                recibeCC: orderData.shippingAddress.cedula,
             };
             
             const remisionResult = await saveRemision(remisionData);
