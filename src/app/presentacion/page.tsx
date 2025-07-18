@@ -3,6 +3,8 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 
 interface ProjectPoint {
     icon: LucideIcon;
@@ -53,9 +55,7 @@ const projectPoints: ProjectPoint[] = [
     icon: DollarSign,
     title: "7. Recursos",
     content: [
-      { type: 'resource', title: 'Humanos:', text: 'Equipo de desarrollo de TI, líderes de proceso y auxiliares de soporte como usuarios clave.' },
-      { type: 'resource', title: 'Materiales:', text: 'Servicios de Firebase (Firestore, Storage, Authentication) y Google AI Platform (Genkit).' },
-      { type: 'resource', title: 'Financieros:', text: 'Presupuesto asignado para el consumo de servicios en la nube de Firebase y Google Cloud.' },
+      { type: 'resource', title: 'Humanos:', text: 'Equipo de desarrollo de TI, líderes de proceso y auxiliares de soporte como usuarios clave.' }
     ]
   },
   {
@@ -108,6 +108,39 @@ export default function GeneralPresentationPage() {
                                     </div>
                                 ) : (
                                     <p className="mt-1 text-muted-foreground">{point.content}</p>
+                                )}
+                                {point.title === "7. Recursos" && (
+                                  <div className="mt-4 space-y-6 text-sm text-muted-foreground">
+                                    <h4 className="font-semibold text-md text-foreground">Recursos Materiales</h4>
+                                    <div className="border rounded-lg overflow-hidden">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead className="font-bold">Servicio</TableHead>
+                                                    <TableHead className="font-bold">Descripción</TableHead>
+                                                    <TableHead className="font-bold">Costo estimado mensual</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                <TableRow><TableCell>Firebase Firestore</TableCell><TableCell>Base de datos NoSQL para almacenamiento en tiempo real.</TableCell><TableCell>$25 – $100 USD (según uso)</TableCell></TableRow>
+                                                <TableRow><TableCell>Firebase Storage</TableCell><TableCell>Almacenamiento de archivos (imágenes, documentos, etc.).</TableCell><TableCell>$10 – $50 USD</TableCell></TableRow>
+                                                <TableRow><TableCell>Firebase Authentication</TableCell><TableCell>Gestión de usuarios y autenticación segura.</TableCell><TableCell>Gratis hasta cierto límite, luego ~$0.01/usuario activo</TableCell></TableRow>
+                                                <TableRow><TableCell>Google AI Platform (Genkit)</TableCell><TableCell>Plataforma para integrar modelos de IA personalizados.</TableCell><TableCell>$50 – $200 USD (según uso de modelos y entrenamiento)</TableCell></TableRow>
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                    <p className="text-xs">💡 Los costos pueden variar según el tráfico, almacenamiento y número de usuarios. Se recomienda monitorear con la consola de Google Cloud.</p>
+                                    
+                                    <h4 className="font-semibold text-md text-foreground pt-4">💰 Recursos Financieros</h4>
+                                    <ul className="list-disc pl-5 space-y-1">
+                                      <li><strong>Presupuesto mensual estimado:</strong> $100 – $350 USD</li>
+                                      <li>Incluye consumo de servicios Firebase y Google Cloud.</li>
+                                      <li>Considera escalabilidad según crecimiento de usuarios y datos.</li>
+                                      <li><strong>Licencias:</strong> No se requieren licencias adicionales para Firebase; Google Cloud cobra por uso.</li>
+                                      <li>Genkit está en fase experimental, por lo que algunos servicios pueden estar gratuitos o con tarifas reducidas.</li>
+                                      <li><strong>Dominio web:</strong> Dominio personalizado coorporativo.</li>
+                                    </ul>
+                                  </div>
                                 )}
                             </div>
                         </div>
