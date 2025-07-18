@@ -1,91 +1,259 @@
-import { getProducts } from '@/app/actions';
+
+"use client";
+
+import { getProducts, importProducts } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, PlusCircle, Pencil, ShoppingCart } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { DeleteProductButton } from '@/components/delete-product-button';
+import { useEffect, useState, useMemo, useRef } from 'react';
+import type { ProductData } from '@/lib/schema';
+import { useToast } from "@/hooks/use-toast";
+import { saveAs } from 'file-saver';
+import Papa from 'papaparse';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 
-export default async function AdminProductsPage() {
-  const products = await getProducts();
+export default function AdminProductsPage() {
+  const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+  
+  const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importFileName, setImportFileName] = useState("");
+
+  const fetchProducts = async () => {
+    setLoading(true);
+    const data = await getProducts();
+    setProducts(data.map(p => ({ ...p, id: p.id! }))); // Ensure id is not undefined
+    setLoading(false);
+  };
+  
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const handleExport = () => {
+    const headers = ["name", "description", "price", "stock", "category", "imageUrl"];
+    const csvRows = products.map(product => {
+      return headers.map(header => {
+        const value = (product as any)[header];
+        if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
+          return `"${value.replace(/"/g, '""')}"`;
+        }
+        return value;
+      }).join(',');
+    });
+
+    const bom = '\uFEFF';
+    const csvString = bom + [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    saveAs(blob, "productos_e-lab.csv");
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(0);
+
+    Papa.parse<any>(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        if (results.errors.length) {
+          console.error("CSV parsing errors:", results.errors);
+          toast({
+            title: "Error de Importación",
+            description: `Error al leer el archivo CSV: ${results.errors[0].message}`,
+            variant: "destructive",
+          });
+          setIsImporting(false);
+          return;
+        }
+
+        try {
+          setImportProgress(25);
+          const productsToImport: ProductData[] = results.data.map(row => ({
+            name: row.name || '',
+            description: row.description || '',
+            price: parseFloat(row.price) || 0,
+            stock: parseInt(row.stock, 10) || 0,
+            category: row.category || '',
+            imageUrl: row.imageUrl || '',
+          }));
+          
+          setImportProgress(50);
+          const result = await importProducts(productsToImport);
+          setImportProgress(100);
+
+          if (result.success) {
+            const { importCount = 0, updateCount = 0 } = result;
+            let description = '';
+            if (importCount > 0 && updateCount > 0) {
+              description = `${importCount} productos nuevos importados y ${updateCount} productos actualizados.`;
+            } else if (importCount > 0) {
+              description = `${importCount} productos nuevos han sido importados exitosamente.`;
+            } else if (updateCount > 0) {
+              description = `${updateCount} productos existentes han sido actualizados.`;
+            } else {
+              description = 'No se realizaron cambios.';
+            }
+
+            toast({
+              title: "Importación Completa",
+              description,
+            });
+            await fetchProducts(); // Refresh list
+          } else {
+            throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
+          }
+
+        } catch (error: any) {
+          toast({
+            title: "Error de Importación",
+            description: error.message || "No se pudo procesar el archivo.",
+            variant: "destructive",
+          });
+        } finally {
+          setTimeout(() => setIsImporting(false), 1000);
+        }
+      },
+      error: (error: Error) => {
+        console.error("PapaParse error:", error);
+        toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
+        setIsImporting(false);
+      }
+    });
+
+    if (event.target) event.target.value = '';
+  };
+
 
   return (
-    <div className="w-full">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Gestionar Productos de e-lab</h1>
-        <Button asChild>
-          <Link href="/admin/elab/products/new">
-            <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Producto
-          </Link>
-        </Button>
-      </div>
+    <>
+      <div className="w-full">
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold">Gestionar Productos de e-lab</h1>
+          <div className="flex items-center gap-2">
+            <Button asChild>
+              <Link href="/admin/elab/products/new">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Producto
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={handleImportClick}>
+              <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="mr-2 h-4 w-4" /> Exportar
+            </Button>
+             <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
+              accept=".csv"
+            />
+          </div>
+        </div>
 
-      {products.length === 0 ? (
-        <Card>
-            <CardContent className="pt-6 text-center text-muted-foreground">
-                <ShoppingCart className="mx-auto h-12 w-12" />
-                <h3 className="mt-4 text-lg font-semibold">No hay productos</h3>
-                <p className="mt-2 text-sm">Empieza a construir tu tienda añadiendo el primer producto.</p>
-                 <Button asChild className="mt-4">
-                    <Link href="/admin/elab/products/new">
-                        <PlusCircle className="mr-2 h-4 w-4" /> Crear Producto
-                    </Link>
-                </Button>
-            </CardContent>
-        </Card>
-      ) : (
-        <Card>
-            <CardContent className="p-0">
-            <Table>
-                <TableHeader>
-                <TableRow>
-                    <TableHead>Imagen</TableHead>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Categoría</TableHead>
-                    <TableHead>Precio</TableHead>
-                    <TableHead>Stock</TableHead>
-                    <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-                </TableHeader>
-                <TableBody>
-                {products.map((product) => (
-                    <TableRow key={product.id}>
-                    <TableCell>
-                        <Image
-                        src={product.imageUrl || 'https://placehold.co/100x100.png'}
-                        alt={product.name}
-                        width={40}
-                        height={40}
-                        className="rounded-md object-cover border"
-                        />
-                    </TableCell>
-                    <TableCell className="font-medium">{product.name}</TableCell>
-                    <TableCell>{product.category || 'N/A'}</TableCell>
-                    <TableCell>${product.price.toFixed(2)}</TableCell>
-                    <TableCell>{product.stock}</TableCell>
-                    <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={`/elab`}>
-                                <Eye className="mr-2 h-4 w-4" /> Ver
-                            </Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={`/admin/elab/products/${product.id}/edit`}>
-                                <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </Link>
-                        </Button>
-                        <DeleteProductButton productId={product.id!} productName={product.name} />
-                        </div>
-                    </TableCell>
-                    </TableRow>
-                ))}
-                </TableBody>
-            </Table>
-            </CardContent>
-        </Card>
-      )}
-    </div>
+        {products.length === 0 ? (
+          <Card>
+              <CardContent className="pt-6 text-center text-muted-foreground">
+                  <ShoppingCart className="mx-auto h-12 w-12" />
+                  <h3 className="mt-4 text-lg font-semibold">No hay productos</h3>
+                  <p className="mt-2 text-sm">Empieza a construir tu tienda añadiendo el primer producto.</p>
+                   <Button asChild className="mt-4">
+                      <Link href="/admin/elab/products/new">
+                          <PlusCircle className="mr-2 h-4 w-4" /> Crear Producto
+                      </Link>
+                  </Button>
+              </CardContent>
+          </Card>
+        ) : (
+          <Card>
+              <CardContent className="p-0">
+              <Table>
+                  <TableHeader>
+                  <TableRow>
+                      <TableHead>Imagen</TableHead>
+                      <TableHead>Nombre</TableHead>
+                      <TableHead>Categoría</TableHead>
+                      <TableHead>Precio</TableHead>
+                      <TableHead>Stock</TableHead>
+                      <TableHead className="text-right">Acciones</TableHead>
+                  </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                  {products.map((product) => (
+                      <TableRow key={product.id}>
+                      <TableCell>
+                          <Image
+                          src={product.imageUrl || 'https://placehold.co/100x100.png'}
+                          alt={product.name}
+                          width={40}
+                          height={40}
+                          className="rounded-md object-cover border"
+                          />
+                      </TableCell>
+                      <TableCell className="font-medium">{product.name}</TableCell>
+                      <TableCell>{product.category || 'N/A'}</TableCell>
+                      <TableCell>${product.price.toFixed(2)}</TableCell>
+                      <TableCell>{product.stock}</TableCell>
+                      <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                          <Button variant="outline" size="sm" asChild>
+                              <Link href={`/elab`}>
+                                  <Eye className="mr-2 h-4 w-4" /> Ver
+                              </Link>
+                          </Button>
+                          <Button variant="outline" size="sm" asChild>
+                              <Link href={`/admin/elab/products/${product.id}/edit`}>
+                                  <Pencil className="mr-2 h-4 w-4" /> Editar
+                              </Link>
+                          </Button>
+                          <DeleteProductButton productId={product.id!} productName={product.name} />
+                          </div>
+                      </TableCell>
+                      </TableRow>
+                  ))}
+                  </TableBody>
+              </Table>
+              </CardContent>
+          </Card>
+        )}
+      </div>
+      <Dialog open={isImporting} onOpenChange={setIsImporting}>
+          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
+              <DialogHeader>
+                  <DialogTitle>Importando Productos</DialogTitle>
+                  <DialogDescription>
+                      Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2 py-4">
+                  <Progress value={importProgress} className="w-full" />
+                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+              </div>
+          </DialogContent>
+      </Dialog>
+    </>
   );
 }

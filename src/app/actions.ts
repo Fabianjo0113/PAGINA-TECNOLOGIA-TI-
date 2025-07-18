@@ -537,6 +537,57 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
   }
 }
 
+export async function importProducts(items: ProductData[]): Promise<{ success?: boolean; error?: string; importCount?: number, updateCount?: number }> {
+  const batch = writeBatch(db);
+  let importCount = 0;
+  let updateCount = 0;
+
+  const productsCollection = collection(db, 'products');
+
+  for (const item of items) {
+    const validation = ProductSchema.safeParse(item);
+    if (!validation.success) {
+      console.error("Validation failed for product:", item, validation.error.issues);
+      const errorMessage = validation.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ');
+      return { error: `La validación falló para un producto. Detalles: ${errorMessage}` };
+    }
+    
+    const { id, ...payloadData } = validation.data;
+    
+    // Use product name as the unique key for checking existence
+    if (!payloadData.name || payloadData.name.trim() === '') {
+        continue; // Skip products without a name
+    }
+
+    const q = query(productsCollection, where('name', '==', payloadData.name.trim()), limit(1));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        // No existing product found, create a new one
+        const newDocRef = doc(productsCollection);
+        batch.set(newDocRef, { ...payloadData, createdAt: Timestamp.now() });
+        importCount++;
+    } else {
+        // Existing product found, update it
+        const existingDocRef = querySnapshot.docs[0].ref;
+        const { createdAt, ...updatePayload } = payloadData;
+        batch.update(existingDocRef, updatePayload);
+        updateCount++;
+    }
+  }
+
+  try {
+    await batch.commit();
+    revalidatePath('/admin/elab/products');
+    revalidatePath('/elab');
+    return { success: true, importCount, updateCount };
+  } catch (error: any) {
+    console.error("Error importing products in batch: ", error);
+    return { error: `Failed to import products. Details: ${error.message}` };
+  }
+}
+
+
 // e-lab Order Actions
 export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNumber?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = OrderSchema.safeParse(data);
