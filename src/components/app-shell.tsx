@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2 } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2, BookOpenText, Globe, Palette, Cloud, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -27,6 +27,20 @@ const navConfig = [
     label: 'Inicio',
     icon: Home,
     adminOnly: false,
+  },
+  {
+    label: 'Curso de Inducción',
+    icon: BookOpenText,
+    adminOnly: false,
+    subItems: [
+        { href: '/curso-induccion/sistemas', label: 'Inducción de Sistemas', icon: FileSignature, adminOnly: false },
+        { href: '/curso-induccion/dominio', label: 'Ingreso al Dominio', icon: Globe, adminOnly: false },
+        { href: '/curso-induccion/contrasena', label: 'Cambio de Contraseña', icon: KeyRound, adminOnly: false },
+        { href: '/curso-induccion/jira', label: 'Centro de Servicio (Jira)', icon: Wrench, adminOnly: false },
+        { href: '/curso-induccion/marca', label: 'Personalización de Marca', icon: Palette, adminOnly: false },
+        { href: '/curso-induccion/onedrive/conceptos', label: 'OneDrive', icon: Cloud, adminOnly: false },
+        { href: '/curso-induccion/outlook/agregar-cuenta', label: 'Outlook', icon: Mail, adminOnly: false },
+    ]
   },
   {
     label: 'Presentación del Proyecto',
@@ -204,7 +218,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           if (userRole === 'admin') return true;
           if (userRole === 'financiera') return section.label === 'Financiera';
           if (userRole === 'basic') {
-            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Inicio'].includes(section.label) || section.href === '/';
+            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Inicio', 'Curso de Inducción'].includes(section.label) || section.href === '/';
           }
           return !section.adminOnly;
         })
