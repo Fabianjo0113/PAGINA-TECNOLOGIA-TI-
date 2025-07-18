@@ -544,6 +544,14 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
+  // Check if zonaticCaseNumber already exists
+  const ordersCollection = collection(db, 'orders');
+  const q = query(ordersCollection, where('zonaticCaseNumber', '==', validation.data.zonaticCaseNumber.trim()), limit(1));
+  const existingOrderSnapshot = await getDocs(q);
+  if (!existingOrderSnapshot.empty) {
+    return { error: `El número de caso Zonatic "${validation.data.zonaticCaseNumber}" ya ha sido utilizado.` };
+  }
+
   const counterRef = doc(db, 'counters', 'ordersConsecutivo');
   let orderNumberFormatted = 'N/A';
 
@@ -1282,3 +1290,5 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
     return { success: false, error: 'Failed to update progress.' };
   }
 }
+
+    
