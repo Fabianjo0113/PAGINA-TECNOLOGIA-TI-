@@ -661,31 +661,66 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
   }
 }
 
-export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success?: boolean; error?: string }> {
-  const validation = OrderSchema.shape.status.safeParse(status);
-  if (!validation.success) {
-    return { error: `Invalid status: ${status}` };
-  }
-
-  const docRef = doc(db, 'orders', id);
-  try {
-    const updatePayload: { status: OrderData['status'], cancellationReason?: string } = { status };
-
-    if (status === 'cancelled') {
-        updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
+export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success: boolean; error?: string; remisionId?: string }> {
+    const validation = OrderSchema.shape.status.safeParse(status);
+    if (!validation.success) {
+        return { success: false, error: `Invalid status: ${status}` };
     }
 
-    await updateDoc(docRef, updatePayload as any);
+    const docRef = doc(db, 'orders', id);
+    try {
+        const orderSnap = await getDoc(docRef);
+        if (!orderSnap.exists()) {
+            return { success: false, error: 'Order not found.' };
+        }
+        const orderData = orderSnap.data() as OrderData;
 
-    revalidatePath('/admin/elab/orders');
-    revalidatePath(`/admin/elab/orders/${id}`);
-    
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error updating order status: ", error);
-    return { error: `Failed to update order status. Details: ${error.message}` };
-  }
+        // Create and save remision if status is 'shipped'
+        if (status === 'shipped') {
+            const remisionData: RemisionData = {
+                fechaSolicitud: new Date(),
+                origen: 'CONCEPCION CARTAGENA',
+                destino: `${orderData.shippingAddress.address}, ${orderData.shippingAddress.city}, ${orderData.shippingAddress.department}`,
+                tiposItems: { equipos: true, facturas: false, otros: false },
+                elementos: orderData.items.map(item => ({
+                    descripcion: item.name,
+                    cantidad: item.quantity,
+                    serial: `Pedido #${orderData.orderNumber}`
+                })),
+                observaciones: `Remisión generada automáticamente para el pedido #${orderData.orderNumber}. Caso Zonatic: ${orderData.zonaticCaseNumber}.`,
+                recibeNombre: orderData.shippingAddress.fullName,
+                recibeCC: orderData.shippingAddress.phone, // Using phone as a stand-in for CC
+            };
+            
+            const remisionResult = await saveRemision(remisionData);
+            if (remisionResult.error || !remisionResult.id) {
+                return { success: false, error: `Failed to create remision: ${remisionResult.error}` };
+            }
+            
+            // Now update the order status
+            await updateDoc(docRef, { status: status } as any);
+            revalidatePath('/admin/elab/orders');
+            revalidatePath(`/admin/elab/orders/${id}`);
+            return { success: true, remisionId: remisionResult.id };
+        }
+
+        // Handle other statuses (cancelled, etc.)
+        const updatePayload: { status: OrderData['status'], cancellationReason?: string } = { status };
+        if (status === 'cancelled') {
+            updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
+        }
+        await updateDoc(docRef, updatePayload as any);
+
+        revalidatePath('/admin/elab/orders');
+        revalidatePath(`/admin/elab/orders/${id}`);
+        return { success: true };
+
+    } catch (error: any) {
+        console.error("Error updating order status: ", error);
+        return { success: false, error: `Failed to update order status. Details: ${error.message}` };
+    }
 }
+
 
 // Notification count functions
 

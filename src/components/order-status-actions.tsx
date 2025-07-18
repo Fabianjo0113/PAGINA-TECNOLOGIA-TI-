@@ -67,12 +67,12 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
         title: "Estado Actualizado",
         description: `El pedido ahora está en estado: ${statusTranslations[newStatus]}.`,
       });
-      if (newStatus === 'shipped') {
+       if (result.remisionId) {
         toast({
-          title: "Redirigiendo...",
-          description: "Preparando para crear la remisión de envío.",
+          title: "Remisión Creada",
+          description: "Redirigiendo a la nueva remisión...",
         });
-        router.push('/remisiones');
+        router.push(`/remisiones/${result.remisionId}`);
       }
     } else {
       toast({
