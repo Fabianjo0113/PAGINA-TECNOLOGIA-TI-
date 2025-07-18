@@ -21,7 +21,7 @@ const projectPoints: ProjectPoint[] = [
   {
     icon: Search,
     title: "2. Justificación",
-    content: "Este proyecto aborda la necesidad crítica de centralizar y automatizar los procesos de la Gerencia de TI, que previamente se gestionaban de forma manual y descentralizada. Resuelve problemas como la falta de trazabilidad en los mantenimientos, la gestión ineficiente del inventario, los complejos procesos de viáticos y la dificultad para acceder a la documentación. La implementación de una tienda interna para componentes de TI optimiza la adquisición de partes, mejorando así la eficiencia operativa, la seguridad y la agilidad de la organización."
+    content: "Este proyecto aborda la necesidad crítica de centralizar y automatizar los procesos de la Gerencia de TI, que previamente se gestionaban de forma manual y descentralizada. Resuelve problemas como la falta de trazabilidad en los mantenimientos, la gestión ineficiente del inventario y los complejos procesos de viáticos. La implementación de un campus de inducción para competencias tecnológicas y ofimáticas estandariza la capacitación de nuevos usuarios. Además, un dashboard de informes proporciona una visión detallada y en tiempo real de las operaciones, mejorando así la eficiencia operativa, la seguridad y la agilidad de la organización."
   },
   {
     icon: Target,
@@ -61,7 +61,7 @@ const projectPoints: ProjectPoint[] = [
   {
     icon: ClipboardCheck,
     title: "8. Resultados Esperados",
-    content: "Se espera una reducción significativa en el tiempo de gestión de actas y viáticos, una mejora del 95% en la precisión del inventario, y una disminución en el tiempo de respuesta a consultas comunes gracias al asistente de IA. El portal servirá como una única fuente de verdad para los activos y procesos de TI."
+    content: "Se espera una reducción significativa en el tiempo de gestión de actas y viáticos, una mejora del 95% en la precisión del inventario, y una disminución en el tiempo de respuesta a consultas comunes gracias al asistente de IA. El dashboard de informes ofrecerá una visión clara y detallada para la toma de decisiones, mientras que el campus de inducción mejorará la curva de aprendizaje de los nuevos empleados."
   },
   {
     icon: CheckCircle,
