@@ -1,31 +1,71 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
-import mermaid from 'mermaid';
-import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { CheckCircle, Users, ClipboardList, Workflow, FileText, Bot, Youtube, HardDrive, Cpu, Archive } from 'lucide-react';
-import Link from 'next/link';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search } from 'lucide-react';
 
-mermaid.initialize({
-  startOnLoad: false,
-  theme: 'base',
-  themeVariables: {
-    background: '#ffffff',
-    primaryColor: '#F8F9FA', 
-    primaryTextColor: '#1C2B3A', 
-    primaryBorderColor: '#DEE2E6', 
-    lineColor: '#3B82F6', 
-    textColor: '#030712', 
-    fontSize: '14px',
-    clusterBkg: '#FFFFFF', 
-    clusterBorder: '#DEE2E6', 
+const projectPoints = [
+  {
+    icon: FileText,
+    title: "1. Título del Proyecto",
+    content: "Portal de Gestión Integral de TI - Mutual Ser."
+  },
+  {
+    icon: Search,
+    title: "2. Justificación",
+    content: "Este proyecto aborda la necesidad crítica de centralizar y automatizar los procesos de la Gerencia de TI, que previamente se gestionaban de forma manual y descentralizada. Resuelve problemas como la falta de trazabilidad en los mantenimientos, la gestión ineficiente del inventario y la dificultad para acceder a la documentación, mejorando así la eficiencia operativa y la seguridad de la información."
+  },
+  {
+    icon: Target,
+    title: "3. Objetivos",
+    content: [
+      { type: 'general', text: "Desarrollar un portal web integral que automatice y centralice la gestión de actas, inventario y remisiones de la Gerencia de TI para optimizar la eficiencia, la trazabilidad y la seguridad de los activos tecnológicos." },
+      { type: 'specific', text: "Estandarizar la creación de actas de mantenimiento y entrega/retiro de equipos." },
+      { type: 'specific', text: "Implementar un inventario centralizado y en tiempo real de todos los activos tecnológicos." },
+      { type: 'specific', text: "Facilitar la generación y seguimiento de remisiones para el traslado de equipos." },
+      { type: 'specific', text: "Proveer una base de conocimiento con IA para agilizar la resolución de dudas técnicas." },
+    ]
+  },
+  {
+    icon: FileText,
+    title: "4. Marco Teórico",
+    content: "El proyecto se basa en los principios de ITIL (Information Technology Infrastructure Library) para la gestión de servicios de TI, enfocándose en la gestión de activos y la automatización de procesos. Se utilizan tecnologías modernas como Next.js para el frontend y Firebase para el backend, garantizando una arquitectura escalable, segura y en tiempo real."
+  },
+  {
+    icon: Settings,
+    title: "5. Metodología",
+    content: "Se empleó una metodología de desarrollo ágil, utilizando Firebase Studio como entorno de desarrollo colaborativo asistido por IA. El proceso se dividió en sprints, abordando módulos específicos (Actas, Inventario, Remisiones, etc.) y permitiendo una retroalimentación continua para refinar las funcionalidades."
+  },
+  {
+    icon: Calendar,
+    title: "6. Cronograma",
+    content: "El proyecto se desarrolló en fases incrementales. La fase inicial se centró en los módulos de actas e inventario, seguida por la implementación de remisiones y la base de conocimiento con IA. Las funcionalidades se entregaron de manera continua para su validación y uso."
+  },
+  {
+    icon: DollarSign,
+    title: "7. Recursos",
+    content: [
+      { type: 'resource', title: 'Humanos:', text: 'Equipo de desarrollo de TI, líderes de proceso y auxiliares de soporte como usuarios clave.' },
+      { type: 'resource', title: 'Materiales:', 'Servicios de Firebase (Firestore, Storage, Authentication) y Google AI Platform (Genkit).' },
+      { type: 'resource', title: 'Financieros:', 'Presupuesto asignado para el consumo de servicios en la nube de Firebase y Google Cloud.' },
+    ]
+  },
+  {
+    icon: ClipboardCheck,
+    title: "8. Resultados Esperados",
+    content: "Se espera una reducción significativa en el tiempo de gestión de actas, una mejora del 95% en la precisión del inventario, y una disminución en el tiempo de respuesta a consultas comunes gracias al asistente de IA. El portal servirá como una única fuente de verdad para los activos de TI."
+  },
+  {
+    icon: CheckCircle,
+    title: "9. Evaluación",
+    content: "El éxito del proyecto se medirá a través de indicadores clave de rendimiento (KPIs) como el número de actas generadas digitalmente, el tiempo promedio para localizar un activo en el inventario, y la tasa de resolución de consultas por parte del asistente de IA. Se realizarán encuestas de satisfacción a los usuarios para evaluar la usabilidad."
+  },
+  {
+    icon: Users,
+    title: "10. Conclusión",
+    content: "El Portal de Gestión Integral de TI es un proyecto viable y de alto impacto que transforma digitalmente las operaciones de la Gerencia de TI. Su implementación no solo optimiza los procesos actuales, sino que también establece una base tecnológica sólida para futuras expansiones y mejoras en la gestión de servicios tecnológicos de Mutual Ser."
   }
-});
-
+];
 
 export default function GeneralPresentationPage() {
 
@@ -36,109 +76,38 @@ export default function GeneralPresentationPage() {
                 <p className="text-muted-foreground">Una visión completa de las funcionalidades y capacidades del sistema de gestión de TI.</p>
             </header>
 
-            <Tabs defaultValue="general">
-                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
-                    <TabsTrigger value="general">Visión General</TabsTrigger>
-                    <TabsTrigger value="inventario">Inventario Central</TabsTrigger>
-                    <TabsTrigger value="conocimiento">Base de Conocimiento</TabsTrigger>
-                    <TabsTrigger value="tecnologia">Tecnología y Arquitectura</TabsTrigger>
-                </TabsList>
-                
-                <TabsContent value="general">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Users className="text-primary"/><span>Descripción del Portal</span></CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-base">
-                            <p>El Portal de TI de Mutual Ser es una solución integral diseñada para modernizar y centralizar las operaciones del departamento de Tecnología de la Información. La plataforma unifica la gestión de activos, la documentación de procesos de soporte, la gestión de conocimiento y más, en un único ecosistema digital.</p>
-                            
-                            <h3 className="font-semibold text-lg pt-2">Módulos Principales:</h3>
-                            <ul className="list-disc space-y-2 pl-5">
-                                <li><span className="font-semibold">Gestión de Actas:</span> Estandariza la creación y archivo de actas de mantenimiento, entrega y retiro de equipos.</li>
-                                <li><span className="font-semibold">Inventario de Activos:</span> Ofrece un control total sobre el parque tecnológico, desde computadores hasta periféricos.</li>
-                                <li><span className="font-semibold">Remisiones:</span> Facilita la documentación y seguimiento del traslado de equipos entre sedes.</li>
-                                <li><span className="font-semibold">Base de Conocimiento con IA:</span> Provee un asistente virtual que responde preguntas basadas en la documentación técnica oficial.</li>
-                                <li><span className="font-semibold">Presentación para Auxiliares:</span> Un módulo específico que detalla el flujo de trabajo para el personal de soporte. <Link href="/presentacion/auxiliares" className="text-primary underline">Ver presentación</Link>.</li>
-                            </ul>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="inventario">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Archive className="text-primary"/><span>Módulo de Inventario</span></CardTitle>
-                            <CardDescription>Control total sobre los activos de TI de la organización.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                             <p>El módulo de inventario es la espina dorsal del control de activos. Permite un registro detallado de todos los equipos y dispositivos. Los auxiliares pueden buscar, actualizar, y lo más importante, iniciar un proceso de mantenimiento directamente desde un registro de inventario, precargando automáticamente toda la información del equipo en el acta.</p>
-                             
-                             <div className="border-2 border-dashed rounded-lg p-4 bg-gray-50">
-                                <h3 className="text-center font-semibold mb-4">Ejemplo de Tabla de Inventario</h3>
-                                 <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Nombre Equipo</TableHead>
-                                            <TableHead>No. Serie</TableHead>
-                                            <TableHead>Responsable</TableHead>
-                                            <TableHead>Ubicación</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        <TableRow><TableCell>DELL OPTIPLEX 7090</TableCell><TableCell>S1A2B3C</TableCell><TableCell>Ana García</TableCell><TableCell>Piso 3, Contabilidad</TableCell></TableRow>
-                                        <TableRow><TableCell>HP PROBOOK 440 G8</TableCell><TableCell>X4Y5Z6A</TableCell><TableCell>Carlos Ruiz</TableCell><TableCell>Oficina Gerencia</TableCell></TableRow>
-                                    </TableBody>
-                                </Table>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Estructura del Proyecto</CardTitle>
+                    <CardDescription>A continuación se detallan los puntos esenciales que definen el alcance y propósito de este portal.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    {projectPoints.map((point, index) => (
+                        <div key={index} className="flex items-start gap-4">
+                            <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-3">
+                                <point.icon className="h-6 w-6" />
                             </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-                
-                <TabsContent value="conocimiento">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><Bot className="text-primary"/><span>Base de Conocimiento con IA</span></CardTitle>
-                            <CardDescription>Un asistente inteligente para resolver dudas técnicas.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <p>Para agilizar la resolución de problemas comunes, el portal incluye un asistente de chat impulsado por Inteligencia Artificial. Este bot está entrenado con la documentación técnica oficial y puede responder preguntas sobre procedimientos como la configuración de VPNs, uso de software, y más.</p>
-                             <div className="border-2 border-dashed rounded-lg p-4 bg-gray-50 flex justify-center">
-                                 <div className="w-full max-w-sm bg-white rounded-lg shadow-lg border p-2">
-                                     <div className="flex items-center gap-2 mb-2">
-                                        <Bot className="text-primary"/>
-                                        <p className="text-sm font-semibold">Asistente Virtual</p>
-                                     </div>
-                                     <div className="text-xs bg-muted p-2 rounded-md">¡Hola! Soy tu asistente de base de conocimiento. ¿Cómo puedo ayudarte?</div>
-                                 </div>
+                            <div className="flex-1">
+                                <h3 className="text-lg font-semibold">{point.title}</h3>
+                                {Array.isArray(point.content) ? (
+                                    <div className="mt-1 text-muted-foreground space-y-2">
+                                        {point.content.map((item, i) => (
+                                            <div key={i}>
+                                                {item.type === 'general' && <p><strong>Objetivo General:</strong> {item.text}</p>}
+                                                {item.type === 'specific' && <p className="pl-4">- {item.text}</p>}
+                                                {item.type === 'resource' && <p><strong>{item.title}</strong> {item.text}</p>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="mt-1 text-muted-foreground">{point.content}</p>
+                                )}
                             </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="tecnologia">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><HardDrive className="text-primary"/><span>Tecnología y Arquitectura</span></CardTitle>
-                            <CardDescription>Información técnica sobre el stack tecnológico del proyecto.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div>
-                                <h3 className="font-semibold text-lg mb-2">Stack Tecnológico</h3>
-                                <p>El portal está construido utilizando un stack de tecnologías moderno y robusto, aprovechando el ecosistema de Google Cloud y Firebase.</p>
-                                <ul className="list-disc space-y-2 pl-5 mt-2">
-                                    <li><strong>Entorno de Desarrollo:</strong> Firebase Studio con asistencia de IA de Google (Gemini).</li>
-                                    <li><strong>Framework Frontend:</strong> Next.js (React).</li>
-                                    <li><strong>Base de Datos:</strong> Cloud Firestore (NoSQL, en tiempo real).</li>
-                                    <li><strong>Almacenamiento de Archivos:</strong> Firebase Storage para PDFs e imágenes.</li>
-                                    <li><strong>Autenticación:</strong> Firebase Authentication.</li>
-                                    <li><strong>Funcionalidades de IA:</strong> Google AI Platform con Genkit.</li>
-                                </ul>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-            </Tabs>
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
         </div>
     );
 }
+
