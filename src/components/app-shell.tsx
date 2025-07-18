@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2, BookUser } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -17,18 +17,15 @@ import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount } from '@/app/actions';
 import { Input } from '@/components/ui/input';
-import { FloatingChat } from './floating-chat';
-
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
 
 const navConfig = [
-  { href: '/', label: 'Inicio', icon: Home, adminOnly: false },
   {
-    href: '/curso-induccion',
-    label: 'Curso de Inducción',
-    icon: BookUser,
+    href: '/',
+    label: 'Inicio',
+    icon: Home,
     adminOnly: false,
   },
   {
@@ -139,7 +136,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [openMenus, setOpenMenus] = useState<string | null>(null);
   const { cartCount } = useCart();
-  const [isChatOpen, setIsChatOpen] = useState(false);
   
   const [notificationCounts, setNotificationCounts] = useState({
     pendingOrders: 0,
@@ -205,9 +201,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       return config
         .filter(section => {
           if (userRole === 'admin') return true;
-          if (userRole === 'financiera') return section.label === 'Financiera' || section.href === '/curso-induccion';
+          if (userRole === 'financiera') return section.label === 'Financiera';
           if (userRole === 'basic') {
-            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Curso de Inducción', 'Inicio'].includes(section.label) || section.href === '/';
+            return ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Inicio'].includes(section.label) || section.href === '/';
           }
           return !section.adminOnly;
         })
@@ -536,15 +532,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <main className="flex-1 p-4 sm:p-6 md:p-8">
             {children}
         </main>
-        
-        <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-         <button
-            onClick={() => setIsChatOpen(true)}
-            className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-40 bg-card hover:bg-muted p-2 transition-transform hover:scale-110"
-            aria-label="Abrir Asistente de TI"
-        >
-            <Image src="https://i.ibb.co/PZmsLqqZ/logo-chat.png" alt="Asistente de TI" width={56} height={56} className="object-contain" />
-        </button>
       </div>
     </SidebarProvider>
   );
