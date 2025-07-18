@@ -1,0 +1,156 @@
+
+"use client";
+
+import { useEffect, useState } from 'react';
+import mermaid from 'mermaid';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { FileText, Workflow, CheckCircle } from 'lucide-react';
+import Image from 'next/image';
+
+const flowchartDefinition = `
+graph TD
+    subgraph "Detección y Solicitud"
+        A(Inicio de Mantenimiento) --> B{Origen de la solicitud};
+        B -->|"Líder de Proceso"| C[Líder crea actividad programada];
+        B -->|"Usuario"| D[Usuario reporta problema];
+        C --> E(Se crea ticket en JSM);
+        D --> E;
+    end
+
+    subgraph "Ejecución del Mantenimiento"
+        E --> F[Auxiliar de TI recibe el ticket];
+        F --> G[Busca equipo en inventario];
+        G --> H[Inicia 'Acta de Mantenimiento' desde inventario];
+        H --> I[Rellena checklist y observaciones];
+        I --> J[Usuario y técnico firman el acta];
+    end
+
+    subgraph "Documentación y Cierre"
+        J --> K[Guarda el acta en el sistema];
+        K --> L{Genera PDF del acta};
+        L --> M[Se adjunta PDF al ticket de JSM];
+        M --> N(Cierre del caso);
+    end
+`;
+
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  themeVariables: {
+    background: '#ffffff',
+    primaryColor: '#F8F9FA', 
+    primaryTextColor: '#1C2B3A', 
+    primaryBorderColor: '#DEE2E6', 
+    lineColor: '#3B82F6', 
+    textColor: '#030712', 
+    fontSize: '14px',
+    clusterBkg: '#FFFFFF', 
+    clusterBorder: '#DEE2E6', 
+  }
+});
+
+
+export default function AuxiliaresPresentationPage() {
+    const [svg, setSvg] = useState('');
+    const [loadingDiagram, setLoadingDiagram] = useState(true);
+
+    useEffect(() => {
+        async function renderDiagram() {
+          try {
+            const { svg } = await mermaid.render('flowchart-svg-presentation-aux', flowchartDefinition);
+            setSvg(svg);
+          } catch (error) {
+            console.error("Error rendering mermaid diagram:", error);
+          } finally {
+            setLoadingDiagram(false);
+          }
+        }
+        const timer = setTimeout(renderDiagram, 100);
+        return () => clearTimeout(timer);
+    }, []);
+
+    return (
+        <div className="w-full space-y-6">
+            <header className="space-y-1">
+                <h1 className="text-3xl font-bold tracking-tight">Presentación para Auxiliares de TI</h1>
+                <p className="text-muted-foreground">Una guía sobre el flujo de trabajo de mantenimiento y gestión de actas.</p>
+            </header>
+
+            <Tabs defaultValue="acta">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="acta">Acta de Mantenimiento</TabsTrigger>
+                    <TabsTrigger value="flujo">Flujo del Proceso</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="acta">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><FileText className="text-primary"/><span>Formato de Acta de Mantenimiento</span></CardTitle>
+                            <CardDescription>El formato digital estandariza la recolección de datos durante los mantenimientos preventivos.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <p>El formulario del acta de mantenimiento es el corazón del sistema. Permite al técnico registrar de manera sistemática toda la información relevante del proceso, desde los datos del equipo y del usuario hasta el checklist de tareas realizadas y las firmas de conformidad.</p>
+                            
+                            <div className="border-2 border-dashed rounded-lg p-4 bg-gray-50">
+                                <h3 className="text-center font-semibold mb-4">Representación Visual del Formato</h3>
+                                <div className="w-full bg-white p-4 rounded-lg shadow-lg border">
+                                    <div className="flex justify-between items-center pb-2 border-b">
+                                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Logo" width={120} height={30} data-ai-hint="logo company" />
+                                        <div className="text-right">
+                                            <p className="font-bold text-lg">Checklist de Mantenimiento</p>
+                                            <p className="text-sm text-red-600 font-bold">ACTA-00123</p>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+                                        <div><span className="font-semibold">Usuario:</span> Juan Pérez</div>
+                                        <div><span className="font-semibold">Cédula:</span> 123456789</div>
+                                        <div><span className="font-semibold">Sede:</span> Oficina Principal</div>
+                                        <div><span className="font-semibold">Cargo:</span> Analista</div>
+                                    </div>
+                                    <div className="mt-4">
+                                        <h4 className="font-semibold border-b pb-1 mb-2">Datos del Equipo</h4>
+                                        <p className="text-sm"><span className="font-semibold">Tipo:</span> PORTATIL, <span className="font-semibold">Serial:</span> ABC123XYZ</p>
+                                    </div>
+                                    <div className="mt-4">
+                                        <h4 className="font-semibold border-b pb-1 mb-2">Checklist de Tareas</h4>
+                                        <div className="flex items-center gap-2 text-sm"><CheckCircle className="h-4 w-4 text-green-500"/> Limpieza de partes internas y externas.</div>
+                                        <div className="flex items-center gap-2 text-sm"><CheckCircle className="h-4 w-4 text-green-500"/> Verificación de Antivirus.</div>
+                                    </div>
+                                    <div className="mt-6 flex justify-between text-center text-sm">
+                                        <div>
+                                            <div className="w-40 h-16 bg-gray-200 rounded border-2 border-dashed flex items-center justify-center text-gray-400">Firma Usuario</div>
+                                            <p className="mt-1 border-t pt-1">Firma Recibido</p>
+                                        </div>
+                                         <div>
+                                            <div className="w-40 h-16 bg-gray-200 rounded border-2 border-dashed flex items-center justify-center text-gray-400">Firma Técnico</div>
+                                            <p className="mt-1 border-t pt-1">Firma Entrega</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="flujo">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Flujo del Proceso de Mantenimiento</span></CardTitle>
+                            <CardDescription>Paso a paso del ciclo de vida de un mantenimiento.</CardDescription>
+                        </CardHeader>
+                         <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
+                            {loadingDiagram ? (
+                                <p>Cargando diagrama...</p>
+                            ) : (
+                                <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />
+                            )}
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
+        </div>
+    );
+}
+
