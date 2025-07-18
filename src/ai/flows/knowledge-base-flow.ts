@@ -18,7 +18,7 @@ export type KnowledgeBaseOutput = z.infer<typeof KnowledgeBaseOutputSchema>;
 
 // Changed to an array to support multiple sources
 const KNOWLEDGE_BASE_URLS = [
-  'https://www.mutualser.com/'
+  'https://www.atlassian.com/es/itsm/knowledge-management/what-is-a-knowledge-base'
 ];
 
 async function fetchPageContent(url: string): Promise<string> {
