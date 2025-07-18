@@ -438,6 +438,42 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
   }
 }
 
+export async function updateRemision(id: string, data: RemisionData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+  const validation = RemisionDataSchema.safeParse(data);
+  if (!validation.success) {
+    console.error("Validation failed for updating Remision:", validation.error.issues);
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const docRef = doc(db, 'remisiones', id);
+  
+  try {
+    // Exclude fields that should not be updated directly
+    const { id: schemaId, consecutivo, fechaCreacion, ...payloadToUpdate } = validation.data;
+    
+    // Convert Date objects back to Timestamps
+    const finalPayload = {
+      ...payloadToUpdate,
+      fechaSolicitud: payloadToUpdate.fechaSolicitud ? Timestamp.fromDate(payloadToUpdate.fechaSolicitud) : Timestamp.now(),
+    };
+    
+    await updateDoc(docRef, finalPayload as any);
+
+    revalidatePath('/remisiones/historial');
+    revalidatePath(`/remisiones/${id}`);
+    revalidatePath(`/remisiones/${id}/edit`);
+
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating remision: ", error);
+    let detailedErrorMessage = 'An unknown error occurred during the update.';
+    if (error instanceof Error) {
+        detailedErrorMessage = error.message;
+    }
+    return { error: `Failed to update remision. Details: ${detailedErrorMessage}` };
+  }
+}
+
 // e-lab Product Actions
 
 export async function getProducts(): Promise<(ProductData & { id: string })[]> {

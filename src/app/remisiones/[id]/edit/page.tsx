@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getRemision } from '@/app/actions'; // We'll need a way to get and update remisiones
+import { getRemision, updateRemision } from '@/app/actions'; 
 import { RemisionForm } from '@/components/remision-form';
 import type { RemisionData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -9,6 +10,7 @@ import { useRouter, notFound, useParams } from 'next/navigation';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import EditRemisionLoading from './loading';
 
 export default function EditRemisionPage() {
   const { toast } = useToast();
@@ -35,15 +37,6 @@ export default function EditRemisionPage() {
   }, [id]);
 
   const handleSubmit = async (data: RemisionData) => {
-    // This part is a placeholder as `updateRemision` is not defined yet.
-    // In a real implementation, you would call an action to update the data.
-    console.log("Submitting updated remision data:", data);
-    toast({
-      title: "Función no implementada",
-      description: "La actualización de remisiones aún no está disponible.",
-    });
-    // Example of what it would look like:
-    /*
     setIsLoading(true);
     const result = await updateRemision(id, data);
     setIsLoading(false);
@@ -60,15 +53,15 @@ export default function EditRemisionPage() {
         description: result.error || "No se pudo actualizar la remisión.",
         variant: "destructive",
       });
+      if (result.issues) {
+        console.error("Validation Issues for Remision:", result.issues);
+      }
     }
-    */
   };
   
   if (loadingData || !initialData) {
       return (
-          <div className="flex items-center justify-center min-h-screen bg-background">
-              <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          </div>
+        <EditRemisionLoading />
       );
   }
 
