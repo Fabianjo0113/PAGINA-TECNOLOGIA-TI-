@@ -720,7 +720,12 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
   }
 }
 
-export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success: boolean; error?: string; remisionId?: string }> {
+export async function updateOrderStatus(
+  id: string, 
+  status: OrderData['status'], 
+  dispatcher: { name: string, cedula: string },
+  reason?: string
+): Promise<{ success: boolean; error?: string; remisionId?: string }> {
     const validation = OrderSchema.shape.status.safeParse(status);
     if (!validation.success) {
         return { success: false, error: `Invalid status: ${status}` };
@@ -749,6 +754,8 @@ export async function updateOrderStatus(id: string, status: OrderData['status'],
                 observaciones: `Remisión generada automáticamente para el pedido #${orderData.orderNumber}. Caso Zonatic: ${orderData.zonaticCaseNumber}.`,
                 recibeNombre: orderData.shippingAddress.fullName,
                 recibeCC: orderData.shippingAddress.cedula,
+                entregaNombre: dispatcher.name,
+                entregaCC: dispatcher.cedula,
             };
             
             const remisionResult = await saveRemision(remisionData);
@@ -1343,3 +1350,5 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
 }
 
     
+
+      

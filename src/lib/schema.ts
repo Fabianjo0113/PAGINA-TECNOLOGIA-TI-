@@ -221,8 +221,8 @@ export const RemisionDataSchema = z.object({
   
   observaciones: z.string().trim().optional().default(''),
   
-  entregaNombre: z.string().trim().optional().default(''),
-  entregaCC: z.string().trim().optional().default(''),
+  entregaNombre: z.string().trim().optional(),
+  entregaCC: z.string().trim().optional(),
   entregaFirma: z.string().optional().default(''),
   
   recibeNombre: z.string().trim().optional().default(''),
@@ -396,3 +396,5 @@ export const ViaticosDataSchema = z.object({
   firmaAutorizaFirma: z.string().optional().default(''),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
+
+      

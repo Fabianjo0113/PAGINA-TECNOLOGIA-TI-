@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useState } from 'react';
-import { updateOrderStatus } from '@/app/actions';
+import { useState, useEffect } from 'react';
+import { updateOrderStatus, getUserProfile } from '@/app/actions';
 import type { OrderData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +27,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { auth } from '@/lib/firebase';
+import type { User } from 'firebase/auth';
 
 interface OrderStatusActionsProps {
   orderId: string;
@@ -44,11 +46,27 @@ const statusTranslations: Record<OrderData['status'], string> = {
 const allStatuses: OrderData['status'][] = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
 
 export function OrderStatusActions({ orderId, currentStatus }: OrderStatusActionsProps) {
+  const [user, setUser] = useState<User | null>(null);
+  const [dispatcherProfile, setDispatcherProfile] = useState<{ name: string; cedula: string }>({ name: '', cedula: '' });
   const [isLoading, setIsLoading] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [cancellationReason, setCancellationReason] = useState("");
   const { toast } = useToast();
   const router = useRouter();
+
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged(async (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        const profile = await getUserProfile(currentUser.uid);
+        setDispatcherProfile({
+            name: profile?.displayName || currentUser.displayName || 'N/A',
+            cedula: profile?.documentoIdentidad || 'N/A'
+        });
+      }
+    });
+    return () => unsubscribe();
+  }, []);
 
   const handleStatusChange = async (newStatus: OrderData['status']) => {
     if (newStatus === currentStatus) return;
@@ -59,7 +77,7 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
     }
 
     setIsLoading(true);
-    const result = await updateOrderStatus(orderId, newStatus);
+    const result = await updateOrderStatus(orderId, newStatus, dispatcherProfile);
     setIsLoading(false);
 
     if (result.success) {
@@ -85,7 +103,7 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
   
   const handleConfirmCancellation = async () => {
     setIsLoading(true);
-    const result = await updateOrderStatus(orderId, 'cancelled', cancellationReason);
+    const result = await updateOrderStatus(orderId, 'cancelled', dispatcherProfile, cancellationReason);
     setIsLoading(false);
     setIsCancelDialogOpen(false);
     setCancellationReason("");
@@ -156,3 +174,5 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
     </>
   );
 }
+
+      
