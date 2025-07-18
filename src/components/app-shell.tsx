@@ -47,6 +47,7 @@ const navConfig = [
         { href: '/dashboard', label: 'Reportes y Estadísticas', icon: LayoutDashboard, adminOnly: true },
         { href: '/utilidades/nomenclatura', label: 'Nomenclatura de Equipos', icon: FileSignature, adminOnly: true },
         { href: '/utilidades/generador-nomenclatura', label: 'Generador de Nomenclatura', icon: Wand2, adminOnly: true },
+        { href: '/knowledge-base', label: 'Base de Conocimiento', icon: Bot, adminOnly: true },
     ]
   },
   {
