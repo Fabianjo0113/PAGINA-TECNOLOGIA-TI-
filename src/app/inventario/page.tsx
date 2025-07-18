@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
