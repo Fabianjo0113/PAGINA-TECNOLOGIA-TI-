@@ -1,8 +1,8 @@
 
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 
@@ -21,7 +21,7 @@ const projectPoints: ProjectPoint[] = [
   {
     icon: Search,
     title: "2. Justificación",
-    content: "Este proyecto aborda la necesidad crítica de centralizar y automatizar los procesos de la Gerencia de TI, que previamente se gestionaban de forma manual y descentralizada. Resuelve problemas como la falta de trazabilidad en los mantenimientos, la gestión ineficiente del inventario y los complejos procesos de viáticos. La implementación de un campus de inducción para competencias tecnológicas y ofimáticas estandariza la capacitación de nuevos usuarios. Además, un dashboard de informes proporciona una visión detallada y en tiempo real de las operaciones, mejorando así la eficiencia operativa, la seguridad y la agilidad de la organización."
+    content: "Este proyecto aborda la necesidad crítica de centralizar y automatizar los procesos de la Gerencia de TI, que previamente se gestionaban de forma manual y descentralizada. Resuelve problemas como la falta de trazabilidad en los mantenimientos, la gestión ineficiente del inventario, los complejos procesos de viáticos y la estandarización en la capacitación de nuevos usuarios. La implementación de un campus de inducción para competencias tecnológicas y ofimáticas estandariza la capacitación. Además, un dashboard de informes proporciona una visión detallada y en tiempo real de las operaciones, mejorando así la eficiencia operativa, la seguridad y la agilidad de la organización."
   },
   {
     icon: Target,
@@ -109,43 +109,21 @@ export default function GeneralPresentationPage() {
                                 ) : (
                                     <p className="mt-1 text-muted-foreground">{point.content}</p>
                                 )}
-                                {point.title === "7. Recursos" && (
-                                  <div className="mt-4 space-y-6 text-sm text-muted-foreground">
-                                    <h4 className="font-semibold text-md text-foreground">Recursos Materiales</h4>
-                                    <div className="border rounded-lg overflow-hidden">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead className="font-bold">Servicio</TableHead>
-                                                    <TableHead className="font-bold">Descripción</TableHead>
-                                                    <TableHead className="font-bold">Costo estimado mensual</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                <TableRow><TableCell>Firebase Firestore</TableCell><TableCell>Base de datos NoSQL para almacenamiento en tiempo real.</TableCell><TableCell>$25 – $100 USD (según uso)</TableCell></TableRow>
-                                                <TableRow><TableCell>Firebase Storage</TableCell><TableCell>Almacenamiento de archivos (imágenes, documentos, etc.).</TableCell><TableCell>$10 – $50 USD</TableCell></TableRow>
-                                                <TableRow><TableCell>Firebase Authentication</TableCell><TableCell>Gestión de usuarios y autenticación segura.</TableCell><TableCell>Gratis hasta cierto límite, luego ~$0.01/usuario activo</TableCell></TableRow>
-                                                <TableRow><TableCell>Google AI Platform (Genkit)</TableCell><TableCell>Plataforma para integrar modelos de IA personalizados.</TableCell><TableCell>$50 – $200 USD (según uso de modelos y entrenamiento)</TableCell></TableRow>
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                    <p className="text-xs">💡 Los costos pueden variar según el tráfico, almacenamiento y número de usuarios. Se recomienda monitorear con la consola de Google Cloud.</p>
-                                    
-                                    <h4 className="font-semibold text-md text-foreground pt-4">💰 Recursos Financieros</h4>
-                                    <ul className="list-disc pl-5 space-y-1">
-                                      <li><strong>Presupuesto mensual estimado:</strong> $100 – $350 USD</li>
-                                      <li>Incluye consumo de servicios Firebase y Google Cloud.</li>
-                                      <li>Considera escalabilidad según crecimiento de usuarios y datos.</li>
-                                      <li><strong>Licencias:</strong> No se requieren licencias adicionales para Firebase; Google Cloud cobra por uso.</li>
-                                      <li>Genkit está en fase experimental, por lo que algunos servicios pueden estar gratuitos o con tarifas reducidas.</li>
-                                      <li><strong>Dominio web:</strong> Dominio personalizado coorporativo.</li>
-                                    </ul>
-                                  </div>
-                                )}
                             </div>
                         </div>
                     ))}
                 </CardContent>
+                 <CardFooter className="flex-col items-start gap-4 pt-4 border-t">
+                    <div className="flex items-center gap-3">
+                        <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-3">
+                            <Briefcase className="h-6 w-6" />
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-semibold">Líderes de Proyecto</h3>
+                            <p className="mt-1 text-muted-foreground">Fabian Carbal Gonzalez y Jose Dominguez Madera.</p>
+                        </div>
+                    </div>
+                </CardFooter>
             </Card>
         </div>
     );
