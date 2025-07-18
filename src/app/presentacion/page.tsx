@@ -19,16 +19,18 @@ const projectPoints: ProjectPoint[] = [
   {
     icon: Search,
     title: "2. Justificación",
-    content: "Este proyecto aborda la necesidad crítica de centralizar y automatizar los procesos de la Gerencia de TI, que previamente se gestionaban de forma manual y descentralizada. Resuelve problemas como la falta de trazabilidad en los mantenimientos, la gestión ineficiente del inventario y la dificultad para acceder a la documentación, mejorando así la eficiencia operativa y la seguridad de la información."
+    content: "Este proyecto aborda la necesidad crítica de centralizar y automatizar los procesos de la Gerencia de TI, que previamente se gestionaban de forma manual y descentralizada. Resuelve problemas como la falta de trazabilidad en los mantenimientos, la gestión ineficiente del inventario, los complejos procesos de viáticos y la dificultad para acceder a la documentación. La implementación de una tienda interna para componentes de TI optimiza la adquisición de partes, mejorando así la eficiencia operativa, la seguridad y la agilidad de la organización."
   },
   {
     icon: Target,
     title: "3. Objetivos",
     content: [
-      { type: 'general', text: "Desarrollar un portal web integral que automatice y centralice la gestión de actas, inventario y remisiones de la Gerencia de TI para optimizar la eficiencia, la trazabilidad y la seguridad de los activos tecnológicos." },
-      { type: 'specific', text: "Estandarizar la creación de actas de mantenimiento y entrega/retiro de equipos." },
+      { type: 'general', text: "Desarrollar un portal web integral que automatice y centralice la gestión de actas, inventario, viáticos, remisiones y una tienda interna para la Gerencia de TI, con el fin de optimizar la eficiencia, la trazabilidad y la seguridad de los activos tecnológicos." },
+      { type: 'specific', text: "Estandarizar y digitalizar la creación de actas de mantenimiento y entrega/retiro de equipos." },
       { type: 'specific', text: "Implementar un inventario centralizado y en tiempo real de todos los activos tecnológicos." },
-      { type: 'specific', text: "Facilitar la generación y seguimiento de remisiones para el traslado de equipos." },
+      { type: 'specific', text: "Automatizar el flujo de solicitudes y aprobaciones de viáticos, desde la creación hasta la notificación de pago." },
+      { type: 'specific', text: "Crear una tienda virtual (e-lab) para que los auxiliares de TI soliciten componentes, utilizando los casos de la mesa de servicio (ZTIC2) como método de pago." },
+      { type: 'specific', text: "Facilitar la generación y seguimiento de remisiones, automatizando su creación a partir de los pedidos de la tienda e-lab." },
       { type: 'specific', text: "Proveer una base de conocimiento con IA para agilizar la resolución de dudas técnicas." },
     ]
   },
@@ -40,12 +42,12 @@ const projectPoints: ProjectPoint[] = [
   {
     icon: Settings,
     title: "5. Metodología",
-    content: "Se empleó una metodología de desarrollo ágil, utilizando Firebase Studio como entorno de desarrollo colaborativo asistido por IA. El proceso se dividió en sprints, abordando módulos específicos (Actas, Inventario, Remisiones, etc.) y permitiendo una retroalimentación continua para refinar las funcionalidades."
+    content: "Se empleó una metodología de desarrollo ágil, utilizando Firebase Studio como entorno de desarrollo colaborativo asistido por IA. El proceso se dividió en sprints, abordando módulos específicos (Actas, Inventario, Viáticos, e-lab) y permitiendo una retroalimentación continua para refinar las funcionalidades."
   },
   {
     icon: Calendar,
     title: "6. Cronograma",
-    content: "El proyecto se desarrolló en fases incrementales. La fase inicial se centró en los módulos de actas e inventario, seguida por la implementación de remisiones y la base de conocimiento con IA. Las funcionalidades se entregaron de manera continua para su validación y uso."
+    content: "El proyecto se desarrolló en fases incrementales. La fase inicial se centró en los módulos de actas e inventario, seguida por la implementación de remisiones, el módulo financiero y la tienda e-lab. Las funcionalidades se entregaron de manera continua para su validación y uso."
   },
   {
     icon: DollarSign,
@@ -59,12 +61,12 @@ const projectPoints: ProjectPoint[] = [
   {
     icon: ClipboardCheck,
     title: "8. Resultados Esperados",
-    content: "Se espera una reducción significativa en el tiempo de gestión de actas, una mejora del 95% en la precisión del inventario, y una disminución en el tiempo de respuesta a consultas comunes gracias al asistente de IA. El portal servirá como una única fuente de verdad para los activos de TI."
+    content: "Se espera una reducción significativa en el tiempo de gestión de actas y viáticos, una mejora del 95% en la precisión del inventario, y una disminución en el tiempo de respuesta a consultas comunes gracias al asistente de IA. El portal servirá como una única fuente de verdad para los activos y procesos de TI."
   },
   {
     icon: CheckCircle,
     title: "9. Evaluación",
-    content: "El éxito del proyecto se medirá a través de indicadores clave de rendimiento (KPIs) como el número de actas generadas digitalmente, el tiempo promedio para localizar un activo en el inventario, y la tasa de resolución de consultas por parte del asistente de IA. Se realizarán encuestas de satisfacción a los usuarios para evaluar la usabilidad."
+    content: "El éxito del proyecto se medirá a través de indicadores clave de rendimiento (KPIs) como el número de actas generadas digitalmente, el tiempo promedio para la aprobación de un viático, el tiempo para localizar un activo en el inventario, y la tasa de resolución de consultas por parte del asistente de IA. Se realizarán encuestas de satisfacción a los usuarios para evaluar la usabilidad."
   },
   {
     icon: Users,
@@ -87,8 +89,8 @@ export default function GeneralPresentationPage() {
                     <CardDescription>A continuación se detallan los puntos esenciales que definen el alcance y propósito de este portal.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    {projectPoints.map((point, index) => (
-                        <div key={index} className="flex items-start gap-4">
+                    {projectPoints.map((point) => (
+                        <div key={point.title} className="flex items-start gap-4">
                             <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-3">
                                 <point.icon className="h-6 w-6" />
                             </div>
