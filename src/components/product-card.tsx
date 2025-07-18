@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { ProductData } from '@/lib/schema';
 import { ShoppingCart } from 'lucide-react';
 import { useCart } from '@/context/cart-context';
+import { Badge } from '@/components/ui/badge';
 
 interface ProductCardProps {
   product: ProductData;
@@ -35,7 +37,12 @@ export function ProductCard({ product }: ProductCardProps) {
         <p className="text-xs text-muted-foreground uppercase">{product.category || 'General'}</p>
         <CardTitle className="text-lg mt-1">{product.name}</CardTitle>
         <CardDescription className="mt-2 text-sm line-clamp-3 flex-grow">{product.description}</CardDescription>
-        <p className="text-2xl font-bold text-primary mt-3">${product.price.toFixed(2)}</p>
+        <div className="flex justify-between items-end mt-3">
+            <p className="text-2xl font-bold text-primary">${product.price.toFixed(2)}</p>
+            <Badge variant={product.stock > 0 ? "outline" : "destructive"}>
+                {product.stock > 0 ? `${product.stock} en stock` : 'Agotado'}
+            </Badge>
+        </div>
       </CardContent>
       <CardFooter className="p-4 pt-0">
         <Button className="w-full" onClick={handleAddToCart} disabled={product.stock === 0}>
