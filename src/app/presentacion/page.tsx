@@ -2,9 +2,15 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search } from 'lucide-react';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon } from 'lucide-react';
 
-const projectPoints = [
+interface ProjectPoint {
+    icon: LucideIcon;
+    title: string;
+    content: string | Array<{type: 'general' | 'specific' | 'resource'; title?: string; text: string}>;
+}
+
+const projectPoints: ProjectPoint[] = [
   {
     icon: FileText,
     title: "1. Título del Proyecto",
@@ -46,8 +52,8 @@ const projectPoints = [
     title: "7. Recursos",
     content: [
       { type: 'resource', title: 'Humanos:', text: 'Equipo de desarrollo de TI, líderes de proceso y auxiliares de soporte como usuarios clave.' },
-      { type: 'resource', title: 'Materiales:', 'Servicios de Firebase (Firestore, Storage, Authentication) y Google AI Platform (Genkit).' },
-      { type: 'resource', title: 'Financieros:', 'Presupuesto asignado para el consumo de servicios en la nube de Firebase y Google Cloud.' },
+      { type: 'resource', title: 'Materiales:', text: 'Servicios de Firebase (Firestore, Storage, Authentication) y Google AI Platform (Genkit).' },
+      { type: 'resource', title: 'Financieros:', text: 'Presupuesto asignado para el consumo de servicios en la nube de Firebase y Google Cloud.' },
     ]
   },
   {
@@ -68,7 +74,6 @@ const projectPoints = [
 ];
 
 export default function GeneralPresentationPage() {
-
     return (
         <div className="w-full space-y-6">
             <header className="space-y-1">
@@ -110,4 +115,3 @@ export default function GeneralPresentationPage() {
         </div>
     );
 }
-
