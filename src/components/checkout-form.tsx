@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -10,9 +11,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useToast } from "@/hooks/use-toast";
 import { useCart } from '@/context/cart-context';
 import { auth } from '@/lib/firebase';
-import { saveOrder } from '@/app/actions';
+import { saveOrder, getUserProfile } from '@/app/actions';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export function CheckoutForm() {
@@ -40,6 +41,24 @@ export function CheckoutForm() {
       zonaticCaseNumber: '',
     },
   });
+
+  useEffect(() => {
+    async function fetchProfileData() {
+        if (currentUser) {
+            const profile = await getUserProfile(currentUser.uid);
+            if (profile) {
+                form.setValue('shippingAddress.fullName', profile.displayName || currentUser.displayName || '');
+                form.setValue('shippingAddress.cedula', profile.documentoIdentidad || '');
+                // Assuming location is 'City, Department'
+                const locationParts = profile.location?.split(',').map(part => part.trim());
+                form.setValue('shippingAddress.city', locationParts?.[0] || '');
+                form.setValue('shippingAddress.department', locationParts?.[1] || '');
+                form.setValue('shippingAddress.phone', profile.phoneNumber || '');
+            }
+        }
+    }
+    fetchProfileData();
+  }, [currentUser, form]);
 
   const onSubmit = async (data: OrderData) => {
     setIsLoading(true);
@@ -131,7 +150,7 @@ export function CheckoutForm() {
             </CardContent>
         </Card>
 
-        <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
+        <Button type="submit" className="w-full" size="lg" disabled={isLoading || cartItems.length === 0}>
           {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Procesando...</> : `Confirmar Pedido por $${totalPrice.toFixed(2)}`}
         </Button>
       </form>
