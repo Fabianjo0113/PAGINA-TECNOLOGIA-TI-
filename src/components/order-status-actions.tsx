@@ -88,9 +88,9 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
        if (result.remisionId) {
         toast({
           title: "Remisión Creada",
-          description: "Redirigiendo a la nueva remisión...",
+          description: "Redirigiendo para editar la remisión...",
         });
-        router.push(`/remisiones/${result.remisionId}`);
+        router.push(`/remisiones/${result.remisionId}/edit`);
       }
     } else {
       toast({
