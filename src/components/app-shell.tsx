@@ -29,12 +29,10 @@ const navConfig = [
     adminOnly: false,
   },
   {
-    label: 'Proyecto',
+    href: '/presentacion',
+    label: 'Presentación del Proyecto',
     icon: Presentation,
-    adminOnly: true, // Only for admin
-    subItems: [
-      { href: '/presentacion', label: 'Presentación', icon: Presentation, adminOnly: true },
-    ]
+    adminOnly: true,
   },
   {
     label: 'Utilidades',
