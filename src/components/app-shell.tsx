@@ -17,6 +17,8 @@ import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount } from '@/app/actions';
 import { Input } from '@/components/ui/input';
+import { ProfileDialog } from '@/components/profile-dialog';
+
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
@@ -441,12 +443,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       <DropdownMenuContent align="end" className="text-foreground">
                         <DropdownMenuLabel>Configuración</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild className="cursor-pointer">
-                           <Link href="/perfil">
-                               <UserIcon className="mr-2 h-4 w-4" />
-                              <span>Mi perfil</span>
-                           </Link>
-                        </DropdownMenuItem>
+                        <ProfileDialog>
+                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="cursor-pointer">
+                                <UserIcon className="mr-2 h-4 w-4" />
+                                <span>Mi perfil</span>
+                            </DropdownMenuItem>
+                        </ProfileDialog>
                       </DropdownMenuContent>
                     </DropdownMenu>
                     {isAdmin && (

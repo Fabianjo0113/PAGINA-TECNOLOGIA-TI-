@@ -1,0 +1,221 @@
+
+"use client";
+
+import { useState, useEffect, useRef } from 'react';
+import { onAuthStateChanged, updateProfile, type User } from 'firebase/auth';
+import { auth, db, storage } from '@/lib/firebase';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { useToast } from "@/hooks/use-toast";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+
+const lideresDeProceso = [
+  { nombre: 'DIANA CAROLINA GIRALDO ROSERO', cargo: 'COORDINADOR DE SOPORTE', area: 'GERENCIA DE TI' },
+  { nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ', cargo: 'ASISTENTE ADMINISTRATIVO', area: 'ADMINISTRATIVA' },
+  { nombre: 'NARVAEZ SAENZ ANGELA ESTHER', cargo: 'COORDINADORA REGIONAL BSUR', area: 'SERVICIOS' },
+  { nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES', cargo: 'ANALISTA DE OPERACIONES', area: 'OPERACIONES' },
+];
+
+const getInitials = (name: string | null | undefined) => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+};
+
+function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void }) {
+    const [user, setUser] = useState<User | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+    const [isAdmin, setIsAdmin] = useState(false);
+
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
+    const [cargo, setCargo] = useState('');
+    const [phoneNumber, setPhoneNumber] = useState('');
+    const [location, setLocation] = useState('');
+    const [documentoIdentidad, setDocumentoIdentidad] = useState('');
+    const [dependencia, setDependencia] = useState('');
+    const [nombreSuperior, setNombreSuperior] = useState('');
+    
+    const [initialData, setInitialData] = useState({
+        firstName: '', lastName: '', cargo: '', phoneNumber: '', location: '', photoURL: null as string | null,
+        documentoIdentidad: '', dependencia: '', nombreSuperior: '',
+    });
+
+    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+            if (currentUser) {
+                setUser(currentUser);
+                const currentUserIsAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+                setIsAdmin(currentUserIsAdmin);
+
+                setImagePreview(currentUser.photoURL);
+                
+                try {
+                    const userDocRef = doc(db, 'users', currentUser.uid);
+                    const userDocSnap = await getDoc(userDocRef);
+                    let profileData = {
+                        phoneNumber: currentUser.phoneNumber || '', cargo: '', location: '', firstName: '',
+                        lastName: '', documentoIdentidad: '', dependencia: '', nombreSuperior: '',
+                    };
+                    if (userDocSnap.exists()) {
+                        const userData = userDocSnap.data();
+                        profileData = { ...profileData, ...userData };
+                    }
+                    if (!currentUserIsAdmin) {
+                        profileData.cargo = 'AUXILIAR DE SERVICIO TI';
+                    }
+                    
+                    setFirstName(profileData.firstName);
+                    setLastName(profileData.lastName);
+                    setPhoneNumber(profileData.phoneNumber);
+                    setCargo(profileData.cargo);
+                    setLocation(profileData.location);
+                    setDocumentoIdentidad(profileData.documentoIdentidad);
+                    setDependencia(profileData.dependencia);
+                    setNombreSuperior(profileData.nombreSuperior);
+                    setInitialData({ ...profileData, photoURL: currentUser.photoURL });
+                } catch (error) {
+                    console.error("Error fetching user profile data:", error);
+                }
+            }
+            setLoading(false);
+        });
+        return () => unsubscribe();
+    }, []);
+
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            const file = e.target.files[0];
+            setImageFile(file);
+            setImagePreview(URL.createObjectURL(file));
+        }
+    };
+    
+    const handleSaveChanges = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!user) return;
+        setIsSaving(true);
+        try {
+            let photoURL = user.photoURL;
+            if (imageFile) {
+                toast({ title: "Subiendo imagen..." });
+                const storageRef = ref(storage, `profile-pictures/${user.uid}/${imageFile.name}`);
+                await uploadBytes(storageRef, imageFile);
+                photoURL = await getDownloadURL(storageRef);
+            }
+            const newDisplayName = `${firstName} ${lastName}`.trim();
+            await updateProfile(user, { displayName: newDisplayName, photoURL: photoURL });
+            const userDocRef = doc(db, "users", user.uid);
+            const dataToSave = {
+                firstName, lastName, displayName: newDisplayName, photoURL: photoURL || '', phoneNumber, location,
+                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', documentoIdentidad, dependencia, nombreSuperior,
+            };
+            await setDoc(userDocRef, dataToSave, { merge: true });
+            toast({ title: "Perfil Actualizado", description: "Tus datos han sido actualizados." });
+            setInitialData({ ...dataToSave });
+            setIsEditing(false);
+            setImageFile(null);
+            setUser(auth.currentUser);
+        } catch (error: any) {
+            console.error("Error updating profile: ", error);
+            toast({ title: "Error", description: `No se pudo actualizar el perfil. ${error.message}`, variant: "destructive" });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+    
+    const handleCancel = () => {
+        setFirstName(initialData.firstName);
+        setLastName(initialData.lastName);
+        setCargo(initialData.cargo);
+        setPhoneNumber(initialData.phoneNumber);
+        setLocation(initialData.location);
+        setImagePreview(initialData.photoURL);
+        setDocumentoIdentidad(initialData.documentoIdentidad);
+        setDependencia(initialData.dependencia);
+        setNombreSuperior(initialData.nombreSuperior);
+        setImageFile(null);
+        setIsEditing(false);
+    };
+
+    if (loading) {
+        return (
+            <div className="space-y-6 p-6">
+              <div className="flex items-center space-x-4"><Skeleton className="h-20 w-20 rounded-full" /><div className="space-y-2"><Skeleton className="h-6 w-48" /><Skeleton className="h-4 w-64" /></div></div>
+              <div className="space-y-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
+            </div>
+        );
+    }
+    
+    if (!user) return null;
+    const getDisplayName = () => `${firstName} ${lastName}`.trim();
+
+    return (
+        <form onSubmit={handleSaveChanges}>
+            <DialogHeader>
+                <DialogTitle>Mi Perfil</DialogTitle>
+                <DialogDescription>Gestiona tu información personal y de seguridad.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6 py-6">
+                <div className="flex items-center space-x-4">
+                   <div className="relative group">
+                    <Avatar className="h-20 w-20"><AvatarImage src={imagePreview || undefined} alt={getDisplayName() || 'Avatar'} /><AvatarFallback>{getInitials(getDisplayName())}</AvatarFallback></Avatar>
+                    {isEditing && (
+                      <><button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer" aria-label="Cambiar foto de perfil"><Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" /></button><input type="file" ref={fileInputRef} onChange={handleImageChange} className="hidden" accept="image/png, image/jpeg" /></>
+                    )}
+                  </div>
+                  <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
+                </div>
+                <div className="space-y-4">
+                   <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} /></div><div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} /></div></div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/></div><div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div></div>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="cargo">Cargo</Label><Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/></div><div className="space-y-2"><Label htmlFor="dependencia">Dependencia</Label><Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/></div></div>
+                    <div className="space-y-2"><Label htmlFor="nombreSuperior">Nombre Superior</Label><Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}><SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar superior" /></SelectTrigger><SelectContent>{lideresDeProceso.map(lider => (<SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre} - ({lider.area})</SelectItem>))}</SelectContent></Select></div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/></div><div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/></div></div>
+                </div>
+            </div>
+            <DialogFooter className="gap-2">
+                {!isEditing ? (<Button type="button" onClick={() => setIsEditing(true)}><Pencil className="mr-2 h-4 w-4" />Editar Perfil</Button>) : (<><Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}><X className="mr-2 h-4 w-4" />Cancelar</Button><Button type="submit" disabled={isSaving}>{isSaving ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>) : (<><Save className="mr-2 h-4 w-4" />Guardar Cambios</>)}</Button></>)}
+                <DialogClose asChild><Button variant="secondary" type="button">Cerrar</Button></DialogClose>
+            </DialogFooter>
+        </form>
+    );
+}
+
+export function ProfileDialog({ children }: { children: React.ReactNode }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>{children}</DialogTrigger>
+            <DialogContent className="sm:max-w-2xl">
+                <ProfileDialogContent setOpen={setOpen} />
+            </DialogContent>
+        </Dialog>
+    );
+}
