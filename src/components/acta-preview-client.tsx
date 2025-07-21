@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { uploadPdfAndGetUrl } from '@/app/actions';
+import Image from 'next/image';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -56,24 +57,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
     formCardElement.classList.add('pdf-render-mode');
     await new Promise(resolve => setTimeout(resolve, 200));
-    
-    const footerImageUrl = 'https://i.ibb.co/4w1zvJKL/pie-de-pagina.png';
-    const footerImage = await new Promise<HTMLImageElement | null>((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'Anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = () => {
-            console.error("Could not load footer image.");
-            toast({ title: "Error", description: "No se pudo cargar la imagen del pie de página.", variant: "destructive" });
-            resolve(null);
-        };
-        img.src = footerImageUrl;
-    });
-
-    if (!footerImage) {
-        formCardElement.classList.remove('pdf-render-mode');
-        return null;
-    }
 
     try {
       await document.fonts.ready;
@@ -98,11 +81,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
       
       const margin = 0;
-      const topMargin = 0;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
-      const pageContentHeight = pdfHeight - (topMargin * 2);
       const contentWidth = pdfWidth - (margin * 2);
 
       const imgProps = pdf.getImageProperties(imgData);
@@ -111,33 +92,22 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
       let yPosition = 0;
       let pages = 0;
-
-      const addFooterToPage = (pdfInstance: jsPDF) => {
-          const pageCount = pdfInstance.getNumberOfPages();
-          for (let i = 1; i <= pageCount; i++) {
-              pdfInstance.setPage(i);
-              const footerHeight = 10;
-              const footerY = pdfHeight - footerHeight - 2;
-              pdfInstance.addImage(footerImage, 'PNG', margin, footerY, contentWidth, footerHeight);
-          }
-      };
+      const pageHeight = pdfHeight;
       
       while (yPosition > -totalImgHeight) {
           pages++;
           if (pages > 1) {
               pdf.addPage();
           }
-          pdf.addImage(imgData, 'PNG', margin, yPosition + topMargin, contentWidth, totalImgHeight);
+          pdf.addImage(imgData, 'PNG', margin, yPosition, contentWidth, totalImgHeight);
           
-          yPosition -= pageContentHeight;
+          yPosition -= pageHeight;
 
           if (pages > 20) { 
               console.error("PDF generation stopped: Exceeded 20 pages.");
               break;
           }
       }
-      
-      addFooterToPage(pdf);
       
       return pdf;
 
