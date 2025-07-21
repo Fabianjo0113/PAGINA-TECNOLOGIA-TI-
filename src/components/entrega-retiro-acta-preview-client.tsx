@@ -8,7 +8,7 @@ import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer } from 'docx';
 import { saveAs } from 'file-saver';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -23,13 +23,18 @@ async function fetchImageAsBuffer(url: string) {
     if (!url || !url.startsWith('data:')) return null;
     const base64 = url.split(',')[1];
     if (!base64) return null;
-    const binaryStr = atob(base64);
-    const len = binaryStr.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
+    try {
+        const binaryStr = atob(base64);
+        const len = binaryStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return bytes.buffer;
+    } catch(e) {
+        console.error("Failed to decode base64 string:", e);
+        return null;
     }
-    return bytes.buffer;
 }
 
 
@@ -52,8 +57,10 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
         const doc = new Document({
             sections: [{
                 headers: {
-                    default: new Paragraph({
-                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [new TextRun('')],
+                    default: new Header({
+                        children: [new Paragraph({
+                            children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [],
+                        })],
                     }),
                 },
                 children: [
@@ -81,10 +88,10 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
                              new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
+                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
                                     }),
                                     new TableCell({
-                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
+                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
                                     }),
                                 ]
                             })
@@ -111,6 +118,9 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
             saveAs(blob, `acta-entrega-retiro-${safeConsecutivo}.docx`);
             toast({ title: "Documento Generado", description: "El archivo .docx se ha descargado." });
+        }).catch(err => {
+            console.error("Error packing DOCX:", err);
+            toast({ title: "Error", description: "No se pudo empaquetar el documento.", variant: "destructive" });
         });
     }
 

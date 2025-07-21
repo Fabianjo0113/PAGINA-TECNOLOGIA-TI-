@@ -8,7 +8,7 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer } from 'docx';
 import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
 
@@ -20,14 +20,20 @@ async function fetchImageAsBuffer(url: string) {
     if (!url || !url.startsWith('data:')) return null;
     const base64 = url.split(',')[1];
     if (!base64) return null;
-    const binaryStr = atob(base64);
-    const len = binaryStr.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
+    try {
+        const binaryStr = atob(base64);
+        const len = binaryStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return bytes.buffer;
+    } catch (e) {
+        console.error("Failed to decode base64 string:", e);
+        return null;
     }
-    return bytes.buffer;
 }
+
 
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
@@ -80,13 +86,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const doc = new Document({
             sections: [{
                 headers: {
-                    default: new Paragraph({
-                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [new TextRun('')],
+                    default: new Header({
+                        children: [new Paragraph({
+                            children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [],
+                        })],
                     }),
                 },
                 footers: {
-                    default: new Paragraph({
-                        children: footerImageBuffer ? [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })] : [new TextRun('')],
+                     default: new Footer({
+                        children: [new Paragraph({
+                            children: footerImageBuffer ? [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })] : [],
+                        })],
                     }),
                 },
                 children: [
@@ -123,10 +133,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                             new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
+                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
                                     }),
                                     new TableCell({
-                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
+                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
                                     }),
                                 ]
                             })
@@ -154,6 +164,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
             saveAs(blob, `acta-${safeConsecutivo}.docx`);
             toast({ title: "Documento Generado", description: "El archivo .docx se ha descargado." });
+        }).catch(err => {
+            console.error("Error packing DOCX:", err);
+            toast({ title: "Error", description: "No se pudo empaquetar el documento.", variant: "destructive" });
         });
     }
     
