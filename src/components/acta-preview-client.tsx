@@ -4,183 +4,159 @@
 import type { ActaData } from '@/lib/schema';
 import { ActaForm } from '@/components/acta-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { uploadPdfAndGetUrl } from '@/app/actions';
-import Image from 'next/image';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun } from 'docx';
+import { saveAs } from 'file-saver';
+import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
+import { format } from 'date-fns';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
 }
 
+async function fetchImageAsBuffer(url: string) {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.statusText}`);
+    }
+    return await response.arrayBuffer();
+}
+
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
-  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
-  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
-  const [recipientEmail, setRecipientEmail] = useState('');
-  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
-  const [hasCopied, setHasCopied] = useState(false);
 
-  const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
-    const images = Array.from(element.getElementsByTagName('img'));
-    const promises = images
-      .filter(img => img.src && !img.complete)
-      .map(img => new Promise<void>(resolve => {
-          const timeout = setTimeout(() => {
-              console.warn(`Image loading timed out: ${img.src}`);
-              resolve(); 
-          }, 5000); 
-
-          img.onload = () => { clearTimeout(timeout); resolve(); };
-          img.onerror = () => { clearTimeout(timeout); console.error(`Could not load image: ${img.src}`); resolve(); };
-      }));
-    if (promises.length > 0) await Promise.all(promises);
-  }, []);
-
-  const generatePdf = useCallback(async (): Promise<jsPDF | null> => {
-    const formCardElement = document.getElementById('acta-form-card');
-    if (!formCardElement) {
-      toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
-      return null;
-    }
-    
-    window.scrollTo(0, 0);
-    await new Promise(resolve => setTimeout(resolve, 100)); 
-
-    formCardElement.classList.add('pdf-render-mode');
-    await new Promise(resolve => setTimeout(resolve, 200));
-
+  const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
-      await document.fonts.ready;
-      await waitForImagesToLoad(formCardElement);
+        const headerImageBuffer = await fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png");
+        const footerImageBuffer = await fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png");
 
-      const canvas = await html2canvas(formCardElement, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        width: 816, // Ancho de una hoja A4 en píxeles a 96 DPI
-        windowWidth: 816,
-      });
+        const firmaRecibiBuffer = actaData.firmaRecibiFirma ? await fetchImageAsBuffer(actaData.firmaRecibiFirma) : null;
+        const firmaEntregaBuffer = actaData.firmaEntregaFirma ? await fetchImageAsBuffer(actaData.firmaEntregaFirma) : null;
 
-      if (canvas.width === 0 || canvas.height === 0) {
-        throw new Error("No se pudo capturar el contenido del formulario. El canvas generado está vacío.");
-      }
-      
-      const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: 'letter' });
-      
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      
-      const imgProps = pdf.getImageProperties(imgData);
-      const imgRatio = imgProps.height / imgProps.width;
-      const imgHeight = pdfWidth * imgRatio;
+        const createCheckCell = (checked?: boolean) => new TableCell({
+            children: [new Paragraph({ text: checked ? "X" : "", alignment: AlignmentType.CENTER })],
+            borders: { left: { style: BorderStyle.SINGLE, size: 1 }, right: { style: BorderStyle.SINGLE, size: 1 } },
+        });
 
-      let heightLeft = imgHeight;
-      let position = 0;
-      let pageCount = 1;
+        const createSectionTable = (title: string, tasks: string[], taskData: any) => {
+            const rows = tasks.map(task => {
+                const taskKey = sanitizeTaskKey(task);
+                const data = taskData[taskKey] || { aplica: false, noAplica: false };
+                return new TableRow({
+                    children: [
+                        new TableCell({ children: [new Paragraph(task)] }),
+                        createCheckCell(data.aplica),
+                        createCheckCell(data.noAplica),
+                    ]
+                });
+            });
 
-      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-      heightLeft -= pdfHeight;
+            return new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                rows: [
+                    new TableRow({
+                        children: [new TableCell({ children: [new Paragraph({ text: title, heading: "Heading3", alignment: AlignmentType.CENTER })], columnSpan: 3 })],
+                    }),
+                    new TableRow({
+                        children: [
+                            new TableCell({ children: [new Paragraph("Descripción")] }),
+                            new TableCell({ children: [new Paragraph("Aplica")] }),
+                            new TableCell({ children: [new Paragraph("No Aplica")] }),
+                        ]
+                    }),
+                    ...rows,
+                ]
+            });
+        };
 
-      while (heightLeft > 0) {
-        position = -pdfHeight * pageCount;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-        pageCount++;
-        if (pageCount > 20) { // Safety break
-            console.error("PDF generation stopped: Exceeded 20 pages.");
-            break;
-        }
-      }
-      
-      return pdf;
-
+        const doc = new Document({
+            sections: [{
+                headers: {
+                    default: new Paragraph({
+                        children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
+                    }),
+                },
+                footers: {
+                    default: new Paragraph({
+                        children: [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })],
+                    }),
+                },
+                children: [
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true }),
+                            new TextRun({ text: `\t${actaData.consecutivo || acta.id}`, color: "FF0000", bold: true }),
+                        ],
+                        alignment: AlignmentType.END,
+                    }),
+                    new Paragraph(" "), // Spacer
+                    
+                    // Main info table will be complex to build here, let's keep it simple for now or create a helper
+                    
+                    createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks),
+                    new Paragraph(" "),
+                    createSectionTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, actaData.conectividadTasks),
+                    new Paragraph(" "),
+                    createSectionTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, actaData.capacitacionTasks),
+                     new Paragraph(" "),
+                    createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks),
+                    new Paragraph(" "),
+                    new Paragraph({ text: `Observaciones: ${actaData.observaciones || 'N/A'}`, heading: "Heading2" }),
+                    new Paragraph(" "),
+                    
+                    // Signature section
+                    new Table({
+                        width: { size: 100, type: WidthType.PERCENTAGE },
+                        rows: [
+                            new TableRow({
+                                children: [
+                                    new TableCell({ children: [new Paragraph("Recibí a conformidad:"), new Paragraph(actaData.firmaRecibiNombre || '')] }),
+                                    new TableCell({ children: [new Paragraph("Entrega a conformidad:"), new Paragraph(actaData.firmaEntregaNombre || '')] }),
+                                ]
+                            }),
+                            new TableRow({
+                                children: [
+                                    new TableCell({
+                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph(" ")]
+                                    }),
+                                    new TableCell({
+                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph(" ")]
+                                    }),
+                                ]
+                            })
+                        ]
+                    })
+                ],
+            }],
+        });
+        return doc;
     } catch (error) {
-      console.error('Error al generar PDF:', error);
-      toast({
-        title: "Error de Generación de PDF",
-        description: error instanceof Error ? error.message : "No se pudo generar el PDF. Revise la consola.",
-        variant: "destructive",
-      });
-      return null;
-    } finally {
-      formCardElement.classList.remove('pdf-render-mode');
+        console.error("Error creating DOCX:", error);
+        toast({ title: "Error", description: "No se pudo generar el documento.", variant: "destructive" });
+        return null;
     }
-  }, [waitForImagesToLoad, toast]);
+  };
 
-  const handleDownloadPdf = async () => {
+
+  const handleDownloadDocx = async () => {
     setIsDownloading(true);
-    toast({ title: "Generando PDF...", description: "Por favor, espera mientras se crea el documento." });
+    toast({ title: "Generando Documento...", description: "Por favor, espera." });
 
-    const pdf = await generatePdf();
-
-    if (pdf) {
-      const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-      pdf.save(`acta-${safeConsecutivo}.pdf`);
-      toast({ title: "PDF Generado", description: `El PDF para el acta ${acta.consecutivo || acta.id} se ha descargado.` });
+    const doc = await generateDocx(acta);
+    if (doc) {
+        Packer.toBlob(doc).then(blob => {
+            const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
+            saveAs(blob, `acta-${safeConsecutivo}.docx`);
+            toast({ title: "Documento Generado", description: "El archivo .docx se ha descargado." });
+        });
     }
     
     setIsDownloading(false);
   };
-
-  const handleEmailFlow = async () => {
-    if (!recipientEmail || !recipientEmail.includes('@')) {
-      toast({ title: "Correo no válido", description: "Por favor, ingrese una dirección de correo válida.", variant: "destructive" });
-      return;
-    }
-    
-    setIsGeneratingLink(true);
-    const pdf = await generatePdf();
-    
-    if (pdf) {
-      try {
-        const pdfDataUri = pdf.output('datauristring');
-        const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-        const fileName = `acta-${safeConsecutivo}-${Date.now()}.pdf`;
-        const result = await uploadPdfAndGetUrl(pdfDataUri, fileName);
-    
-        if (result.error || !result.url) throw new Error(result.error || "No se pudo obtener el enlace del archivo.");
-    
-        setGeneratedLink(result.url);
-        toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
-      } catch (error) {
-        console.error('Error en el flujo de correo:', error);
-        toast({ title: "Error", description: error instanceof Error ? error.message : "Ocurrió un error inesperado.", variant: "destructive" });
-      }
-    }
-    
-    setIsGeneratingLink(false);
-  };
-
-  const openEmailDialog = () => {
-    setRecipientEmail('');
-    setGeneratedLink(null);
-    setHasCopied(false);
-    setIsEmailDialogOpen(true);
-  };
-
-  const copyToClipboard = () => {
-    if (generatedLink) {
-      navigator.clipboard.writeText(generatedLink);
-      setHasCopied(true);
-      setTimeout(() => setHasCopied(false), 2000);
-    }
-  };
-
-  const subject = `Acta de Mantenimiento: ${acta.consecutivo || acta.id}`;
-  const body = `Hola,\n\nPuedes ver el acta de mantenimiento en el siguiente enlace:\n\n${generatedLink || ''}\n\nSaludos.`;
-  const mailtoLink = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
     <div className="acta-preview-container">
@@ -192,80 +168,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             </Link>
           </Button>
           <div className="flex gap-2">
-            <Button onClick={handleDownloadPdf} disabled={isDownloading}>
+            <Button onClick={handleDownloadDocx} disabled={isDownloading}>
               {isDownloading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
                 </>
               ) : (
                 <>
-                  <Download className="mr-2 h-4 w-4" /> Descargar PDF
+                  <Download className="mr-2 h-4 w-4" /> Descargar DOCX
                 </>
               )}
             </Button>
-            <Button variant="outline" onClick={openEmailDialog}>
-                <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
-            </Button>
-            <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
-              <DialogContent className="sm:max-w-md">
-                {isGeneratingLink && !generatedLink ? (
-                  <div className="py-8">
-                    <DialogHeader>
-                      <DialogTitle className="text-center">Generando Enlace...</DialogTitle>
-                      <DialogDescription className="text-center">
-                        Por favor espere mientras se procesa y sube el PDF.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex items-center justify-center p-8">
-                      <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                    </div>
-                  </div>
-                ) : !generatedLink ? (
-                  <>
-                    <DialogHeader>
-                      <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
-                      <DialogDescription>
-                        Se generará un enlace seguro para compartir el PDF. Ingresa el correo del destinatario.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                      <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="email" className="text-right">Correo</Label>
-                        <Input id="email" type="email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} className="col-span-3" />
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cancelar</Button>
-                      <Button onClick={handleEmailFlow} disabled={isGeneratingLink}>
-                        {isGeneratingLink ? 'Generando...' : 'Generar Enlace'}
-                      </Button>
-                    </DialogFooter>
-                  </>
-                ) : (
-                  <>
-                    <DialogHeader>
-                      <DialogTitle>Enlace Generado Exitosamente</DialogTitle>
-                      <DialogDescription>
-                        Copia el enlace para compartirlo o abre tu cliente de correo para enviarlo directamente.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="flex items-center space-x-2 pt-4">
-                      <Input value={generatedLink} readOnly />
-                      <Button type="button" size="sm" className="px-3" onClick={copyToClipboard}>
-                        {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                        <span className="sr-only">Copiar</span>
-                      </Button>
-                    </div>
-                    <DialogFooter className="sm:justify-between pt-4">
-                       <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cerrar</Button>
-                       <Button asChild>
-                          <a href={mailtoLink} target="_blank" rel="noopener noreferrer">Abrir en Correo</a>
-                       </Button>
-                    </DialogFooter>
-                  </>
-                )}
-              </DialogContent>
-            </Dialog>
           </div>
         </div>
       </div>
