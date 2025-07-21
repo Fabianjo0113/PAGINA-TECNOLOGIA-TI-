@@ -67,10 +67,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
-        width: formElement.scrollWidth,
-        height: formElement.scrollHeight,
-        windowWidth: formElement.scrollWidth,
-        windowHeight: formElement.scrollHeight,
+        width: 816, // Ancho de una hoja A4 en píxeles a 96 DPI
+        windowWidth: 816,
       });
 
       if (canvas.width === 0 || canvas.height === 0) {
@@ -78,35 +76,31 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       }
       
       const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+      const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: 'letter' });
       
-      const margin = 0;
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
-      const contentWidth = pdfWidth - (margin * 2);
-
       const imgProps = pdf.getImageProperties(imgData);
       const imgRatio = imgProps.height / imgProps.width;
-      const totalImgHeight = contentWidth * imgRatio;
+      const imgHeight = pdfWidth * imgRatio;
 
-      let yPosition = 0;
-      let pages = 0;
-      const pageHeight = pdfHeight;
-      
-      while (yPosition > -totalImgHeight) {
-          pages++;
-          if (pages > 1) {
-              pdf.addPage();
-          }
-          pdf.addImage(imgData, 'PNG', margin, yPosition, contentWidth, totalImgHeight);
-          
-          yPosition -= pageHeight;
+      let heightLeft = imgHeight;
+      let position = 0;
+      let pageCount = 1;
 
-          if (pages > 20) {
-              console.error("PDF generation stopped: Exceeded 20 pages.");
-              break;
-          }
+      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+      heightLeft -= pdfHeight;
+
+      while (heightLeft > 0) {
+        position = -pdfHeight * pageCount;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+        heightLeft -= pdfHeight;
+        if (pageCount > 20) { // Safety break
+            console.error("PDF generation stopped: Exceeded 20 pages.");
+            break;
+        }
       }
       
       return pdf;
