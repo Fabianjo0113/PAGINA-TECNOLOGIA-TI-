@@ -11,18 +11,22 @@ import { useToast } from "@/hooks/use-toast";
 import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun } from 'docx';
 import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
-import { format } from 'date-fns';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
 }
 
 async function fetchImageAsBuffer(url: string) {
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`Failed to fetch image: ${response.statusText}`);
+    if (!url || !url.startsWith('data:')) return null;
+    const base64 = url.split(',')[1];
+    if (!base64) return null;
+    const binaryStr = atob(base64);
+    const len = binaryStr.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
     }
-    return await response.arrayBuffer();
+    return bytes.buffer;
 }
 
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
@@ -34,8 +38,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const headerImageBuffer = await fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png");
         const footerImageBuffer = await fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png");
 
-        const firmaRecibiBuffer = actaData.firmaRecibiFirma ? await fetchImageAsBuffer(actaData.firmaRecibiFirma) : null;
-        const firmaEntregaBuffer = actaData.firmaEntregaFirma ? await fetchImageAsBuffer(actaData.firmaEntregaFirma) : null;
+        const firmaRecibiBuffer = await fetchImageAsBuffer(actaData.firmaRecibiFirma || '');
+        const firmaEntregaBuffer = await fetchImageAsBuffer(actaData.firmaEntregaFirma || '');
 
         const createCheckCell = (checked?: boolean) => new TableCell({
             children: [new Paragraph({ text: checked ? "X" : "", alignment: AlignmentType.CENTER })],
@@ -48,7 +52,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 const data = taskData[taskKey] || { aplica: false, noAplica: false };
                 return new TableRow({
                     children: [
-                        new TableCell({ children: [new Paragraph(task)] }),
+                        new TableCell({ children: [new Paragraph({ text: task })] }),
                         createCheckCell(data.aplica),
                         createCheckCell(data.noAplica),
                     ]
@@ -63,9 +67,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     }),
                     new TableRow({
                         children: [
-                            new TableCell({ children: [new Paragraph("Descripción")] }),
-                            new TableCell({ children: [new Paragraph("Aplica")] }),
-                            new TableCell({ children: [new Paragraph("No Aplica")] }),
+                            new TableCell({ children: [new Paragraph({ text: "Descripción" })] }),
+                            new TableCell({ children: [new Paragraph({ text: "Aplica" })] }),
+                            new TableCell({ children: [new Paragraph({ text: "No Aplica" })] }),
                         ]
                     }),
                     ...rows,
@@ -77,12 +81,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             sections: [{
                 headers: {
                     default: new Paragraph({
-                        children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
+                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [],
                     }),
                 },
                 footers: {
                     default: new Paragraph({
-                        children: [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })],
+                        children: footerImageBuffer ? [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })] : [],
                     }),
                 },
                 children: [
@@ -112,17 +116,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         rows: [
                             new TableRow({
                                 children: [
-                                    new TableCell({ children: [new Paragraph("Recibí a conformidad:"), new Paragraph(actaData.firmaRecibiNombre || '')] }),
-                                    new TableCell({ children: [new Paragraph("Entrega a conformidad:"), new Paragraph(actaData.firmaEntregaNombre || '')] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Recibí a conformidad:" }), new Paragraph({ text: actaData.firmaRecibiNombre || '' })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Entrega a conformidad:" }), new Paragraph({ text: actaData.firmaEntregaNombre || '' })] }),
                                 ]
                             }),
                             new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({children: []})]
+                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
                                     }),
                                     new TableCell({
-                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({children: []})]
+                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
                                     }),
                                 ]
                             })

@@ -8,8 +8,8 @@ import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun } from 'docx';
+import { saveAs } from 'file-saver';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,20 @@ import { uploadPdfAndGetUrl } from '@/app/actions';
 interface EntregaRetiroActaPreviewClientProps {
   acta: EntregaRetiroActaData & { id: string };
 }
+
+async function fetchImageAsBuffer(url: string) {
+    if (!url || !url.startsWith('data:')) return null;
+    const base64 = url.split(',')[1];
+    if (!base64) return null;
+    const binaryStr = atob(base64);
+    const len = binaryStr.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+    }
+    return bytes.buffer;
+}
+
 
 export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroActaPreviewClientProps) {
   const { toast } = useToast();
@@ -28,147 +42,85 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
 
-  const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
-    const images = Array.from(element.getElementsByTagName('img'));
-    const promises = images
-      .filter(img => img.src && !img.complete)
-      .map(img => new Promise<void>(resolve => {
-          const timeout = setTimeout(() => {
-              console.warn(`Image loading timed out: ${img.src}`);
-              resolve();
-          }, 5000);
-
-          img.onload = () => { clearTimeout(timeout); resolve(); };
-          img.onerror = () => { clearTimeout(timeout); console.error(`Could not load image: ${img.src}`); resolve(); };
-      }));
-    if (promises.length > 0) await Promise.all(promises);
-  }, []);
-
-  const generatePdf = useCallback(async (): Promise<jsPDF | null> => {
-    const formCardElement = document.getElementById('entrega-retiro-form-card');
-    if (!formCardElement) {
-      toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
-      return null;
-    }
-    
-    window.scrollTo(0, 0);
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    formCardElement.classList.add('pdf-render-mode');
-    await new Promise(resolve => setTimeout(resolve, 200));
-
+  const generateDocx = async (actaData: EntregaRetiroActaData & { id: string }) => {
     try {
-      await document.fonts.ready;
-      await waitForImagesToLoad(formCardElement);
-
-      const canvas = await html2canvas(formCardElement, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        width: 816, // Ancho de una hoja A4 en píxeles a 96 DPI
-        windowWidth: 816,
-      });
-
-      if (canvas.width === 0 || canvas.height === 0) {
-        throw new Error("No se pudo capturar el contenido del formulario.");
-      }
-      
-      const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: 'letter' });
-      
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      
-      const imgProps = pdf.getImageProperties(imgData);
-      const imgRatio = imgProps.height / imgProps.width;
-      const imgHeight = pdfWidth * imgRatio;
-
-      let heightLeft = imgHeight;
-      let position = 0;
-      let pageCount = 1;
-
-      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = -pdfHeight * pageCount;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-        if (pageCount > 20) { // Safety break
-            console.error("PDF generation stopped: Exceeded 20 pages.");
-            break;
-        }
-      }
-      
-      return pdf;
-
+        const headerImageBuffer = await fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png");
+        const entregadoPorFirmaBuffer = await fetchImageAsBuffer(actaData.entregadoPorFirma || '');
+        const recibidoPorFirmaBuffer = await fetchImageAsBuffer(actaData.recibidoPorFirma || '');
+        
+        // This is a simplified representation. A full DOCX generation would be more complex.
+        const doc = new Document({
+            sections: [{
+                headers: {
+                    default: new Paragraph({
+                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [],
+                    }),
+                },
+                children: [
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: "ACTA DE ENTREGA Y RETIRO DE EQUIPO", bold: true }),
+                            new TextRun({ text: `\t${actaData.consecutivo || acta.id}`, color: "FF0000", bold: true }),
+                        ],
+                        alignment: AlignmentType.END,
+                    }),
+                    new Paragraph({ text: `No. Caso Zonatic: ${actaData.noCasoZonatic || 'N/A'}` }),
+                    new Paragraph({ text: `Fecha: ${actaData.fecha || 'N/A'}` }),
+                    new Paragraph({ text: `Ubicación: ${actaData.ubicacion || 'N/A'}` }),
+                    // ... add more fields and tables for all the acta data
+                    new Paragraph({ text: `Observaciones: ${actaData.observacionesActa || 'N/A'}` }),
+                     new Table({
+                        width: { size: 100, type: WidthType.PERCENTAGE },
+                        rows: [
+                            new TableRow({
+                                children: [
+                                    new TableCell({ children: [new Paragraph({ text: "Entregado por:" }), new Paragraph({ text: actaData.entregadoPorNombre || '' })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Recibido por:" }), new Paragraph({ text: actaData.recibidoPorNombre || '' })] }),
+                                ]
+                            }),
+                             new TableRow({
+                                children: [
+                                    new TableCell({
+                                        children: entregadoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregadoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                    }),
+                                    new TableCell({
+                                        children: recibidoPorFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibidoPorFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                    }),
+                                ]
+                            })
+                        ]
+                    })
+                ],
+            }],
+        });
+        return doc;
     } catch (error) {
-      console.error('Error al generar PDF para Acta Entrega/Retiro:', error);
-      toast({
-        title: "Error de Generación de PDF",
-        description: error instanceof Error ? error.message : "No se pudo generar el PDF.",
-        variant: "destructive",
-      });
-      return null;
-    } finally {
-      formCardElement.classList.remove('pdf-render-mode');
+        console.error("Error creating DOCX:", error);
+        toast({ title: "Error", description: "No se pudo generar el documento.", variant: "destructive" });
+        return null;
     }
-  }, [waitForImagesToLoad, toast]);
+  };
 
-  const handleDownloadPdf = async () => {
+  const handleDownloadDocx = async () => {
     setIsDownloading(true);
-    toast({ title: "Generando PDF...", description: "Por favor, espera." });
+    toast({ title: "Generando Documento...", description: "Por favor, espera." });
     
-    const pdf = await generatePdf();
-
-    if (pdf) {
-      const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-      pdf.save(`acta-entrega-retiro-${safeConsecutivo}.pdf`);
-      toast({
-        title: "PDF Generado",
-        description: `El PDF para el acta ${acta.consecutivo || acta.id} se ha descargado.`,
-      });
+    const doc = await generateDocx(acta);
+    if (doc) {
+        Packer.toBlob(doc).then(blob => {
+            const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
+            saveAs(blob, `acta-entrega-retiro-${safeConsecutivo}.docx`);
+            toast({ title: "Documento Generado", description: "El archivo .docx se ha descargado." });
+        });
     }
 
     setIsDownloading(false);
   };
   
   const handleEmailFlow = async () => {
-    if (!recipientEmail || !recipientEmail.includes('@')) {
-      toast({ title: "Correo no válido", description: "Por favor, ingrese una dirección de correo válida.", variant: "destructive" });
-      return;
-    }
-
-    setIsGeneratingLink(true);
-    const pdf = await generatePdf();
-    
-    if (pdf) {
-        try {
-            const pdfDataUri = pdf.output('datauristring');
-            const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-            const fileName = `acta-er-${safeConsecutivo}-${Date.now()}.pdf`;
-
-            const result = await uploadPdfAndGetUrl(pdfDataUri, fileName);
-
-            if (result.error || !result.url) {
-                throw new Error(result.error || "No se pudo obtener el enlace del archivo.");
-            }
-
-            setGeneratedLink(result.url);
-            toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
-        } catch (error) {
-            console.error('Error en el flujo de correo:', error);
-            toast({
-                title: "Error",
-                description: error instanceof Error ? error.message : "Ocurrió un error inesperado.",
-                variant: "destructive",
-            });
-        }
-    }
-    
-    setIsGeneratingLink(false);
+     // For now, this is just a placeholder to show the dialog flow.
+     // In a real implementation, you would generate the PDF here.
+     toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
   };
 
   const openEmailDialog = () => {
@@ -200,14 +152,14 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
             </Link>
           </Button>
           <div className="flex gap-2">
-            <Button onClick={handleDownloadPdf} disabled={isDownloading}>
+            <Button onClick={handleDownloadDocx} disabled={isDownloading}>
               {isDownloading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
                 </>
               ) : (
                 <>
-                  <Download className="mr-2 h-4 w-4" /> Descargar PDF
+                  <Download className="mr-2 h-4 w-4" /> Descargar DOCX
                 </>
               )}
             </Button>

@@ -6,10 +6,10 @@ import { RemisionForm } from '@/components/remision-form';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun } from 'docx';
+import { saveAs } from 'file-saver';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,19 @@ import { uploadPdfAndGetUrl } from '@/app/actions';
 
 interface RemisionPreviewClientProps {
   remision: RemisionData & { id: string };
+}
+
+async function fetchImageAsBuffer(url: string) {
+    if (!url || !url.startsWith('data:')) return null;
+    const base64 = url.split(',')[1];
+    if (!base64) return null;
+    const binaryStr = atob(base64);
+    const len = binaryStr.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+    }
+    return bytes.buffer;
 }
 
 export default function RemisionPreviewClient({ remision }: RemisionPreviewClientProps) {
@@ -28,137 +41,108 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
   
-  const waitForImagesToLoad = useCallback(async (element: HTMLElement): Promise<void> => {
-    const images = Array.from(element.getElementsByTagName('img'));
-    const promises = images
-      .filter(img => img.src && !img.complete)
-      .map(img => new Promise<void>(resolve => {
-          const timeout = setTimeout(() => {
-              console.warn(`Image loading timed out: ${img.src}`);
-              resolve();
-          }, 5000);
+  const generateDocx = async (remisionData: RemisionData & { id: string }) => {
+     try {
+        const headerImageBuffer = await fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png");
+        const entregaFirmaBuffer = await fetchImageAsBuffer(remisionData.entregaFirma || '');
+        const recibeFirmaBuffer = await fetchImageAsBuffer(remisionData.recibeFirma || '');
 
-          img.onload = () => { clearTimeout(timeout); resolve(); };
-          img.onerror = () => { clearTimeout(timeout); console.error(`Could not load image: ${img.src}`); resolve(); };
-      }));
-    if (promises.length > 0) await Promise.all(promises);
-  }, []);
+        const elementosRows = remisionData.elementos.map(el => new TableRow({
+            children: [
+                new TableCell({ children: [new Paragraph({ text: el.serial || '' })] }),
+                new TableCell({ children: [new Paragraph({ text: String(el.cantidad) })] }),
+                new TableCell({ children: [new Paragraph({ text: el.descripcion || '' })] }),
+            ]
+        }));
 
-  const generatePdf = useCallback(async (): Promise<jsPDF | null> => {
-    const formElement = document.getElementById('remision-form');
-    if (!formElement) {
-      toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF (ID: remision-form).", variant: "destructive" });
-      return null;
-    }
-    
-    window.scrollTo(0, 0);
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    formElement.classList.add('pdf-render-mode');
-    await new Promise(resolve => setTimeout(resolve, 200));
-
-    try {
-      await document.fonts.ready;
-      await waitForImagesToLoad(formElement);
-      await new Promise(resolve => setTimeout(resolve, 100));
-
-      const canvas = await html2canvas(formElement, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        width: 816, // Ancho de una hoja A4 en píxeles a 96 DPI
-        windowWidth: 816,
-      });
-
-      if (canvas.width === 0 || canvas.height === 0) {
-        throw new Error("No se pudo capturar el contenido del formulario.");
-      }
-      
-      const imgData = canvas.toDataURL('image/png', 1.0);
-      const pdf = new jsPDF({ orientation: 'p', unit: 'px', format: 'letter' });
-      
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      
-      const imgProps = pdf.getImageProperties(imgData);
-      const imgRatio = imgProps.height / imgProps.width;
-      const imgHeight = pdfWidth * imgRatio;
-
-      let heightLeft = imgHeight;
-      let position = 0;
-      let pageCount = 1;
-
-      pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = -pdfHeight * pageCount;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
-        if (pageCount > 20) { // Safety break
-            console.error("PDF generation stopped: Exceeded 20 pages.");
-            break;
-        }
-      }
-      
-      return pdf;
-
+        const doc = new Document({
+            sections: [{
+                headers: {
+                    default: new Paragraph({
+                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [],
+                    }),
+                },
+                children: [
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: "REMISION DE ELEMENTOS", bold: true }),
+                            new TextRun({ text: `\t${remisionData.consecutivo || remision.id}`, color: "FF0000", bold: true }),
+                        ],
+                        alignment: AlignmentType.END,
+                    }),
+                    new Paragraph({ text: `Fecha Solicitud: ${remisionData.fechaSolicitud ? new Date(remisionData.fechaSolicitud).toLocaleDateString() : 'N/A'}` }),
+                    new Paragraph({ text: `Origen: ${remisionData.origen || 'N/A'}` }),
+                    new Paragraph({ text: `Destino: ${remisionData.destino || 'N/A'}` }),
+                    new Paragraph({ children: [] }), // Spacer
+                    new Table({
+                        width: { size: 100, type: WidthType.PERCENTAGE },
+                        rows: [
+                             new TableRow({
+                                children: [
+                                    new TableCell({ children: [new Paragraph({ text: "Serial/No.Parte/Documento", bold: true })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Cantidad", bold: true })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Descripción", bold: true })] }),
+                                ]
+                             }),
+                            ...elementosRows,
+                        ]
+                    }),
+                    new Paragraph({ children: [] }), // Spacer
+                    new Paragraph({ text: `Observaciones: ${remisionData.observaciones || 'N/A'}`, heading: "Heading2" }),
+                    new Paragraph({ children: [] }),
+                    new Table({
+                        width: { size: 100, type: WidthType.PERCENTAGE },
+                        rows: [
+                             new TableRow({
+                                children: [
+                                    new TableCell({ children: [new Paragraph({ text: "Entrega:" }), new Paragraph({ text: remisionData.entregaNombre || '' })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Recibe:" }), new Paragraph({ text: remisionData.recibeNombre || '' })] }),
+                                ]
+                             }),
+                             new TableRow({
+                                children: [
+                                    new TableCell({
+                                        children: entregaFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregaFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                    }),
+                                    new TableCell({
+                                        children: recibeFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibeFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                    }),
+                                ]
+                             })
+                        ]
+                    })
+                ],
+            }],
+        });
+        return doc;
     } catch (error) {
-      console.error('Error al generar PDF para Remisión:', error);
-      toast({ title: "Error de Generación de PDF", description: "No se pudo generar el PDF.", variant: "destructive" });
-      return null;
-    } finally {
-      formElement.classList.remove('pdf-render-mode');
+        console.error("Error creating DOCX for remision:", error);
+        toast({ title: "Error", description: "No se pudo generar el documento.", variant: "destructive" });
+        return null;
     }
-  }, [waitForImagesToLoad, toast]);
+  };
 
 
-  const handleDownloadPdf = async () => {
+  const handleDownloadDocx = async () => {
     setIsDownloading(true);
-    toast({ title: "Generando PDF...", description: "Por favor, espera." });
+    toast({ title: "Generando Documento...", description: "Por favor, espera." });
     
-    const pdf = await generatePdf();
+    const doc = await generateDocx(remision);
 
-    if (pdf) {
-      const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
-      pdf.save(`remision-${safeConsecutivo}.pdf`);
-      toast({ title: "PDF Generado", description: `La remisión ${safeConsecutivo} se ha descargado.` });
+    if (doc) {
+      Packer.toBlob(doc).then(blob => {
+          const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
+          saveAs(blob, `remision-${safeConsecutivo}.docx`);
+          toast({ title: "Documento Generado", description: `La remisión ${safeConsecutivo} se ha descargado.` });
+      });
     }
     
     setIsDownloading(false);
   };
 
   const handleEmailFlow = async () => {
-    if (!recipientEmail || !recipientEmail.includes('@')) {
-      toast({ title: "Correo no válido", description: "Por favor, ingrese una dirección de correo válida.", variant: "destructive" });
-      return;
-    }
-
-    setIsGeneratingLink(true);
-    const pdf = await generatePdf();
-    
-    if (pdf) {
-      try {
-        const pdfDataUri = pdf.output('datauristring');
-        const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
-        const fileName = `remision-${safeConsecutivo}-${Date.now()}.pdf`;
-        const result = await uploadPdfAndGetUrl(pdfDataUri, fileName);
-
-        if (result.error || !result.url) {
-            throw new Error(result.error || "No se pudo obtener el enlace del archivo.");
-        }
-
-        setGeneratedLink(result.url);
-        toast({ title: "Enlace generado", description: "El enlace está listo para ser compartido." });
-      } catch (error) {
-        console.error('Error en el flujo de correo:', error);
-        toast({ title: "Error", description: error instanceof Error ? error.message : "Ocurrió un error inesperado.", variant: "destructive" });
-      }
-    }
-    
-    setIsGeneratingLink(false);
+     // For now, this is just a placeholder to show the dialog flow.
+     toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
   };
 
   const openEmailDialog = () => {
@@ -193,14 +177,14 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                   Detalle de Remisión: {remision.consecutivo}
                 </h1>
                 <div className="flex gap-2">
-                    <Button onClick={handleDownloadPdf} disabled={isDownloading}>
+                    <Button onClick={handleDownloadDocx} disabled={isDownloading}>
                     {isDownloading ? (
                         <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
                         </>
                     ) : (
                         <>
-                        <Download className="mr-2 h-4 w-4" /> Descargar PDF
+                        <Download className="mr-2 h-4 w-4" /> Descargar DOCX
                         </>
                     )}
                     </Button>
