@@ -93,20 +93,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         ],
                         alignment: AlignmentType.END,
                     }),
-                    new Paragraph(" "), // Spacer
+                    new Paragraph({ children: [] }), // Spacer
                     
-                    // Main info table will be complex to build here, let's keep it simple for now or create a helper
-                    
-                    createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks),
-                    new Paragraph(" "),
-                    createSectionTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, actaData.conectividadTasks),
-                    new Paragraph(" "),
-                    createSectionTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, actaData.capacitacionTasks),
-                     new Paragraph(" "),
-                    createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks),
-                    new Paragraph(" "),
+                    createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks || {}),
+                    new Paragraph({ children: [] }),
+                    createSectionTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, actaData.conectividadTasks || {}),
+                    new Paragraph({ children: [] }),
+                    createSectionTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, actaData.capacitacionTasks || {}),
+                    new Paragraph({ children: [] }),
+                    createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks || {}),
+                    new Paragraph({ children: [] }),
                     new Paragraph({ text: `Observaciones: ${actaData.observaciones || 'N/A'}`, heading: "Heading2" }),
-                    new Paragraph(" "),
+                    new Paragraph({ children: [] }),
                     
                     // Signature section
                     new Table({
@@ -121,10 +119,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                             new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph(" ")]
+                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({children: []})]
                                     }),
                                     new TableCell({
-                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph(" ")]
+                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({children: []})]
                                     }),
                                 ]
                             })
