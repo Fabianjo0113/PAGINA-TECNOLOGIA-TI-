@@ -81,12 +81,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             sections: [{
                 headers: {
                     default: new Paragraph({
-                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [],
+                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [new TextRun('')],
                     }),
                 },
                 footers: {
                     default: new Paragraph({
-                        children: footerImageBuffer ? [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })] : [],
+                        children: footerImageBuffer ? [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })] : [new TextRun('')],
                     }),
                 },
                 children: [

@@ -59,7 +59,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
             sections: [{
                 headers: {
                     default: new Paragraph({
-                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [],
+                        children: headerImageBuffer ? [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })] : [new TextRun('')],
                     }),
                 },
                 children: [
