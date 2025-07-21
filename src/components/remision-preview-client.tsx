@@ -73,7 +73,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                     new Paragraph({ text: `Fecha Solicitud: ${remisionData.fechaSolicitud ? new Date(remisionData.fechaSolicitud).toLocaleDateString() : 'N/A'}` }),
                     new Paragraph({ text: `Origen: ${remisionData.origen || 'N/A'}` }),
                     new Paragraph({ text: `Destino: ${remisionData.destino || 'N/A'}` }),
-                    new Paragraph({ children: [] }), // Spacer
+                    new Paragraph({ text: '' }), // Spacer
                     new Table({
                         width: { size: 100, type: WidthType.PERCENTAGE },
                         rows: [
@@ -87,9 +87,9 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                             ...elementosRows,
                         ]
                     }),
-                    new Paragraph({ children: [] }), // Spacer
+                    new Paragraph({ text: '' }), // Spacer
                     new Paragraph({ text: `Observaciones: ${remisionData.observaciones || 'N/A'}`, heading: "Heading2" }),
-                    new Paragraph({ children: [] }),
+                    new Paragraph({ text: '' }),
                     new Table({
                         width: { size: 100, type: WidthType.PERCENTAGE },
                         rows: [
@@ -102,10 +102,10 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                              new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: entregaFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregaFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                        children: entregaFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: entregaFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
                                     }),
                                     new TableCell({
-                                        children: recibeFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibeFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                        children: recibeFirmaBuffer ? [new Paragraph({ children: [new ImageRun({ data: recibeFirmaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
                                     }),
                                 ]
                              })

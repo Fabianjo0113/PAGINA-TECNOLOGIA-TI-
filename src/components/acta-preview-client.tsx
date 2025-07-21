@@ -97,18 +97,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         ],
                         alignment: AlignmentType.END,
                     }),
-                    new Paragraph({ children: [] }), // Spacer
+                    new Paragraph({ text: '' }), // Spacer
                     
                     createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks || {}),
-                    new Paragraph({ children: [] }),
+                    new Paragraph({ text: '' }),
                     createSectionTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, actaData.conectividadTasks || {}),
-                    new Paragraph({ children: [] }),
+                    new Paragraph({ text: '' }),
                     createSectionTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, actaData.capacitacionTasks || {}),
-                    new Paragraph({ children: [] }),
+                    new Paragraph({ text: '' }),
                     createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks || {}),
-                    new Paragraph({ children: [] }),
+                    new Paragraph({ text: '' }),
                     new Paragraph({ text: `Observaciones: ${actaData.observaciones || 'N/A'}`, heading: "Heading2" }),
-                    new Paragraph({ children: [] }),
+                    new Paragraph({ text: '' }),
                     
                     // Signature section
                     new Table({
@@ -123,10 +123,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                             new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
                                     }),
                                     new TableCell({
-                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ children: [] })]
+                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: '' })]
                                     }),
                                 ]
                             })
