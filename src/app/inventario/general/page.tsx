@@ -27,6 +27,13 @@ import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 
 
+const specificRegionals = [
+    'ATLANTICO', 'MAGDALENA', 
+    'BOLIVAR NORTE', 'BOLIVAR CENTRO', 'BOLIVAR SUR',
+    'CORDOBA BAJO SINU', 'CORDOBA ALTO SINU',
+    'CONCEPCION', 'SUCRE'
+].map(r => r.trim().toLowerCase());
+
 export default function GeneralInventoryPage() {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,11 +71,19 @@ export default function GeneralInventoryPage() {
   }
 
   const filteredInventory = useMemo(() => {
+    // First, filter out items that belong to a specific regional tab.
+    const generalInventory = inventory.filter(item => {
+        const itemRegional = item.regional?.trim().toLowerCase();
+        return !itemRegional || !specificRegionals.includes(itemRegional);
+    });
+
+    // Then, apply the search term to the general inventory.
     if (!searchTerm) {
-      return inventory;
+      return generalInventory;
     }
+
     const lowercasedFilter = searchTerm.toLowerCase();
-    return inventory.filter(item => {
+    return generalInventory.filter(item => {
       const flatItem = flattenObject(item);
       return Object.values(flatItem).some(value =>
         String(value).toLowerCase().includes(lowercasedFilter)
@@ -236,11 +251,19 @@ export default function GeneralInventoryPage() {
   return (
     <>
       <div className="w-full">
-        {filteredInventory.length === 0 ? (
+        {filteredInventory.length === 0 && searchTerm.length === 0 ? (
           <Card>
             <CardContent className="pt-6">
               <p className="text-center text-muted-foreground">
-                {searchTerm ? 'No se encontraron equipos que coincidan con su búsqueda.' : 'No hay equipos registrados en el inventario.'}
+                No hay equipos en la vista general. Los equipos asignados a regionales específicas se muestran en sus respectivas pestañas.
+              </p>
+            </CardContent>
+          </Card>
+        ) : filteredInventory.length === 0 && searchTerm.length > 0 ? (
+           <Card>
+            <CardContent className="pt-6">
+              <p className="text-center text-muted-foreground">
+                No se encontraron equipos que coincidan con su búsqueda en la vista general.
               </p>
             </CardContent>
           </Card>
@@ -322,3 +345,4 @@ export default function GeneralInventoryPage() {
     </>
   );
 }
+
