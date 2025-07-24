@@ -64,8 +64,18 @@ const RegionalInventoryPage = () => {
   }, [inventory, searchTerm]);
   
   const handleExport = () => {
-    const headers = ["Nombre Equipo", "Activo Fijo", "No. Serie", "Tipo Equipo", "Responsable", "Ubicación", "Estado"];
-    
+    const headers = [
+      "Nombre Equipo", "Activo Fijo", "No. Serie", "Modelo", "Marca", "Tipo Equipo", "Estado", "En Servicio",
+      "Responsable", "Cédula", "Cargo", "Dependencia o Área", "Regional", "Ubicación",
+      "Precio de Compra", "Fecha de Compra", "Fecha de Garantía",
+      "Monitor Marca/Modelo", "Monitor Placa", "Monitor Serial", "Monitor Estado",
+      "Impresora Marca/Modelo", "Impresora Placa", "Impresora Serial", "Impresora Estado",
+      "Escáner Marca/Modelo", "Escáner Placa", "Escáner Serial", "Escáner Estado",
+      "Teléfono IP Marca/Modelo", "Teléfono IP Placa", "Teléfono IP Serial", "Teléfono IP Estado",
+      "Otro Dispositivo Marca/Modelo", "Otro Dispositivo Placa", "Otro Dispositivo Serial", "Otro Dispositivo Estado",
+      "Fecha de Registro"
+    ];
+
     const escapeCsvCell = (cell: any) => {
         if (cell === null || cell === undefined) return '';
         const str = String(cell);
@@ -74,15 +84,17 @@ const RegionalInventoryPage = () => {
         }
         return str;
     };
-    
+
     const csvRows = filteredInventory.map(item => [
-      escapeCsvCell(item.nombreEquipo),
-      escapeCsvCell(item.activoFijo),
-      escapeCsvCell(item.numeroSerie),
-      escapeCsvCell(item.tipoEquipo),
-      escapeCsvCell(item.responsable),
-      escapeCsvCell(item.ubicacion),
-      escapeCsvCell(item.estado)
+      escapeCsvCell(item.nombreEquipo), escapeCsvCell(item.activoFijo), escapeCsvCell(item.numeroSerie), escapeCsvCell(item.modelo), escapeCsvCell(item.marca), escapeCsvCell(item.tipoEquipo), escapeCsvCell(item.estado), escapeCsvCell(item.enServicio),
+      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
+      escapeCsvCell(item.precioCompra), escapeCsvCell(item.fechaCompra ? format(new Date(item.fechaCompra), 'dd/MM/yyyy') : ''), escapeCsvCell(item.fechaGarantia ? format(new Date(item.fechaGarantia), 'dd/MM/yyyy') : ''),
+      escapeCsvCell(item.monitor?.marcaModelo), escapeCsvCell(item.monitor?.placa), escapeCsvCell(item.monitor?.serial), escapeCsvCell(item.monitor?.estado),
+      escapeCsvCell(item.impresora?.marcaModelo), escapeCsvCell(item.impresora?.placa), escapeCsvCell(item.impresora?.serial), escapeCsvCell(item.impresora?.estado),
+      escapeCsvCell(item.escaner?.marcaModelo), escapeCsvCell(item.escaner?.placa), escapeCsvCell(item.escaner?.serial), escapeCsvCell(item.escaner?.estado),
+      escapeCsvCell(item.telefonoIp?.marcaModelo), escapeCsvCell(item.telefonoIp?.placa), escapeCsvCell(item.telefonoIp?.serial), escapeCsvCell(item.telefonoIp?.estado),
+      escapeCsvCell(item.otroDispositivo?.marcaModelo), escapeCsvCell(item.otroDispositivo?.placa), escapeCsvCell(item.otroDispositivo?.serial), escapeCsvCell(item.otroDispositivo?.estado),
+      escapeCsvCell(item.createdAt ? format(new Date(item.createdAt), 'dd/MM/yyyy') : '')
     ].join(','));
     
     const bom = '\uFEFF';
