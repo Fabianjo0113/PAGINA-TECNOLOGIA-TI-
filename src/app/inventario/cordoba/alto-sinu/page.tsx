@@ -73,7 +73,7 @@ const RegionalInventoryPage = () => {
   return (
     <>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-          <h2 className="text-2xl font-bold">Equipos en {regionalName} ({filteredInventory.length})</h2>
+          <h2 className="text-2xl font-bold capitalize">{regionalName.toLowerCase()} ({filteredInventory.length})</h2>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-grow">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
