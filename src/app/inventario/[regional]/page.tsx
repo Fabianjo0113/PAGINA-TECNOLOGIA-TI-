@@ -22,6 +22,11 @@ const regionNameMapping: { [key: string]: string } = {
     'sucre': 'SUCRE',
 };
 
+const sucreMunicipios = [
+  'SINCELEJO', 'BUENAVISTA', 'CHALAN', 'COLOSO', 'COROZAL', 
+  'GALERAS', 'LA UNION', 'LOS PALMITOS', 'MAJAGUAL'
+].map(m => m.trim().toUpperCase());
+
 export default function RegionalInventoryPage() {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,6 +57,11 @@ export default function RegionalInventoryPage() {
             (item.regional?.trim().toLowerCase() === 'atlantico') || 
             (item.ubicacion?.trim().toLowerCase() === 'barranquilla')
         );
+    } else if (regionalName === 'SUCRE') {
+        regionalInventory = inventory.filter(item => {
+            const itemUbicacion = item.ubicacion?.trim().toUpperCase();
+            return itemUbicacion && sucreMunicipios.includes(itemUbicacion);
+        });
     } else {
         regionalInventory = inventory.filter(item => 
             item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
