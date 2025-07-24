@@ -80,7 +80,7 @@ const navConfig = [
     icon: Archive,
     adminOnly: false,
     subItems: [
-      { href: '/inventario', label: 'Inventario', icon: Archive, adminOnly: false },
+      { href: '/inventario/general', label: 'Inventario', icon: Archive, adminOnly: false },
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, adminOnly: true },
       { href: '/remisiones/historial', label: 'Historial Remisiones', icon: List, adminOnly: true }
     ]
@@ -251,6 +251,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;
+    if (href.endsWith('/general')) return pathname.startsWith('/inventario');
     return pathname.startsWith(href);
   };
   
