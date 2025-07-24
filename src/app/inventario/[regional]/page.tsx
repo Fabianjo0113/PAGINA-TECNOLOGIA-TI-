@@ -53,20 +53,25 @@ export default function RegionalInventoryPage() {
 
   const filteredInventory = useMemo(() => {
     let regionalInventory = [];
+    const lowerCaseRegionalName = regionalName.trim().toLowerCase();
 
-    if (regionalName === 'ATLANTICO') {
+    if (lowerCaseRegionalName === 'atlantico') {
         regionalInventory = inventory.filter(item => 
             (item.regional?.trim().toLowerCase() === 'atlantico') || 
             (item.ubicacion?.trim().toLowerCase() === 'barranquilla')
         );
-    } else if (regionalName === 'SUCRE') {
+    } else if (lowerCaseRegionalName === 'sucre') {
         regionalInventory = inventory.filter(item => {
             const itemUbicacion = item.ubicacion?.trim().toUpperCase();
             return itemUbicacion && sucreMunicipios.includes(itemUbicacion);
         });
+    } else if (lowerCaseRegionalName === 'concepcion') {
+        regionalInventory = inventory.filter(item =>
+          item.regional?.trim().toLowerCase().startsWith('concepcion')
+        );
     } else {
         regionalInventory = inventory.filter(item => 
-            item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
+            item.regional?.trim().toLowerCase() === lowerCaseRegionalName
         );
     }
     
@@ -182,4 +187,3 @@ export default function RegionalInventoryPage() {
     </>
   );
 }
-
