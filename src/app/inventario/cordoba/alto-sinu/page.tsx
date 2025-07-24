@@ -13,6 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import InventoryLoading from '../../loading';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
+import { saveAs } from 'file-saver';
+import { format } from 'date-fns';
 
 const altoSinuMunicipios = [
   'PLANETA RICA', 'CANALETE', 'PUERTO ESCONDIDO', 'BUENAVISTA', 
@@ -55,7 +57,32 @@ const RegionalInventoryPage = () => {
   }, [inventory, searchTerm]);
   
   const handleExport = () => {
-    // Implement export functionality similar to general page
+    const headers = ["Nombre Equipo", "Activo Fijo", "No. Serie", "Tipo Equipo", "Responsable", "Ubicación", "Estado"];
+    
+    const escapeCsvCell = (cell: any) => {
+        if (cell === null || cell === undefined) return '';
+        const str = String(cell);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+    };
+    
+    const csvRows = filteredInventory.map(item => [
+      escapeCsvCell(item.nombreEquipo),
+      escapeCsvCell(item.activoFijo),
+      escapeCsvCell(item.numeroSerie),
+      escapeCsvCell(item.tipoEquipo),
+      escapeCsvCell(item.responsable),
+      escapeCsvCell(item.ubicacion),
+      escapeCsvCell(item.estado)
+    ].join(','));
+    
+    const bom = '\uFEFF';
+    const csvString = bom + [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    
+    saveAs(blob, `reporte_inventario_${regionalName.toLowerCase().replace(/\s/g, '_')}.csv`);
   };
   
   const handleImportClick = () => {
