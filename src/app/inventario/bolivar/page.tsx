@@ -4,7 +4,6 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-// This page just redirects to the first sub-region tab
 export default function BolivarRootPage() {
   const router = useRouter();
 
@@ -12,5 +11,9 @@ export default function BolivarRootPage() {
     router.replace('/inventario/bolivar/norte');
   }, [router]);
 
-  return null; // Or a loading spinner
+  return (
+    <div className="flex items-center justify-center p-8">
+      <p>Redirigiendo a Bolívar Norte...</p>
+    </div>
+  );
 }

@@ -3,7 +3,7 @@
 
 import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, parse as parseDateFns, isValid } from 'date-fns';
 import { Download, Search, PlusCircle, Upload, Eye, Wrench } from 'lucide-react';
@@ -71,13 +71,11 @@ export default function GeneralInventoryPage() {
   }
 
   const filteredInventory = useMemo(() => {
-    // First, filter out items that belong to a specific regional tab.
     const generalInventory = inventory.filter(item => {
         const itemRegional = item.regional?.trim().toLowerCase();
         return !itemRegional || !specificRegionals.includes(itemRegional);
     });
 
-    // Then, apply the search term to the general inventory.
     if (!searchTerm) {
       return generalInventory;
     }
@@ -129,7 +127,7 @@ export default function GeneralInventoryPage() {
     const csvString = bom + [headers.join(','), ...csvRows].join('\n');
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
 
-    saveAs(blob, "reporte_inventario_detallado.csv");
+    saveAs(blob, "reporte_inventario_general.csv");
   };
 
   const handleImportClick = () => {
@@ -168,7 +166,7 @@ export default function GeneralInventoryPage() {
             if (!dateStr) return undefined;
             let parsedDate = parseDateFns(dateStr, 'dd/MM/yyyy', new Date());
             if (isValid(parsedDate)) return parsedDate;
-            parsedDate = new Date(dateStr); // Fallback for ISO strings etc.
+            parsedDate = new Date(dateStr); 
             return isValid(parsedDate) ? parsedDate : undefined;
           };
 
@@ -214,21 +212,14 @@ export default function GeneralInventoryPage() {
                 description = 'No se realizaron cambios.';
             }
 
-            toast({
-                title: "Importación Completa",
-                description,
-            });
-            await fetchInventory(); // Refresh list
+            toast({ title: "Importación Completa", description, });
+            await fetchInventory();
           } else {
             throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
           }
 
         } catch (error: any) {
-          toast({
-            title: "Error de Importación",
-            description: error.message || "No se pudo procesar el archivo.",
-            variant: "destructive",
-          });
+          toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
         } finally {
           setTimeout(() => setIsImporting(false), 1000);
         }
@@ -250,21 +241,39 @@ export default function GeneralInventoryPage() {
   
   return (
     <>
-      <div className="w-full">
-        {filteredInventory.length === 0 && searchTerm.length === 0 ? (
+      <div className="w-full space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <h2 className="text-2xl font-bold">Vista General ({filteredInventory.length})</h2>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-grow">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                type="search" 
+                placeholder="Buscar en vista general..." 
+                className="pl-8 w-full"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <Button asChild variant="outline">
+              <Link href="/inventario/nuevo">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={handleImportClick}>
+              <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="mr-2 h-4 w-4" /> Exportar
+            </Button>
+             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+          </div>
+        </div>
+        
+        {filteredInventory.length === 0 ? (
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-center text-muted-foreground">
-                No hay equipos en la vista general. Los equipos asignados a regionales específicas se muestran en sus respectivas pestañas.
-              </p>
-            </CardContent>
-          </Card>
-        ) : filteredInventory.length === 0 && searchTerm.length > 0 ? (
-           <Card>
-            <CardContent className="pt-6">
-              <p className="text-center text-muted-foreground">
-                No se encontraron equipos que coincidan con su búsqueda en la vista general.
-              </p>
+            <CardContent className="pt-6 text-center text-muted-foreground">
+              {searchTerm ? `No se encontraron equipos que coincidan con "${searchTerm}" en la vista general.` : "No hay equipos en la vista general. Los equipos de regionales específicas se muestran en sus respectivas pestañas."}
             </CardContent>
           </Card>
         ) : (
@@ -324,7 +333,7 @@ export default function GeneralInventoryPage() {
         onClose={() => setSelectedItemId(null)}
         onSave={() => {
           setSelectedItemId(null);
-          fetchInventory(); // Re-fetch data after saving
+          fetchInventory(); 
         }}
       />
       
@@ -345,4 +354,3 @@ export default function GeneralInventoryPage() {
     </>
   );
 }
-
