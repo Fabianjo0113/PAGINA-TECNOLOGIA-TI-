@@ -236,45 +236,6 @@ export default function GeneralInventoryPage() {
   return (
     <>
       <div className="w-full">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold">Inventario General</h2>
-            <Badge variant="secondary" className="px-3 py-1 text-base">
-              {inventory.length} Activos
-            </Badge>
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative flex-grow">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input 
-                type="search" 
-                placeholder="Buscar en todo el inventario..." 
-                className="pl-8 w-full" 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <Button asChild>
-              <Link href="/inventario/nuevo">
-                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo
-              </Link>
-            </Button>
-            <Button variant="outline" onClick={handleImportClick}>
-              <Upload className="mr-2 h-4 w-4" /> Importar
-            </Button>
-            <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" /> Exportar
-            </Button>
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              className="hidden"
-              accept=".csv"
-            />
-          </div>
-        </div>
-
         {filteredInventory.length === 0 ? (
           <Card>
             <CardContent className="pt-6">

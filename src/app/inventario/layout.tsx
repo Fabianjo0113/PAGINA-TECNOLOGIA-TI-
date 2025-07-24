@@ -2,16 +2,38 @@
 "use client";
 
 import { usePathname, useRouter } from 'next/navigation';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { InventarioGeneralHeader } from '@/components/inventario-general-header';
 
 const regions = [
-  { slug: 'general', name: 'General' },
-  { slug: 'atlantico', name: 'ATLANTICO' },
-  { slug: 'magdalena', name: 'MAGDALENA' },
-  { slug: 'bolivar', name: 'BOLÍVAR' },
-  { slug: 'cordoba', name: 'CÓRDOBA' },
-  { slug: 'concepcion', name: 'CONCEPCION' },
-  { slug: 'sucre', name: 'SUCRE' },
+  { slug: 'general', name: 'General', color: 'bg-sky-500' },
+  { slug: 'atlantico', name: 'ATLANTICO', color: 'bg-emerald-500' },
+  { slug: 'magdalena', name: 'MAGDALENA', color: 'bg-amber-500' },
+  { 
+    slug: 'bolivar', 
+    name: 'BOLÍVAR', 
+    color: 'bg-rose-500',
+    subRegions: [
+      { slug: 'bolivar/norte', name: 'Bolívar Norte' },
+      { slug: 'bolivar/centro', name: 'Bolívar Centro' },
+      { slug: 'bolivar/sur', name: 'Bolívar Sur' },
+    ] 
+  },
+  { 
+    slug: 'cordoba', 
+    name: 'CÓRDOBA', 
+    color: 'bg-indigo-500',
+    subRegions: [
+      { slug: 'cordoba/bajo-sinu', name: 'Córdoba Bajo Sinú' },
+      { slug: 'cordoba/alto-sinu', name: 'Córdoba Alto Sinú' },
+    ]
+  },
+  { slug: 'concepcion', name: 'CONCEPCION', color: 'bg-fuchsia-500' },
+  { slug: 'sucre', name: 'SUCRE', color: 'bg-orange-500' },
 ];
 
 export default function InventoryLayout({
@@ -21,32 +43,69 @@ export default function InventoryLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  
-  // Determine the active main tab. Works for nested routes like /inventario/bolivar/norte
-  const currentMainSlug = pathname.split('/')[2] || 'general';
-  
-  const onTabChange = (slug: string) => {
-      router.push(`/inventario/${slug}`);
+
+  // This function checks if a main region or any of its sub-regions are active.
+  const isRegionActive = (region: typeof regions[number]) => {
+    if (region.subRegions) {
+      return pathname.startsWith(`/inventario/${region.slug}`);
+    }
+    return pathname === `/inventario/${region.slug}`;
   };
 
   return (
     <div className="w-full space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <h1 className="text-3xl font-bold">Inventario de Equipos</h1>
+      <InventarioGeneralHeader />
+      
+      <div className="flex flex-wrap items-center gap-3">
+        {regions.map(region => 
+          region.subRegions ? (
+            <DropdownMenu key={region.slug}>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  className={cn(
+                    "flex items-center gap-1 text-white transition-all duration-300 ease-in-out hover:-translate-y-1 hover:scale-105 hover:shadow-lg",
+                    isRegionActive(region) ? 'shadow-md -translate-y-0.5 scale-105' : 'shadow-sm',
+                    region.color,
+                    `hover:${region.color}/90`
+                  )}
+                  style={{ transformStyle: 'preserve-3d' }}
+                >
+                  {region.name} <ChevronDown className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="bg-white">
+                {region.subRegions.map(sub => (
+                  <DropdownMenuItem key={sub.slug} asChild>
+                    <Link href={`/inventario/${sub.slug}`} className="cursor-pointer">
+                      {sub.name}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button
+              key={region.slug}
+              asChild
+              className={cn(
+                "text-white transition-all duration-300 ease-in-out hover:-translate-y-1 hover:scale-105 hover:shadow-lg",
+                isRegionActive(region) ? 'shadow-md -translate-y-0.5 scale-105' : 'shadow-sm',
+                region.color,
+                `hover:${region.color}/90`
+              )}
+              style={{ transformStyle: 'preserve-3d' }}
+            >
+              <Link href={`/inventario/${region.slug}`}>
+                {region.name}
+              </Link>
+            </Button>
+          )
+        )}
       </div>
-      <Tabs value={currentMainSlug} onValueChange={onTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 h-auto">
-          {regions.map(region => (
-            <TabsTrigger key={region.slug} value={region.slug}>
-              {region.name}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        
-        <div className="mt-6">
-            {children}
-        </div>
-      </Tabs>
+
+      <div className="mt-6">
+        {children}
+      </div>
     </div>
   );
 }

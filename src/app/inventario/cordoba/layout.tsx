@@ -1,8 +1,9 @@
 
 "use client";
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Link from 'next/link';
 
 const cordobaSubRegions = [
   { slug: 'bajo-sinu', name: 'Córdoba Bajo Sinú' },
@@ -15,25 +16,11 @@ export default function CordobaLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  
   const currentSubSlug = pathname.split('/').pop();
-
-  const onTabChange = (slug: string) => {
-    router.push(`/inventario/cordoba/${slug}`);
-  };
 
   return (
     <div className="w-full space-y-4">
-      <Tabs value={currentSubSlug} onValueChange={onTabChange} className="w-full">
-        <TabsList>
-          {cordobaSubRegions.map(region => (
-            <TabsTrigger key={region.slug} value={region.slug}>
-              {region.name}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {/* This layout is now simpler as the navigation is handled by dropdowns in the parent layout */}
       <div className="mt-6">
         {children}
       </div>
