@@ -16,16 +16,19 @@ export const EquipoItemSchema = z.object({
 const ComponentesEnum = ["Disco", "Memoria", "Teclado", "Mouse", "Base", "Adaptador", "Otros"] as const;
 type ComponenteKey = typeof ComponentesEnum[number];
 
+// Cambiado el default de false a true
 const ComponentesSchema = z.object(
   Object.fromEntries(
-    ComponentesEnum.map(key => [key, z.boolean().optional().default(false)])
+    ComponentesEnum.map(key => [key, z.boolean().optional().default(true)])
   ) as Record<ComponenteKey, z.ZodOptional<z.ZodDefault<z.ZodBoolean>>>
-).default({});
+).default(Object.fromEntries(
+  ComponentesEnum.map(key => [key, true])
+) as Record<ComponenteKey, boolean>);
 
 const TaskItemSchema = z.object({
-  aplica: z.boolean().optional().default(false),
+  aplica: z.boolean().optional().default(true), // Cambiado de false a true
   noAplica: z.boolean().optional().default(false),
-}).default({ aplica: false, noAplica: false });
+}).default({ aplica: true, noAplica: false }); // Cambiado el default de aplica
 
 export const sanitizeTaskKey = (task: string) => task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
 
@@ -59,7 +62,7 @@ export const evidenciasTasksList = [
 
 const createTasksSchema = (tasks: string[]) => z.object(
     Object.fromEntries(
-        tasks.map(task => [sanitizeTaskKey(task), TaskItemSchema.default({ aplica: false, noAplica: false })])
+        tasks.map(task => [sanitizeTaskKey(task), TaskItemSchema.default({ aplica: true, noAplica: false })])
     )
 );
 
@@ -81,23 +84,21 @@ export const ActaDataSchema = z.object({
   
   equipos: z.array(EquipoItemSchema).optional().default([]),
   
-  componentes: ComponentesSchema.default(Object.fromEntries(
-    ComponentesEnum.map(key => [key, false])
-  ) as Record<ComponenteKey, boolean>),
+  componentes: ComponentesSchema, // Default ya está en el schema de Componentes
   
   novedadEncontrada: z.string().trim().optional().default(''),
 
   hardwareSoftwareTasks: createTasksSchema(hardwareSoftwareTasksList).default(Object.fromEntries(
-    hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: false, noAplica: false }])
+    hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
   )),
   conectividadTasks: createTasksSchema(conectividadTasksList).default(Object.fromEntries(
-    conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: false, noAplica: false }])
+    conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
   )),
   capacitacionTasks: createTasksSchema(capacitacionTasksList).default(Object.fromEntries(
-    capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: false, noAplica: false }])
+    capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
   )),
   evidenciasTasks: createTasksSchema(evidenciasTasksList).default(Object.fromEntries(
-    evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: false, noAplica: false }])
+    evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
   )),
   
   observaciones: z.string().trim().optional().default(''),
