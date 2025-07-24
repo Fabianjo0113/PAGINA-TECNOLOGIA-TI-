@@ -45,10 +45,21 @@ export default function RegionalInventoryPage() {
   }, []);
 
   const filteredInventory = useMemo(() => {
-    const regionalInventory = inventory.filter(item => 
-        item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
-    );
+    let regionalInventory = [];
+
+    if (regionalName === 'ATLANTICO') {
+        regionalInventory = inventory.filter(item => 
+            (item.regional?.trim().toLowerCase() === 'atlantico') || 
+            (item.ubicacion?.trim().toLowerCase() === 'barranquilla')
+        );
+    } else {
+        regionalInventory = inventory.filter(item => 
+            item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
+        );
+    }
+    
     if (!searchTerm) return regionalInventory;
+
     const lowercasedFilter = searchTerm.toLowerCase();
     return regionalInventory.filter(item =>
         Object.values(item).some(value =>
