@@ -24,6 +24,19 @@ interface InventarioEquipoFormProps {
   isEditing?: boolean;
 }
 
+const dependenciaOptions = [
+  "Gerencia Regional",
+  "Gerencia Exp Fidelizacion Cliente",
+  "Gerencia Financiera",
+  "Gerencia General",
+  "Gerencia Mercadeo",
+  "Gerencia Gestion del Riesgo",
+  "Gerencia de Redes Integrales",
+  "Interoperabilidad",
+  "Dirección de acceso a los servicios",
+  "Gerencia TI",
+];
+
 export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false, isEditing = false }: InventarioEquipoFormProps) {
   const form = useForm<InventarioEquipoData>({
     resolver: zodResolver(InventarioEquipoSchema),
@@ -121,7 +134,15 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
                 <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input placeholder="Cargo del responsable" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
                <FormField control={form.control} name="dependencia" render={({ field }) => (
-                <FormItem><FormLabel>Dependencia o Área</FormLabel><FormControl><Input placeholder="Dependencia o área" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Dependencia o Área</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar dependencia" /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      {dependenciaOptions.map(option => (
+                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select><FormMessage />
+                </FormItem>
               )} />
               <FormField control={form.control} name="regional" render={({ field }) => (
                 <FormItem><FormLabel>Regional</FormLabel><FormControl><Input placeholder="Ej: Atlántico, Bolívar" {...field} /></FormControl><FormMessage /></FormItem>
