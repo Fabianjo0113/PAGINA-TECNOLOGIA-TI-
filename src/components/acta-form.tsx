@@ -606,12 +606,12 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                               <TabsTrigger value="upload" className="text-xxs px-1">Subir</TabsTrigger>
                             </TabsList>
                             <TabsContent value="draw" className="mt-1">
-                              <SignatureCanvas ref={recibiSignatureCanvasRef} width={300} height={60} className="rounded-md" initialDataURL={initialData?.firmaRecibiFirma}/>
+                              <SignatureCanvas ref={recibiSignatureCanvasRef} width={300} height={40} className="rounded-md" initialDataURL={initialData?.firmaRecibiFirma}/>
                               <div className="flex justify-center gap-2 mt-1"><Button type="button" variant="outline" size="sm" onClick={handleRecibiClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
                             </TabsContent>
-                            <TabsContent value="upload" className="mt-1 flex items-center justify-center h-[88px] bg-gray-50 rounded-md">
+                            <TabsContent value="upload" className="mt-1 flex items-center justify-center h-[60px] bg-gray-50 rounded-md">
                                 {uploadedRecibiSignature ? (
-                                    <Image src={uploadedRecibiSignature} alt="Firma Recibido" width={200} height={80} className="object-contain" />
+                                    <Image src={uploadedRecibiSignature} alt="Firma Recibido" width={200} height={50} className="object-contain" />
                                 ) : (
                                     <Button type="button" variant="outline" onClick={() => recibiFileInputRef.current?.click()}>
                                         <Upload className="mr-2 h-4 w-4" /> Subir
@@ -641,12 +641,12 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                   <TabsTrigger value="upload" className="text-xxs px-1">Subir</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="draw" className="mt-1">
-                                  <SignatureCanvas ref={entregaSignatureCanvasRef} width={300} height={60} className="rounded-md" initialDataURL={initialData?.firmaEntregaFirma}/>
+                                  <SignatureCanvas ref={entregaSignatureCanvasRef} width={300} height={40} className="rounded-md" initialDataURL={initialData?.firmaEntregaFirma}/>
                                   <div className="flex justify-center gap-2 mt-1"><Button type="button" variant="outline" size="sm" onClick={handleEntregaClear}><Trash2 className="mr-1 h-3 w-3" /> Limpiar</Button></div>
                                 </TabsContent>
-                                <TabsContent value="upload" className="mt-1 flex items-center justify-center h-[88px] bg-gray-50 rounded-md">
+                                <TabsContent value="upload" className="mt-1 flex items-center justify-center h-[60px] bg-gray-50 rounded-md">
                                     {uploadedEntregaSignature ? (
-                                        <Image src={uploadedEntregaSignature} alt="Firma Entregado" width={200} height={80} className="object-contain" />
+                                        <Image src={uploadedEntregaSignature} alt="Firma Entregado" width={200} height={50} className="object-contain" />
                                     ) : (
                                         <Button type="button" variant="outline" onClick={() => entregaFileInputRef.current?.click()}>
                                             <Upload className="mr-2 h-4 w-4" /> Subir
@@ -683,4 +683,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-
