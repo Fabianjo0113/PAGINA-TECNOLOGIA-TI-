@@ -32,7 +32,7 @@ const regions = [
       { slug: 'cordoba/alto-sinu', name: 'Córdoba Alto Sinú' },
     ]
   },
-  { slug: 'concepcion', name: 'CONCEPCION', color: 'bg-fuchsia-500' },
+  { slug: 'central', name: 'CENTRAL', color: 'bg-fuchsia-500' },
   { slug: 'sucre', name: 'SUCRE', color: 'bg-orange-500' },
 ];
 
