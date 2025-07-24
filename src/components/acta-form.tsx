@@ -67,13 +67,16 @@ const TaskTableComponent = ({
           <TableBody>
             {tasks.map((task) => {
               const taskKey = sanitizeTaskKey(task) as any;
+              const aplicaPath = `${fieldNamePrefix}.${taskKey}.aplica` as const;
+              const noAplicaPath = `${fieldNamePrefix}.${taskKey}.noAplica` as const;
+
               return (
                 <TableRow key={task} className="[&_td]:p-1 [&_td]:h-9 border-t border-black">
                   <TableCell className="font-medium border-r border-black text-xs">{task}</TableCell>
                   <TableCell className="border-r border-black text-center">
                     <FormField
                       control={form.control}
-                      name={`${fieldNamePrefix}.${taskKey}.aplica` as any}
+                      name={aplicaPath}
                       render={({ field }) => (
                         <FormItem className="flex items-center justify-center space-x-0">
                           {readOnly ? (
@@ -82,7 +85,12 @@ const TaskTableComponent = ({
                             <FormControl>
                               <Checkbox
                                 checked={field.value}
-                                onCheckedChange={field.onChange}
+                                onCheckedChange={(checked) => {
+                                  field.onChange(checked);
+                                  if (checked) {
+                                    form.setValue(noAplicaPath, false);
+                                  }
+                                }}
                                 aria-label={`Aplica ${task}`}
                               />
                             </FormControl>
@@ -94,7 +102,7 @@ const TaskTableComponent = ({
                   <TableCell className="text-center">
                     <FormField
                       control={form.control}
-                      name={`${fieldNamePrefix}.${taskKey}.noAplica` as any}
+                      name={noAplicaPath}
                       render={({ field }) => (
                         <FormItem className="flex items-center justify-center space-x-0">
                            {readOnly ? (
@@ -103,7 +111,12 @@ const TaskTableComponent = ({
                             <FormControl>
                               <Checkbox
                                 checked={field.value}
-                                onCheckedChange={field.onChange}
+                                onCheckedChange={(checked) => {
+                                  field.onChange(checked);
+                                  if (checked) {
+                                    form.setValue(aplicaPath, false);
+                                  }
+                                }}
                                 aria-label={`No aplica ${task}`}
                               />
                             </FormControl>
