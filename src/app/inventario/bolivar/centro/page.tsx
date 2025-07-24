@@ -14,6 +14,18 @@ import InventoryLoading from '../../loading';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 
+const bolivarCentroMunicipios = [
+  'SAN JACINTO',
+  'SAN JUAN NEPOMUCENO',
+  'EL GUAMO',
+  'CALAMAR',
+  'ARROYO HONDO',
+  'CORDOBA', // This is a municipality in Bolivar
+  'ZAMBRANO',
+  'EL CARMEN DE BOLIVAR'
+].map(m => m.trim().toUpperCase());
+
+
 const RegionalInventoryPage = () => {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,17 +46,20 @@ const RegionalInventoryPage = () => {
   }, []);
 
   const filteredInventory = useMemo(() => {
-    const regionalInventory = inventory.filter(item => 
-        item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
-    );
+    const regionalInventory = inventory.filter(item => {
+        const itemUbicacion = item.ubicacion?.trim().toUpperCase();
+        return itemUbicacion && bolivarCentroMunicipios.includes(itemUbicacion);
+    });
+
     if (!searchTerm) return regionalInventory;
+
     const lowercasedFilter = searchTerm.toLowerCase();
     return regionalInventory.filter(item =>
         Object.values(item).some(value =>
             String(value).toLowerCase().includes(lowercasedFilter)
         )
     );
-  }, [inventory, searchTerm, regionalName]);
+  }, [inventory, searchTerm]);
   
   const handleExport = () => {
     // Implement export functionality similar to general page
