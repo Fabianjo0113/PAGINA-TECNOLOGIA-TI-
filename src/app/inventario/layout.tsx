@@ -3,22 +3,15 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Button } from '@/components/ui/button';
-import { PlusCircle, BarChart, Download, Upload, Search } from 'lucide-react';
-import Link from 'next/link';
-import { Input } from '@/components/ui/input';
 
 const regions = [
   { slug: 'general', name: 'General' },
   { slug: 'atlantico', name: 'ATLANTICO' },
   { slug: 'magdalena', name: 'MAGDALENA' },
-  { slug: 'bolivar-norte', name: 'BOLIVAR NORTE' },
-  { slug: 'bolivar-sur', name: 'BOLIVAR SUR' },
-  { slug: 'bolivar-centro', name: 'BOLIVAR CENTRO' },
+  { slug: 'bolivar', name: 'BOLÍVAR' },
+  { slug: 'cordoba', name: 'CÓRDOBA' },
   { slug: 'concepcion', name: 'CONCEPCION' },
   { slug: 'sucre', name: 'SUCRE' },
-  { slug: 'cordoba-bajo-sinu', name: 'CORDOBA BAJO SINU' },
-  { slug: 'cordoba-alto-sinu', name: 'CORDOBA ALTO SINU' },
 ];
 
 export default function InventoryLayout({
@@ -29,7 +22,8 @@ export default function InventoryLayout({
   const pathname = usePathname();
   const router = useRouter();
   
-  const currentSlug = pathname.split('/').pop() || 'general';
+  // Determine the active main tab. Works for nested routes like /inventario/bolivar/norte
+  const currentMainSlug = pathname.split('/')[2] || 'general';
   
   const onTabChange = (slug: string) => {
       router.push(`/inventario/${slug}`);
@@ -39,12 +33,9 @@ export default function InventoryLayout({
     <div className="w-full space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <h1 className="text-3xl font-bold">Inventario de Equipos</h1>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            {/* The search functionality will be in the general page, not in the layout */}
-          </div>
       </div>
-      <Tabs value={currentSlug} onValueChange={onTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-10 h-auto">
+      <Tabs value={currentMainSlug} onValueChange={onTabChange} className="w-full">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 h-auto">
           {regions.map(region => (
             <TabsTrigger key={region.slug} value={region.slug}>
               {region.name}
