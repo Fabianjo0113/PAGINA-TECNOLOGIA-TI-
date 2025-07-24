@@ -14,6 +14,13 @@ import InventoryLoading from '../../loading';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 
+const altoSinuMunicipios = [
+  'PLANETA RICA', 'CANALETE', 'PUERTO ESCONDIDO', 'BUENAVISTA', 
+  'LA APARTADA', 'AYAPEL', 'MONTELIBANO', 'SAN JOSE DE URE', 
+  'PUERTO LIBERTADOR', 'TIERRALTA', 'VALENCIA', 'SAN CARLOS', 
+  'PUEBLO NUEVO', 'CIENAGA DE ORO'
+].map(m => m.trim().toUpperCase());
+
 const RegionalInventoryPage = () => {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,9 +41,10 @@ const RegionalInventoryPage = () => {
   }, []);
 
   const filteredInventory = useMemo(() => {
-    const regionalInventory = inventory.filter(item => 
-        item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
-    );
+    const regionalInventory = inventory.filter(item => {
+        const itemUbicacion = item.ubicacion?.trim().toUpperCase();
+        return itemUbicacion && altoSinuMunicipios.includes(itemUbicacion);
+    });
     if (!searchTerm) return regionalInventory;
     const lowercasedFilter = searchTerm.toLowerCase();
     return regionalInventory.filter(item =>
@@ -44,7 +52,7 @@ const RegionalInventoryPage = () => {
             String(value).toLowerCase().includes(lowercasedFilter)
         )
     );
-  }, [inventory, searchTerm, regionalName]);
+  }, [inventory, searchTerm]);
   
   const handleExport = () => {
     // Implement export functionality similar to general page
