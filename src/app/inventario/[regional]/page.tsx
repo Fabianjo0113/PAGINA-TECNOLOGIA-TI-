@@ -5,25 +5,21 @@ import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, Wrench } from 'lucide-react';
+import { Eye, Wrench, Search, PlusCircle, Upload, Download } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import InventoryLoading from '../loading';
 import { useParams } from 'next/navigation';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
+import { Input } from '@/components/ui/input';
 
 const regionNameMapping: { [key: string]: string } = {
     'atlantico': 'ATLANTICO',
     'magdalena': 'MAGDALENA',
-    'bolivar-norte': 'BOLIVAR NORTE',
-    'bolivar-sur': 'BOLIVAR SUR',
-    'bolivar-centro': 'BOLIVAR CENTRO',
     'concepcion': 'CONCEPCION',
     'sucre': 'SUCRE',
-    'cordoba-bajo-sinu': 'CORDOBA BAJO SINU',
-    'cordoba-alto-sinu': 'CORDOBA ALTO SINU',
 };
 
 export default function RegionalInventoryPage() {
@@ -31,8 +27,10 @@ export default function RegionalInventoryPage() {
   const [loading, setLoading] = useState(true);
   const params = useParams();
   const regionalSlug = typeof params.regional === 'string' ? params.regional : '';
-  const regionalName = regionNameMapping[regionalSlug] || regionalSlug;
+  const regionalName = regionNameMapping[regionalSlug] || regionalSlug.toUpperCase().replace('-', ' ');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
 
   const fetchInventory = async () => {
@@ -47,11 +45,29 @@ export default function RegionalInventoryPage() {
   }, []);
 
   const filteredInventory = useMemo(() => {
-    if (!regionalName) return [];
-    return inventory.filter(item => 
+    const regionalInventory = inventory.filter(item => 
         item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
     );
-  }, [inventory, regionalName]);
+    if (!searchTerm) return regionalInventory;
+    const lowercasedFilter = searchTerm.toLowerCase();
+    return regionalInventory.filter(item =>
+        Object.values(item).some(value =>
+            String(value).toLowerCase().includes(lowercasedFilter)
+        )
+    );
+  }, [inventory, searchTerm, regionalName]);
+
+  const handleExport = () => {
+    // Implement export functionality
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    // Implement file import logic
+  };
 
   if (loading) {
     return <InventoryLoading />;
@@ -59,6 +75,25 @@ export default function RegionalInventoryPage() {
 
   return (
     <>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+          <h2 className="text-2xl font-bold capitalize">Equipos en {regionalName.toLowerCase()} ({filteredInventory.length})</h2>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-grow">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input type="search" placeholder={`Buscar en ${regionalName.toLowerCase()}...`} className="pl-8 w-full" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            </div>
+             <Button asChild variant="outline">
+              <Link href="/inventario/nuevo">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={handleImportClick}>
+              <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
+            <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exportar</Button>
+             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+          </div>
+      </div>
         <Card>
         <CardContent className="p-0">
             {filteredInventory.length === 0 ? (

@@ -5,16 +5,14 @@ import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, Wrench, Search, Download } from 'lucide-react';
+import { Eye, Wrench, Search, Download, PlusCircle, Upload } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import InventoryLoading from '../../loading';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
-import { saveAs } from 'file-saver';
-import { format } from 'date-fns';
 
 const RegionalInventoryPage = () => {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
@@ -22,6 +20,7 @@ const RegionalInventoryPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const regionalName = 'BOLIVAR SUR';
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchInventory = async () => {
     setLoading(true);
@@ -50,7 +49,14 @@ const RegionalInventoryPage = () => {
   const handleExport = () => {
     // Implement export functionality similar to general page
   };
-
+  
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    // Implement file import logic
+  };
 
   if (loading) {
     return <InventoryLoading />;
@@ -65,7 +71,16 @@ const RegionalInventoryPage = () => {
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input type="search" placeholder="Buscar en esta regional..." className="pl-8 w-full" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
+             <Button asChild variant="outline">
+              <Link href="/inventario/nuevo">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={handleImportClick}>
+              <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
             <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Exportar</Button>
+             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
           </div>
       </div>
       <Card>
