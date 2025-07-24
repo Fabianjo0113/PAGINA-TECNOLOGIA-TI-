@@ -8,9 +8,10 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, PageSize, convertInchesToTwip, SectionType } from 'docx';
 import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
+import { format } from 'date-fns';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -27,7 +28,6 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
         const arrayBuffer = await response.arrayBuffer();
         return Buffer.from(arrayBuffer);
     } catch (error) {
-        // This handles cases where the URL is a base64 string
         if (url.startsWith('data:')) {
             try {
                 const base64 = url.split(',')[1];
@@ -56,30 +56,52 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
-        const [headerImageBuffer, footerImageBuffer, firmaRecibiBuffer, firmaEntregaBuffer] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
-            fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
+        const [icontecLogo, iqnetLogo, mutualserLogo, firmaRecibiBuffer, firmaEntregaBuffer, supersaludLogo] = await Promise.all([
+            fetchImageAsBuffer("https://i.ibb.co/3Wf21Nf/icontec.png"),
+            fetchImageAsBuffer("https://i.ibb.co/L9564kX/iqnet.png"),
+            fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
-            fetchImageAsBuffer(actaData.firmaEntregaFirma || '')
+            fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
+            fetchImageAsBuffer("https://i.ibb.co/pwnL8bt/supersalud.png"),
         ]);
 
-        if (!headerImageBuffer || !footerImageBuffer) {
-            throw new Error("Could not load header or footer images.");
+        if (!icontecLogo || !iqnetLogo || !mutualserLogo || !supersaludLogo) {
+            throw new Error("Could not load one or more header/watermark images.");
         }
-
 
         const createCheckCell = (checked?: boolean) => new TableCell({
             children: [new Paragraph({ text: checked ? "X" : "", alignment: AlignmentType.CENTER })],
-            borders: { left: { style: BorderStyle.SINGLE, size: 1 }, right: { style: BorderStyle.SINGLE, size: 1 } },
+            borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+            width: { size: convertInchesToTwip(0.5), type: WidthType.DXA }
         });
 
         const createSectionTable = (title: string, tasks: string[], taskData: any) => {
+            const header = new TableRow({
+                children: [
+                    new TableCell({ 
+                        children: [new Paragraph({ text: "Descripción", style: "tableHeader" })],
+                        borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                    }),
+                    new TableCell({ 
+                        children: [new Paragraph({ text: "Aplica", style: "tableHeader" })],
+                        borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                    }),
+                    new TableCell({ 
+                        children: [new Paragraph({ text: "No Aplica", style: "tableHeader" })],
+                        borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                    }),
+                ]
+            });
+
             const rows = tasks.map(task => {
                 const taskKey = sanitizeTaskKey(task);
                 const data = taskData[taskKey] || { aplica: false, noAplica: false };
                 return new TableRow({
                     children: [
-                        new TableCell({ children: [new Paragraph({ text: task })] }),
+                        new TableCell({ 
+                            children: [new Paragraph({ text: task, style: "tableCell" })],
+                            borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        }),
                         createCheckCell(data.aplica),
                         createCheckCell(data.noAplica),
                     ]
@@ -90,46 +112,86 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 width: { size: 100, type: WidthType.PERCENTAGE },
                 rows: [
                     new TableRow({
-                        children: [new TableCell({ children: [new Paragraph({ text: title, heading: "Heading3", alignment: AlignmentType.CENTER })], columnSpan: 3 })],
+                        children: [new TableCell({ 
+                            children: [new Paragraph({ text: title, style: "sectionTitle" })], 
+                            columnSpan: 3, 
+                            borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} 
+                        })],
                     }),
-                    new TableRow({
-                        children: [
-                            new TableCell({ children: [new Paragraph({ text: "Descripción" })] }),
-                            new TableCell({ children: [new Paragraph({ text: "Aplica" })] }),
-                            new TableCell({ children: [new Paragraph({ text: "No Aplica" })] }),
-                        ]
-                    }),
+                    header,
                     ...rows,
                 ]
             });
         };
 
         const doc = new Document({
+            styles: {
+                paragraphStyles: [
+                    { id: "Normal", name: "Normal", run: { size: 18 } },
+                    { id: "sectionTitle", name: "Section Title", basedOn: "Normal", run: { bold: true, size: 20, color: "000000" }, paragraph: { alignment: AlignmentType.CENTER } },
+                    { id: "tableHeader", name: "Table Header", basedOn: "Normal", run: { bold: true }, paragraph: { alignment: AlignmentType.CENTER } },
+                    { id: "tableCell", name: "Table Cell", basedOn: "Normal" },
+                ]
+            },
             sections: [{
+                properties: {
+                    type: SectionType.NEXT_PAGE,
+                    pageSize: {
+                        width: PageSize.LEGAL.width,
+                        height: PageSize.LEGAL.height,
+                    },
+                },
                 headers: {
                     default: new Header({
-                        children: [new Paragraph({
-                            children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
-                        })],
+                        children: [
+                             new Table({
+                                width: { size: 100, type: WidthType.PERCENTAGE },
+                                borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+                                rows: [
+                                    new TableRow({
+                                        children: [
+                                            new TableCell({
+                                                children: [new Paragraph({ children: [
+                                                    new ImageRun({ data: icontecLogo, transformation: { width: 50, height: 50 } }),
+                                                    new TextRun(" "),
+                                                    new ImageRun({ data: iqnetLogo, transformation: { width: 50, height: 50 } }),
+                                                ]}), new Paragraph({text: "SC-CER812220 CO-SC-CER812220", style: "tableCell"})],
+                                                width: { size: 20, type: WidthType.PERCENTAGE },
+                                            }),
+                                            new TableCell({
+                                                children: [new Paragraph({ children: [new ImageRun({ data: mutualserLogo, transformation: { width: 150, height: 50 } })] })],
+                                                width: { size: 60, type: WidthType.PERCENTAGE },
+                                                verticalAlign: "center",
+                                            }),
+                                            new TableCell({
+                                                children: [new Paragraph({ children: [new ImageRun({ data: supersaludLogo, transformation: { width: 25, height: 120 } })] })],
+                                                width: { size: 20, type: WidthType.PERCENTAGE },
+                                            }),
+                                        ],
+                                    }),
+                                    new TableRow({
+                                        children: [
+                                            new TableCell({
+                                                children: [new Paragraph({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true })],
+                                                columnSpan: 2,
+                                            }),
+                                            new TableCell({
+                                                children: [new Paragraph({ children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true })] })],
+                                            })
+                                        ]
+                                    })
+                                ],
+                            }),
+                        ],
                     }),
                 },
                 footers: {
                      default: new Footer({
-                        children: [new Paragraph({
-                            children: [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 50 } })],
-                        })],
+                        children: [new Paragraph({ text: "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva", alignment: AlignmentType.CENTER })],
                     }),
                 },
                 children: [
-                    new Paragraph({
-                        children: [
-                            new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true }),
-                            new TextRun({ text: `\t${actaData.consecutivo || acta.id}`, color: "FF0000", bold: true }),
-                        ],
-                        alignment: AlignmentType.END,
-                    }),
-                    new Paragraph({ text: '' }), // Spacer
-                    
+                    new Paragraph({ text: '' }), 
                     createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks || {}),
                     new Paragraph({ text: '' }),
                     createSectionTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, actaData.conectividadTasks || {}),
@@ -138,26 +200,31 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     new Paragraph({ text: '' }),
                     createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks || {}),
                     new Paragraph({ text: '' }),
-                    new Paragraph({ text: `Observaciones: ${actaData.observaciones || 'N/A'}`, heading: "Heading2" }),
+                    new Paragraph({ text: `Observaciones: ${actaData.observaciones || 'N/A'}`, style: "tableCell"}),
                     new Paragraph({ text: '' }),
                     
-                    // Signature section
                     new Table({
                         width: { size: 100, type: WidthType.PERCENTAGE },
                         rows: [
                             new TableRow({
                                 children: [
-                                    new TableCell({ children: [new Paragraph({ text: "Recibí a conformidad:" }), new Paragraph({ text: actaData.firmaRecibiNombre || '' })] }),
-                                    new TableCell({ children: [new Paragraph({ text: "Entrega a conformidad:" }), new Paragraph({ text: actaData.firmaEntregaNombre || '' })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Recibí a conformidad:" })] }),
+                                    new TableCell({ children: [new Paragraph({ text: "Entrega a conformidad:" })] }),
                                 ]
                             }),
                             new TableRow({
                                 children: [
                                     new TableCell({
-                                        children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
+                                        children: [
+                                            new Paragraph({text: actaData.firmaRecibiNombre || ''}),
+                                            firmaRecibiBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''})
+                                        ]
                                     }),
                                     new TableCell({
-                                        children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph({ text: "" })]
+                                        children: [
+                                            new Paragraph({text: actaData.firmaEntregaNombre || ''}),
+                                            firmaEntregaBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''})
+                                        ]
                                     }),
                                 ]
                             })
