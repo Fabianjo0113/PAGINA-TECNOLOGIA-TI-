@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, parse as parseDateFns, isValid } from 'date-fns';
-import { Download, Search, PlusCircle, Upload, Pencil, Eye, Wrench } from 'lucide-react';
+import { Download, Search, PlusCircle, Upload, Eye, Wrench } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
+import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 
 
 export default function GeneralInventoryPage() {
@@ -32,10 +33,12 @@ export default function GeneralInventoryPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-
+  
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
+
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const fetchInventory = async () => {
     setLoading(true);
@@ -312,16 +315,9 @@ export default function GeneralInventoryPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
-                           <Button variant="outline" size="sm" asChild>
-                            <Link href={`/inventario/${item.id}`}>
-                              <Eye className="mr-2 h-4 w-4" /> Ver
-                            </Link>
-                          </Button>
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/inventario/${item.id}/edit`}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </Link>
-                          </Button>
+                           <Button variant="outline" size="sm" onClick={() => setSelectedItemId(item.id)}>
+                              <Eye className="mr-2 h-4 w-4" /> Ver / Editar
+                           </Button>
                           <Button variant="outline" size="sm" asChild>
                             <Link href={`/crear-acta?inventarioId=${item.id}`}>
                               <Wrench className="mr-2 h-4 w-4" /> Mantenimiento
@@ -337,6 +333,17 @@ export default function GeneralInventoryPage() {
           </Card>
         )}
       </div>
+
+      <InventarioDetailModal
+        inventoryId={selectedItemId}
+        isOpen={!!selectedItemId}
+        onClose={() => setSelectedItemId(null)}
+        onSave={() => {
+          setSelectedItemId(null);
+          fetchInventory(); // Re-fetch data after saving
+        }}
+      />
+      
       <Dialog open={isImporting} onOpenChange={setIsImporting}>
           <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
               <DialogHeader>
