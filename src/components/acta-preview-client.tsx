@@ -64,12 +64,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
         const [icontecLogo, iqnetLogo, mutualserLogo, firmaRecibiBuffer, firmaEntregaBuffer, supersaludLogo] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/3Wf21Nf/icontec.png"),
-            fetchImageAsBuffer("https://i.ibb.co/L9564kX/iqnet.png"),
-            fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
-            fetchImageAsBuffer("https://i.ibb.co/pwnL8bt/supersalud.png"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupersalud.png?alt=media"),
         ]);
 
         if (!icontecLogo || !iqnetLogo || !mutualserLogo || !supersaludLogo) {
