@@ -26,14 +26,6 @@ import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 
-
-const specificRegionals = [
-    'ATLANTICO', 'MAGDALENA', 
-    'BOLIVAR NORTE', 'BOLIVAR CENTRO', 'BOLIVAR SUR',
-    'CORDOBA BAJO SINU', 'CORDOBA ALTO SINU',
-    'CONCEPCION', 'SUCRE'
-].map(r => r.trim().toLowerCase());
-
 export default function GeneralInventoryPage() {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,10 +63,8 @@ export default function GeneralInventoryPage() {
   }
 
   const filteredInventory = useMemo(() => {
-    const generalInventory = inventory.filter(item => {
-        const itemRegional = item.regional?.trim().toLowerCase();
-        return !itemRegional || !specificRegionals.includes(itemRegional);
-    });
+    // Show all inventory items in the general view.
+    const generalInventory = inventory;
 
     if (!searchTerm) {
       return generalInventory;
