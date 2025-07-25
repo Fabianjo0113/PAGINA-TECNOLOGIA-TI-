@@ -66,7 +66,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const [icontecLogo, iqnetLogo, mutualserLogo, firmaRecibiBuffer, firmaEntregaBuffer, supersaludLogo] = await Promise.all([
             fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media&token=c22252a1-a0b4-43b3-847e-52594a317441"),
             fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media&token=75b7f6e0-4b13-4148-936e-ea78a483e540"),
-            fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media&token=b367d307-e54e-4f35-9833-8758b7333550"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
             fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupersalud.png?alt=media&token=13a89078-0c6f-4286-8217-153359560f4e"),
@@ -161,17 +161,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                                 children: [new Paragraph({ children: [
                                                     new ImageRun({ data: icontecLogo, transformation: { width: 50, height: 50 } }),
                                                     new TextRun(" "),
-                                                    new ImageRun({ data: iqnetLogo, transformation: { width: 50, height: 50 } }),
-                                                ]}), new Paragraph({text: "SC-CER812220 CO-SC-CER812220", style: "tableCell"})],
+                                                    new ImageRun({ data: iqnetLogo, transformation: { width: 50, height: 50 } })
+                                                ]})],
                                                 width: { size: 20, type: WidthType.PERCENTAGE },
                                             }),
                                             new TableCell({
-                                                children: [new Paragraph({ children: [new ImageRun({ data: mutualserLogo, transformation: { width: 150, height: 50 } })] })],
+                                                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: mutualserLogo, transformation: { width: 150, height: 50 } })] })],
                                                 width: { size: 60, type: WidthType.PERCENTAGE },
                                                 verticalAlign: "center",
                                             }),
                                             new TableCell({
-                                                children: [new Paragraph({ children: [new ImageRun({ data: supersaludLogo, transformation: { width: 120, height: 50 } })] })],
+                                                children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new ImageRun({ data: supersaludLogo, transformation: { width: 120, height: 50 } })] })],
                                                 width: { size: 20, type: WidthType.PERCENTAGE },
                                             }),
                                         ],
@@ -179,11 +179,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                     new TableRow({
                                         children: [
                                             new TableCell({
-                                                children: [new Paragraph({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true })],
-                                                columnSpan: 2,
+                                                children: [new Paragraph({ text: "SC-CER812220 CO-SC-CER812220", style: "tableCell" })],
                                             }),
                                             new TableCell({
-                                                children: [new Paragraph({ children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true })] })],
+                                                children: [new Paragraph({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, alignment: AlignmentType.CENTER })],
+                                            }),
+                                            new TableCell({
+                                                children: [new Paragraph({ children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true })], alignment: AlignmentType.RIGHT })],
                                             })
                                         ]
                                     })
