@@ -64,12 +64,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
         const [icontecLogo, iqnetLogo, mutualserLogo, firmaRecibiBuffer, firmaEntregaBuffer, supersaludLogo] = await Promise.all([
-            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media"),
-            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media"),
-            fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media&token=c22252a1-a0b4-43b3-847e-52594a317441"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media&token=75b7f6e0-4b13-4148-936e-ea78a483e540"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media&token=1d7a31b4-521b-4560-85d8-04b3970b134d"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
-            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupersalud.png?alt=media"),
+            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupersalud.png?alt=media&token=13a89078-0c6f-4286-8217-153359560f4e"),
         ]);
 
         if (!icontecLogo || !iqnetLogo || !mutualserLogo || !supersaludLogo) {
