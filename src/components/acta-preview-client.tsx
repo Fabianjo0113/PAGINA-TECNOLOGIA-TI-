@@ -63,16 +63,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
-        const [icontecLogo, iqnetLogo, mutualserLogo, firmaRecibiBuffer, firmaEntregaBuffer, supersaludLogo] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/VYSxwZd/icontec-iso-9001-logo.png"),
-            fetchImageAsBuffer("https://i.ibb.co/9v6wS16/iqnet-certified-logo.png"),
+        const [mutualserLogo, firmaRecibiBuffer, firmaEntregaBuffer] = await Promise.all([
             fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
-            fetchImageAsBuffer("https://i.ibb.co/6PZ8t9K/supersalud.png"),
         ]);
 
-        if (!icontecLogo || !iqnetLogo || !mutualserLogo || !supersaludLogo) {
+        if (!mutualserLogo) {
             throw new Error("Could not load one or more header/watermark images.");
         }
 
@@ -158,11 +155,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                     new TableRow({
                                         children: [
                                             new TableCell({
-                                                children: [new Paragraph({ children: [
-                                                    new ImageRun({ data: icontecLogo, transformation: { width: 50, height: 50 } }),
-                                                    new TextRun(" "),
-                                                    new ImageRun({ data: iqnetLogo, transformation: { width: 50, height: 50 } })
-                                                ]})],
+                                                children: [new Paragraph({ text: 'SC-CER812220 CO-SC-CER812220' })],
                                                 width: { size: 20, type: WidthType.PERCENTAGE },
                                             }),
                                             new TableCell({
@@ -171,7 +164,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                                 verticalAlign: "center",
                                             }),
                                             new TableCell({
-                                                children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new ImageRun({ data: supersaludLogo, transformation: { width: 120, height: 50 } })] })],
+                                                children: [new Paragraph({ alignment: AlignmentType.RIGHT, text: '' })],
                                                 width: { size: 20, type: WidthType.PERCENTAGE },
                                             }),
                                         ],
@@ -179,7 +172,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                     new TableRow({
                                         children: [
                                             new TableCell({
-                                                children: [new Paragraph({ text: "SC-CER812220 CO-SC-CER812220", style: "tableCell" })],
+                                                children: [new Paragraph({ text: "" })],
                                             }),
                                             new TableCell({
                                                 children: [new Paragraph({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, alignment: AlignmentType.CENTER })],
