@@ -64,7 +64,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
         const [mutualserLogoBuffer, firmaRecibiBuffer, firmaEntregaBuffer] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/L5T5Tj2/image-20250331-220948.png"),
+            fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
         ]);
@@ -141,8 +141,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 properties: {
                     type: SectionType.NEXT_PAGE,
                     pageSize: {
-                        width: convertInchesToTwip(8.5), // Legal width
-                        height: convertInchesToTwip(14), // Legal height
+                        width: 12240, // 8.5 inches in twips
+                        height: 20160, // 14 inches in twips
                     },
                 },
                 headers: {
@@ -155,27 +155,16 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                     new TableRow({
                                         children: [
                                             new TableCell({
-                                                children: [new Paragraph({ text: 'SC-CER812220 CO-SC-CER812220' })],
-                                                width: { size: 20, type: WidthType.PERCENTAGE },
-                                            }),
-                                            new TableCell({
-                                                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: mutualserLogoBuffer, transformation: { width: 150, height: 50 } })] })],
-                                                width: { size: 60, type: WidthType.PERCENTAGE },
-                                                verticalAlign: "center",
-                                            }),
-                                            new TableCell({
-                                                children: [new Paragraph({ alignment: AlignmentType.RIGHT, text: '' })],
-                                                width: { size: 20, type: WidthType.PERCENTAGE },
+                                                children: [new Paragraph({ alignment: AlignmentType.LEFT, children: [new ImageRun({ data: mutualserLogoBuffer, transformation: { width: 600, height: 75 } })] })],
+                                                columnSpan: 3
                                             }),
                                         ],
                                     }),
                                     new TableRow({
                                         children: [
                                             new TableCell({
-                                                children: [new Paragraph({ text: "" })],
-                                            }),
-                                            new TableCell({
                                                 children: [new Paragraph({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, alignment: AlignmentType.CENTER })],
+                                                columnSpan: 2,
                                             }),
                                             new TableCell({
                                                 children: [new Paragraph({ children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true })], alignment: AlignmentType.RIGHT })],
