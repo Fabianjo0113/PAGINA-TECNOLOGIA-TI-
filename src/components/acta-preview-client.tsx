@@ -8,7 +8,7 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, PageSize, convertInchesToTwip, SectionType } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, SectionType, convertInchesToTwip } from 'docx';
 import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
 import { format } from 'date-fns';
@@ -63,14 +63,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
-        const [mutualserLogo, firmaRecibiBuffer, firmaEntregaBuffer] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+        const [mutualserLogoBuffer, firmaRecibiBuffer, firmaEntregaBuffer] = await Promise.all([
+            fetchImageAsBuffer("https://i.ibb.co/L5T5Tj2/image-20250331-220948.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
         ]);
 
-        if (!mutualserLogo) {
-            throw new Error("Could not load one or more header/watermark images.");
+        if (!mutualserLogoBuffer) {
+            throw new Error("Could not load header/watermark images.");
         }
 
         const createCheckCell = (checked?: boolean) => new TableCell({
@@ -141,8 +141,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 properties: {
                     type: SectionType.NEXT_PAGE,
                     pageSize: {
-                        width: PageSize.LEGAL.width,
-                        height: PageSize.LEGAL.height,
+                        width: convertInchesToTwip(8.5), // Legal width
+                        height: convertInchesToTwip(14), // Legal height
                     },
                 },
                 headers: {
@@ -159,7 +159,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                                 width: { size: 20, type: WidthType.PERCENTAGE },
                                             }),
                                             new TableCell({
-                                                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: mutualserLogo, transformation: { width: 150, height: 50 } })] })],
+                                                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: mutualserLogoBuffer, transformation: { width: 150, height: 50 } })] })],
                                                 width: { size: 60, type: WidthType.PERCENTAGE },
                                                 verticalAlign: "center",
                                             }),
