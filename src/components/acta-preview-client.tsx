@@ -69,7 +69,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media&token=b367d307-e54e-4f35-9833-8758b7333550"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
-            fetchImageAsBuffer("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fsupersalud.png?alt=media&token=13a89078-0c6f-4286-8217-153359560f4e"),
+            fetchImageAsBuffer("https://i.ibb.co/6PZ8t9K/supersalud.png"),
         ]);
 
         if (!icontecLogo || !iqnetLogo || !mutualserLogo || !supersaludLogo) {
