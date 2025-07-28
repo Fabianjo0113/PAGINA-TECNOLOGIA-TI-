@@ -310,26 +310,27 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             className="w-full max-w-5xl shadow-2xl rounded-lg bg-white"
           >
             {readOnly && (
-              <div className="w-full relative">
-                <Image
-                  src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png"
-                  alt="Encabezado de Acta"
-                  width={2100}
-                  height={200}
-                  className="w-full h-auto"
-                />
-              </div>
-            )}
-            
-            {readOnly && (
-              <div className="flex justify-end items-baseline gap-2 px-6 pt-2 -mb-2">
-                <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
-                {initialData?.consecutivo && (
-                  <p className="text-lg font-bold text-red-600 font-sans">
-                    {initialData.consecutivo}
-                  </p>
-                )}
-              </div>
+                <CardHeader className="p-2 sm:p-3 md:p-4 relative">
+                    <Image
+                        src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
+                        alt="Encabezado del Acta"
+                        width={2100}
+                        height={200}
+                        className="w-full h-auto"
+                        priority
+                    />
+                    <div className="absolute bottom-1 right-4 text-right">
+                        <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
+                        <div className="flex justify-end items-baseline gap-2">
+                          <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
+                          {initialData?.consecutivo && (
+                            <p className="text-lg font-bold text-red-600 font-sans">
+                              {initialData.consecutivo}
+                            </p>
+                          )}
+                        </div>
+                    </div>
+                </CardHeader>
             )}
 
             <CardContent className="p-3 md:p-6 space-y-3">
