@@ -308,7 +308,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pdf = new jsPDF({
             orientation: 'p',
             unit: 'mm',
-            format: 'letter' // 215.9 x 279.4 mm
+            format: 'legal'
         });
 
         const margin = 10;
@@ -339,7 +339,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             (pdf as any).autoTable({
                 startY: currentY,
                 head: [[
-                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }
+                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold' } }
                 ],
                 [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]],
                 body: tasks.map(task => {
@@ -348,7 +348,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     return [task, data.aplica ? 'X' : '', data.noAplica ? 'X' : ''];
                 }),
                 theme: 'grid',
-                styles: { fontSize: 8, cellPadding: 1 },
+                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0,0,0] },
                 headStyles: { fillColor: [230, 230, 230], textColor: 0 },
                 columnStyles: { 0: { cellWidth: contentWidth * 0.7 }, 1: { cellWidth: contentWidth * 0.15, halign: 'center' }, 2: { cellWidth: contentWidth * 0.15, halign: 'center' } },
                 margin: { left: margin, right: margin }
@@ -444,4 +444,3 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
-
