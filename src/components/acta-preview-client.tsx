@@ -63,14 +63,20 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
-        const [mutualserLogoBuffer, firmaRecibiBuffer, firmaEntregaBuffer] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+        const [
+          mutualserLogoBuffer, 
+          firmaRecibiBuffer, 
+          firmaEntregaBuffer, 
+          pieDePaginaBuffer
+        ] = await Promise.all([
+            fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
+            fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
         ]);
 
         if (!mutualserLogoBuffer) {
-            throw new Error("Could not load header/watermark images.");
+            throw new Error("Could not load header image.");
         }
 
         const createCheckCell = (checked?: boolean) => new TableCell({
@@ -155,7 +161,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                     new TableRow({
                                         children: [
                                             new TableCell({
-                                                children: [new Paragraph({ alignment: AlignmentType.LEFT, children: [new ImageRun({ data: mutualserLogoBuffer, transformation: { width: 600, height: 75 } })] })],
+                                                children: [new Paragraph({ alignment: AlignmentType.LEFT, children: [new ImageRun({ data: mutualserLogoBuffer, transformation: { width: 170, height: 44 } })] })],
                                                 columnSpan: 3
                                             }),
                                         ],
@@ -178,7 +184,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 },
                 footers: {
                      default: new Footer({
-                        children: [new Paragraph({ text: "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva", alignment: AlignmentType.CENTER })],
+                        children: [
+                           ...(pieDePaginaBuffer ? [new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                children: [
+                                    new ImageRun({
+                                        data: pieDePaginaBuffer,
+                                        transformation: {
+                                            width: 600,
+                                            height: 30,
+                                        },
+                                    }),
+                                ],
+                            })] : [new Paragraph({ text: "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva", alignment: AlignmentType.CENTER })]
+                          ),
+                        ],
                     }),
                 },
                 children: [
@@ -191,6 +211,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     new Paragraph({ text: '' }),
                     createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks || {}),
                     new Paragraph({ text: '' }),
+                    
                     new Paragraph({ text: `Observaciones: ${actaData.observaciones || 'N/A'}`, style: "tableCell"}),
                     new Paragraph({ text: '' }),
                     
