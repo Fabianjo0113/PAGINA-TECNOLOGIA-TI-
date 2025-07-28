@@ -64,18 +64,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
         const [
-          mutualserLogoBuffer, 
+          headerImageBuffer,
           firmaRecibiBuffer, 
           firmaEntregaBuffer, 
           pieDePaginaBuffer
         ] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            fetchImageAsBuffer("https://i.ibb.co/L5m9N1V/ENCABEZADO-CHECKLIST.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
             fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
         ]);
 
-        if (!mutualserLogoBuffer) {
+        if (!headerImageBuffer) {
             throw new Error("Could not load header image.");
         }
 
@@ -151,37 +151,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         height: 20160, // 14 inches in twips
                     },
                 },
-                headers: {
-                    default: new Header({
-                        children: [
-                             new Table({
-                                width: { size: 100, type: WidthType.PERCENTAGE },
-                                borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
-                                rows: [
-                                    new TableRow({
-                                        children: [
-                                            new TableCell({
-                                                children: [new Paragraph({ alignment: AlignmentType.LEFT, children: [new ImageRun({ data: mutualserLogoBuffer, transformation: { width: 170, height: 44 } })] })],
-                                                columnSpan: 3
-                                            }),
-                                        ],
-                                    }),
-                                    new TableRow({
-                                        children: [
-                                            new TableCell({
-                                                children: [new Paragraph({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, alignment: AlignmentType.CENTER })],
-                                                columnSpan: 2,
-                                            }),
-                                            new TableCell({
-                                                children: [new Paragraph({ children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true })], alignment: AlignmentType.RIGHT })],
-                                            })
-                                        ]
-                                    })
-                                ],
-                            }),
-                        ],
-                    }),
-                },
                 footers: {
                      default: new Footer({
                         children: [
@@ -202,6 +171,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     }),
                 },
                 children: [
+                    new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 90 } })]
+                    }),
+                    new Paragraph({
+                        alignment: AlignmentType.RIGHT,
+                        children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true, size: 24 })]
+                    }),
                     new Paragraph({ text: '' }), 
                     createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks || {}),
                     new Paragraph({ text: '' }),
