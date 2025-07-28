@@ -656,6 +656,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </section>
               </div>
               
+              <div className="flex justify-center items-center border-t border-gray-400 mt-4 pt-2">
+                <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full object-contain" />
+              </div>
+              
               {!readOnly && onSubmit && (
                 <div className="flex justify-center items-center gap-4 mt-6 print-hide">
                   <Button type="button" variant="outline" onClick={() => router.push('/actas')} >
@@ -667,9 +671,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               )}
 
-              <div className="flex justify-center items-center border-t border-gray-400 mt-4 pt-2">
-                <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full object-contain" />
-              </div>
             </CardContent>
           </Card>
         </div>
