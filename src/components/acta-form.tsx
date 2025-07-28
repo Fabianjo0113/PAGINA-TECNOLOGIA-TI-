@@ -53,7 +53,7 @@ const TaskTableComponent = ({
   className?: string
 }) => {
   return (
-    <section className={cn("border border-black prevent-split", readOnly ? 'bg-transparent' : 'bg-white', className)}>
+    <section className={cn("border border-black prevent-split", readOnly ? "bg-transparent" : 'bg-white', className)}>
       {title && <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>{title}</h2>}
       <div className="overflow-x-auto">
         <Table className="min-w-full border-collapse">
@@ -154,7 +154,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [recibiSignatureMethod, setRecibiSignatureMethod] = useState<'draw' | 'upload'>('draw');
   const [entregaSignatureMethod, setEntregaSignatureMethod] = useState<'draw' | 'upload'>('draw');
   const [uploadedRecibiSignature, setUploadedRecibiSignature] = useState<string | null>(initialData?.firmaRecibiFirma || null);
-  const [uploadedEntregaSignature, setUploadedEntregaSignature] = useState<string | null>(initialData?.firmaEntregaFirma || null);
+  const [uploadedEntregaSignature, setUploadedEntregaSignature] = useState<string | null>(initialData?.firmaEntregaFirma || '');
   
   const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
@@ -309,31 +309,25 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             id="acta-form-card"
             className="w-full max-w-5xl shadow-2xl rounded-lg bg-white"
           >
-            {readOnly && (
-                <CardHeader className="p-2 sm:p-3 md:p-4 relative">
-                    <Image
-                        src="https://i.ibb.co/hRmNq6qD/Imagen4.png"
-                        alt="Encabezado del Acta"
-                        width={2100}
-                        height={200}
-                        className="w-full h-auto"
-                        priority
-                    />
-                    <div className="absolute bottom-1 right-4 text-right">
-                        <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
-                        <div className="flex justify-end items-baseline gap-2">
-                          <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
-                          {initialData?.consecutivo && (
-                            <p className="text-lg font-bold text-red-600 font-sans">
-                              {initialData.consecutivo}
-                            </p>
-                          )}
-                        </div>
-                    </div>
-                </CardHeader>
-            )}
-
             <CardContent className="p-3 md:p-6 space-y-3">
+              {readOnly && (
+                 <div
+                    className="h-[120px] w-full bg-contain bg-no-repeat bg-top relative"
+                    style={{ backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')` }}
+                  >
+                  <div className="absolute bottom-1 right-4 text-right">
+                    <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
+                    <div className="flex justify-end items-baseline gap-2">
+                      <p className="text-sm font-bold text-gray-700 font-sans">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
+                      {initialData?.consecutivo && (
+                        <p className="text-lg font-bold text-red-600 font-sans">
+                          {initialData.consecutivo}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
               <section className="grid grid-cols-12 gap-x-2 text-xs">
                     {/* LEFT COLUMN */}
                     <div className="col-span-5">
