@@ -318,10 +318,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         let currentY = margin;
 
         // Header
-        const headerImgProps = pdf.getImageProperties(headerImageBuffer);
+        const headerImgProps = pdf.getImageProperties(headerImageBuffer as any);
         const headerAspectRatio = headerImgProps.height / headerImgProps.width;
         const headerPdfHeight = contentWidth * headerAspectRatio;
-        pdf.addImage(headerImageBuffer, 'PNG', margin, currentY, contentWidth, headerPdfHeight);
+        pdf.addImage(headerImageBuffer as any, 'PNG', margin, currentY, contentWidth, headerPdfHeight);
         currentY += headerPdfHeight + 2;
         
         // Title and Consecutivo
@@ -334,6 +334,53 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         pdf.text(consecutivoText, pageWidth - margin - consecutivoWidth, currentY);
         pdf.setTextColor(0, 0, 0);
         currentY += 8;
+
+        const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
+        const year = format(date, 'yyyy');
+        const month = format(date, 'MM');
+        const day = format(date, 'dd');
+        
+        (pdf as any).autoTable({
+            startY: currentY,
+            body: [
+                [
+                    {
+                        content: [
+                            [{ content: 'FECHA', rowSpan: 2, styles: { halign: 'center', valign: 'middle', fontStyle: 'bold' } }, { content: 'AÑO', styles: { halign: 'center', fontStyle: 'bold' } }, { content: 'MES', styles: { halign: 'center', fontStyle: 'bold' } }, { content: 'DIA', styles: { halign: 'center', fontStyle: 'bold' } }],
+                            [year, month, day],
+                            [{ content: 'Semestre', styles: { fontStyle: 'bold' } }, { content: acta.semestre || '', colSpan: 3 }]
+                        ],
+                        styles: { cellPadding: 0, lineWidth: 0.1, lineColor: 0 }
+                    },
+                    {
+                        content: [
+                            [{ content: 'Nombre de Usuario:', styles: { fontStyle: 'bold' } }, { content: acta.nombreUsuario || '', colSpan: 2 }, { content: 'Cédula:', styles: { fontStyle: 'bold' } }, { content: acta.cedula || '' }],
+                            [{ content: 'Cargo:', styles: { fontStyle: 'bold' } }, { content: acta.cargo || '', colSpan: 2 }, { content: 'Nivel:', styles: { fontStyle: 'bold' } }, { content: acta.nivel || '' }],
+                            [{ content: 'Sede:', styles: { fontStyle: 'bold' } }, acta.sede || '', { content: 'Piso:', styles: { fontStyle: 'bold' } }, { content: acta.piso || '' }, { content: 'Tel:', styles: { fontStyle: 'bold' } }, { content: acta.tel || '' }],
+                        ],
+                        styles: { cellPadding: 0, lineWidth: 0.1, lineColor: 0 }
+                    }
+                ],
+            ],
+            theme: 'plain',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            margin: { left: margin, right: margin }
+        });
+        currentY = (pdf as any).lastAutoTable.finalY + 5;
+
+        (pdf as any).autoTable({
+            startY: currentY,
+            head: [[{ content: "Datos del Equipo y dispositivos", styles: { halign: 'center', fontStyle: 'bold' } }]],
+            body: acta.equipos?.map(eq => [
+                `Tipo: ${eq.tipo || ''}   Modelo: ${eq.modelo || ''}   Serial: ${eq.serial || ''}   Placa: ${eq.placa || ''}`
+            ]) || [['No se han agregado equipos.']],
+             theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            headStyles: { fillColor: [230, 230, 230], textColor: 0 },
+            margin: { left: margin, right: margin }
+        });
+        currentY = (pdf as any).lastAutoTable.finalY + 5;
+
 
         const drawTaskTable = (title: string, tasks: string[], taskData: any) => {
             (pdf as any).autoTable({
@@ -373,12 +420,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         currentY += 5;
         
         if (firmaRecibiBuffer) {
-            const f1Props = pdf.getImageProperties(firmaRecibiBuffer);
-            pdf.addImage(firmaRecibiBuffer, 'PNG', margin, currentY, 50, 50 * f1Props.height / f1Props.width);
+            const f1Props = pdf.getImageProperties(firmaRecibiBuffer as any);
+            pdf.addImage(firmaRecibiBuffer as any, 'PNG', margin, currentY, 50, 50 * f1Props.height / f1Props.width);
         }
         if (firmaEntregaBuffer) {
-            const f2Props = pdf.getImageProperties(firmaEntregaBuffer);
-            pdf.addImage(firmaEntregaBuffer, 'PNG', pageWidth / 2 + margin / 2, currentY, 50, 50 * f2Props.height / f2Props.width);
+            const f2Props = pdf.getImageProperties(firmaEntregaBuffer as any);
+            pdf.addImage(firmaEntregaBuffer as any, 'PNG', pageWidth / 2 + margin / 2, currentY, 50, 50 * f2Props.height / f2Props.width);
         }
         currentY += 25;
         pdf.text(acta.firmaRecibiNombre || '', margin, currentY);
@@ -387,10 +434,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         // Footer
         if (pieDePaginaBuffer) {
-            const footerImgProps = pdf.getImageProperties(pieDePaginaBuffer);
+            const footerImgProps = pdf.getImageProperties(pieDePaginaBuffer as any);
             const footerAspectRatio = footerImgProps.height / footerImgProps.width;
             const footerPdfHeight = contentWidth * footerAspectRatio;
-            pdf.addImage(pieDePaginaBuffer, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
+            pdf.addImage(pieDePaginaBuffer as any, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
         }
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
