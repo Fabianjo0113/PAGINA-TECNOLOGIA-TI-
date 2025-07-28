@@ -8,7 +8,7 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, SectionType, convertInchesToTwip } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, SectionType, convertInchesToTwip, VerticalAlign } from 'docx';
 import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
 import { format } from 'date-fns';
@@ -133,6 +133,39 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 ]
             });
         };
+        
+        const TitleAndConsecutivoTable = new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            borders: {
+                top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+                bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+                left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+                right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+            },
+            rows: [
+                new TableRow({
+                    children: [
+                        new TableCell({
+                            children: [new Paragraph({
+                                children: [new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 })],
+                                alignment: AlignmentType.LEFT,
+                            })],
+                            verticalAlign: VerticalAlign.CENTER,
+                             borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }},
+                        }),
+                        new TableCell({
+                            children: [new Paragraph({
+                                children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true, size: 24 })],
+                                alignment: AlignmentType.RIGHT,
+                            })],
+                            verticalAlign: VerticalAlign.CENTER,
+                             borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }},
+                        }),
+                    ],
+                }),
+            ],
+        });
+
 
         const doc = new Document({
             styles: {
@@ -175,16 +208,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         alignment: AlignmentType.CENTER,
                         children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 90 } })]
                     }),
-                    new Paragraph({
-                        alignment: AlignmentType.CENTER,
-                        children: [
-                            new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 }),
-                        ]
-                    }),
-                    new Paragraph({
-                        alignment: AlignmentType.RIGHT,
-                        children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true, size: 24 })]
-                    }),
+                    
+                    TitleAndConsecutivoTable,
+
                     new Paragraph({ text: '' }), 
                     createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks || {}),
                     new Paragraph({ text: '' }),
