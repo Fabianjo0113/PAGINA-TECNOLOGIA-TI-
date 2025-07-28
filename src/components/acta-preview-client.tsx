@@ -13,7 +13,7 @@ import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
 import { format } from 'date-fns';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import { es } from 'date-fns/locale';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -285,62 +285,124 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     setIsDownloading(false);
   };
   
-   const handleDownloadPdf = async () => {
+  const handleDownloadPdf = async () => {
     setIsDownloadingPdf(true);
     toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
 
-    const formElement = document.getElementById('acta-form-card');
-    if (!formElement) {
-        toast({ title: "Error", description: "No se encontró el elemento del formulario.", variant: "destructive" });
-        setIsDownloadingPdf(false);
-        return;
-    }
-
-    formElement.classList.add('pdf-render-mode');
-
     try {
-        const canvas = await html2canvas(formElement, {
-            scale: 2,
-            useCORS: true,
-            logging: true,
-            windowWidth: 1200,
-        });
+        const [
+            headerImageBuffer,
+            firmaRecibiBuffer,
+            firmaEntregaBuffer,
+            pieDePaginaBuffer
+        ] = await Promise.all([
+            fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+            fetchImageAsBuffer(acta.firmaRecibiFirma || ''),
+            fetchImageAsBuffer(acta.firmaEntregaFirma || ''),
+            fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
+        ]);
 
-        const imgData = canvas.toDataURL('image/png');
+        if (!headerImageBuffer) throw new Error("No se pudo cargar la imagen del encabezado.");
+
         const pdf = new jsPDF({
             orientation: 'p',
-            unit: 'px',
-            format: 'letter',
+            unit: 'mm',
+            format: 'letter' // 215.9 x 279.4 mm
         });
-        
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        
-        const canvasWidth = canvas.width;
-        const canvasHeight = canvas.height;
-        
-        const ratio = canvasWidth / pdfWidth;
-        const totalPdfPages = Math.ceil(canvasHeight / (pdfHeight * ratio));
 
-        for (let i = 0; i < totalPdfPages; i++) {
-            if (i > 0) {
-                pdf.addPage();
-            }
-            const yOffset = - (pdfHeight * ratio * i);
-            pdf.addImage(imgData, 'PNG', 0, yOffset, pdfWidth, canvasHeight / ratio);
+        const margin = 10;
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const contentWidth = pageWidth - margin * 2;
+        let currentY = margin;
+
+        // Header
+        const headerImgProps = pdf.getImageProperties(headerImageBuffer);
+        const headerAspectRatio = headerImgProps.height / headerImgProps.width;
+        const headerPdfHeight = contentWidth * headerAspectRatio;
+        pdf.addImage(headerImageBuffer, 'PNG', margin, currentY, contentWidth, headerPdfHeight);
+        currentY += headerPdfHeight + 2;
+        
+        // Title and Consecutivo
+        pdf.setFontSize(8).setFont("helvetica", "bold");
+        pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", margin, currentY);
+        pdf.setTextColor(255, 0, 0);
+        pdf.setFontSize(10);
+        const consecutivoText = acta.consecutivo || 'ACTA-XXXX';
+        const consecutivoWidth = pdf.getStringUnitWidth(consecutivoText) * pdf.getFontSize() / pdf.internal.scaleFactor;
+        pdf.text(consecutivoText, pageWidth - margin - consecutivoWidth, currentY);
+        pdf.setTextColor(0, 0, 0);
+        currentY += 8;
+
+        const drawTaskTable = (title: string, tasks: string[], taskData: any) => {
+            pdf.autoTable({
+                startY: currentY,
+                head: [[
+                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }
+                ],
+                [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]],
+                body: tasks.map(task => {
+                    const taskKey = sanitizeTaskKey(task);
+                    const data = taskData[taskKey] || { aplica: false, noAplica: false };
+                    return [task, data.aplica ? 'X' : '', data.noAplica ? 'X' : ''];
+                }),
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 1 },
+                headStyles: { fillColor: [230, 230, 230], textColor: 0 },
+                columnStyles: { 0: { cellWidth: contentWidth * 0.7 }, 1: { cellWidth: contentWidth * 0.15, halign: 'center' }, 2: { cellWidth: contentWidth * 0.15, halign: 'center' } },
+                margin: { left: margin, right: margin }
+            });
+            currentY = (pdf as any).lastAutoTable.finalY + 5;
+        };
+
+        drawTaskTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, acta.hardwareSoftwareTasks || {});
+        drawTaskTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks || {});
+        drawTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks || {});
+        drawTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks || {});
+        
+        pdf.setFontSize(8).setFont("helvetica", "normal");
+        const obsLines = pdf.splitTextToSize(`Observaciones: ${acta.observaciones || 'N/A'}`, contentWidth);
+        pdf.text(obsLines, margin, currentY);
+        currentY += obsLines.length * 3.5 + 5;
+
+        // Signatures
+        const signatureY = currentY;
+        pdf.text("Recibí a conformidad:", margin, signatureY);
+        pdf.text("Entrega a conformidad:", pageWidth / 2 + margin / 2, signatureY);
+        currentY += 5;
+        
+        if (firmaRecibiBuffer) {
+            const f1Props = pdf.getImageProperties(firmaRecibiBuffer);
+            pdf.addImage(firmaRecibiBuffer, 'PNG', margin, currentY, 50, 50 * f1Props.height / f1Props.width);
+        }
+        if (firmaEntregaBuffer) {
+            const f2Props = pdf.getImageProperties(firmaEntregaBuffer);
+            pdf.addImage(firmaEntregaBuffer, 'PNG', pageWidth / 2 + margin / 2, currentY, 50, 50 * f2Props.height / f2Props.width);
+        }
+        currentY += 25;
+        pdf.text(acta.firmaRecibiNombre || '', margin, currentY);
+        pdf.text(acta.firmaEntregaNombre || '', pageWidth / 2 + margin / 2, currentY);
+
+
+        // Footer
+        if (pieDePaginaBuffer) {
+            const footerImgProps = pdf.getImageProperties(pieDePaginaBuffer);
+            const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+            const footerPdfHeight = contentWidth * footerAspectRatio;
+            pdf.addImage(pieDePaginaBuffer, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
         }
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
         toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
+
     } catch (error) {
         console.error("Error generating PDF:", error);
-        toast({ title: "Error", description: "No se pudo generar el PDF.", variant: "destructive" });
+        toast({ title: "Error", description: "No se pudo generar el PDF. " + (error instanceof Error ? error.message : ''), variant: "destructive" });
     } finally {
-        formElement.classList.remove('pdf-render-mode');
         setIsDownloadingPdf(false);
     }
-  };
+};
 
   return (
     <div className="acta-preview-container">
