@@ -176,6 +176,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 90 } })]
                     }),
                     new Paragraph({
+                        alignment: AlignmentType.CENTER,
+                        children: [
+                            new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 }),
+                        ]
+                    }),
+                    new Paragraph({
                         alignment: AlignmentType.RIGHT,
                         children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true, size: 24 })]
                     }),
