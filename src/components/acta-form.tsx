@@ -307,25 +307,23 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
           <Card
             id="acta-form-card"
-            className="w-full max-w-5xl shadow-2xl rounded-lg bg-white bg-cover bg-center bg-no-repeat"
-            style={{ 
-              backgroundImage: readOnly ? `url('https://i.ibb.co/L5m9N1V/ENCABEZADO-CHECKLIST.png')` : 'none',
-              backgroundPosition: 'top center',
-              backgroundSize: '100% auto'
-            }}
+            className="w-full max-w-5xl shadow-2xl rounded-lg bg-white"
           >
-            <CardContent className="p-3 md:p-6 space-y-3">
-              {readOnly && (
-                 <div className="pt-[110px] text-right">
-                  <div className="inline-block">
-                    {initialData?.consecutivo && (
-                      <p className="text-lg font-bold text-red-600 font-sans">
-                        {initialData.consecutivo}
-                      </p>
-                    )}
+             {readOnly && (
+              <div
+                className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
+                style={{ backgroundImage: `url('https://i.ibb.co/L5m9N1V/ENCABEZADO-CHECKLIST.png')` }}
+              >
+                {initialData?.consecutivo && (
+                  <div className="absolute bottom-1 right-4 text-right">
+                    <p className="text-lg font-bold text-red-600 font-sans">
+                      {initialData.consecutivo}
+                    </p>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+            )}
+            <CardContent className="p-3 md:p-6 space-y-3">
               <section className="grid grid-cols-12 gap-x-2 text-xs">
                     {/* LEFT COLUMN */}
                     <div className="col-span-5">
