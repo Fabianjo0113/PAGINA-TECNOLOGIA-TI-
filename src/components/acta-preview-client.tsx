@@ -371,9 +371,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         (pdf as any).autoTable({
             startY: currentY,
             head: [[{ content: "Datos del Equipo y dispositivos", styles: { halign: 'center', fontStyle: 'bold' } }]],
-            body: acta.equipos?.map(eq => [
+            body: Array.isArray(acta.equipos) ? acta.equipos?.map(eq => [
                 `Tipo: ${eq.tipo || ''}   Modelo: ${eq.modelo || ''}   Serial: ${eq.serial || ''}   Placa: ${eq.placa || ''}`
-            ]) || [['No se han agregado equipos.']],
+            ]) : [['No se han agregado equipos.']],
              theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             headStyles: { fillColor: [230, 230, 230], textColor: 0 },
@@ -386,7 +386,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             (pdf as any).autoTable({
                 startY: currentY,
                 head: [[
-                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold' } }
+                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }
                 ],
                 [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]],
                 body: tasks.map(task => {
@@ -450,7 +450,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     } finally {
         setIsDownloadingPdf(false);
     }
-};
+  };
 
   return (
     <div className="acta-preview-container">
