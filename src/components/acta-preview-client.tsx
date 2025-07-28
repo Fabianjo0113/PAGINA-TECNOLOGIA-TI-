@@ -12,6 +12,8 @@ import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, Width
 import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
 import { format } from 'date-fns';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -60,6 +62,7 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const generateDocx = async (actaData: ActaData & { id: string }) => {
     try {
@@ -281,6 +284,63 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     
     setIsDownloading(false);
   };
+  
+   const handleDownloadPdf = async () => {
+    setIsDownloadingPdf(true);
+    toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
+
+    const formElement = document.getElementById('acta-form-card');
+    if (!formElement) {
+        toast({ title: "Error", description: "No se encontró el elemento del formulario.", variant: "destructive" });
+        setIsDownloadingPdf(false);
+        return;
+    }
+
+    formElement.classList.add('pdf-render-mode');
+
+    try {
+        const canvas = await html2canvas(formElement, {
+            scale: 2,
+            useCORS: true,
+            logging: true,
+            windowWidth: 1200,
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({
+            orientation: 'p',
+            unit: 'px',
+            format: 'letter',
+        });
+        
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        
+        const ratio = canvasWidth / pdfWidth;
+        const totalPdfPages = Math.ceil(canvasHeight / (pdfHeight * ratio));
+
+        for (let i = 0; i < totalPdfPages; i++) {
+            if (i > 0) {
+                pdf.addPage();
+            }
+            const yOffset = - (pdfHeight * ratio * i);
+            pdf.addImage(imgData, 'PNG', 0, yOffset, pdfWidth, canvasHeight / ratio);
+        }
+
+        const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
+        pdf.save(`acta-${safeConsecutivo}.pdf`);
+        toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        toast({ title: "Error", description: "No se pudo generar el PDF.", variant: "destructive" });
+    } finally {
+        formElement.classList.remove('pdf-render-mode');
+        setIsDownloadingPdf(false);
+    }
+  };
 
   return (
     <div className="acta-preview-container">
@@ -292,10 +352,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             </Link>
           </Button>
           <div className="flex gap-2">
+            <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
+              {isDownloadingPdf ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando PDF...
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 h-4 w-4" /> Descargar PDF
+                </>
+              )}
+            </Button>
             <Button onClick={handleDownloadDocx} disabled={isDownloading}>
               {isDownloading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando DOCX...
                 </>
               ) : (
                 <>
