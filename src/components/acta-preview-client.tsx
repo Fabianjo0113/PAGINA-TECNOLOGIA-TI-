@@ -69,7 +69,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           firmaEntregaBuffer, 
           pieDePaginaBuffer
         ] = await Promise.all([
-            fetchImageAsBuffer("https://i.ibb.co/L5m9N1V/ENCABEZADO-CHECKLIST.png"),
+            fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
             fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),

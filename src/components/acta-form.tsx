@@ -312,7 +312,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
              {readOnly && (
               <div
                 className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
-                style={{ backgroundImage: `url('https://i.ibb.co/L5m9N1V/ENCABEZADO-CHECKLIST.png')` }}
+                style={{ backgroundImage: `url('https://i.ibb.co/DZ4D1TL/ECABEZADO.png')` }}
               >
                 {initialData?.consecutivo && (
                   <div className="absolute bottom-1 right-4 text-right">
