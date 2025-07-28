@@ -13,6 +13,7 @@ import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
 import { format } from 'date-fns';
 import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 import { es } from 'date-fns/locale';
 
 interface ActaPreviewClientProps {
@@ -335,7 +336,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         currentY += 8;
 
         const drawTaskTable = (title: string, tasks: string[], taskData: any) => {
-            pdf.autoTable({
+            (pdf as any).autoTable({
                 startY: currentY,
                 head: [[
                     { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }
@@ -443,3 +444,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
+
