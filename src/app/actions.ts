@@ -39,12 +39,60 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
+  const validatedData = validation.data;
   const counterRef = doc(db, 'counters', 'actasConsecutivo');
+  const inventarioCollection = collection(db, 'inventario');
   let consecutivoFormattedForToast = 'N/A';
 
   try {
     const newActaId = await runTransaction(db, async (transaction) => {
+      // --- READ PHASE ---
       const counterSnap = await transaction.get(counterRef);
+      
+      const inventoryChecks = validatedData.equipos
+        ?.filter(eq => (eq.tipo === 'ESCRITORIO' || eq.tipo === 'PORTATIL') && eq.serial)
+        .map(eq => {
+          const q = query(inventarioCollection, where('numeroSerie', '==', eq.serial));
+          return getDocs(q); // getDocs can be used inside transactions for reads
+        });
+
+      const inventorySnapshots = await Promise.all(inventoryChecks || []);
+
+      // --- VALIDATION & PREPARATION PHASE ---
+      const newInventoryItems = [];
+      let snapshotIndex = 0;
+      for (const equipo of validatedData.equipos || []) {
+        if ((equipo.tipo === 'ESCRITORIO' || equipo.tipo === 'PORTATIL') && equipo.serial) {
+          const existingInventory = inventorySnapshots[snapshotIndex];
+          snapshotIndex++;
+          if (existingInventory.empty) {
+            // Equipment does not exist, prepare to create it
+            const newInventoryItem: InventarioEquipoData = {
+              numeroSerie: equipo.serial,
+              nombreEquipo: `Equipo de ${validatedData.nombreUsuario}`,
+              activoFijo: equipo.placa,
+              modelo: equipo.modelo,
+              tipoEquipo: equipo.tipo.toLowerCase(),
+              responsable: validatedData.nombreUsuario,
+              cedula: validatedData.cedula,
+              cargo: validatedData.cargo,
+              ubicacion: validatedData.sede,
+              createdAt: new Date(), // This will be converted to Timestamp later
+            };
+            newInventoryItems.push(newInventoryItem);
+          }
+        }
+      }
+
+      // --- WRITE PHASE ---
+      
+      // 1. Create new inventory items if any
+      for (const item of newInventoryItems) {
+        const newInventarioRef = doc(collection(db, 'inventario'));
+        transaction.set(newInventarioRef, { ...item, createdAt: Timestamp.now() });
+      }
+
+      // 2. Save the Acta
       let nextConsecutivoValue = 1;
       if (counterSnap.exists()) {
         nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
@@ -54,8 +102,8 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       consecutivoFormattedForToast = consecutivoFormatted;
 
       const actaPayload = {
-        ...validation.data,
-        serials: (validation.data.equipos
+        ...validatedData,
+        serials: (validatedData.equipos
           ?.map(eq => eq.serial?.trim())
           .filter((s): s is string => !!s && s.length > 0) || [])
           .map(s => s.toLowerCase()),
@@ -77,6 +125,8 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
 
     revalidatePath('/actas');
     revalidatePath(`/actas/${newActaId}`);
+    revalidatePath('/inventario');
+    
     return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
 
   } catch (error: any) {
@@ -1388,3 +1438,6 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
     
 
       
+
+
+    

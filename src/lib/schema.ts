@@ -298,7 +298,7 @@ export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
   
   // Main info
-  nombreEquipo: z.string().min(1, 'El nombre es requerido.'),
+  nombreEquipo: z.string().optional(),
   activoFijo: z.string().optional().default(''),
   numeroSerie: z.string().min(1, 'El número de serie es requerido.'),
   modelo: z.string().optional().default(''),
@@ -399,3 +399,5 @@ export const ViaticosDataSchema = z.object({
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
       
+
+    
