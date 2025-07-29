@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowRight, BookOpenText, Wrench } from "lucide-react";
+import { ArrowRight, BookOpenText, Wrench, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const tutorials = [
@@ -14,7 +14,13 @@ const tutorials = [
     icon: Wrench,
     description: "Aprende a reportar un incidente o hacer una solicitud en el centro de servicios."
   },
-  // Add more tutorials here in the future
+  {
+    id: 'eliminar-fondo-oscuro',
+    title: "Eliminar Fondo Oscuro",
+    href: "/tutoriales/eliminar-fondo-oscuro",
+    icon: Trash2,
+    description: "Guía para cambiar la apariencia del escritorio de Windows a modo claro."
+  },
 ];
 
 export default function TutorialsPage() {
