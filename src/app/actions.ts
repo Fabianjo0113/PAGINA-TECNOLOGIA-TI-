@@ -67,7 +67,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
           snapshotIndex++;
           if (existingInventory.empty) {
             // Equipment does not exist, prepare to create it
-            const newInventoryItem: InventarioEquipoData = {
+            const newInventoryItem: Omit<InventarioEquipoData, 'id' | 'createdAt'> & {createdAt? : Date} = {
               numeroSerie: equipo.serial,
               nombreEquipo: `Equipo de ${validatedData.nombreUsuario}`,
               activoFijo: equipo.placa,
@@ -1058,6 +1058,41 @@ export async function findInventarioByCedula(cedula: string): Promise<Partial<In
     return null;
   }
 }
+
+export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+  if (!serial || serial.trim() === '') {
+    return null;
+  }
+  try {
+    const inventarioCollection = collection(db, 'inventario');
+    const q = query(
+      inventarioCollection,
+      where('numeroSerie', '==', serial.trim()),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+    
+    const docData = querySnapshot.docs[0];
+    const data = docData.data();
+    
+    return {
+      id: docData.id,
+      ...data,
+      createdAt: (data.createdAt as Timestamp)?.toDate(),
+      fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+    } as InventarioEquipoData & { id: string };
+
+  } catch (error) {
+    console.error("Error fetching inventory by serial: ", error);
+    return null;
+  }
+}
+
 
 export async function importInventarioEquipos(items: InventarioEquipoData[]): Promise<{ success?: boolean; error?: string; importCount?: number, updateCount?: number }> {
   const batch = writeBatch(db);

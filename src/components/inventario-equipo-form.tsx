@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Save, CalendarIcon, Loader2 } from 'lucide-react';
+import { Save, CalendarIcon, Loader2, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,6 +16,10 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { findInventarioBySerial } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 interface InventarioEquipoFormProps {
   initialData?: Partial<InventarioEquipoData>;
@@ -67,6 +71,36 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
       fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
     },
   });
+  
+  const { toast } = useToast();
+  const router = useRouter();
+  const [isSearching, setIsSearching] = useState(false);
+
+  const handleSearchBySerial = async () => {
+    const serial = form.getValues('numeroSerie');
+    if (!serial) {
+        toast({ title: "Campo Vacío", description: "Por favor ingrese un número de serie para buscar.", variant: "destructive" });
+        return;
+    }
+    
+    setIsSearching(true);
+    const result = await findInventarioBySerial(serial);
+    setIsSearching(false);
+    
+    if (result) {
+        toast({
+            title: "Equipo Encontrado",
+            description: `El serial '${serial}' ya existe. ¿Desea editarlo?`,
+            action: <Button onClick={() => router.push(`/inventario/nuevo?editId=${result.id}`)}>Editar</Button>
+        });
+    } else {
+        toast({
+            title: "Equipo No Encontrado",
+            description: `El serial '${serial}' está disponible para un nuevo registro.`
+        });
+    }
+  };
+
 
   return (
     <Form {...form}>
@@ -84,7 +118,18 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
                 <FormItem><FormLabel>Activo Fijo</FormLabel><FormControl><Input placeholder="Número de activo fijo" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="numeroSerie" render={({ field }) => (
-                <FormItem><FormLabel>Número de Serie</FormLabel><FormControl><Input placeholder="Número de serie del equipo" {...field} /></FormControl><FormMessage /></FormItem>
+                 <FormItem>
+                    <FormLabel>Número de Serie</FormLabel>
+                    <div className="flex items-center gap-2">
+                        <FormControl>
+                            <Input placeholder="Número de serie del equipo" {...field} />
+                        </FormControl>
+                        <Button type="button" variant="outline" size="icon" onClick={handleSearchBySerial} disabled={isSearching}>
+                            {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                        </Button>
+                    </div>
+                    <FormMessage />
+                </FormItem>
               )} />
               <FormField control={form.control} name="modelo" render={({ field }) => (
                 <FormItem><FormLabel>Modelo</FormLabel><FormControl><Input placeholder="Modelo específico del equipo" {...field} /></FormControl><FormMessage /></FormItem>
