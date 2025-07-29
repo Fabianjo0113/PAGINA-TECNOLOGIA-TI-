@@ -45,6 +45,14 @@ const navConfig = [
     ]
   },
   {
+    label: 'Tutoriales',
+    icon: BookOpenText,
+    adminOnly: true,
+    subItems: [
+        { href: '/tutoriales/jira', label: 'Crear Caso en Jira', icon: Wrench, adminOnly: true },
+    ]
+  },
+  {
     label: 'Presentación del Proyecto',
     icon: Presentation,
     adminOnly: true,
