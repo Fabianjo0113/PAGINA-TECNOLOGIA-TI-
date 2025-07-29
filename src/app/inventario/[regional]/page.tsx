@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getInventarioEquipos } from '@/app/actions';
@@ -34,8 +33,8 @@ const sucreMunicipios = [
 export default function RegionalInventoryPage() {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const params = useParams();
-  const regionalSlug = typeof params.regional === 'string' ? params.regional : '';
+  const params = useParams<{ regional: string }>();
+  const regionalSlug = params.regional || '';
   const regionalName = regionNameMapping[regionalSlug] || regionalSlug.toUpperCase().replace('-', ' ');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
