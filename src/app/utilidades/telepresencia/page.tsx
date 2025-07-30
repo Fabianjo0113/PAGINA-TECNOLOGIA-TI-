@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -16,7 +15,7 @@ import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoo
 import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
-import { format, setHours, setMinutes, startOfDay } from 'date-fns';
+import { format, setHours, setMinutes, startOfDay, isSameDay } from 'date-fns';
 import { Loader2, Trash2 } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { onAuthStateChanged } from 'firebase/auth';
