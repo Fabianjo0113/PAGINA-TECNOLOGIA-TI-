@@ -14,11 +14,11 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum } from '@/lib/schema';
-import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent } from '@/app/actions';
+import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
 import { format, setHours, setMinutes, startOfDay, isSameDay } from 'date-fns';
-import { Loader2, Trash2, Video, Clock } from 'lucide-react';
+import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -40,13 +40,14 @@ const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
     'OTRA': 'Otra',
 };
 
-const allRooms = TelepresenciaRoomEnum.filter(r => r !== 'TODAS');
+const allRooms = TelepresenciaRoomEnum.filter(r => r !== 'OTRA' && r !== 'TODAS');
 
 
 export default function TelepresenciaPage() {
     const [events, setEvents] = useState<Evento[]>([]);
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [editingEvent, setEditingEvent] = useState<Evento | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
@@ -108,10 +109,17 @@ export default function TelepresenciaPage() {
     }, [eventsOnSelectedDate]);
 
 
-    const handleDayClick = (day: Date) => {
-        setSelectedDate(day);
-        const start = setMinutes(setHours(day, 8), 0);
-        const end = setMinutes(setHours(day, 9), 0);
+    const handleOpenDialog = (eventToEdit: Evento | null = null) => {
+      setEditingEvent(eventToEdit);
+      if (eventToEdit) {
+        form.reset({
+            ...eventToEdit,
+            start: new Date(eventToEdit.start),
+            end: new Date(eventToEdit.end),
+        });
+      } else {
+        const start = setMinutes(setHours(selectedDate, 8), 0);
+        const end = setMinutes(setHours(selectedDate, 9), 0);
         form.reset({
             title: '',
             observation: '',
@@ -120,14 +128,19 @@ export default function TelepresenciaPage() {
             start: start,
             end: end,
         });
-        setIsDialogOpen(true);
+      }
+      setIsDialogOpen(true);
     };
 
     const onSubmit = async (data: TelepresenciaEventData) => {
-        const result = await saveTelepresenciaEvent(data);
-        if (result.id) {
-            toast({ title: 'Éxito', description: 'La sala ha sido agendada correctamente.' });
+        const result = editingEvent 
+            ? await updateTelepresenciaEvent(editingEvent.id, data)
+            : await saveTelepresenciaEvent(data);
+
+        if (result.success) {
+            toast({ title: 'Éxito', description: `La sala ha sido ${editingEvent ? 'actualizada' : 'agendada'} correctamente.` });
             setIsDialogOpen(false);
+            setEditingEvent(null);
             fetchEvents();
         } else {
             toast({ title: 'Error al Agendar', description: result.error || 'No se pudo agendar la sala.', variant: 'destructive' });
@@ -150,6 +163,12 @@ export default function TelepresenciaPage() {
 
     return (
         <div className="space-y-6">
+            <div className="flex justify-end">
+                <Button onClick={() => handleOpenDialog()}>
+                    <PlusCircle className="mr-2 h-4 w-4"/>
+                    Agendar en {format(selectedDate, 'PPP', { locale: es })}
+                </Button>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <style>{`.has-event:not(.rdp-day_selected) { background-color: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); }`}</style>
                 <Card className="md:col-span-2">
@@ -187,20 +206,22 @@ export default function TelepresenciaPage() {
                                 eventsOnSelectedDate.map(event => (
                                     <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
                                         <p className="font-semibold">{event.title}</p>
-                                        <p className="text-xs text-muted-foreground">{event.rooms.map(r => roomTranslations[r as keyof typeof roomTranslations] || r).join(', ')} | {event.user}</p>
+                                        <p className="text-xs text-muted-foreground">{Array.isArray(event.rooms) ? event.rooms.map(r => roomTranslations[r as keyof typeof roomTranslations] || r).join(', ') : ''} | {event.user}</p>
                                         {event.observation && <p className="text-xs mt-1 italic">"{event.observation}"</p>}
                                         <p className="text-xs mt-1">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
-                                        <Button variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleDelete(event.id)}>
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                        </Button>
+                                        <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleOpenDialog(event)}>
+                                                <Pencil className="h-4 w-4" />
+                                            </Button>
+                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDelete(event.id)}>
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))
                             ) : (
                                 <p className="text-sm text-muted-foreground">No hay salas agendadas para esta fecha.</p>
                             )}
-                            <Button onClick={() => handleDayClick(selectedDate)} className="w-full">
-                                Agendar en esta fecha
-                            </Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -236,7 +257,7 @@ export default function TelepresenciaPage() {
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Agendar Sala de Telepresencia</DialogTitle>
+                        <DialogTitle>{editingEvent ? 'Editar Agendamiento' : 'Agendar Sala de Telepresencia'}</DialogTitle>
                         <DialogDescription>Para el {format(selectedDate, 'PPP', { locale: es })}</DialogDescription>
                     </DialogHeader>
                     <Form {...form}>
@@ -288,10 +309,10 @@ export default function TelepresenciaPage() {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <FormField control={form.control} name="start" render={({ field }) => (
-                                    <FormItem><FormLabel>Hora de Inicio</FormLabel><FormControl><Input type="time" {...field} value={format(field.value, 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(field.value, parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Hora de Inicio</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
                                 )} />
                                 <FormField control={form.control} name="end" render={({ field }) => (
-                                    <FormItem><FormLabel>Hora de Fin</FormLabel><FormControl><Input type="time" {...field} value={format(field.value, 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(field.value, parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                                    <FormItem><FormLabel>Hora de Fin</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
                                 )} />
                             </div>
                             <FormField control={form.control} name="user" render={({ field }) => (
@@ -301,7 +322,7 @@ export default function TelepresenciaPage() {
                                 <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
                                 <Button type="submit" disabled={form.formState.isSubmitting}>
                                     {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Agendar
+                                    {editingEvent ? 'Actualizar' : 'Agendar'}
                                 </Button>
                             </DialogFooter>
                         </form>

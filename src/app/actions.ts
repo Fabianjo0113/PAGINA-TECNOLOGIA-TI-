@@ -1472,11 +1472,12 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
 }
 
 // --- Telepresencia Actions ---
-export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ id?: string; error?: string; conflictError?: boolean }> {
+export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; id?: string; error?: string, conflictError?: boolean }> {
     const validation = TelepresenciaEventSchema.safeParse(data);
     if (!validation.success) {
-        return { error: "Validation failed", issues: validation.error.issues };
+        return { success: false, error: "Validation failed", issues: validation.error.issues };
     }
+    const validatedData = validation.data;
 
     try {
         const eventsCollection = collection(db, 'telepresencia');
@@ -1484,17 +1485,17 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         // Check for conflicts
         const q = query(
             eventsCollection,
-            where('end', '>', Timestamp.fromDate(validation.data.start)),
-            where('start', '<', Timestamp.fromDate(validation.data.end))
+            where('end', '>', Timestamp.fromDate(validatedData.start)),
+            where('start', '<', Timestamp.fromDate(validatedData.end))
         );
         const overlappingEventsSnap = await getDocs(q);
         const overlappingEvents = overlappingEventsSnap.docs.map(doc => doc.data() as TelepresenciaEventData);
 
-        const newRooms = validation.data.rooms;
-        for (const room of newRooms) {
+        for (const room of validatedData.rooms) {
             for (const existingEvent of overlappingEvents) {
                 if (existingEvent.rooms && existingEvent.rooms.includes(room)) {
                     return { 
+                        success: false,
                         error: `La sala "${room.replace(/_/g, ' ')}" ya está ocupada de ${format(existingEvent.start, 'p')} a ${format(existingEvent.end, 'p')}. Por favor, elige otro horario.`,
                         conflictError: true 
                     };
@@ -1504,21 +1505,44 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
 
         const newEventRef = doc(collection(db, 'telepresencia'));
         const payload = {
-            ...validation.data,
-            start: Timestamp.fromDate(validation.data.start),
-            end: Timestamp.fromDate(validation.data.end),
+            ...validatedData,
+            start: Timestamp.fromDate(validatedData.start),
+            end: Timestamp.fromDate(validatedData.end),
         };
         await setDoc(newEventRef, payload);
         
         revalidatePath('/utilidades/telepresencia');
-        return { id: newEventRef.id };
+        return { success: true, id: newEventRef.id };
 
     } catch (error: any) {
         console.error("Error saving telepresencia event: ", error);
         if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' && error.message.includes('requires an index')) {
-          return { error: 'La base de datos requiere una configuración de índice para esta consulta. Por favor, contacta al administrador.' };
+          return { success: false, error: 'La base de datos requiere una configuración de índice para esta consulta. Por favor, contacta al administrador.' };
         }
-        return { error: `Failed to save event. Details: ${error.message}` };
+        return { success: false, error: `Failed to save event. Details: ${error.message}` };
+    }
+}
+
+export async function updateTelepresenciaEvent(id: string, data: TelepresenciaEventData): Promise<{ success: boolean; error?: string, conflictError?: boolean }> {
+    const validation = TelepresenciaEventSchema.safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed", issues: validation.error.issues };
+    }
+    const validatedData = validation.data;
+    const docRef = doc(db, 'telepresencia', id);
+
+    try {
+        const payload = {
+            ...validatedData,
+            start: Timestamp.fromDate(validatedData.start),
+            end: Timestamp.fromDate(validatedData.end),
+        };
+        await updateDoc(docRef, payload as any);
+        revalidatePath('/utilidades/telepresencia');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating telepresencia event: ", error);
+        return { success: false, error: `Failed to update event. Details: ${error.message}` };
     }
 }
 
@@ -1567,6 +1591,7 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
+
 
 
 

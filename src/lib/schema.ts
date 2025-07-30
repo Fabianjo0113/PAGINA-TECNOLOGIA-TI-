@@ -402,7 +402,7 @@ export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 export const TelepresenciaRoomEnum = [
   'SALA_TI', 'SALA_GERENCIA', 'SALA_MAGANGUE', 'SALA_EL_CARMEN', 
   'SALA_RONDA_REAL', 'SALA_CONCEPCION', 'SALA_BARRANQUILLA', 
-  'SALA_SANTA_MARTA', 'SALA_SINCELEJO', 'SALA_MONTERIA', 'OTRA'
+  'SALA_SANTA_MARTA', 'SALA_SINCELEJO', 'SALA_MONTERIA', 'OTRA', 'TODAS'
 ] as const;
 
 export const TelepresenciaEventSchema = z.object({
@@ -422,6 +422,7 @@ export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
       
 
     
+
 
 
 
