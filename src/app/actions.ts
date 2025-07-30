@@ -1472,7 +1472,7 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
 }
 
 // --- Telepresencia Actions ---
-export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ id?: string; error?: string; issues?: ZodIssue[]; conflictError?: boolean }> {
+export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ id?: string; error?: string; conflictError?: boolean }> {
     const validation = TelepresenciaEventSchema.safeParse(data);
     if (!validation.success) {
         return { error: "Validation failed", issues: validation.error.issues };
@@ -1494,7 +1494,6 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         for (const room of newRooms) {
             for (const existingEvent of overlappingEvents) {
                 if (existingEvent.rooms && existingEvent.rooms.includes(room)) {
-                    // This is a simplified error message. You might need to adjust translations for room names.
                     return { 
                         error: `La sala "${room.replace(/_/g, ' ')}" ya está ocupada de ${format(existingEvent.start, 'p')} a ${format(existingEvent.end, 'p')}. Por favor, elige otro horario.`,
                         conflictError: true 
@@ -1516,6 +1515,9 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
 
     } catch (error: any) {
         console.error("Error saving telepresencia event: ", error);
+        if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' && error.message.includes('requires an index')) {
+          return { error: 'La base de datos requiere una configuración de índice para esta consulta. Por favor, contacta al administrador.' };
+        }
         return { error: `Failed to save event. Details: ${error.message}` };
     }
 }
@@ -1565,6 +1567,7 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
+
 
 
 
