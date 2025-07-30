@@ -37,7 +37,6 @@ const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
     'SALA_SINCELEJO': 'Sincelejo',
     'SALA_MONTERIA': 'Montería',
     'OTRA': 'Otra',
-    'TODAS': 'TODAS LAS SALAS'
 };
 
 const allRooms = TelepresenciaRoomEnum.filter(r => r !== 'TODAS');
@@ -91,7 +90,9 @@ export default function TelepresenciaPage() {
     const modifiersClassNames = { hasEvent: 'has-event' };
     
     const eventsOnSelectedDate = useMemo(() => {
-        return events.filter(event => isSameDay(event.start, selectedDate));
+        return events
+            .filter(event => isSameDay(event.start, selectedDate))
+            .sort((a, b) => a.start.getTime() - b.start.getTime());
     }, [events, selectedDate]);
     
     const roomAvailability = useMemo(() => {
@@ -309,4 +310,3 @@ export default function TelepresenciaPage() {
         </div>
     );
 }
-
