@@ -324,15 +324,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         pdf.addImage(headerImageBuffer as any, 'PNG', margin, currentY, contentWidth, headerPdfHeight);
         currentY += headerPdfHeight + 2;
         
-        // Title and Consecutivo
         pdf.setFontSize(8).setFont("helvetica", "bold");
-        pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", margin, currentY);
-        pdf.setTextColor(255, 0, 0);
-        pdf.setFontSize(10);
-        const consecutivoText = acta.consecutivo || 'ACTA-XXXX';
-        const consecutivoWidth = pdf.getStringUnitWidth(consecutivoText) * pdf.getFontSize() / pdf.internal.scaleFactor;
-        pdf.text(consecutivoText, pageWidth - margin - consecutivoWidth, currentY);
-        pdf.setTextColor(0, 0, 0);
+        pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", margin, currentY, { align: 'center' });
         currentY += 8;
 
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
@@ -367,13 +360,19 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             margin: { left: margin, right: margin }
         });
         currentY = (pdf as any).lastAutoTable.finalY + 5;
+        
+        const equiposBody = Array.isArray(acta.equipos) ? acta.equipos.map(eq => [
+            eq.tipo || '',
+            `Modelo: ${eq.modelo || ''}`,
+            `Serial: ${eq.serial || ''}`,
+            `Placa: ${eq.placa || ''}`
+        ]) : [['No se han agregado equipos.', '', '', '']];
+
 
         (pdf as any).autoTable({
             startY: currentY,
-            head: [[{ content: "Datos del Equipo y dispositivos", styles: { halign: 'center', fontStyle: 'bold' } }]],
-            body: Array.isArray(acta.equipos) ? acta.equipos?.map(eq => [
-                `Tipo: ${eq.tipo || ''}   Modelo: ${eq.modelo || ''}   Serial: ${eq.serial || ''}   Placa: ${eq.placa || ''}`
-            ]) : [['No se han agregado equipos.']],
+            head: [[{ content: "Datos del Equipo y dispositivos", colSpan: 4, styles: { halign: 'center', fontStyle: 'bold' } }]],
+            body: equiposBody,
              theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             headStyles: { fillColor: [230, 230, 230], textColor: 0 },

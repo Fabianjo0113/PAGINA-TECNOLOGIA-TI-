@@ -316,12 +316,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   style={{ backgroundImage: `url('https://i.ibb.co/DZ4D1TL/ECABEZADO.png')` }}
                 >
                 </div>
-                 <div className="absolute bottom-1 right-4 text-right">
-                    <p className="text-lg font-bold text-red-600 font-sans">
-                      {initialData?.consecutivo || 'ACTA-XXXX'}
-                    </p>
-                </div>
-                <div className="text-center font-bold text-xs p-1 bg-gray-100 border-b border-t border-gray-300">
+                <div className="p-1 text-center font-bold text-xs bg-gray-100 border-b border-t border-gray-300">
                     FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
                 </div>
               </div>
@@ -435,7 +430,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                       <div className="flex flex-wrap items-center gap-2 mb-2 p-2">
                           <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
                               <SelectTrigger className="w-full sm:w-[280px] h-8 text-xs">
-                                  <SelectValue placeholder="Seleccione un tipo de equipo" />
+                                  <SelectValue placeholder="Seleccione un tipo de equipo para agregar" />
                               </SelectTrigger>
                               <SelectContent>
                                   <SelectGroup>
@@ -449,28 +444,28 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                               </SelectContent>
                           </Select>
                           <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo} className="h-8 text-xs">
-                              <PlusCircle className="mr-2 h-4 w-4" /> Agregar
+                              <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
                           </Button>
                       </div>
                   )}
 
                   <div className="overflow-x-auto">
-                      <Table className="min-w-full border-collapse">
-                          <TableBody>
+                      <Table className="min-w-full border-collapse text-xs">
+                           <TableBody>
                               {fields.map((field, index) => (
-                                  <TableRow key={field.id} className="[&_td]:p-0 text-xs border-b border-black last:border-b-0">
+                                  <TableRow key={field.id} className="[&_td]:p-0 border-b border-black last:border-b-0">
                                       <TableCell className="font-semibold border-r border-black w-[120px] p-1">{field.tipo.replace(/_/g, ' ')}:</TableCell>
                                       <TableCell className="border-r border-black">
-                                        <div className="flex items-start">
-                                            <span className="p-1 font-semibold">Modelo:</span>
+                                        <div className="flex items-center">
+                                            <span className="p-1 font-semibold shrink-0">Modelo:</span>
                                             {readOnly ? <span className="p-1">{form.getValues(`equipos.${index}.modelo`) || ''}</span> : 
                                                 <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field: formField }) => (<Input {...formField} value={formField.value || ''} className="flex-grow h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>)} />
                                             }
                                         </div>
                                       </TableCell>
                                       <TableCell className="border-r border-black">
-                                         <div className="flex items-start">
-                                            <span className="p-1 font-semibold">Serial:</span>
+                                         <div className="flex items-center">
+                                            <span className="p-1 font-semibold shrink-0">Serial:</span>
                                             {readOnly ? <span className="p-1">{form.getValues(`equipos.${index}.serial`) || ''}</span> :
                                                 <div className="flex items-center gap-1 flex-grow">
                                                     <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (<Input {...formField} value={formField.value || ''} disabled={isSearchingSerial} className="flex-grow h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>)} />
@@ -482,10 +477,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                         </div>
                                       </TableCell>
                                       <TableCell>
-                                        <div className="flex items-start">
-                                           <span className="p-1 font-semibold">Placa:</span>
+                                        <div className="flex items-center">
+                                           <span className="p-1 font-semibold shrink-0">Placa:</span>
                                            {readOnly ? <span className="p-1">{form.getValues(`equipos.${index}.placa`) || ''}</span> :
-                                              <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<Input {...formField} value={formField.value || ''} className="h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>)} />
+                                              <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field: formField }) => (<Input {...formField} value={formField.value || ''} className="flex-grow h-full p-1 border-0 rounded-none bg-transparent focus-visible:ring-0"/>)} />
                                           }
                                           {!readOnly && (
                                               <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="h-6 w-6 ml-auto">
