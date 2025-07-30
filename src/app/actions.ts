@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays } from 'date-fns';
+import { addMonths, isPast, differenceInDays, format } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -1472,13 +1472,37 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
 }
 
 // --- Telepresencia Actions ---
-export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ id?: string; error?: string; issues?: ZodIssue[]; conflictError?: boolean }> {
     const validation = TelepresenciaEventSchema.safeParse(data);
     if (!validation.success) {
         return { error: "Validation failed", issues: validation.error.issues };
     }
 
     try {
+        const eventsCollection = collection(db, 'telepresencia');
+        
+        // Check for conflicts
+        const q = query(
+            eventsCollection,
+            where('end', '>', Timestamp.fromDate(validation.data.start)),
+            where('start', '<', Timestamp.fromDate(validation.data.end))
+        );
+        const overlappingEventsSnap = await getDocs(q);
+        const overlappingEvents = overlappingEventsSnap.docs.map(doc => doc.data() as TelepresenciaEventData);
+
+        const newRooms = validation.data.rooms;
+        for (const room of newRooms) {
+            for (const existingEvent of overlappingEvents) {
+                if (existingEvent.rooms && existingEvent.rooms.includes(room)) {
+                    // This is a simplified error message. You might need to adjust translations for room names.
+                    return { 
+                        error: `La sala "${room.replace(/_/g, ' ')}" ya está ocupada de ${format(existingEvent.start, 'p')} a ${format(existingEvent.end, 'p')}. Por favor, elige otro horario.`,
+                        conflictError: true 
+                    };
+                }
+            }
+        }
+
         const newEventRef = doc(collection(db, 'telepresencia'));
         const payload = {
             ...validation.data,
@@ -1541,5 +1565,6 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
+
 
 

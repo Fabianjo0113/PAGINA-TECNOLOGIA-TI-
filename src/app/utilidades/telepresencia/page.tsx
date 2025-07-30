@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -129,7 +130,7 @@ export default function TelepresenciaPage() {
             setIsDialogOpen(false);
             fetchEvents();
         } else {
-            toast({ title: 'Error', description: result.error || 'No se pudo agendar la sala.', variant: 'destructive' });
+            toast({ title: 'Error al Agendar', description: result.error || 'No se pudo agendar la sala.', variant: 'destructive' });
         }
     };
     
