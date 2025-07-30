@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +16,7 @@ import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoo
 import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
-import { format, setHours, setMinutes } from 'date-fns';
+import { format, setHours, setMinutes, startOfDay } from 'date-fns';
 import { Loader2, Trash2 } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -80,6 +80,18 @@ export default function TelepresenciaPage() {
         fetchEvents();
     }, [fetchEvents]);
     
+    const eventDates = useMemo(() => {
+        return events.map(event => startOfDay(event.start));
+    }, [events]);
+
+    const modifiers = {
+        hasEvent: eventDates,
+    };
+
+    const modifiersClassNames = {
+        hasEvent: 'has-event',
+    };
+
     const handleDayClick = (day: Date) => {
         setSelectedDate(day);
         const start = setMinutes(setHours(day, 8), 0);
@@ -124,6 +136,12 @@ export default function TelepresenciaPage() {
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <style>{`
+                .has-event:not(.rdp-day_selected) {
+                    background-color: hsl(var(--primary) / 0.1);
+                    color: hsl(var(--primary));
+                }
+            `}</style>
             <Card className="md:col-span-2">
                 <CardContent className="p-2">
                     <Calendar
@@ -132,15 +150,17 @@ export default function TelepresenciaPage() {
                         onSelect={(date) => date && setSelectedDate(date)}
                         locale={es}
                         className="w-full"
+                        modifiers={modifiers}
+                        modifiersClassNames={modifiersClassNames}
                         components={{
                             DayContent: ({ date }) => {
-                                const dayEvents = events.filter(event => format(event.start, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd'));
+                                const hasEvent = eventDates.some(eventDate => isSameDay(eventDate, date));
                                 return (
                                     <>
                                         <div className="relative w-full h-full flex items-center justify-center">
                                           {date.getDate()}
-                                          {dayEvents.length > 0 && (
-                                              <div className="absolute bottom-1 w-1 h-1 bg-primary rounded-full"></div>
+                                          {hasEvent && (
+                                              <div className="absolute bottom-1 w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
                                           )}
                                         </div>
                                     </>
