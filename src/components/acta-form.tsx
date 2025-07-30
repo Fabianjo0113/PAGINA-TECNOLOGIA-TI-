@@ -422,12 +422,12 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     </div>
                 </section>
 
-              <div>
-                <section className={cn("border-t-0 border border-black", readOnly ? "bg-transparent" : "bg-white")}>
+              <div className="space-y-0">
+                <section className={cn("border border-black", readOnly ? "bg-transparent" : "bg-white")}>
                   <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Datos del Equipo y dispositivos</h2>
                   
                   {!readOnly && (
-                      <div className="flex flex-wrap items-center gap-2 mb-2 p-2">
+                      <div className="flex flex-wrap items-center gap-2 p-2 border-b border-black">
                           <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
                               <SelectTrigger className="w-full sm:w-[280px] h-8 text-xs">
                                   <SelectValue placeholder="Seleccione un tipo de equipo para agregar" />

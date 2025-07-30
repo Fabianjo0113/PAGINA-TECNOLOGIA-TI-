@@ -8,7 +8,7 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, SectionType, convertInchesToTwip, VerticalAlign, ShadingType } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, SectionType, VerticalAlign, ShadingType } from 'docx';
 import { saveAs } from 'file-saver';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, ComponentesEnum } from '@/lib/schema';
 import { format } from 'date-fns';
@@ -86,7 +86,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const createCheckCell = (checked?: boolean) => new TableCell({
             children: [new Paragraph({ text: checked ? "X" : "", alignment: AlignmentType.CENTER })],
             borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
-            width: { size: convertInchesToTwip(0.5), type: WidthType.DXA }
+            width: { size: 5, type: WidthType.PERCENTAGE }
         });
 
         const createSectionTable = (title: string, tasks: string[], taskData: any) => {
@@ -150,41 +150,39 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const day = format(date, 'dd');
 
         const fechaTable = new Table({
-          width: { size: 100, type: WidthType.PERCENTAGE },
-          rows: [
-            new TableRow({ children: [ new TableCell({ children: [new Paragraph({ text: "FECHA", style: "tableHeader" })], verticalAlign: VerticalAlign.CENTER, rowSpan: 2 }), new TableCell({ children: [new Paragraph({ text: "AÑO", style: "tableHeader" })] }), new TableCell({ children: [new Paragraph({ text: "MES", style: "tableHeader" })] }), new TableCell({ children: [new Paragraph({ text: "DIA", style: "tableHeader" })] }) ] }),
-            new TableRow({ children: [ new TableCell({ children: [new Paragraph(year)] }), new TableCell({ children: [new Paragraph(month)] }), new TableCell({ children: [new Paragraph(day)] }) ] }),
-            new TableRow({ children: [ new TableCell({ children: [new Paragraph({ text: "Semestre", style: "tableHeader" })] }), new TableCell({ children: [new Paragraph(acta.semestre || '')], columnSpan: 3, }) ] }),
-          ]
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+                new TableRow({ children: [ new TableCell({ children: [new Paragraph({ text: "FECHA", style: "tableHeader" })], verticalAlign: VerticalAlign.CENTER, rowSpan: 2, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph({ text: "AÑO", style: "tableHeader" })], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph({ text: "MES", style: "tableHeader" })], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph({ text: "DIA", style: "tableHeader" })], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }) ] }),
+                new TableRow({ children: [ new TableCell({ children: [new Paragraph(year)], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(month)], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(day)], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }) ] }),
+                new TableRow({ children: [ new TableCell({ children: [new Paragraph({ text: "Semestre", style: "tableHeader" })], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(acta.semestre || '')], columnSpan: 3, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }) ] }),
+            ]
         });
 
         const userInfoTable = new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
           rows: [
-            new TableRow({ children: [ new TableCell({ children: [new Paragraph("Nombre de Usuario:")] }), new TableCell({ children: [new Paragraph(acta.nombreUsuario || '')], columnSpan: 2 }), new TableCell({ children: [new Paragraph("Cédula:")] }), new TableCell({ children: [new Paragraph(acta.cedula || '')] }) ] }),
-            new TableRow({ children: [ new TableCell({ children: [new Paragraph("Cargo:")] }), new TableCell({ children: [new Paragraph(acta.cargo || '')], columnSpan: 2 }), new TableCell({ children: [new Paragraph("Nivel:")] }), new TableCell({ children: [new Paragraph(acta.nivel || '')] }) ] }),
-            new TableRow({ children: [ new TableCell({ children: [new Paragraph("Sede:")] }), new TableCell({ children: [new Paragraph(acta.sede || '')] }), new TableCell({ children: [new Paragraph("Piso:")] }), new TableCell({ children: [new Paragraph(acta.piso || '')] }), new TableCell({ children: [new Paragraph(`Tel: ${acta.tel || 'N/A'}`)] }) ] }),
+            new TableRow({ children: [ new TableCell({ children: [new Paragraph("Nombre de Usuario:")], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(acta.nombreUsuario || '')], columnSpan: 2, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph("Cédula:")], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(acta.cedula || '')], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }) ] }),
+            new TableRow({ children: [ new TableCell({ children: [new Paragraph("Cargo:")], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(acta.cargo || '')], columnSpan: 2, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph("Nivel:")], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(acta.nivel || '')], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }) ] }),
+            new TableRow({ children: [ new TableCell({ children: [new Paragraph("Sede:")], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(acta.sede || '')], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph("Piso:")], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(acta.piso || '')], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }), new TableCell({ children: [new Paragraph(`Tel: ${acta.tel || 'N/A'}`)], borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} }) ] }),
           ]
         });
 
         const mainInfoTable = new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
-            columnWidths: [40, 60],
-            rows: [ new TableRow({ children: [ new TableCell({ children: [fechaTable] }), new TableCell({ children: [userInfoTable] }) ] }) ]
+            columnWidths: [42, 58],
+            rows: [ new TableRow({ children: [ new TableCell({ children: [fechaTable], borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }} }), new TableCell({ children: [userInfoTable], borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }} }) ], borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }} }) ]
         });
         
         const equiposTable = new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
-            columnWidths: [25, 25, 25, 25],
             rows: [
-                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Datos del Equipo y dispositivos", style: "sectionTitle" })], columnSpan: 4, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" } })] }),
-                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Tipo", style: "tableHeader"})]}), new TableCell({ children: [new Paragraph({ text: "Modelo", style: "tableHeader"})]}), new TableCell({ children: [new Paragraph({ text: "Serial", style: "tableHeader"})]}), new TableCell({ children: [new Paragraph({ text: "Placa", style: "tableHeader"})]})] }),
+                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Datos del Equipo y dispositivos", style: "sectionTitle" })], columnSpan: 4, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" }, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} })] }),
                 ...(acta.equipos || []).map(eq => new TableRow({
                     children: [
-                        new TableCell({ children: [new Paragraph(`${eq.tipo || ''}`)]}),
-                        new TableCell({ children: [new Paragraph(`${eq.modelo || ''}`)]}),
-                        new TableCell({ children: [new Paragraph(`${eq.serial || ''}`)]}),
-                        new TableCell({ children: [new Paragraph(`${eq.placa || ''}`)]}),
+                        new TableCell({ children: [new Paragraph({text: `${eq.tipo || ''}:`, style: 'tableHeader'})]}),
+                        new TableCell({ children: [new Paragraph({text: `Modelo: ${eq.modelo || ''}`})]}),
+                        new TableCell({ children: [new Paragraph({text: `Serial: ${eq.serial || ''}`})]}),
+                        new TableCell({ children: [new Paragraph({text: `Placa: ${eq.placa || ''}`})]}),
                     ]
                 }))
             ]
@@ -196,7 +194,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Componentes", style: "sectionTitle" })], columnSpan: ComponentesEnum.length, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" } })]}),
                 new TableRow({
                     children: ComponentesEnum.map(comp => new TableCell({
-                        children: [new Paragraph({ text: `${acta.componentes?.[comp] ? '[X]' : '[ ]'} ${comp}`})]
+                        children: [new Paragraph({ text: `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`})]
                     }))
                 }),
                 new TableRow({ children: [new TableCell({ children: [new Paragraph(`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`)], columnSpan: ComponentesEnum.length })]})
@@ -210,8 +208,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     { id: "sectionTitle", name: "Section Title", basedOn: "Normal", run: { bold: true, size: 20, color: "000000" }, paragraph: { alignment: AlignmentType.CENTER } },
                     { id: "tableHeader", name: "Table Header", basedOn: "Normal", run: { bold: true }, paragraph: { alignment: AlignmentType.CENTER } },
                     { id: "tableCell", name: "Table Cell", basedOn: "Normal" },
-                     { id: "docTitle", name: "Document Title", basedOn: "Normal", run: { bold: true, size: 20 }, paragraph: { alignment: AlignmentType.LEFT } },
-                    { id: "consecutivoTitle", name: "Consecutivo Title", basedOn: "Normal", run: { bold: true, size: 24, color: "FF0000" }, paragraph: { alignment: AlignmentType.RIGHT } },
                 ]
             },
             sections: [{
@@ -354,7 +350,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
-            tableWidth: contentWidth * 0.4 - 1, // small gap between tables
+            tableWidth: contentWidth * 0.4 - 1,
             margin: { left: margin }
         });
 
@@ -374,10 +370,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         currentY = (pdf as any).lastAutoTable.finalY + 3;
         
         const equiposBody = Array.isArray(acta.equipos) ? acta.equipos.map(eq => [
-            eq.tipo || '',
-            eq.modelo || '',
-            eq.serial || '',
-            eq.placa || ''
+            { content: `${eq.tipo || ''}:`, styles: { fontStyle: 'bold' } },
+            `Modelo: ${eq.modelo || ''}`,
+            `Serial: ${eq.serial || ''}`,
+            `Placa: ${eq.placa || ''}`
         ]) : [['No se han agregado equipos.', '', '', '']];
 
 
@@ -385,7 +381,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             startY: currentY,
             head: [
               [{ content: "Datos del Equipo y dispositivos", colSpan: 4, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }],
-              ['Tipo', 'Modelo', 'Serial', 'Placa']
             ],
             body: equiposBody,
             theme: 'grid',
@@ -396,7 +391,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         currentY = (pdf as any).lastAutoTable.finalY + 3;
 
         const componentesBody = [
-          ComponentesEnum.map(comp => `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`).join('   ')
+          ComponentesEnum.map(comp => `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`)
         ];
         
         (pdf as any).autoTable({
