@@ -26,6 +26,7 @@ import AgendaLoading from './loading';
 type Evento = TelepresenciaEventData & { id: string };
 
 const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
+    'TODAS': 'TODAS LAS SALAS',
     'SALA_TI': 'Sala TI',
     'SALA_GERENCIA': 'Sala Gerencia',
     'SALA_MAGANGUE': 'Magangué',

@@ -1472,25 +1472,53 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
 
 // --- Telepresencia Actions ---
 export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
-  const validation = TelepresenciaEventSchema.safeParse(data);
-  if (!validation.success) {
-    return { error: "Validation failed", issues: validation.error.issues };
-  }
+    const validation = TelepresenciaEventSchema.safeParse(data);
+    if (!validation.success) {
+        return { error: "Validation failed", issues: validation.error.issues };
+    }
 
-  try {
-    const payload = {
-      ...validation.data,
-      start: Timestamp.fromDate(validation.data.start),
-      end: Timestamp.fromDate(validation.data.end),
-    };
-    const docRef = await addDoc(collection(db, 'telepresencia'), payload);
-    revalidatePath('/utilidades/telepresencia');
-    return { id: docRef.id };
-  } catch (error: any) {
-    console.error("Error saving telepresencia event: ", error);
-    return { error: `Failed to save event. Details: ${error.message}` };
-  }
+    const { room, ...restOfData } = validation.data;
+
+    try {
+        if (room === 'TODAS') {
+            const batch = writeBatch(db);
+            const mainRooms: (typeof TelepresenciaRoomEnum)[number][] = [
+                'SALA_TI', 'SALA_GERENCIA', 'SALA_MAGANGUE', 'SALA_EL_CARMEN', 
+                'SALA_RONDA_REAL', 'SALA_CONCEPCION', 'SALA_BARRANQUILLA', 
+                'SALA_SANTA_MARTA', 'SALA_SINCELEJO', 'SALA_MONTERIA'
+            ];
+
+            mainRooms.forEach(mainRoom => {
+                const newEventRef = doc(collection(db, 'telepresencia'));
+                const payload = {
+                    ...restOfData,
+                    room: mainRoom,
+                    start: Timestamp.fromDate(restOfData.start),
+                    end: Timestamp.fromDate(restOfData.end),
+                };
+                batch.set(newEventRef, payload);
+            });
+
+            await batch.commit();
+            revalidatePath('/utilidades/telepresencia');
+            return { id: 'batch-operation' }; // Return a generic ID for batch operations
+
+        } else {
+            const payload = {
+                ...validation.data,
+                start: Timestamp.fromDate(validation.data.start),
+                end: Timestamp.fromDate(validation.data.end),
+            };
+            const docRef = await addDoc(collection(db, 'telepresencia'), payload);
+            revalidatePath('/utilidades/telepresencia');
+            return { id: docRef.id };
+        }
+    } catch (error: any) {
+        console.error("Error saving telepresencia event: ", error);
+        return { error: `Failed to save event. Details: ${error.message}` };
+    }
 }
+
 
 export async function getTelepresenciaEvents(): Promise<(TelepresenciaEventData & { id: string })[]> {
   try {
@@ -1536,3 +1564,4 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
+

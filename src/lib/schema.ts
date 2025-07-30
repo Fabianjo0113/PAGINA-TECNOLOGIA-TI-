@@ -400,7 +400,7 @@ export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
 // --- Schema para Agendamiento de Telepresencia ---
 export const TelepresenciaRoomEnum = [
-  'SALA_TI', 'SALA_GERENCIA', 'SALA_MAGANGUE', 'SALA_EL_CARMEN', 
+  'TODAS', 'SALA_TI', 'SALA_GERENCIA', 'SALA_MAGANGUE', 'SALA_EL_CARMEN', 
   'SALA_RONDA_REAL', 'SALA_CONCEPCION', 'SALA_BARRANQUILLA', 
   'SALA_SANTA_MARTA', 'SALA_SINCELEJO', 'SALA_MONTERIA', 'OTRA'
 ] as const;
@@ -422,5 +422,6 @@ export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
       
 
     
+
 
 
