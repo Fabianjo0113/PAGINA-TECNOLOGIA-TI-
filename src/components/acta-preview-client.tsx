@@ -190,7 +190,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         const componentesTable = new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
-            columnWidths: [14, 14, 14, 14, 14, 14, 16],
             rows: [
                 new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Componentes", style: "sectionTitle" })], columnSpan: 7, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" }, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} })]}),
                 new TableRow({
