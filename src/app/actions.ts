@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData, TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -68,8 +68,8 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
           if (existingInventory.empty) {
             // Equipment does not exist, prepare to create it
             const newInventoryItem: Omit<InventarioEquipoData, 'id' | 'createdAt'> & {createdAt? : Date} = {
-              numeroSerie: equipo.serial,
               nombreEquipo: `Equipo de ${validatedData.nombreUsuario}`,
+              numeroSerie: equipo.serial,
               activoFijo: equipo.placa,
               modelo: equipo.modelo,
               tipoEquipo: equipo.tipo.toLowerCase(),
@@ -1470,9 +1470,69 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
   }
 }
 
+// --- Telepresencia Actions ---
+export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = TelepresenciaEventSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  try {
+    const payload = {
+      ...validation.data,
+      start: Timestamp.fromDate(validation.data.start),
+      end: Timestamp.fromDate(validation.data.end),
+    };
+    const docRef = await addDoc(collection(db, 'telepresencia'), payload);
+    revalidatePath('/utilidades/telepresencia');
+    return { id: docRef.id };
+  } catch (error: any) {
+    console.error("Error saving telepresencia event: ", error);
+    return { error: `Failed to save event. Details: ${error.message}` };
+  }
+}
+
+export async function getTelepresenciaEvents(): Promise<(TelepresenciaEventData & { id: string })[]> {
+  try {
+    const eventsCollection = collection(db, 'telepresencia');
+    const q = query(eventsCollection, orderBy('start', 'asc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        start: (data.start as Timestamp).toDate(),
+        end: (data.end as Timestamp).toDate(),
+      } as TelepresenciaEventData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching telepresencia events: ", error);
+    return [];
+  }
+}
+
+export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: boolean; error?: string; }> {
+  if (!id) {
+    return { error: "Event ID is required." };
+  }
+  try {
+    await deleteDoc(doc(db, 'telepresencia', id));
+    revalidatePath('/utilidades/telepresencia');
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error deleting telepresencia event: ", error);
+    return { error: `Failed to delete event. Details: ${error.message}` };
+  }
+}
+      
+
+
     
 
       
 
+
+    
 
     
