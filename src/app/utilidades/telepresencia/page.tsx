@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -16,7 +17,7 @@ import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEven
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
 import { format, setHours, setMinutes, startOfDay, isSameDay } from 'date-fns';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2, Video } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -134,71 +135,89 @@ export default function TelepresenciaPage() {
     }
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <style>{`
-                .has-event:not(.rdp-day_selected) {
-                    background-color: hsl(var(--primary) / 0.1);
-                    color: hsl(var(--primary));
-                }
-            `}</style>
-            <Card className="md:col-span-2">
-                <CardContent className="p-2">
-                    <Calendar
-                        mode="single"
-                        selected={selectedDate}
-                        onSelect={(date) => date && setSelectedDate(date)}
-                        locale={es}
-                        className="w-full"
-                        modifiers={modifiers}
-                        modifiersClassNames={modifiersClassNames}
-                        components={{
-                            DayContent: ({ date }) => {
-                                const hasEvent = eventDates.some(eventDate => isSameDay(eventDate, date));
-                                return (
-                                    <>
-                                        <div className="relative w-full h-full flex items-center justify-center">
-                                          {date.getDate()}
-                                          {hasEvent && (
-                                              <div className="absolute bottom-1 w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                                          )}
-                                        </div>
-                                    </>
-                                );
-                            }
-                        }}
-                    />
-                </CardContent>
-            </Card>
+        <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <style>{`
+                    .has-event:not(.rdp-day_selected) {
+                        background-color: hsl(var(--primary) / 0.1);
+                        color: hsl(var(--primary));
+                    }
+                `}</style>
+                <Card className="md:col-span-2">
+                    <CardContent className="p-2">
+                        <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            onSelect={(date) => date && setSelectedDate(date)}
+                            locale={es}
+                            className="w-full"
+                            modifiers={modifiers}
+                            modifiersClassNames={modifiersClassNames}
+                            components={{
+                                DayContent: ({ date }) => {
+                                    const hasEvent = eventDates.some(eventDate => isSameDay(eventDate, date));
+                                    return (
+                                        <>
+                                            <div className="relative w-full h-full flex items-center justify-center">
+                                            {date.getDate()}
+                                            {hasEvent && (
+                                                <div className="absolute bottom-1 w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                                            )}
+                                            </div>
+                                        </>
+                                    );
+                                }
+                            }}
+                        />
+                    </CardContent>
+                </Card>
 
-            <Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Agendamientos para <br/> {format(selectedDate, 'PPP', { locale: es })}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="space-y-4">
+                            {eventsOnSelectedDate.length > 0 ? (
+                                eventsOnSelectedDate.map(event => (
+                                    <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
+                                        <p className="font-semibold">{event.title}</p>
+                                        <p className="text-xs text-muted-foreground">{roomTranslations[event.room]} | {event.user}</p>
+                                        {event.observation && <p className="text-xs mt-1 italic">"{event.observation}"</p>}
+                                        <p className="text-xs mt-1">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
+                                        <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={() => handleDelete(event.id)}
+                                        >
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </div>
+                                ))
+                            ) : (
+                                <p className="text-sm text-muted-foreground">No hay salas agendadas para esta fecha.</p>
+                            )}
+                            <Button onClick={() => handleDayClick(selectedDate)} className="w-full">
+                                Agendar en esta fecha
+                            </Button>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+
+             <Card>
                 <CardHeader>
-                    <CardTitle>Agendamientos para <br/> {format(selectedDate, 'PPP', { locale: es })}</CardTitle>
+                    <CardTitle>Salas de Telepresencia Disponibles</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-4">
-                        {eventsOnSelectedDate.length > 0 ? (
-                            eventsOnSelectedDate.map(event => (
-                                <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
-                                    <p className="font-semibold">{event.title}</p>
-                                    <p className="text-xs text-muted-foreground">{roomTranslations[event.room]} | {event.user}</p>
-                                    {event.observation && <p className="text-xs mt-1 italic">"{event.observation}"</p>}
-                                    <p className="text-xs mt-1">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
-                                     <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                                      onClick={() => handleDelete(event.id)}
-                                    >
-                                      <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </div>
-                            ))
-                        ) : (
-                            <p className="text-sm text-muted-foreground">No hay salas agendadas para esta fecha.</p>
-                        )}
-                        <Button onClick={() => handleDayClick(selectedDate)} className="w-full">
-                            Agendar en esta fecha
-                        </Button>
+                    <div className="grid grid-cols-2 gap-4">
+                        {TelepresenciaRoomEnum.filter(r => r !== 'TODAS').map(room => (
+                            <div key={room} className="flex items-center gap-3 p-2 bg-gray-50 rounded-md">
+                                <Video className="h-5 w-5 text-primary" />
+                                <span className="text-sm font-medium">{roomTranslations[room]}</span>
+                            </div>
+                        ))}
                     </div>
                 </CardContent>
             </Card>
@@ -255,3 +274,4 @@ export default function TelepresenciaPage() {
         </div>
     );
 }
+
