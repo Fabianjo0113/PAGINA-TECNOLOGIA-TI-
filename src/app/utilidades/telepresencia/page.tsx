@@ -1,0 +1,216 @@
+
+"use client";
+
+import { useState, useEffect, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
+import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { es } from 'date-fns/locale';
+import { format, setHours, setMinutes } from 'date-fns';
+import { Loader2, Trash2 } from 'lucide-react';
+import type { DateRange } from 'react-day-picker';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import AgendaLoading from './loading';
+
+type Evento = TelepresenciaEventData & { id: string };
+
+export default function TelepresenciaPage() {
+    const [events, setEvents] = useState<Evento[]>([]);
+    const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [userEmail, setUserEmail] = useState<string | null>(null);
+    const { toast } = useToast();
+
+    const form = useForm<TelepresenciaEventData>({
+        resolver: zodResolver(TelepresenciaEventSchema),
+        defaultValues: {
+            title: '',
+            room: 'SALA_TI',
+            user: '',
+            start: new Date(),
+            end: new Date(),
+        },
+    });
+
+    const fetchEvents = useCallback(async () => {
+        setIsLoading(true);
+        const fetchedEvents = await getTelepresenciaEvents();
+        setEvents(fetchedEvents.map(e => ({
+            ...e,
+            start: new Date(e.start),
+            end: new Date(e.end),
+        })));
+        setIsLoading(false);
+    }, []);
+
+    useEffect(() => {
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                setUserEmail(user.email);
+            }
+        });
+        fetchEvents();
+    }, [fetchEvents]);
+    
+    const handleDayClick = (day: Date) => {
+        setSelectedDate(day);
+        const start = setMinutes(setHours(day, 8), 0);
+        const end = setMinutes(setHours(day, 9), 0);
+        form.reset({
+            title: '',
+            room: 'SALA_TI',
+            user: userEmail || '',
+            start: start,
+            end: end,
+        });
+        setIsDialogOpen(true);
+    };
+
+    const onSubmit = async (data: TelepresenciaEventData) => {
+        const result = await saveTelepresenciaEvent(data);
+        if (result.id) {
+            toast({ title: 'Éxito', description: 'La sala ha sido agendada correctamente.' });
+            setIsDialogOpen(false);
+            fetchEvents();
+        } else {
+            toast({ title: 'Error', description: result.error || 'No se pudo agendar la sala.', variant: 'destructive' });
+        }
+    };
+    
+    const handleDelete = async (id: string) => {
+      const result = await deleteTelepresenciaEvent(id);
+      if (result.success) {
+        toast({ title: 'Éxito', description: 'El agendamiento ha sido eliminado.' });
+        fetchEvents();
+      } else {
+        toast({ title: 'Error', description: result.error || 'No se pudo eliminar el agendamiento.', variant: 'destructive' });
+      }
+    };
+    
+    const eventsOnSelectedDate = events.filter(event => format(event.start, 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'));
+
+    if (isLoading) {
+      return <AgendaLoading />;
+    }
+
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="md:col-span-2">
+                <CardContent className="p-2">
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => date && setSelectedDate(date)}
+                        locale={es}
+                        className="w-full"
+                        components={{
+                            DayContent: ({ date }) => {
+                                const dayEvents = events.filter(event => format(event.start, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd'));
+                                return (
+                                    <>
+                                        <div className="relative w-full h-full flex items-center justify-center">
+                                          {date.getDate()}
+                                          {dayEvents.length > 0 && (
+                                              <div className="absolute bottom-1 w-1 h-1 bg-primary rounded-full"></div>
+                                          )}
+                                        </div>
+                                    </>
+                                );
+                            }
+                        }}
+                    />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Agendamientos para <br/> {format(selectedDate, 'PPP', { locale: es })}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4">
+                        {eventsOnSelectedDate.length > 0 ? (
+                            eventsOnSelectedDate.map(event => (
+                                <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
+                                    <p className="font-semibold">{event.title}</p>
+                                    <p className="text-xs text-muted-foreground">{event.room.replace('_', ' ')} | {event.user}</p>
+                                    <p className="text-xs">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
+                                     <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                      onClick={() => handleDelete(event.id)}
+                                    >
+                                      <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </div>
+                            ))
+                        ) : (
+                            <p className="text-sm text-muted-foreground">No hay salas agendadas para esta fecha.</p>
+                        )}
+                        <Button onClick={() => handleDayClick(selectedDate)} className="w-full">
+                            Agendar en esta fecha
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Agendar Sala de Telepresencia</DialogTitle>
+                        <DialogDescription>
+                            Para el {format(selectedDate, 'PPP', { locale: es })}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                            <FormField control={form.control} name="title" render={({ field }) => (
+                                <FormItem><FormLabel>Título de la Reunión</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                             <FormField control={form.control} name="room" render={({ field }) => (
+                                <FormItem><FormLabel>Sala</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar sala" /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="SALA_TI">Sala TI</SelectItem>
+                                        <SelectItem value="SALA_GERENCIA">Sala Gerencia</SelectItem>
+                                        <SelectItem value="OTRA">Otra</SelectItem>
+                                    </SelectContent>
+                                </Select><FormMessage /></FormItem>
+                            )} />
+                            <div className="grid grid-cols-2 gap-4">
+                                <FormField control={form.control} name="start" render={({ field }) => (
+                                    <FormItem><FormLabel>Hora de Inicio</FormLabel><FormControl><Input type="time" {...field} value={format(field.value, 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(field.value, parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="end" render={({ field }) => (
+                                    <FormItem><FormLabel>Hora de Fin</FormLabel><FormControl><Input type="time" {...field} value={format(field.value, 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(field.value, parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                            </div>
+                            <FormField control={form.control} name="user" render={({ field }) => (
+                                <FormItem><FormLabel>Agendado por</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <DialogFooter>
+                                <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                                <Button type="submit" disabled={form.formState.isSubmitting}>
+                                    {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Agendar
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </Form>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}

@@ -297,7 +297,7 @@ export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
   
   // Main info
-  nombreEquipo: z.string().optional(),
+  nombreEquipo: z.string().optional().default(''),
   activoFijo: z.string().optional().default(''),
   numeroSerie: z.string().min(1, 'El número de serie es requerido.'),
   modelo: z.string().optional().default(''),
@@ -397,6 +397,22 @@ export const ViaticosDataSchema = z.object({
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
+
+// --- Schema para Agendamiento de Telepresencia ---
+export const TelepresenciaEventSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, "El título es requerido."),
+  start: z.date(),
+  end: z.date(),
+  user: z.string(),
+  room: z.enum(['SALA_TI', 'SALA_GERENCIA', 'OTRA']),
+}).refine(data => data.end > data.start, {
+    message: "La hora de fin debe ser posterior a la hora de inicio.",
+    path: ["end"],
+});
+
+export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
       
 
     
+
