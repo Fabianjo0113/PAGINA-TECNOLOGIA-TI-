@@ -8,9 +8,9 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, SectionType, convertInchesToTwip, VerticalAlign } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, SectionType, convertInchesToTwip, VerticalAlign, ShadingType } from 'docx';
 import { saveAs } from 'file-saver';
-import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
+import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, ComponentesEnum } from '@/lib/schema';
 import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -94,15 +94,20 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 children: [
                     new TableCell({ 
                         children: [new Paragraph({ text: "Descripción", style: "tableHeader" })],
+                        shading: { type: ShadingType.CLEAR, fill: "D9D9D9" },
                         borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
                     }),
                     new TableCell({ 
-                        children: [new Paragraph({ text: "Aplica", style: "tableHeader" })],
+                        children: [new Paragraph({ text: "APLICA", style: "tableHeader" })],
+                        shading: { type: ShadingType.CLEAR, fill: "D9D9D9" },
                         borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        width: { size: 10, type: WidthType.PERCENTAGE }
                     }),
                     new TableCell({ 
-                        children: [new Paragraph({ text: "No Aplica", style: "tableHeader" })],
+                        children: [new Paragraph({ text: "NO APLICA", style: "tableHeader" })],
+                        shading: { type: ShadingType.CLEAR, fill: "D9D9D9" },
                         borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        width: { size: 10, type: WidthType.PERCENTAGE }
                     }),
                 ]
             });
@@ -129,6 +134,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         children: [new TableCell({ 
                             children: [new Paragraph({ text: title, style: "sectionTitle" })], 
                             columnSpan: 3, 
+                            shading: { type: ShadingType.CLEAR, fill: "D9D9D9" },
                             borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} 
                         })],
                     }),
@@ -140,36 +146,82 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         const TitleAndConsecutivoTable = new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
-            borders: {
-                top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-                bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-                left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-                right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
-            },
+            borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, },
+            rows: [ new TableRow({ children: [ new TableCell({ children: [new Paragraph({ text: "", style: "docTitle" })], verticalAlign: VerticalAlign.CENTER, borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }}, }), new TableCell({ children: [new Paragraph({ text: actaData.consecutivo || 'ACTA-XXXX', alignment: AlignmentType.RIGHT, style: "consecutivoTitle" })], verticalAlign: VerticalAlign.CENTER, borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }}, }), ], }), ],
+        });
+
+        const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
+        const year = format(date, 'yyyy');
+        const month = format(date, 'MM');
+        const day = format(date, 'dd');
+
+        const userInfoTable = new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
                 new TableRow({
                     children: [
                         new TableCell({
-                            children: [new Paragraph({
-                                children: [new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 })],
-                                alignment: AlignmentType.LEFT,
-                            })],
-                            verticalAlign: VerticalAlign.CENTER,
-                             borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }},
+                            children: [
+                                new Table({
+                                    width: { size: 100, type: WidthType.PERCENTAGE },
+                                    rows: [
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "FECHA", style: "tableHeader" })], columnSpan: 3, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" } })] }),
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "AÑO", style: "tableHeader" })] }), new TableCell({ children: [new Paragraph({ text: "MES", style: "tableHeader" })] }), new TableCell({ children: [new Paragraph({ text: "DIA", style: "tableHeader" })] })] }),
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph(year)] }), new TableCell({ children: [new Paragraph(month)] }), new TableCell({ children: [new Paragraph(day)] })] }),
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Semestre", style: "tableHeader" })], columnSpan: 3, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" } })] }),
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph(acta.semestre || '')], columnSpan: 3 })] })
+                                    ]
+                                })
+                            ],
+                            width: { size: 40, type: WidthType.PERCENTAGE }
                         }),
                         new TableCell({
-                            children: [new Paragraph({
-                                children: [new TextRun({ text: actaData.consecutivo || 'ACTA-XXXX', color: "FF0000", bold: true, size: 24 })],
-                                alignment: AlignmentType.RIGHT,
-                            })],
-                            verticalAlign: VerticalAlign.CENTER,
-                             borders: { top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }},
+                            children: [
+                                new Table({
+                                    width: { size: 100, type: WidthType.PERCENTAGE },
+                                    rows: [
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph({text: `Nombre de Usuario: ${acta.nombreUsuario}`})], columnSpan: 4 })] }),
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph({text: `Cargo: ${acta.cargo}`})], columnSpan: 2 }), new TableCell({ children: [new Paragraph({text: `Nivel: ${acta.nivel}`})], columnSpan: 2 })] }),
+                                        new TableRow({ children: [new TableCell({ children: [new Paragraph({text: `Sede: ${acta.sede}`})], columnSpan: 2 }), new TableCell({ children: [new Paragraph({text: `Piso: ${acta.piso}`})], columnSpan: 1 }), new TableCell({ children: [new Paragraph({text: `Tel: ${acta.tel}`})], columnSpan: 1 })] }),
+                                    ]
+                                })
+                            ],
+                             width: { size: 60, type: WidthType.PERCENTAGE }
                         }),
-                    ],
+                    ]
+                })
+            ]
+        });
+        
+        const equiposTable = new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+                new TableRow({
+                    children: [new TableCell({ children: [new Paragraph({ text: "Datos del Equipo y dispositivos", style: "sectionTitle" })], columnSpan: 4, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" } })]
                 }),
-            ],
+                ...(acta.equipos || []).map(eq => new TableRow({
+                    children: [
+                        new TableCell({ children: [new Paragraph(`Tipo: ${eq.tipo || ''}`)]}),
+                        new TableCell({ children: [new Paragraph(`Modelo: ${eq.modelo || ''}`)]}),
+                        new TableCell({ children: [new Paragraph(`Serial: ${eq.serial || ''}`)]}),
+                        new TableCell({ children: [new Paragraph(`Placa: ${eq.placa || ''}`)]}),
+                    ]
+                }))
+            ]
         });
 
+        const componentesTable = new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Componentes", style: "sectionTitle" })], columnSpan: ComponentesEnum.length, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" } })]}),
+                new TableRow({
+                    children: ComponentesEnum.map(comp => new TableCell({
+                        children: [new Paragraph({ text: `${acta.componentes?.[comp] ? '[X]' : '[ ]'} ${comp}`})]
+                    }))
+                }),
+                new TableRow({ children: [new TableCell({ children: [new Paragraph(`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`)], columnSpan: ComponentesEnum.length })]})
+            ]
+        });
 
         const doc = new Document({
             styles: {
@@ -178,30 +230,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     { id: "sectionTitle", name: "Section Title", basedOn: "Normal", run: { bold: true, size: 20, color: "000000" }, paragraph: { alignment: AlignmentType.CENTER } },
                     { id: "tableHeader", name: "Table Header", basedOn: "Normal", run: { bold: true }, paragraph: { alignment: AlignmentType.CENTER } },
                     { id: "tableCell", name: "Table Cell", basedOn: "Normal" },
+                     { id: "docTitle", name: "Document Title", basedOn: "Normal", run: { bold: true, size: 20 }, paragraph: { alignment: AlignmentType.LEFT } },
+                    { id: "consecutivoTitle", name: "Consecutivo Title", basedOn: "Normal", run: { bold: true, size: 24, color: "FF0000" }, paragraph: { alignment: AlignmentType.RIGHT } },
                 ]
             },
             sections: [{
                 properties: {
                     type: SectionType.NEXT_PAGE,
-                    pageSize: {
-                        width: 12240, // 8.5 inches in twips
-                        height: 20160, // 14 inches in twips
-                    },
+                    pageSize: { width: 12240, height: 20160 },
                 },
                 footers: {
                      default: new Footer({
                         children: [
                            ...(pieDePaginaBuffer ? [new Paragraph({
                                 alignment: AlignmentType.CENTER,
-                                children: [
-                                    new ImageRun({
-                                        data: pieDePaginaBuffer,
-                                        transformation: {
-                                            width: 600,
-                                            height: 30,
-                                        },
-                                    }),
-                                ],
+                                children: [ new ImageRun({ data: pieDePaginaBuffer, transformation: { width: 600, height: 30 } }) ],
                             })] : [new Paragraph({ text: "FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva", alignment: AlignmentType.CENTER })]
                           ),
                         ],
@@ -212,10 +255,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         alignment: AlignmentType.CENTER,
                         children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 90 } })]
                     }),
-                    
-                    TitleAndConsecutivoTable,
-
-                    new Paragraph({ text: '' }), 
+                    new Paragraph({ children: [new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 })], alignment: AlignmentType.CENTER }),
+                    new Paragraph({ text: '' }),
+                    userInfoTable,
+                    new Paragraph({ text: '' }),
+                    equiposTable,
+                    new Paragraph({ text: '' }),
+                    componentesTable,
+                    new Paragraph({ text: '' }),
                     createSectionTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, actaData.hardwareSoftwareTasks || {}),
                     new Paragraph({ text: '' }),
                     createSectionTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, actaData.conectividadTasks || {}),
@@ -224,35 +271,16 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     new Paragraph({ text: '' }),
                     createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks || {}),
                     new Paragraph({ text: '' }),
-                    
-                    new Paragraph({ text: `Observaciones: ${actaData.observaciones || 'N/A'}`, style: "tableCell"}),
+                    new Table({
+                        width: { size: 100, type: WidthType.PERCENTAGE },
+                        rows: [new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: `OBSERVACIONES: ${actaData.observaciones || ''}`})] })] })]
+                    }),
                     new Paragraph({ text: '' }),
-                    
                     new Table({
                         width: { size: 100, type: WidthType.PERCENTAGE },
                         rows: [
-                            new TableRow({
-                                children: [
-                                    new TableCell({ children: [new Paragraph({ text: "Recibí a conformidad:" })] }),
-                                    new TableCell({ children: [new Paragraph({ text: "Entrega a conformidad:" })] }),
-                                ]
-                            }),
-                            new TableRow({
-                                children: [
-                                    new TableCell({
-                                        children: [
-                                            new Paragraph({text: actaData.firmaRecibiNombre || ''}),
-                                            firmaRecibiBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''})
-                                        ]
-                                    }),
-                                    new TableCell({
-                                        children: [
-                                            new Paragraph({text: actaData.firmaEntregaNombre || ''}),
-                                            firmaEntregaBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''})
-                                        ]
-                                    }),
-                                ]
-                            })
+                            new TableRow({ children: [ new TableCell({ children: [new Paragraph({ text: "Recibí a conformidad:" })] }), new TableCell({ children: [new Paragraph({ text: "Entrega a conformidad:" })] }), ] }),
+                            new TableRow({ children: [ new TableCell({ children: [ new Paragraph({text: actaData.firmaRecibiNombre || ''}), firmaRecibiBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''}) ] }), new TableCell({ children: [ new Paragraph({text: actaData.firmaEntregaNombre || ''}), firmaEntregaBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''}) ] }), ] })
                         ]
                     })
                 ],
@@ -317,7 +345,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const contentWidth = pageWidth - margin * 2;
         let currentY = margin;
 
-        // Header
         const headerImgProps = pdf.getImageProperties(headerImageBuffer as any);
         const headerAspectRatio = headerImgProps.height / headerImgProps.width;
         const headerPdfHeight = contentWidth * headerAspectRatio;
@@ -326,21 +353,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         pdf.setFontSize(8).setFont("helvetica", "bold");
         pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, currentY, { align: 'center' });
-        currentY += 8;
+        currentY += 5;
+        
+        pdf.setFontSize(10).setFont("helvetica", "bold");
+        pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, currentY, { align: 'right' });
+        currentY += 5;
 
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         const year = format(date, 'yyyy');
         const month = format(date, 'MM');
         const day = format(date, 'dd');
         
-        const tableStyles = {
-            theme: 'grid' as const,
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0,0,0] },
-            headStyles: { fillColor: false, textColor: 0, fontStyle: 'bold' as const },
-            bodyStyles: { fillColor: false, textColor: 0 },
-            tableWidth: 'wrap',
-        };
-
         (pdf as any).autoTable({
             startY: currentY,
             body: [
@@ -350,46 +373,62 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                         styles: { halign: 'left', cellWidth: contentWidth * 0.4 }
                     },
                     {
-                        content: `Nombre de Usuario: ${acta.nombreUsuario || ''}\nCargo: ${acta.cargo || ''}\nSede: ${acta.sede || ''}`,
-                        styles: { halign: 'left', cellWidth: contentWidth * 0.4 }
-                    },
-                    {
-                        content: `Cédula: ${acta.cedula || ''}\nNivel: ${acta.nivel || ''}\nPiso: ${acta.piso || ''}\nTel: ${acta.tel || ''}`,
-                         styles: { halign: 'left', cellWidth: contentWidth * 0.2 }
+                        content: `Nombre de Usuario: ${acta.nombreUsuario || ''}\nCédula: ${acta.cedula || ''}\nCargo: ${acta.cargo || ''}\nNivel: ${acta.nivel || ''}\nSede: ${acta.sede || ''}\nPiso: ${acta.piso || ''}\nTel: ${acta.tel || ''}`,
+                        styles: { halign: 'left', cellWidth: contentWidth * 0.6 }
                     }
                 ]
             ],
-            theme: 'plain',
-            styles: { fontSize: 8, cellPadding: 1, },
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             margin: { left: margin, right: margin }
         });
-        currentY = (pdf as any).lastAutoTable.finalY + 5;
+        currentY = (pdf as any).lastAutoTable.finalY + 3;
         
         const equiposBody = Array.isArray(acta.equipos) ? acta.equipos.map(eq => [
-            eq.tipo || '',
+            `Tipo: ${eq.tipo || ''}`,
             `Modelo: ${eq.modelo || ''}`,
             `Serial: ${eq.serial || ''}`,
             `Placa: ${eq.placa || ''}`
-        ]) : [['No se han agregado equipos.', '', '', '']];
+        ]) : [['No se han agregado equipos.']];
 
 
         (pdf as any).autoTable({
             startY: currentY,
-            head: [[{ content: "Datos del Equipo y dispositivos", colSpan: 4, styles: { halign: 'center', fontStyle: 'bold' } }]],
+            head: [[{ content: "Datos del Equipo y dispositivos", colSpan: 4, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
             body: equiposBody,
              theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            headStyles: { fillColor: [230, 230, 230], textColor: 0 },
+            headStyles: { fillColor: false, textColor: 0 },
             margin: { left: margin, right: margin }
         });
-        currentY = (pdf as any).lastAutoTable.finalY + 5;
+        currentY = (pdf as any).lastAutoTable.finalY + 3;
 
+        const componentesBody = [
+          ComponentesEnum.map(comp => `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`).join('   ')
+        ];
+        
+        (pdf as any).autoTable({
+            startY: currentY,
+            head: [[{ content: "Componentes", styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
+            body: [componentesBody],
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+        });
+        currentY = (pdf as any).lastAutoTable.finalY;
+
+        (pdf as any).autoTable({
+          startY: currentY,
+          body: [[{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, styles: { fontStyle: 'bold' } }]],
+          theme: 'grid',
+          styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+        });
+        currentY = (pdf as any).lastAutoTable.finalY + 3;
 
         const drawTaskTable = (title: string, tasks: string[], taskData: any) => {
             (pdf as any).autoTable({
                 startY: currentY,
                 head: [[
-                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold' } }
+                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }
                 ],
                 [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]],
                 body: tasks.map(task => {
@@ -399,11 +438,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 }),
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0,0,0] },
-                headStyles: { fillColor: [230, 230, 230], textColor: 0 },
                 columnStyles: { 0: { cellWidth: contentWidth * 0.7 }, 1: { cellWidth: contentWidth * 0.15, halign: 'center' }, 2: { cellWidth: contentWidth * 0.15, halign: 'center' } },
                 margin: { left: margin, right: margin }
             });
-            currentY = (pdf as any).lastAutoTable.finalY + 5;
+            currentY = (pdf as any).lastAutoTable.finalY + 3;
         };
 
         drawTaskTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, acta.hardwareSoftwareTasks || {});
