@@ -399,13 +399,20 @@ export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
 
 // --- Schema para Agendamiento de Telepresencia ---
+export const TelepresenciaRoomEnum = [
+  'SALA_TI', 'SALA_GERENCIA', 'SALA_MAGANGUE', 'SALA_EL_CARMEN', 
+  'SALA_RONDA_REAL', 'SALA_CONCEPCION', 'SALA_BARRANQUILLA', 
+  'SALA_SANTA_MARTA', 'SALA_SINCELEJO', 'SALA_MONTERIA', 'OTRA'
+] as const;
+
 export const TelepresenciaEventSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
+  observation: z.string().optional(),
   start: z.date(),
   end: z.date(),
   user: z.string(),
-  room: z.enum(['SALA_TI', 'SALA_GERENCIA', 'OTRA']),
+  room: z.enum(TelepresenciaRoomEnum),
 }).refine(data => data.end > data.start, {
     message: "La hora de fin debe ser posterior a la hora de inicio.",
     path: ["end"],
@@ -415,4 +422,5 @@ export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
       
 
     
+
 

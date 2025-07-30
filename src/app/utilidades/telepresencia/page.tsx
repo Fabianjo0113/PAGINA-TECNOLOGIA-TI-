@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
+import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum } from '@/lib/schema';
 import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
@@ -23,6 +24,20 @@ import { auth } from '@/lib/firebase';
 import AgendaLoading from './loading';
 
 type Evento = TelepresenciaEventData & { id: string };
+
+const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
+    'SALA_TI': 'Sala TI',
+    'SALA_GERENCIA': 'Sala Gerencia',
+    'SALA_MAGANGUE': 'Magangué',
+    'SALA_EL_CARMEN': 'El Carmen de Bolívar',
+    'SALA_RONDA_REAL': 'Ronda Real Piso 2',
+    'SALA_CONCEPCION': 'Concepción',
+    'SALA_BARRANQUILLA': 'Barranquilla',
+    'SALA_SANTA_MARTA': 'Santa Marta',
+    'SALA_SINCELEJO': 'Sincelejo',
+    'SALA_MONTERIA': 'Montería',
+    'OTRA': 'Otra',
+};
 
 export default function TelepresenciaPage() {
     const [events, setEvents] = useState<Evento[]>([]);
@@ -36,6 +51,7 @@ export default function TelepresenciaPage() {
         resolver: zodResolver(TelepresenciaEventSchema),
         defaultValues: {
             title: '',
+            observation: '',
             room: 'SALA_TI',
             user: '',
             start: new Date(),
@@ -69,6 +85,7 @@ export default function TelepresenciaPage() {
         const end = setMinutes(setHours(day, 9), 0);
         form.reset({
             title: '',
+            observation: '',
             room: 'SALA_TI',
             user: userEmail || '',
             start: start,
@@ -143,8 +160,9 @@ export default function TelepresenciaPage() {
                             eventsOnSelectedDate.map(event => (
                                 <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
                                     <p className="font-semibold">{event.title}</p>
-                                    <p className="text-xs text-muted-foreground">{event.room.replace('_', ' ')} | {event.user}</p>
-                                    <p className="text-xs">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
+                                    <p className="text-xs text-muted-foreground">{roomTranslations[event.room]} | {event.user}</p>
+                                    {event.observation && <p className="text-xs mt-1 italic">"{event.observation}"</p>}
+                                    <p className="text-xs mt-1">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
                                      <Button
                                       variant="ghost"
                                       size="icon"
@@ -178,14 +196,17 @@ export default function TelepresenciaPage() {
                             <FormField control={form.control} name="title" render={({ field }) => (
                                 <FormItem><FormLabel>Título de la Reunión</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
+                             <FormField control={form.control} name="observation" render={({ field }) => (
+                                <FormItem><FormLabel>Observación (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: Requiere proyector, reunión con Gerencia..." /></FormControl><FormMessage /></FormItem>
+                            )} />
                              <FormField control={form.control} name="room" render={({ field }) => (
                                 <FormItem><FormLabel>Sala</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar sala" /></SelectTrigger></FormControl>
                                     <SelectContent>
-                                        <SelectItem value="SALA_TI">Sala TI</SelectItem>
-                                        <SelectItem value="SALA_GERENCIA">Sala Gerencia</SelectItem>
-                                        <SelectItem value="OTRA">Otra</SelectItem>
+                                        {TelepresenciaRoomEnum.map(room => (
+                                            <SelectItem key={room} value={room}>{roomTranslations[room]}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select><FormMessage /></FormItem>
                             )} />
