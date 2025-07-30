@@ -325,7 +325,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         currentY += headerPdfHeight + 2;
         
         pdf.setFontSize(8).setFont("helvetica", "bold");
-        pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", margin, currentY, { align: 'center' });
+        pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, currentY, { align: 'center' });
         currentY += 8;
 
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
@@ -333,30 +333,34 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const month = format(date, 'MM');
         const day = format(date, 'dd');
         
+        const tableStyles = {
+            theme: 'grid' as const,
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0,0,0] },
+            headStyles: { fillColor: false, textColor: 0, fontStyle: 'bold' as const },
+            bodyStyles: { fillColor: false, textColor: 0 },
+            tableWidth: 'wrap',
+        };
+
         (pdf as any).autoTable({
             startY: currentY,
             body: [
                 [
                     {
-                        content: [
-                            [{ content: 'FECHA', rowSpan: 2, styles: { halign: 'center', valign: 'middle', fontStyle: 'bold' } }, { content: 'AÑO', styles: { halign: 'center', fontStyle: 'bold' } }, { content: 'MES', styles: { halign: 'center', fontStyle: 'bold' } }, { content: 'DIA', styles: { halign: 'center', fontStyle: 'bold' } }],
-                            [year, month, day],
-                            [{ content: 'Semestre', styles: { fontStyle: 'bold' } }, { content: acta.semestre || '', colSpan: 3 }]
-                        ],
-                        styles: { cellPadding: 0, lineWidth: 0.1, lineColor: 0 }
+                        content: `FECHA:\nAÑO: ${year}\nMES: ${month}\nDIA: ${day}\n\nSemestre:\n${acta.semestre || ''}`,
+                        styles: { halign: 'left', cellWidth: contentWidth * 0.4 }
                     },
                     {
-                        content: [
-                            [{ content: 'Nombre de Usuario:', styles: { fontStyle: 'bold' } }, { content: acta.nombreUsuario || '', colSpan: 2 }, { content: 'Cédula:', styles: { fontStyle: 'bold' } }, { content: acta.cedula || '' }],
-                            [{ content: 'Cargo:', styles: { fontStyle: 'bold' } }, { content: acta.cargo || '', colSpan: 2 }, { content: 'Nivel:', styles: { fontStyle: 'bold' } }, { content: acta.nivel || '' }],
-                            [{ content: 'Sede:', styles: { fontStyle: 'bold' } }, acta.sede || '', { content: 'Piso:', styles: { fontStyle: 'bold' } }, { content: acta.piso || '' }, { content: 'Tel:', styles: { fontStyle: 'bold' } }, { content: acta.tel || '' }],
-                        ],
-                        styles: { cellPadding: 0, lineWidth: 0.1, lineColor: 0 }
+                        content: `Nombre de Usuario: ${acta.nombreUsuario || ''}\nCargo: ${acta.cargo || ''}\nSede: ${acta.sede || ''}`,
+                        styles: { halign: 'left', cellWidth: contentWidth * 0.4 }
+                    },
+                    {
+                        content: `Cédula: ${acta.cedula || ''}\nNivel: ${acta.nivel || ''}\nPiso: ${acta.piso || ''}\nTel: ${acta.tel || ''}`,
+                         styles: { halign: 'left', cellWidth: contentWidth * 0.2 }
                     }
-                ],
+                ]
             ],
             theme: 'plain',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            styles: { fontSize: 8, cellPadding: 1, },
             margin: { left: margin, right: margin }
         });
         currentY = (pdf as any).lastAutoTable.finalY + 5;
@@ -385,7 +389,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             (pdf as any).autoTable({
                 startY: currentY,
                 head: [[
-                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }
+                    { content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold' } }
                 ],
                 [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]],
                 body: tasks.map(task => {
