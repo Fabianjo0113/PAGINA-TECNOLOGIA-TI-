@@ -9,15 +9,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useForm } from 'react-hook-form';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum } from '@/lib/schema';
 import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
 import { format, setHours, setMinutes, startOfDay, isSameDay } from 'date-fns';
-import { Loader2, Trash2, Video } from 'lucide-react';
+import { Loader2, Trash2, Video, Clock } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -26,7 +26,6 @@ import AgendaLoading from './loading';
 type Evento = TelepresenciaEventData & { id: string };
 
 const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
-    'TODAS': 'TODAS LAS SALAS',
     'SALA_TI': 'Sala TI',
     'SALA_GERENCIA': 'Sala Gerencia',
     'SALA_MAGANGUE': 'Magangué',
@@ -39,6 +38,9 @@ const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
     'SALA_MONTERIA': 'Montería',
     'OTRA': 'Otra',
 };
+
+const allRooms = TelepresenciaRoomEnum;
+
 
 export default function TelepresenciaPage() {
     const [events, setEvents] = useState<Evento[]>([]);
@@ -53,7 +55,7 @@ export default function TelepresenciaPage() {
         defaultValues: {
             title: '',
             observation: '',
-            room: 'SALA_TI',
+            rooms: [],
             user: '',
             start: new Date(),
             end: new Date(),
@@ -84,13 +86,24 @@ export default function TelepresenciaPage() {
         return events.map(event => startOfDay(event.start));
     }, [events]);
 
-    const modifiers = {
-        hasEvent: eventDates,
-    };
+    const modifiers = { hasEvent: eventDates };
+    const modifiersClassNames = { hasEvent: 'has-event' };
+    
+    const eventsOnSelectedDate = useMemo(() => {
+        return events.filter(event => isSameDay(event.start, selectedDate));
+    }, [events, selectedDate]);
+    
+    const roomAvailability = useMemo(() => {
+        const availability: Record<string, { title: string; time: string } | null> = {};
+        allRooms.forEach(room => {
+            const eventForRoom = eventsOnSelectedDate.find(e => e.rooms.includes(room));
+            availability[room] = eventForRoom
+                ? { title: eventForRoom.title, time: `${format(eventForRoom.start, 'p', { locale: es })} - ${format(eventForRoom.end, 'p', { locale: es })}` }
+                : null;
+        });
+        return availability;
+    }, [eventsOnSelectedDate]);
 
-    const modifiersClassNames = {
-        hasEvent: 'has-event',
-    };
 
     const handleDayClick = (day: Date) => {
         setSelectedDate(day);
@@ -99,7 +112,7 @@ export default function TelepresenciaPage() {
         form.reset({
             title: '',
             observation: '',
-            room: 'SALA_TI',
+            rooms: [],
             user: userEmail || '',
             start: start,
             end: end,
@@ -127,8 +140,6 @@ export default function TelepresenciaPage() {
         toast({ title: 'Error', description: result.error || 'No se pudo eliminar el agendamiento.', variant: 'destructive' });
       }
     };
-    
-    const eventsOnSelectedDate = events.filter(event => format(event.start, 'yyyy-MM-dd') === format(selectedDate, 'yyyy-MM-dd'));
 
     if (isLoading) {
       return <AgendaLoading />;
@@ -137,12 +148,7 @@ export default function TelepresenciaPage() {
     return (
         <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <style>{`
-                    .has-event:not(.rdp-day_selected) {
-                        background-color: hsl(var(--primary) / 0.1);
-                        color: hsl(var(--primary));
-                    }
-                `}</style>
+                <style>{`.has-event:not(.rdp-day_selected) { background-color: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); }`}</style>
                 <Card className="md:col-span-2">
                     <CardContent className="p-2">
                         <Calendar
@@ -157,14 +163,10 @@ export default function TelepresenciaPage() {
                                 DayContent: ({ date }) => {
                                     const hasEvent = eventDates.some(eventDate => isSameDay(eventDate, date));
                                     return (
-                                        <>
-                                            <div className="relative w-full h-full flex items-center justify-center">
+                                        <div className="relative w-full h-full flex items-center justify-center">
                                             {date.getDate()}
-                                            {hasEvent && (
-                                                <div className="absolute bottom-1 w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                                            )}
-                                            </div>
-                                        </>
+                                            {hasEvent && <div className="absolute bottom-1 w-1.5 h-1.5 bg-blue-500 rounded-full"></div>}
+                                        </div>
                                     );
                                 }
                             }}
@@ -182,16 +184,11 @@ export default function TelepresenciaPage() {
                                 eventsOnSelectedDate.map(event => (
                                     <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
                                         <p className="font-semibold">{event.title}</p>
-                                        <p className="text-xs text-muted-foreground">{roomTranslations[event.room]} | {event.user}</p>
+                                        <p className="text-xs text-muted-foreground">{event.rooms.map(r => roomTranslations[r as keyof typeof roomTranslations] || r).join(', ')} | {event.user}</p>
                                         {event.observation && <p className="text-xs mt-1 italic">"{event.observation}"</p>}
                                         <p className="text-xs mt-1">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
-                                        <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                                        onClick={() => handleDelete(event.id)}
-                                        >
-                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                        <Button variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleDelete(event.id)}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
                                         </Button>
                                     </div>
                                 ))
@@ -208,16 +205,27 @@ export default function TelepresenciaPage() {
 
              <Card>
                 <CardHeader>
-                    <CardTitle>Salas de Telepresencia Disponibles</CardTitle>
+                    <CardTitle>Disponibilidad de Salas para el {format(selectedDate, 'PPP', { locale: es })}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid grid-cols-2 gap-4">
-                        {TelepresenciaRoomEnum.filter(r => r !== 'TODAS').map(room => (
-                            <div key={room} className="flex items-center gap-3 p-2 bg-gray-50 rounded-md">
-                                <Video className="h-5 w-5 text-primary" />
-                                <span className="text-sm font-medium">{roomTranslations[room]}</span>
-                            </div>
-                        ))}
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {allRooms.map(room => {
+                            const availability = roomAvailability[room];
+                            return (
+                                <div key={room} className={`flex items-center gap-3 p-3 rounded-md border ${availability ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
+                                    <Video className={`h-5 w-5 ${availability ? 'text-red-500' : 'text-green-500'}`} />
+                                    <div>
+                                        <span className="text-sm font-medium">{roomTranslations[room]}</span>
+                                        {availability && (
+                                            <div className="text-xs text-red-700 mt-1">
+                                                <p className="font-semibold truncate" title={availability.title}>{availability.title}</p>
+                                                <p className="flex items-center gap-1"><Clock className="h-3 w-3" />{availability.time}</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
                 </CardContent>
             </Card>
@@ -226,9 +234,7 @@ export default function TelepresenciaPage() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Agendar Sala de Telepresencia</DialogTitle>
-                        <DialogDescription>
-                            Para el {format(selectedDate, 'PPP', { locale: es })}
-                        </DialogDescription>
+                        <DialogDescription>Para el {format(selectedDate, 'PPP', { locale: es })}</DialogDescription>
                     </DialogHeader>
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -238,17 +244,45 @@ export default function TelepresenciaPage() {
                              <FormField control={form.control} name="observation" render={({ field }) => (
                                 <FormItem><FormLabel>Observación (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: Requiere proyector, reunión con Gerencia..." /></FormControl><FormMessage /></FormItem>
                             )} />
-                             <FormField control={form.control} name="room" render={({ field }) => (
-                                <FormItem><FormLabel>Sala</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar sala" /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        {TelepresenciaRoomEnum.map(room => (
-                                            <SelectItem key={room} value={room}>{roomTranslations[room]}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select><FormMessage /></FormItem>
-                            )} />
+                            
+                            <FormField
+                                control={form.control}
+                                name="rooms"
+                                render={() => (
+                                    <FormItem>
+                                        <div className="mb-4">
+                                            <FormLabel className="text-base">Salas</FormLabel>
+                                            <FormDescription>Selecciona una o más salas para agendar.</FormDescription>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {allRooms.map((room) => (
+                                                <FormField
+                                                    key={room}
+                                                    control={form.control}
+                                                    name="rooms"
+                                                    render={({ field }) => (
+                                                        <FormItem key={room} className="flex flex-row items-start space-x-3 space-y-0">
+                                                            <FormControl>
+                                                                <Checkbox
+                                                                    checked={field.value?.includes(room)}
+                                                                    onCheckedChange={(checked) => {
+                                                                        return checked
+                                                                            ? field.onChange([...(field.value || []), room])
+                                                                            : field.onChange(field.value?.filter((value) => value !== room));
+                                                                    }}
+                                                                />
+                                                            </FormControl>
+                                                            <FormLabel className="font-normal">{roomTranslations[room]}</FormLabel>
+                                                        </FormItem>
+                                                    )}
+                                                />
+                                            ))}
+                                        </div>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+
                             <div className="grid grid-cols-2 gap-4">
                                 <FormField control={form.control} name="start" render={({ field }) => (
                                     <FormItem><FormLabel>Hora de Inicio</FormLabel><FormControl><Input type="time" {...field} value={format(field.value, 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(field.value, parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
@@ -274,4 +308,3 @@ export default function TelepresenciaPage() {
         </div>
     );
 }
-

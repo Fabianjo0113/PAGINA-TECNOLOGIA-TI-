@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData, TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData, TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -1477,42 +1477,26 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         return { error: "Validation failed", issues: validation.error.issues };
     }
 
-    const { room, ...restOfData } = validation.data;
+    const { rooms, ...restOfData } = validation.data;
 
     try {
-        if (room === 'TODAS') {
-            const batch = writeBatch(db);
-            const mainRooms: (typeof TelepresenciaRoomEnum)[number][] = [
-                'SALA_TI', 'SALA_GERENCIA', 'SALA_MAGANGUE', 'SALA_EL_CARMEN', 
-                'SALA_RONDA_REAL', 'SALA_CONCEPCION', 'SALA_BARRANQUILLA', 
-                'SALA_SANTA_MARTA', 'SALA_SINCELEJO', 'SALA_MONTERIA'
-            ];
-
-            mainRooms.forEach(mainRoom => {
-                const newEventRef = doc(collection(db, 'telepresencia'));
-                const payload = {
-                    ...restOfData,
-                    room: mainRoom,
-                    start: Timestamp.fromDate(restOfData.start),
-                    end: Timestamp.fromDate(restOfData.end),
-                };
-                batch.set(newEventRef, payload);
-            });
-
-            await batch.commit();
-            revalidatePath('/utilidades/telepresencia');
-            return { id: 'batch-operation' }; // Return a generic ID for batch operations
-
-        } else {
+        const batch = writeBatch(db);
+        rooms.forEach(room => {
+            const newEventRef = doc(collection(db, 'telepresencia'));
             const payload = {
-                ...validation.data,
-                start: Timestamp.fromDate(validation.data.start),
-                end: Timestamp.fromDate(validation.data.end),
+                ...restOfData,
+                room: room, // Save single room
+                rooms: rooms, // Save the full array for context
+                start: Timestamp.fromDate(restOfData.start),
+                end: Timestamp.fromDate(restOfData.end),
             };
-            const docRef = await addDoc(collection(db, 'telepresencia'), payload);
-            revalidatePath('/utilidades/telepresencia');
-            return { id: docRef.id };
-        }
+            batch.set(newEventRef, payload);
+        });
+
+        await batch.commit();
+        revalidatePath('/utilidades/telepresencia');
+        return { id: 'batch-operation' }; // Return a generic ID for batch operations
+
     } catch (error: any) {
         console.error("Error saving telepresencia event: ", error);
         return { error: `Failed to save event. Details: ${error.message}` };
@@ -1564,4 +1548,3 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
-
