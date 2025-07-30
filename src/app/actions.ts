@@ -1477,25 +1477,17 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         return { error: "Validation failed", issues: validation.error.issues };
     }
 
-    const { rooms, ...restOfData } = validation.data;
-
     try {
-        const batch = writeBatch(db);
-        rooms.forEach(room => {
-            const newEventRef = doc(collection(db, 'telepresencia'));
-            const payload = {
-                ...restOfData,
-                room: room, // Save single room
-                rooms: rooms, // Save the full array for context
-                start: Timestamp.fromDate(restOfData.start),
-                end: Timestamp.fromDate(restOfData.end),
-            };
-            batch.set(newEventRef, payload);
-        });
-
-        await batch.commit();
+        const newEventRef = doc(collection(db, 'telepresencia'));
+        const payload = {
+            ...validation.data,
+            start: Timestamp.fromDate(validation.data.start),
+            end: Timestamp.fromDate(validation.data.end),
+        };
+        await setDoc(newEventRef, payload);
+        
         revalidatePath('/utilidades/telepresencia');
-        return { id: 'batch-operation' }; // Return a generic ID for batch operations
+        return { id: newEventRef.id };
 
     } catch (error: any) {
         console.error("Error saving telepresencia event: ", error);
@@ -1548,3 +1540,4 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
+
