@@ -16,13 +16,12 @@ export const EquipoItemSchema = z.object({
 const ComponentesEnum = ["Disco", "Memoria", "Teclado", "Mouse", "Base", "Adaptador", "Otros"] as const;
 type ComponenteKey = typeof ComponentesEnum[number];
 
-// Cambiado el default de false a true
 const ComponentesSchema = z.object(
   Object.fromEntries(
-    ComponentesEnum.map(key => [key, z.boolean().optional().default(true)])
+    ComponentesEnum.map(key => [key, z.boolean().optional().default(false)])
   ) as Record<ComponenteKey, z.ZodOptional<z.ZodDefault<z.ZodBoolean>>>
 ).default(Object.fromEntries(
-  ComponentesEnum.map(key => [key, true])
+  ComponentesEnum.map(key => [key, false])
 ) as Record<ComponenteKey, boolean>);
 
 const TaskItemSchema = z.object({

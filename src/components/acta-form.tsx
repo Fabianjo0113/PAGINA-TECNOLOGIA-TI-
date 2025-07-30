@@ -503,9 +503,9 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   </div>
                 </section>
                 
-                <section className={cn("border-x border-b border-black", readOnly ? "bg-transparent" : "bg-white")}>
+                <section className={cn("border-x border-b border-black text-xs", readOnly ? "bg-transparent" : "bg-white")}>
                     <div className={cn("text-center p-1 font-semibold border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Componentes</div>
-                    <div className="flex flex-wrap gap-x-0 gap-y-0 items-center justify-start text-xs">
+                    <div className="flex flex-wrap gap-x-0 gap-y-0 items-center justify-start text-xs border-b border-black min-h-[28px]">
                       {ComponentesEnum.map((comp, idx) => (
                         <div key={comp} className={cn("flex-1 p-1 flex items-center justify-center border-r border-black", idx === ComponentesEnum.length - 1 && "border-r-0")}>
                            <FormField
@@ -530,9 +530,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         </div>
                       ))}
                     </div>
-                </section>
-                
-                <section className={cn("border-x border-b border-black text-xs", readOnly ? "bg-transparent" : "bg-white")}>
                     <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
                         <div className="flex items-start">
                             <FormLabel htmlFor="novedadEncontradaTextarea" className="font-semibold p-1 shrink-0">NOVEDAD ENCONTRADA:</FormLabel>

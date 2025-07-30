@@ -4,7 +4,7 @@
 import type { ActaData } from '@/lib/schema';
 import { ActaForm } from '@/components/acta-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -190,14 +190,15 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         const componentesTable = new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
+            columnWidths: [14, 14, 14, 14, 14, 14, 16],
             rows: [
-                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Componentes", style: "sectionTitle" })], columnSpan: ComponentesEnum.length, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" } })]}),
+                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Componentes", style: "sectionTitle" })], columnSpan: 7, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" }, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} })]}),
                 new TableRow({
                     children: ComponentesEnum.map(comp => new TableCell({
                         children: [new Paragraph({ text: `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`})]
                     }))
                 }),
-                new TableRow({ children: [new TableCell({ children: [new Paragraph(`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`)], columnSpan: ComponentesEnum.length })]})
+                new TableRow({ children: [new TableCell({ children: [new Paragraph(`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`)], columnSpan: 7 })]})
             ]
         });
 
@@ -369,13 +370,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         currentY = (pdf as any).lastAutoTable.finalY + 3;
         
-        const equiposBody = Array.isArray(acta.equipos) ? acta.equipos.map(eq => [
-            { content: `${eq.tipo || ''}:`, styles: { fontStyle: 'bold' } },
-            `Modelo: ${eq.modelo || ''}`,
-            `Serial: ${eq.serial || ''}`,
-            `Placa: ${eq.placa || ''}`
-        ]) : [['No se han agregado equipos.', '', '', '']];
-
+        const equiposBody = Array.isArray(acta.equipos) && acta.equipos.length > 0
+            ? acta.equipos.map(eq => [
+                { content: `${eq.tipo || ''}:`, styles: { fontStyle: 'bold' } },
+                `Modelo: ${eq.modelo || ''}`,
+                `Serial: ${eq.serial || ''}`,
+                `Placa: ${eq.placa || ''}`
+            ])
+            : [[{ content: 'No se han agregado equipos.', colSpan: 4, styles: { halign: 'center' } }]];
 
         (pdf as any).autoTable({
             startY: currentY,
@@ -389,15 +391,15 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             margin: { left: margin, right: margin }
         });
         currentY = (pdf as any).lastAutoTable.finalY + 3;
-
+        
         const componentesBody = [
           ComponentesEnum.map(comp => `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`)
         ];
         
         (pdf as any).autoTable({
             startY: currentY,
-            head: [[{ content: "Componentes", styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
-            body: [componentesBody],
+            head: [[{ content: "Componentes", colSpan: ComponentesEnum.length, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
+            body: componentesBody,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
         });
