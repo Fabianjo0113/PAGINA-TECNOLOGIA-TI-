@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays, format, isAfter } from 'date-fns';
+import { addMonths, isPast, differenceInDays, format, isAfter, isBefore } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import * as ics from 'ics';
@@ -1508,13 +1508,10 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
     try {
         const eventsCollection = collection(db, 'telepresencia');
         
-        // Simplified query to avoid composite index requirement.
-        // Fetches all events that could possibly conflict and filters in code.
-        const q = query(eventsCollection, where('start', '<', Timestamp.fromDate(newEnd)));
+        const q = query(eventsCollection, where('end', '>', Timestamp.fromDate(newStart)));
         
         const potentiallyConflictingEventsSnap = await getDocs(q);
         
-        // Filter in code
         const conflictingEvents = potentiallyConflictingEventsSnap.docs
             .map(doc => ({ 
                 id: doc.id,
@@ -1523,21 +1520,20 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
                 end: (doc.data().end as Timestamp).toDate()
             }))
             .filter(event => {
-                const eventEnd = event.end;
-                const eventStart = event.start;
-                
-                // Check for overlap and room conflict
-                const hasOverlap = eventStart < newEnd && eventEnd > newStart;
+                const hasOverlap = isBefore(event.start, newEnd) && isAfter(event.end, newStart);
                 const hasRoomConflict = event.rooms.some(room => validatedData.rooms.includes(room));
-                
                 return hasOverlap && hasRoomConflict;
             });
 
         if (conflictingEvents.length > 0) {
-            const firstConflict = conflictingEvents[0];
-            const conflictingRoom = validatedData.rooms.find(room => firstConflict.rooms.includes(room));
-            const errorMessage = `La sala "${roomTranslations[conflictingRoom!] || conflictingRoom}" ya está ocupada de ${format(firstConflict.start, 'p', {locale: es})} a ${format(firstConflict.end, 'p', {locale: es})}. Por favor, elige otro horario.`;
+            const conflictDetails = conflictingEvents.map(conflict => {
+                const conflictingRoom = validatedData.rooms.find(room => conflict.rooms.includes(room));
+                return `La sala "${roomTranslations[conflictingRoom!] || conflictingRoom}" ya está ocupada de ${format(conflict.start, 'p', {locale: es})} a ${format(conflict.end, 'p', {locale: es})}.`;
+            });
             
+            const errorMessage = `Conflicto de horario: ${conflictDetails.join(' ')}`;
+            
+            const firstConflict = conflictingEvents[0];
             const serializableConflictingEvent = {
                 ...firstConflict,
                 start: firstConflict.start.toISOString(),
@@ -1669,6 +1665,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 
