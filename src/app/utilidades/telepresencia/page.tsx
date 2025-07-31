@@ -129,7 +129,7 @@ function AvailabilityDialog({
 
         const dayStart = startOfDay(new Date(conflictingEvent.start));
         const workingHoursStart = setHours(dayStart, 7);
-        const workingHoursEnd = setHours(dayStart, 18);
+        const workingHoursEnd = setHours(dayStart, 17);
         
         const eventsForRooms = allDayEvents.filter(event => 
             requestedRooms.some(room => event.rooms.includes(room)) &&
@@ -278,10 +278,23 @@ export default function TelepresenciaPage() {
     const timeSlots = useMemo(() => {
         const slots = [];
         const start = startOfDay(currentDate);
-        for (let i = 0; i < 48; i++) { // 48 half-hour slots in a day
+        // From 7:00 AM (i=14) to 5:00 PM (i=34)
+        for (let i = 14; i < 34; i++) {
             slots.push(addMinutes(start, i * 30));
         }
         return slots;
+    }, [currentDate]);
+    
+    const timeOptions = useMemo(() => {
+      const options = [];
+      const start = setHours(startOfDay(currentDate), 7);
+      const end = setHours(startOfDay(currentDate), 17);
+      let currentTime = start;
+      while (isBefore(currentTime, end)) {
+          options.push(currentTime);
+          currentTime = addMinutes(currentTime, 30);
+      }
+      return options;
     }, [currentDate]);
 
     const handleOpenDialog = (eventToEdit: Evento | null = null, date: Date | null = null, hour: number | null = null, minute: number | null = null) => {
@@ -469,7 +482,9 @@ export default function TelepresenciaPage() {
                                                 const durationInMinutes = endTotalMinutes - startTotalMinutes;
                                                 
                                                 // 2.5rem per 30 minutes since h-10 is 2.5rem (40px)
-                                                const top = (startTotalMinutes / 30) * 2.5; 
+                                                // Offset by 7:00 AM start time
+                                                const topOffsetMinutes = 7 * 60;
+                                                const top = ((startTotalMinutes - topOffsetMinutes) / 30) * 2.5;
                                                 const height = (durationInMinutes / 30) * 2.5;
                                                 
                                                 const roomKey = Array.isArray(event.rooms) ? event.rooms[0] : 'OTRA';
@@ -583,10 +598,9 @@ export default function TelepresenciaPage() {
                                                     >
                                                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                                         <SelectContent>
-                                                            {Array.from({ length: 24 * 2 }).map((_, i) => {
-                                                                const date = setMinutes(setHours(new Date(), Math.floor(i / 2)), (i % 2) * 30);
-                                                                return <SelectItem key={i} value={format(date, 'HH:mm')}>{format(date, 'hh:mm a')}</SelectItem>;
-                                                            })}
+                                                            {timeOptions.map((time, i) => (
+                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'hh:mm a')}</SelectItem>
+                                                            ))}
                                                         </SelectContent>
                                                     </Select>
                                                     <FormMessage />
@@ -608,10 +622,9 @@ export default function TelepresenciaPage() {
                                                     >
                                                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                                         <SelectContent>
-                                                            {Array.from({ length: 24 * 2 }).map((_, i) => {
-                                                                const date = setMinutes(setHours(new Date(), Math.floor(i / 2)), (i % 2) * 30);
-                                                                return <SelectItem key={i} value={format(date, 'HH:mm')}>{format(date, 'hh:mm a')}</SelectItem>;
-                                                            })}
+                                                            {timeOptions.map((time, i) => (
+                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'hh:mm a')}</SelectItem>
+                                                            ))}
                                                         </SelectContent>
                                                     </Select>
                                                     <FormMessage />
@@ -657,3 +670,4 @@ export default function TelepresenciaPage() {
         </>
     );
 }
+
