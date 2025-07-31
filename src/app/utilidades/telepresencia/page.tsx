@@ -239,8 +239,8 @@ export default function TelepresenciaPage() {
                     onSelect={(date) => date && setCurrentDate(date)}
                     locale={es}
                     className="w-full"
-                    modifiers={{ holiday: holidays }}
-                    modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full' }}
+                    modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
+                    modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full', sunday: 'text-red-500' }}
                 />
                  <Card>
                     <CardHeader className="p-3">
@@ -293,8 +293,8 @@ export default function TelepresenciaPage() {
                              {weekDays.map((day, dayIndex) => (
                                 <div key={day.toISOString()} className={cn("border-r", (getDay(day) === 0 || isHoliday(day)) ? "bg-red-50/50" : isSameDay(day, new Date()) ? 'bg-blue-50' : '')}>
                                     <div className="text-center py-2 border-b h-[65px]">
-                                        <p className="text-sm font-medium">{format(day, 'EEE', {locale: es})}</p>
-                                        <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : ''}`}>{format(day, 'd')}</p>
+                                        <p className={cn("text-sm font-medium", (getDay(day) === 0 || isHoliday(day)) && 'text-red-600')}>{format(day, 'EEE', {locale: es})}</p>
+                                        <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : (getDay(day) === 0 || isHoliday(day)) ? 'text-red-600' : ''}`}>{format(day, 'd')}</p>
                                     </div>
                                     <div className="relative h-full">
                                         {timeSlots.map((hour, hourIndex) => (
