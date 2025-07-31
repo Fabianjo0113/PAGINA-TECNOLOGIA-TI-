@@ -4,7 +4,7 @@
 import type { ActaData } from '@/lib/schema';
 import { ActaForm } from '@/components/acta-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -387,37 +387,22 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
         currentY = (pdf as any).lastAutoTable.finalY + 3;
         
-        const checkMark = (checked?: boolean) => checked ? '☑' : '☐';
-        const componentRows = [
-            ["Disco", "Base"],
-            ["Memoria", "Adaptador"],
-            ["Teclado", "Otros"],
-            ["Mouse", ""]
-        ];
-        
-        const componentesBody = componentRows.map(row => {
-            const leftComp = row[0] as (typeof ComponentesEnum)[number];
-            const rightComp = row[1] as (typeof ComponentesEnum)[number];
-            return [
-                leftComp ? `${checkMark(acta.componentes?.[leftComp])} ${leftComp}` : '',
-                rightComp ? `${checkMark(acta.componentes?.[rightComp])} ${rightComp}` : ''
-            ];
-        });
+        const checkMark = "X";
+        const componentCells = ComponentesEnum.map(comp => ({
+          content: `${acta.componentes?.[comp] ? `[${checkMark}]` : '[  ]'} ${comp}`,
+          styles: { halign: 'left', cellPadding: 0.5 }
+        }));
         
         (pdf as any).autoTable({
             startY: currentY,
-            head: [[{ content: "Componentes", colSpan: 2, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
-            body: componentesBody,
+            head: [[{ content: "Componentes", colSpan: ComponentesEnum.length, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
+            body: [
+              componentCells,
+              [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: ComponentesEnum.length, styles: { fontStyle: 'bold', cellPadding: 1.5 } }]
+            ],
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-        });
-        currentY = (pdf as any).lastAutoTable.finalY;
-
-        (pdf as any).autoTable({
-          startY: currentY,
-          body: [[{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, styles: { fontStyle: 'bold' } }]],
-          theme: 'grid',
-          styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+            styles: { fontSize: 7, lineWidth: 0.1, lineColor: [0, 0, 0] },
+            margin: { left: margin, right: margin }
         });
         currentY = (pdf as any).lastAutoTable.finalY + 3;
 
