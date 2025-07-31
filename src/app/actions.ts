@@ -1502,29 +1502,33 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         return { success: false, error: "Validation failed" };
     }
     const validatedData = validation.data;
+    const newStart = new Date(validatedData.start);
+    const newEnd = new Date(validatedData.end);
 
     try {
         const eventsCollection = collection(db, 'telepresencia');
         
-        // Firestore query to find potential overlaps
+        // Simplified query to avoid composite index requirement.
+        // Fetches all events that could possibly conflict on the same day and filters in code.
         const q = query(
             eventsCollection,
-            where('rooms', 'array-contains-any', validatedData.rooms),
-            where('start', '<', Timestamp.fromDate(validatedData.end))
+            where('start', '<', Timestamp.fromDate(newEnd))
         );
         
-        const overlappingEventsSnap = await getDocs(q);
+        const potentiallyConflictingEventsSnap = await getDocs(q);
         
-        const newStart = new Date(validatedData.start);
-        const newEnd = new Date(validatedData.end);
+        // Filter in code
+        const conflictingEvents = potentiallyConflictingEventsSnap.docs
+            .map(doc => ({ ...doc.data(), id: doc.id, start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate() } as unknown as Evento))
+            .filter(event => {
+                const eventEnd = new Date(event.end);
+                // Check for overlap and room conflict
+                return eventEnd > newStart && event.rooms.some(room => validatedData.rooms.includes(room));
+            });
 
-        const overlappingEvents = overlappingEventsSnap.docs
-            .map(doc => ({ ...doc.data(), id: doc.id, start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate() }))
-            .filter(event => new Date(event.end) > newStart); // Further filter in code since Firestore can't do (start < newEnd && end > newStart) in one query.
 
-
-        if (overlappingEvents.length > 0) {
-            const firstConflict = overlappingEvents[0];
+        if (conflictingEvents.length > 0) {
+            const firstConflict = conflictingEvents[0];
             const conflictingRoom = validatedData.rooms.find(room => firstConflict.rooms.includes(room));
             const errorMessage = `La sala "${roomTranslations[conflictingRoom!] || conflictingRoom}" ya está ocupada de ${format(firstConflict.start, 'p', {locale: es})} a ${format(firstConflict.end, 'p', {locale: es})}. Por favor, elige otro horario.`;
             
@@ -1656,6 +1660,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 
