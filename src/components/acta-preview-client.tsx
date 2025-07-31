@@ -387,16 +387,28 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
         currentY = (pdf as any).lastAutoTable.finalY + 3;
         
-        const componentesBody = [
-          ComponentesEnum.map(comp => `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`)
-        ];
+        const checkMark = (checked?: boolean) => checked ? '☑' : '☐';
+        const half = Math.ceil(ComponentesEnum.length / 2);
+        const firstHalf = ComponentesEnum.slice(0, half);
+        const secondHalf = ComponentesEnum.slice(half);
+
+        const componentesBody = firstHalf.map((comp, index) => {
+            const row = [`${checkMark(acta.componentes?.[comp])} ${comp}`];
+            if (index < secondHalf.length) {
+                const secondComp = secondHalf[index];
+                row.push(`${checkMark(acta.componentes?.[secondComp])} ${secondComp}`);
+            } else {
+                row.push('');
+            }
+            return row;
+        });
         
         (pdf as any).autoTable({
             startY: currentY,
-            head: [[{ content: "Componentes", colSpan: ComponentesEnum.length, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
+            head: [[{ content: "Componentes", colSpan: 2, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }]],
             body: componentesBody,
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
         });
         currentY = (pdf as any).lastAutoTable.finalY;
 
