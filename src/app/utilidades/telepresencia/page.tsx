@@ -122,7 +122,6 @@ export default function TelepresenciaPage() {
     });
     
     const fetchEvents = useCallback(async () => {
-        // No need to set loading here to avoid flickering on auto-refresh
         const fetchedEvents = await getTelepresenciaEvents();
         const freshEvents = fetchedEvents
           .map(e => ({
@@ -132,12 +131,12 @@ export default function TelepresenciaPage() {
         }))
         .filter(e => isAfter(e.end, addDays(new Date(), -1)));
       
-        if (freshEvents.length !== lastEventCount.current) {
+        if (freshEvents.length !== lastEventCount.current || JSON.stringify(freshEvents) !== JSON.stringify(events)) {
           setEvents(freshEvents);
           lastEventCount.current = freshEvents.length;
         }
-        setIsLoading(false); // Set loading false only after initial fetch
-    }, []);
+        setIsLoading(false); 
+    }, [events]);
 
     useEffect(() => {
         onAuthStateChanged(auth, (user) => {
@@ -145,8 +144,8 @@ export default function TelepresenciaPage() {
                 setUserEmail(user.email);
             }
         });
-        fetchEvents(); // Initial fetch
-        const timer = setInterval(fetchEvents, 30000); // Refresh every 30 seconds
+        fetchEvents();
+        const timer = setInterval(fetchEvents, 30000);
         return () => clearInterval(timer);
     }, [fetchEvents]);
     
@@ -286,7 +285,7 @@ export default function TelepresenciaPage() {
                         {/* Calendar grid */}
                         <div className="grid grid-cols-7 relative">
                              {weekDays.map((day, dayIndex) => (
-                                <div key={day.toISOString()} className={`border-r ${isSameDay(day, new Date()) ? 'bg-blue-50' : ''}`}>
+                                <div key={day.toISOString()} className={cn("border-r", getDay(day) === 0 ? "bg-red-50/50" : isSameDay(day, new Date()) ? 'bg-blue-50' : '')}>
                                     <div className="text-center py-2 border-b h-[65px]">
                                         <p className="text-sm font-medium">{format(day, 'EEE', {locale: es})}</p>
                                         <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : ''}`}>{format(day, 'd')}</p>
