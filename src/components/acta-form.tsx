@@ -505,26 +505,26 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </section>
                 
                 <section className={cn("border-x border-b border-black text-xs", readOnly ? "bg-transparent" : "bg-white")}>
-                    <Table className="w-full border-collapse">
-                        <TableHeader>
-                            <TableRow className={cn("[&_th]:p-1", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>
-                                <TableHead colSpan={ComponentesEnum.length} className="text-center font-semibold border-b border-black">Componentes</TableHead>
-                            </TableRow>
-                            <TableRow>
-                                {ComponentesEnum.map(comp => <TableHead key={comp} className="text-center font-normal border-r last:border-r-0 border-black p-1">{comp}</TableHead>)}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                             <TableRow className="h-9">
+                    <table className="w-full border-collapse">
+                        <thead>
+                            <tr className={cn(readOnly ? "bg-transparent text-black" : "bg-gray-200")}>
+                                <th colSpan={ComponentesEnum.length} className="text-center font-semibold p-1.5 border-b border-black">Componentes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
                                 {ComponentesEnum.map(comp => (
-                                    <TableCell key={comp} className="text-center border-r last:border-r-0 border-black">
+                                    <td key={comp} className="text-center border-r last:border-r-0 border-black p-1">
                                         <FormField
                                             control={form.control}
                                             name={`componentes.${comp}` as any}
                                             render={({ field }) => (
-                                                <FormItem className="flex justify-center items-center h-full">
+                                                <FormItem className="flex items-center justify-center gap-2">
+                                                    <FormLabel className="text-xs font-normal">{comp}</FormLabel>
                                                     {readOnly ? (
-                                                        <span className="font-bold">{field.value ? "X" : ""}</span>
+                                                        <div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${field.value ? 'bg-primary border-primary' : 'border-input'}`}>
+                                                            {field.value && <Check className="h-3 w-3 text-primary-foreground" />}
+                                                        </div>
                                                     ) : (
                                                         <FormControl>
                                                             <Checkbox
@@ -537,11 +537,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                                 </FormItem>
                                             )}
                                         />
-                                    </TableCell>
+                                    </td>
                                 ))}
-                            </TableRow>
-                        </TableBody>
-                    </Table>
+                            </tr>
+                        </tbody>
+                    </table>
                     <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
                         <div className="flex items-start border-t border-black">
                             <FormLabel htmlFor="novedadEncontradaTextarea" className="font-semibold p-1 shrink-0">NOVEDAD ENCONTRADA:</FormLabel>
