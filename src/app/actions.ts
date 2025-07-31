@@ -11,6 +11,7 @@ import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays, format } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import * as ics from 'ics';
 
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -1475,7 +1476,7 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
 export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; id?: string; error?: string, conflictError?: boolean }> {
     const validation = TelepresenciaEventSchema.safeParse(data);
     if (!validation.success) {
-        return { success: false, error: "Validation failed", issues: validation.error.issues };
+        return { success: false, error: "Validation failed" };
     }
     const validatedData = validation.data;
 
@@ -1530,7 +1531,7 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
 export async function updateTelepresenciaEvent(id: string, data: TelepresenciaEventData): Promise<{ success: boolean; error?: string, conflictError?: boolean }> {
     const validation = TelepresenciaEventSchema.safeParse(data);
     if (!validation.success) {
-        return { success: false, error: "Validation failed", issues: validation.error.issues };
+        return { success: false, error: "Validation failed" };
     }
     const validatedData = validation.data;
     const docRef = doc(db, 'telepresencia', id);
@@ -1584,6 +1585,31 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     return { error: `Failed to delete event. Details: ${error.message}` };
   }
 }
+
+export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ value?: string, error?: string }> {
+  const { start, end, title, observation, rooms } = event;
+  
+  if (!start || !end || !title) {
+    return { error: 'Datos del evento incompletos.' };
+  }
+
+  const icsEvent = {
+    start: [start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate(), start.getUTCHours(), start.getUTCMinutes()] as ics.DateArray,
+    end: [end.getUTCFullYear(), end.getUTCMonth() + 1, end.getUTCDate(), end.getUTCHours(), end.getUTCMinutes()] as ics.DateArray,
+    title,
+    description: observation,
+    location: rooms.join(', '),
+  };
+
+  const { error, value } = ics.createEvent(icsEvent);
+
+  if (error) {
+    console.error('Error creating ICS file:', error);
+    return { error: 'No se pudo generar el archivo .ics' };
+  }
+  
+  return { value };
+}
       
 
 
@@ -1595,6 +1621,8 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
+
+
 
 
 

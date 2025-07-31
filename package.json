@@ -48,6 +48,7 @@
     "file-saver": "^2.0.5",
     "firebase": "^11.9.1",
     "genkit": "^1.8.0",
+    "ics": "^3.7.2",
     "jspdf": "^2.5.1",
     "lucide-react": "^0.475.0",
     "mermaid": "^10.9.1",

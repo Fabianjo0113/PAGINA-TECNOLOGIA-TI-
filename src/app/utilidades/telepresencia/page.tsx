@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -6,23 +7,25 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum } from '@/lib/schema';
-import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent } from '@/app/actions';
+import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent, generateIcsFile } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
 import { format, setHours, setMinutes, startOfDay, isSameDay } from 'date-fns';
-import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil } from 'lucide-react';
+import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil, Calendar as CalendarIconLucide } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import AgendaLoading from './loading';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { saveAs } from 'file-saver';
+import { FormDescription } from '@/components/ui/form';
 
 type Evento = TelepresenciaEventData & { id: string };
 
@@ -99,12 +102,13 @@ export default function TelepresenciaPage() {
     }, [events, selectedDate]);
     
     const roomAvailability = useMemo(() => {
-        const availability: Record<string, { title: string; time: string }[]> = {};
+        const availability: Record<string, { title: string; time: string; event: Evento }[]> = {};
         allRooms.forEach(room => {
             const eventsForRoom = eventsOnSelectedDate.filter(e => Array.isArray(e.rooms) && e.rooms.includes(room));
             availability[room] = eventsForRoom.map(event => ({
                 title: event.title,
-                time: `${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`
+                time: `${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`,
+                event: event,
             }));
         });
         return availability;
@@ -156,6 +160,16 @@ export default function TelepresenciaPage() {
         fetchEvents();
       } else {
         toast({ title: 'Error', description: result.error || 'No se pudo eliminar el agendamiento.', variant: 'destructive' });
+      }
+    };
+
+    const handleDownloadIcs = async (event: Evento) => {
+      const result = await generateIcsFile(event);
+      if (result.value) {
+        const blob = new Blob([result.value], { type: 'text/calendar;charset=utf-8' });
+        saveAs(blob, `${event.title.replace(/ /g, '_')}.ics`);
+      } else {
+        toast({ title: 'Error', description: result.error, variant: 'destructive' });
       }
     };
 
@@ -218,6 +232,9 @@ export default function TelepresenciaPage() {
                                                 </Button>
                                                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDelete(event.id)}>
                                                     <Trash2 className="h-4 w-4 text-destructive" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDownloadIcs(event)} title="Agregar a Outlook">
+                                                    <CalendarIconLucide className="h-4 w-4 text-blue-600" />
                                                 </Button>
                                             </div>
                                         </div>
