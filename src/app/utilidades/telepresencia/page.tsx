@@ -242,12 +242,14 @@ export default function TelepresenciaPage() {
                     }}
                     locale={es}
                     modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
-                    modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full', sunday: 'text-red-500' }}
+                    modifiersClassNames={{ holiday: 'text-red-600', sunday: 'text-red-500' }}
                     captionLayout="dropdown-buttons"
                     fromYear={new Date().getFullYear()}
                     toYear={2040}
-                    initialFocus
                     className="w-full"
+                    classNames={{
+                      caption_label: "hidden",
+                    }}
                 />
                  <Card>
                     <CardHeader className="p-3">
@@ -283,7 +285,7 @@ export default function TelepresenciaPage() {
                 <div className="flex-1 overflow-auto">
                     <div
                         key={weekDays[0].toISOString()}
-                        className="grid grid-cols-[auto_1fr] h-full animate-subtle-lift"
+                        className="grid grid-cols-[auto_1fr] h-full"
                     >
                         {/* Time column */}
                         <div className="border-r">
