@@ -17,7 +17,7 @@ import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoo
 import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent, generateIcsFile } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
-import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay, isAfter, isBefore, parseISO, addMinutes } from 'date-fns';
+import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay, isAfter, isBefore, parse, parseISO, addMinutes } from 'date-fns';
 import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil, Calendar as CalendarIconLucide, ChevronLeft, ChevronRight, AlertCircle, Sparkles } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -27,6 +27,14 @@ import { saveAs } from 'file-saver';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { getColombianHolidays } from '@/lib/holidays';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+
 
 type Evento = TelepresenciaEventData & { id: string };
 
@@ -111,7 +119,7 @@ function AvailabilityDialog({
 }: {
     isOpen: boolean;
     onClose: () => void;
-    conflictingEvent: (Evento & { start: string, end: string }) | null;
+    conflictingEvent: (Evento & { error: string, start: string, end: string }) | null;
     requestedRooms: (typeof TelepresenciaRoomEnum)[number][];
     onSelectSlot: (start: Date, end: Date) => void;
     allDayEvents: Evento[];
@@ -209,7 +217,8 @@ export default function TelepresenciaPage() {
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
     const lastEventCount = useRef(0);
-    
+    const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+
     // State for conflict dialog
     const [isAvailabilityDialogOpen, setIsAvailabilityDialogOpen] = useState(false);
     const [conflictingEventInfo, setConflictingEventInfo] = useState<(Evento & { error: string, start: string, end: string }) | null>(null);
@@ -349,6 +358,29 @@ export default function TelepresenciaPage() {
         <>
             <div className="flex h-[calc(100vh-10rem)] bg-card rounded-lg border shadow-sm">
                 <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
+                     <Dialog open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                        <DialogTrigger asChild>
+                            <Button variant="ghost" className="text-lg font-semibold w-full justify-center">
+                                {format(currentDate, "MMMM 'de' yyyy", { locale: es })}
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="w-auto self-center">
+                            <Calendar
+                                mode="single"
+                                selected={currentDate}
+                                onSelect={(date) => {
+                                    if (date) {
+                                        setCurrentDate(date);
+                                        setIsDatePickerOpen(false);
+                                    }
+                                }}
+                                locale={es}
+                                fromYear={new Date().getFullYear()}
+                                toYear={2040}
+                                captionLayout="dropdown-nav"
+                            />
+                        </DialogContent>
+                    </Dialog>
                      <Calendar
                         mode="single"
                         selected={currentDate}
@@ -362,7 +394,8 @@ export default function TelepresenciaPage() {
                         modifiersClassNames={{ holiday: 'text-red-600', sunday: 'text-red-500' }}
                         className="w-full"
                         classNames={{
-                          caption_label: "capitalize"
+                          caption_label: "capitalize hidden",
+                          caption: "relative flex justify-center items-center",
                         }}
                     />
                      <Card>
@@ -515,12 +548,56 @@ export default function TelepresenciaPage() {
                                     />
 
                                     <div className="grid grid-cols-2 gap-4">
-                                        <FormField control={form.control} name="start" render={({ field }) => (
-                                            <FormItem><FormLabel>Hora de Inicio</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
-                                        )} />
-                                        <FormField control={form.control} name="end" render={({ field }) => (
-                                            <FormItem><FormLabel>Hora de Fin</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
-                                        )} />
+                                        <FormField
+                                            control={form.control}
+                                            name="start"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Hora de Inicio</FormLabel>
+                                                    <Select
+                                                        onValueChange={(value) => {
+                                                            const [hour, minute] = value.split(':').map(Number);
+                                                            field.onChange(setMinutes(setHours(new Date(field.value), hour), minute));
+                                                        }}
+                                                        value={format(new Date(field.value), 'HH:mm')}
+                                                    >
+                                                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            {Array.from({ length: 24 * 2 }).map((_, i) => {
+                                                                const date = setMinutes(setHours(new Date(), Math.floor(i / 2)), (i % 2) * 30);
+                                                                return <SelectItem key={i} value={format(date, 'HH:mm')}>{format(date, 'hh:mm a')}</SelectItem>;
+                                                            })}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
+                                        <FormField
+                                            control={form.control}
+                                            name="end"
+                                            render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel>Hora de Fin</FormLabel>
+                                                     <Select
+                                                        onValueChange={(value) => {
+                                                            const [hour, minute] = value.split(':').map(Number);
+                                                            field.onChange(setMinutes(setHours(new Date(field.value), hour), minute));
+                                                        }}
+                                                        value={format(new Date(field.value), 'HH:mm')}
+                                                    >
+                                                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                                        <SelectContent>
+                                                            {Array.from({ length: 24 * 2 }).map((_, i) => {
+                                                                const date = setMinutes(setHours(new Date(), Math.floor(i / 2)), (i % 2) * 30);
+                                                                return <SelectItem key={i} value={format(date, 'HH:mm')}>{format(date, 'hh:mm a')}</SelectItem>;
+                                                            })}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <FormMessage />
+                                                </FormItem>
+                                            )}
+                                        />
                                     </div>
                                     <FormField control={form.control} name="user" render={({ field }) => (
                                         <FormItem><FormLabel>Agendado por</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>
@@ -560,3 +637,4 @@ export default function TelepresenciaPage() {
         </>
     );
 }
+
