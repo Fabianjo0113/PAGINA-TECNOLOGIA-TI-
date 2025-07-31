@@ -98,12 +98,13 @@ export default function TelepresenciaPage() {
     }, [events, selectedDate]);
     
     const roomAvailability = useMemo(() => {
-        const availability: Record<string, { title: string; time: string } | null> = {};
+        const availability: Record<string, { title: string; time: string }[]> = {};
         allRooms.forEach(room => {
-            const eventForRoom = eventsOnSelectedDate.find(e => Array.isArray(e.rooms) && e.rooms.includes(room));
-            availability[room] = eventForRoom
-                ? { title: eventForRoom.title, time: `${format(eventForRoom.start, 'p', { locale: es })} - ${format(eventForRoom.end, 'p', { locale: es })}` }
-                : null;
+            const eventsForRoom = eventsOnSelectedDate.filter(e => Array.isArray(e.rooms) && e.rooms.includes(room));
+            availability[room] = eventsForRoom.map(event => ({
+                title: event.title,
+                time: `${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`
+            }));
         });
         return availability;
     }, [eventsOnSelectedDate]);
@@ -235,15 +236,20 @@ export default function TelepresenciaPage() {
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                         {allRooms.map(room => {
                             const availability = roomAvailability[room];
+                            const isOccupied = availability && availability.length > 0;
                             return (
-                                <div key={room} className={`flex items-center gap-3 p-3 rounded-md border ${availability ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
-                                    <Video className={`h-5 w-5 ${availability ? 'text-red-500' : 'text-green-500'}`} />
+                                <div key={room} className={`flex items-start gap-3 p-3 rounded-md border ${isOccupied ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
+                                    <Video className={`h-5 w-5 mt-0.5 shrink-0 ${isOccupied ? 'text-red-500' : 'text-green-500'}`} />
                                     <div>
                                         <span className="text-sm font-medium">{roomTranslations[room]}</span>
-                                        {availability && (
-                                            <div className="text-xs text-red-700 mt-1">
-                                                <p className="font-semibold truncate" title={availability.title}>{availability.title}</p>
-                                                <p className="flex items-center gap-1"><Clock className="h-3 w-3" />{availability.time}</p>
+                                        {isOccupied && (
+                                            <div className="mt-1 space-y-1.5">
+                                              {availability.map((event, index) => (
+                                                <div key={index} className="text-xs text-red-700">
+                                                    <p className="font-semibold truncate" title={event.title}>{event.title}</p>
+                                                    <p className="flex items-center gap-1"><Clock className="h-3 w-3" />{event.time}</p>
+                                                </div>
+                                              ))}
                                             </div>
                                         )}
                                     </div>
