@@ -1473,7 +1473,13 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
 }
 
 // --- Telepresencia Actions ---
-export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; id?: string; error?: string, conflictError?: boolean }> {
+type ConflictingEventInfo = Omit<TelepresenciaEventData, 'start' | 'end'> & {
+  start: string;
+  end: string;
+  id: string;
+}
+
+export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; id?: string; error?: string, conflictError?: boolean, conflictingEvent?: ConflictingEventInfo }> {
     const validation = TelepresenciaEventSchema.safeParse(data);
     if (!validation.success) {
         return { success: false, error: "Validation failed" };
@@ -1483,9 +1489,6 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
     try {
         const eventsCollection = collection(db, 'telepresencia');
         
-        // Query for events that could potentially overlap.
-        // An event overlaps if its start time is before the new event's end time,
-        // AND its end time is after the new event's start time.
         const q = query(
             eventsCollection,
             where('end', '>', Timestamp.fromDate(validatedData.start))
@@ -1496,19 +1499,26 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         const newStart = new Date(validatedData.start);
         const newEnd = new Date(validatedData.end);
 
-        // Further filter in the client to check the second condition of overlap
         const overlappingEvents = overlappingEventsSnap.docs
-            .map(doc => ({ ...doc.data(), id: doc.id, start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate() }) as Evento)
+            .map(doc => ({ ...doc.data(), id: doc.id, start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate() }))
             .filter(event => new Date(event.start) < newEnd);
 
         for (const room of validatedData.rooms) {
             for (const existingEvent of overlappingEvents) {
                 if (existingEvent.rooms && existingEvent.rooms.includes(room)) {
-                     const errorMessage = `La sala "${room.replace(/_/g, ' ')}" ya está ocupada de ${format(existingEvent.start, 'p')} a ${format(existingEvent.end, 'p')}. Por favor, elige otro horario.`;
+                     const errorMessage = `La sala "${roomTranslations[room] || room}" ya está ocupada de ${format(existingEvent.start, 'p', {locale: es})} a ${format(existingEvent.end, 'p', {locale: es})}. Por favor, elige otro horario.`;
+                    
+                     const serializableConflictingEvent = {
+                        ...existingEvent,
+                        start: existingEvent.start.toISOString(),
+                        end: existingEvent.end.toISOString(),
+                     };
+
                     return { 
                         success: false,
                         error: errorMessage,
-                        conflictError: true 
+                        conflictError: true,
+                        conflictingEvent: serializableConflictingEvent
                     };
                 }
             }
@@ -1627,6 +1637,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 

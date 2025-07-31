@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -17,7 +18,7 @@ import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEven
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
 import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay, isAfter, isBefore, parseISO, addMinutes } from 'date-fns';
-import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil, Calendar as CalendarIconLucide, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil, Calendar as CalendarIconLucide, ChevronLeft, ChevronRight, AlertCircle, Sparkles } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import AgendaLoading from './loading';
@@ -99,16 +100,120 @@ function MeetingProgress({ start, end }: { start: Date; end: Date }) {
     );
 }
 
+// Dialog for showing availability
+function AvailabilityDialog({
+    isOpen,
+    onClose,
+    conflictingEvent,
+    requestedRooms,
+    onSelectSlot,
+    allDayEvents
+}: {
+    isOpen: boolean;
+    onClose: () => void;
+    conflictingEvent: (Evento & { start: string, end: string }) | null;
+    requestedRooms: (typeof TelepresenciaRoomEnum)[number][];
+    onSelectSlot: (start: Date, end: Date) => void;
+    allDayEvents: Evento[];
+}) {
+    const suggestedSlots = useMemo(() => {
+        if (!conflictingEvent) return [];
+
+        const dayStart = startOfDay(new Date(conflictingEvent.start));
+        const workingHoursStart = setHours(dayStart, 7);
+        const workingHoursEnd = setHours(dayStart, 18);
+        
+        const eventsForRooms = allDayEvents.filter(event => 
+            requestedRooms.some(room => event.rooms.includes(room)) &&
+            isSameDay(event.start, dayStart)
+        ).sort((a, b) => a.start.getTime() - b.start.getTime());
+
+        const slots = [];
+        let currentTime = workingHoursStart;
+
+        eventsForRooms.forEach(event => {
+            if (isAfter(event.start, currentTime)) {
+                slots.push({ start: currentTime, end: event.start });
+            }
+            currentTime = event.end;
+        });
+
+        if (isBefore(currentTime, workingHoursEnd)) {
+            slots.push({ start: currentTime, end: workingHoursEnd });
+        }
+
+        const requestedDuration = new Date(conflictingEvent.end).getTime() - new Date(conflictingEvent.start).getTime();
+
+        return slots
+            .filter(slot => slot.end.getTime() - slot.start.getTime() >= requestedDuration)
+            .slice(0, 5); // Return up to 5 suggestions
+
+    }, [conflictingEvent, requestedRooms, allDayEvents]);
+
+    if (!isOpen || !conflictingEvent) return null;
+
+    return (
+        <Dialog open={isOpen} onOpenChange={onClose}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                        <AlertCircle className="h-6 w-6 text-destructive" />
+                        Conflicto de Horario
+                    </DialogTitle>
+                    <DialogDescription>
+                        {conflictingEvent.error}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                    <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-primary" />
+                        Horarios alternativos sugeridos:
+                    </h4>
+                    {suggestedSlots.length > 0 ? (
+                        <div className="space-y-2">
+                            {suggestedSlots.map((slot, index) => (
+                                <Button
+                                    key={index}
+                                    variant="outline"
+                                    className="w-full justify-start"
+                                    onClick={() => {
+                                        const duration = new Date(conflictingEvent!.end).getTime() - new Date(conflictingEvent!.start).getTime();
+                                        onSelectSlot(slot.start, new Date(slot.start.getTime() + duration));
+                                        onClose();
+                                    }}
+                                >
+                                    {format(slot.start, 'p', { locale: es })} - {format(slot.end, 'p', { locale: es })}
+                                </Button>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">
+                            No se encontraron horarios alternativos disponibles para hoy.
+                        </p>
+                    )}
+                </div>
+                <DialogFooter>
+                    <Button onClick={onClose}>Cerrar</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export default function TelepresenciaPage() {
     const [events, setEvents] = useState<Evento[]>([]);
     const [currentDate, setCurrentDate] = useState<Date>(new Date());
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState<Evento | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
     const lastEventCount = useRef(0);
     
+    // State for conflict dialog
+    const [isAvailabilityDialogOpen, setIsAvailabilityDialogOpen] = useState(false);
+    const [conflictingEventInfo, setConflictingEventInfo] = useState<(Evento & { error: string, start: string, end: string }) | null>(null);
+
     const holidays = useMemo(() => getColombianHolidays(currentDate.getFullYear()), [currentDate]);
     const isHoliday = (date: Date) => holidays.some(h => isSameDay(h, date));
 
@@ -190,7 +295,7 @@ export default function TelepresenciaPage() {
                 end: end,
             });
         }
-        setIsDialogOpen(true);
+        setIsFormDialogOpen(true);
     };
 
     const onSubmit = async (data: TelepresenciaEventData) => {
@@ -200,9 +305,17 @@ export default function TelepresenciaPage() {
 
         if (result.success) {
             toast({ title: 'Éxito', description: `La sala ha sido ${editingEvent ? 'actualizada' : 'agendada'} correctamente.` });
-            setIsDialogOpen(false);
+            setIsFormDialogOpen(false);
             setEditingEvent(null);
             fetchEvents();
+        } else if (result.conflictError && result.conflictingEvent) {
+            setConflictingEventInfo({
+                ...result.conflictingEvent,
+                start: result.conflictingEvent.start,
+                end: result.conflictingEvent.end,
+                error: result.error || 'Conflicto de horario.'
+            });
+            setIsAvailabilityDialogOpen(true);
         } else {
             toast({ title: 'Error al Agendar', description: result.error || 'No se pudo agendar la sala.', variant: 'destructive' });
         }
@@ -233,203 +346,217 @@ export default function TelepresenciaPage() {
     }
 
     return (
-        <div className="flex h-[calc(100vh-10rem)] bg-card rounded-lg border shadow-sm">
-            <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
-                 <Calendar
-                    mode="single"
-                    selected={currentDate}
-                    onSelect={(date) => {
-                        if (date) {
-                            setCurrentDate(date);
-                        }
-                    }}
-                    locale={es}
-                    modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
-                    modifiersClassNames={{ holiday: 'text-red-600', sunday: 'text-red-500' }}
-                    className="w-full"
-                    classNames={{
-                      caption_label: "capitalize"
-                    }}
-                />
-                 <Card>
-                    <CardHeader className="p-3">
-                        <CardTitle className="text-base">Salas</CardTitle>
-                    </CardHeader>
-                    <CardContent className="p-3">
-                        <ScrollArea className="h-48">
-                            <div className="space-y-2">
-                            {allRooms.map(room => (
-                                <div key={room} className="flex items-center gap-2">
-                                    <div className={`w-3 h-3 rounded-full ${roomColors[room] || 'bg-gray-300'}`}></div>
-                                    <span className="text-sm">{roomTranslations[room]}</span>
-                                </div>
-                            ))}
-                            </div>
-                        </ScrollArea>
-                    </CardContent>
-                </Card>
-            </div>
-            <div className="flex-1 flex flex-col">
-                <header className="flex items-center justify-between p-4 border-b">
-                     <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>Hoy</Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(prev => addDays(prev, -7))}><ChevronLeft className="h-4 w-4" /></Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(prev => addDays(prev, 7))}><ChevronRight className="h-4 w-4" /></Button>
-                        <h2 className="text-lg font-semibold">{format(weekDays[0], 'd MMM', {locale: es})} - {format(weekDays[6], 'd MMM, yyyy', {locale: es})}</h2>
-                    </div>
-                    <Button onClick={() => handleOpenDialog(null, currentDate)}>
-                      <PlusCircle className="mr-2 h-4 w-4"/>
-                      Nuevo Evento
-                    </Button>
-                </header>
-                <div className="flex-1 overflow-auto">
-                    <div
-                        key={weekDays[0].toISOString()}
-                        className="grid grid-cols-[auto_1fr] h-full"
-                    >
-                        {/* Time column */}
-                        <div className="border-r">
-                            <div className="h-[65px] border-b"></div> {/* Header space */}
-                            {timeSlots.map(slot => (
-                                <div key={slot.toISOString()} className="h-10 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
-                                    {slot.getMinutes() === 0 ? format(slot, 'p', {locale: es}) : ''}
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Calendar grid */}
-                        <div className="grid grid-cols-7 relative">
-                             {weekDays.map((day, dayIndex) => (
-                                <div key={day.toISOString()} className={cn("border-r", (getDay(day) === 0 || isHoliday(day)) ? "bg-red-50/50" : isSameDay(day, new Date()) ? 'bg-blue-50' : '')}>
-                                    <div className="text-center py-2 border-b h-[65px]">
-                                        <p className={cn("text-sm font-medium", (getDay(day) === 0 || isHoliday(day)) && 'text-red-600')}>{format(day, 'EEE', {locale: es})}</p>
-                                        <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : (getDay(day) === 0 || isHoliday(day)) ? 'text-red-600' : ''}`}>{format(day, 'd')}</p>
+        <>
+            <div className="flex h-[calc(100vh-10rem)] bg-card rounded-lg border shadow-sm">
+                <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
+                     <Calendar
+                        mode="single"
+                        selected={currentDate}
+                        onSelect={(date) => {
+                            if (date) {
+                                setCurrentDate(date);
+                            }
+                        }}
+                        locale={es}
+                        modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
+                        modifiersClassNames={{ holiday: 'text-red-600', sunday: 'text-red-500' }}
+                        className="w-full"
+                        classNames={{
+                          caption_label: "capitalize"
+                        }}
+                    />
+                     <Card>
+                        <CardHeader className="p-3">
+                            <CardTitle className="text-base">Salas</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-3">
+                            <ScrollArea className="h-48">
+                                <div className="space-y-2">
+                                {allRooms.map(room => (
+                                    <div key={room} className="flex items-center gap-2">
+                                        <div className={`w-3 h-3 rounded-full ${roomColors[room] || 'bg-gray-300'}`}></div>
+                                        <span className="text-sm">{roomTranslations[room]}</span>
                                     </div>
-                                    <div className="relative h-full">
-                                        {timeSlots.map((slot, hourIndex) => (
-                                            <div key={hourIndex} className="h-10 border-b" onClick={(e) => {
-                                                if (e.target === e.currentTarget) {
-                                                    handleOpenDialog(null, day, slot.getHours(), slot.getMinutes());
-                                                }
-                                            }}></div>
-                                        ))}
-                                        {events.filter(e => isSameDay(e.start, day)).map(event => {
-                                            const startTotalMinutes = event.start.getHours() * 60 + event.start.getMinutes();
-                                            const endTotalMinutes = event.end.getHours() * 60 + event.end.getMinutes();
-                                            const durationInMinutes = endTotalMinutes - startTotalMinutes;
-                                            
-                                            // 2.5rem per 30 minutes since h-10 is 2.5rem (40px)
-                                            const top = (startTotalMinutes / 30) * 2.5; 
-                                            const height = (durationInMinutes / 30) * 2.5;
-                                            
-                                            const roomKey = Array.isArray(event.rooms) ? event.rooms[0] : 'OTRA';
-                                            const colorClass = roomColors[roomKey] || 'bg-gray-200 border-gray-400';
-
-                                            return (
-                                                <div 
-                                                    key={event.id}
-                                                    className={`absolute w-[calc(100%-0.5rem)] left-1 p-2 rounded-lg text-xs overflow-hidden cursor-pointer ${colorClass}`}
-                                                    style={{ top: `${top}rem`, height: `${height}rem` }}
-                                                    onClick={() => handleOpenDialog(event)}
-                                                >
-                                                    <p className="font-bold truncate">{event.title}</p>
-                                                    <p className="truncate">{format(event.start, 'p', {locale:es})} - {format(event.end, 'p', {locale:es})}</p>
-                                                    <p className="truncate opacity-70">{Array.isArray(event.rooms) ? event.rooms.map(r => roomTranslations[r]).join(', ') : ''}</p>
-                                                    <MeetingProgress start={event.start} end={event.end} />
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
+                                ))}
                                 </div>
-                            ))}
-                        </div>
-                    </div>
+                            </ScrollArea>
+                        </CardContent>
+                    </Card>
                 </div>
+                <div className="flex-1 flex flex-col">
+                    <header className="flex items-center justify-between p-4 border-b">
+                         <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>Hoy</Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(prev => addDays(prev, -7))}><ChevronLeft className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(prev => addDays(prev, 7))}><ChevronRight className="h-4 w-4" /></Button>
+                            <h2 className="text-lg font-semibold">{format(weekDays[0], 'd MMM', {locale: es})} - {format(weekDays[6], 'd MMM, yyyy', {locale: es})}</h2>
+                        </div>
+                        <Button onClick={() => handleOpenDialog(null, currentDate)}>
+                          <PlusCircle className="mr-2 h-4 w-4"/>
+                          Nuevo Evento
+                        </Button>
+                    </header>
+                    <div className="flex-1 overflow-auto">
+                        <div
+                            key={weekDays[0].toISOString()}
+                            className="grid grid-cols-[auto_1fr] h-full"
+                        >
+                            {/* Time column */}
+                            <div className="border-r">
+                                <div className="h-[65px] border-b"></div> {/* Header space */}
+                                {timeSlots.map(slot => (
+                                    <div key={slot.toISOString()} className="h-10 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
+                                        {slot.getMinutes() === 0 ? format(slot, 'p', {locale: es}) : ''}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Calendar grid */}
+                            <div className="grid grid-cols-7 relative">
+                                 {weekDays.map((day, dayIndex) => (
+                                    <div key={day.toISOString()} className={cn("border-r", (getDay(day) === 0 || isHoliday(day)) ? "bg-red-50/50" : isSameDay(day, new Date()) ? 'bg-blue-50' : '')}>
+                                        <div className="text-center py-2 border-b h-[65px]">
+                                            <p className={cn("text-sm font-medium", (getDay(day) === 0 || isHoliday(day)) && 'text-red-600')}>{format(day, 'EEE', {locale: es})}</p>
+                                            <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : (getDay(day) === 0 || isHoliday(day)) ? 'text-red-600' : ''}`}>{format(day, 'd')}</p>
+                                        </div>
+                                        <div className="relative h-full">
+                                            {timeSlots.map((slot, hourIndex) => (
+                                                <div key={hourIndex} className="h-10 border-b" onClick={(e) => {
+                                                    if (e.target === e.currentTarget) {
+                                                        handleOpenDialog(null, day, slot.getHours(), slot.getMinutes());
+                                                    }
+                                                }}></div>
+                                            ))}
+                                            {events.filter(e => isSameDay(e.start, day)).map(event => {
+                                                const startTotalMinutes = event.start.getHours() * 60 + event.start.getMinutes();
+                                                const endTotalMinutes = event.end.getHours() * 60 + event.end.getMinutes();
+                                                const durationInMinutes = endTotalMinutes - startTotalMinutes;
+                                                
+                                                // 2.5rem per 30 minutes since h-10 is 2.5rem (40px)
+                                                const top = (startTotalMinutes / 30) * 2.5; 
+                                                const height = (durationInMinutes / 30) * 2.5;
+                                                
+                                                const roomKey = Array.isArray(event.rooms) ? event.rooms[0] : 'OTRA';
+                                                const colorClass = roomColors[roomKey] || 'bg-gray-200 border-gray-400';
+
+                                                return (
+                                                    <div 
+                                                        key={event.id}
+                                                        className={`absolute w-[calc(100%-0.5rem)] left-1 p-2 rounded-lg text-xs overflow-hidden cursor-pointer ${colorClass}`}
+                                                        style={{ top: `${top}rem`, height: `${height}rem` }}
+                                                        onClick={() => handleOpenDialog(event)}
+                                                    >
+                                                        <p className="font-bold truncate">{event.title}</p>
+                                                        <p className="truncate">{format(event.start, 'p', {locale:es})} - {format(event.end, 'p', {locale:es})}</p>
+                                                        <p className="truncate opacity-70">{Array.isArray(event.rooms) ? event.rooms.map(r => roomTranslations[r]).join(', ') : ''}</p>
+                                                        <MeetingProgress start={event.start} end={event.end} />
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
 
 
-                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>{editingEvent ? 'Editar Agendamiento' : 'Agendar Sala de Telepresencia'}</DialogTitle>
-                            <DialogDescription>Para el {format(form.getValues('start'), 'PPP', { locale: es })}</DialogDescription>
-                        </DialogHeader>
-                        <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                                <FormField control={form.control} name="title" render={({ field }) => (
-                                    <FormItem><FormLabel>Título de la Reunión</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                 <FormField control={form.control} name="observation" render={({ field }) => (
-                                    <FormItem><FormLabel>Observación (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: Requiere proyector, reunión con Gerencia..." /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                
-                                <FormField
-                                    control={form.control}
-                                    name="rooms"
-                                    render={() => (
-                                        <FormItem>
-                                            <div className="mb-4">
-                                                <FormLabel className="text-base">Salas</FormLabel>
-                                                <DialogDescription>Selecciona una o más salas para agendar.</DialogDescription>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-2">
-                                                {allRooms.map((room) => (
-                                                    <FormField
-                                                        key={room}
-                                                        control={form.control}
-                                                        name="rooms"
-                                                        render={({ field }) => (
-                                                            <FormItem key={room} className="flex flex-row items-start space-x-3 space-y-0">
-                                                                <FormControl>
-                                                                    <Checkbox
-                                                                        checked={field.value?.includes(room)}
-                                                                        onCheckedChange={(checked) => {
-                                                                            return checked
-                                                                                ? field.onChange([...(field.value || []), room])
-                                                                                : field.onChange(field.value?.filter((value) => value !== room));
-                                                                        }}
-                                                                    />
-                                                                </FormControl>
-                                                                <FormLabel className="font-normal">{roomTranslations[room]}</FormLabel>
-                                                            </FormItem>
-                                                        )}
-                                                    />
-                                                ))}
-                                            </div>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
-
-                                <div className="grid grid-cols-2 gap-4">
-                                    <FormField control={form.control} name="start" render={({ field }) => (
-                                        <FormItem><FormLabel>Hora de Inicio</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                    <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>{editingEvent ? 'Editar Agendamiento' : 'Agendar Sala de Telepresencia'}</DialogTitle>
+                                <DialogDescription>Para el {format(form.getValues('start'), 'PPP', { locale: es })}</DialogDescription>
+                            </DialogHeader>
+                            <Form {...form}>
+                                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                    <FormField control={form.control} name="title" render={({ field }) => (
+                                        <FormItem><FormLabel>Título de la Reunión</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                     )} />
-                                    <FormField control={form.control} name="end" render={({ field }) => (
-                                        <FormItem><FormLabel>Hora de Fin</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                                     <FormField control={form.control} name="observation" render={({ field }) => (
+                                        <FormItem><FormLabel>Observación (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: Requiere proyector, reunión con Gerencia..." /></FormControl><FormMessage /></FormItem>
                                     )} />
-                                </div>
-                                <FormField control={form.control} name="user" render={({ field }) => (
-                                    <FormItem><FormLabel>Agendado por</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <DialogFooter>
-                                    {editingEvent && (
-                                        <>
-                                            <Button type="button" variant="outline" size="icon" onClick={() => handleDelete(editingEvent.id)} disabled={form.formState.isSubmitting}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                                            <Button type="button" variant="outline" size="icon" onClick={() => handleDownloadIcs(editingEvent)} disabled={form.formState.isSubmitting}><CalendarIconLucide className="h-4 w-4"/></Button>
-                                        </>
-                                    )}
-                                    <div className="flex-grow"></div>
-                                    <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
-                                    <Button type="submit" disabled={form.formState.isSubmitting}>
-                                        {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        {editingEvent ? 'Actualizar' : 'Agendar'}
-                                    </Button>
-                                </DialogFooter>
-                            </form>
-                        </Form>
-                    </DialogContent>
-                </Dialog>
+                                    
+                                    <FormField
+                                        control={form.control}
+                                        name="rooms"
+                                        render={() => (
+                                            <FormItem>
+                                                <div className="mb-4">
+                                                    <FormLabel className="text-base">Salas</FormLabel>
+                                                    <DialogDescription>Selecciona una o más salas para agendar.</DialogDescription>
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {allRooms.map((room) => (
+                                                        <FormField
+                                                            key={room}
+                                                            control={form.control}
+                                                            name="rooms"
+                                                            render={({ field }) => (
+                                                                <FormItem key={room} className="flex flex-row items-start space-x-3 space-y-0">
+                                                                    <FormControl>
+                                                                        <Checkbox
+                                                                            checked={field.value?.includes(room)}
+                                                                            onCheckedChange={(checked) => {
+                                                                                return checked
+                                                                                    ? field.onChange([...(field.value || []), room])
+                                                                                    : field.onChange(field.value?.filter((value) => value !== room));
+                                                                            }}
+                                                                        />
+                                                                    </FormControl>
+                                                                    <FormLabel className="font-normal">{roomTranslations[room]}</FormLabel>
+                                                                </FormItem>
+                                                            )}
+                                                        />
+                                                    ))}
+                                                </div>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <FormField control={form.control} name="start" render={({ field }) => (
+                                            <FormItem><FormLabel>Hora de Inicio</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                        <FormField control={form.control} name="end" render={({ field }) => (
+                                            <FormItem><FormLabel>Hora de Fin</FormLabel><FormControl><Input type="time" {...field} value={format(new Date(field.value), 'HH:mm')} onChange={e => field.onChange(setMinutes(setHours(new Date(field.value), parseInt(e.target.value.split(':')[0])), parseInt(e.target.value.split(':')[1])))} /></FormControl><FormMessage /></FormItem>
+                                        )} />
+                                    </div>
+                                    <FormField control={form.control} name="user" render={({ field }) => (
+                                        <FormItem><FormLabel>Agendado por</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <DialogFooter>
+                                        {editingEvent && (
+                                            <>
+                                                <Button type="button" variant="outline" size="icon" onClick={() => handleDelete(editingEvent.id)} disabled={form.formState.isSubmitting}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                <Button type="button" variant="outline" size="icon" onClick={() => handleDownloadIcs(editingEvent)} disabled={form.formState.isSubmitting}><CalendarIconLucide className="h-4 w-4"/></Button>
+                                            </>
+                                        )}
+                                        <div className="flex-grow"></div>
+                                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                                        <Button type="submit" disabled={form.formState.isSubmitting}>
+                                            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            {editingEvent ? 'Actualizar' : 'Agendar'}
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
+                </div>
             </div>
-        </div>
+            
+             <AvailabilityDialog
+                isOpen={isAvailabilityDialogOpen}
+                onClose={() => setIsAvailabilityDialogOpen(false)}
+                conflictingEvent={conflictingEventInfo}
+                requestedRooms={form.getValues('rooms')}
+                onSelectSlot={(start, end) => {
+                    form.setValue('start', start, { shouldValidate: true });
+                    form.setValue('end', end, { shouldValidate: true });
+                }}
+                allDayEvents={events.filter(e => conflictingEventInfo && isSameDay(e.start, new Date(conflictingEventInfo.start)))}
+            />
+        </>
     );
 }
