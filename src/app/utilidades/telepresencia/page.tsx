@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -96,6 +96,42 @@ function MeetingProgress({ start, end }: { start: Date; end: Date }) {
                 style={{ width: `${progress}%` }}
             ></div>
         </div>
+    );
+}
+
+function DatePickerDialog({ currentDate, onDateChange }: { currentDate: Date, onDateChange: (date: Date) => void }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const holidays = useMemo(() => getColombianHolidays(currentDate.getFullYear()), [currentDate]);
+
+    const handleSelect = (date: Date | undefined) => {
+        if (date) {
+            onDateChange(date);
+            setIsOpen(false);
+        }
+    }
+    
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+                 <button className="flex-1 text-sm font-medium hover:underline focus:outline-none">
+                    {format(currentDate, "MMMM 'de' yyyy", { locale: es })}
+                </button>
+            </DialogTrigger>
+            <DialogContent className="w-auto p-0" hideCloseButton>
+                <Calendar
+                    mode="single"
+                    selected={currentDate}
+                    onSelect={handleSelect}
+                    locale={es}
+                    initialFocus
+                    modifiers={{ holiday: holidays }}
+                    modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full' }}
+                    captionLayout="dropdown-buttons"
+                    fromYear={new Date().getFullYear()}
+                    toYear={2040}
+                />
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -233,6 +269,11 @@ export default function TelepresenciaPage() {
     return (
         <div className="flex h-[calc(100vh-10rem)] bg-card rounded-lg border shadow-sm">
             <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
+                 <div className="relative pt-1 flex justify-center items-center">
+                    <Button variant="ghost" size="icon" className="absolute left-0" onClick={() => setCurrentDate(prev => addDays(prev, -30))}><ChevronLeft className="h-4 w-4" /></Button>
+                    <DatePickerDialog currentDate={currentDate} onDateChange={setCurrentDate} />
+                    <Button variant="ghost" size="icon" className="absolute right-0" onClick={() => setCurrentDate(prev => addDays(prev, 30))}><ChevronRight className="h-4 w-4" /></Button>
+                </div>
                 <Calendar
                     mode="single"
                     selected={currentDate}
@@ -241,9 +282,6 @@ export default function TelepresenciaPage() {
                     className="w-full"
                     modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
                     modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full', sunday: 'text-red-500' }}
-                    captionLayout="dropdown-buttons"
-                    fromYear={new Date().getFullYear()}
-                    toYear={2040}
                 />
                  <Card>
                     <CardHeader className="p-3">
