@@ -129,7 +129,7 @@ function AvailabilityDialog({
 
         const dayStart = startOfDay(new Date(conflictingEvent.start));
         const workingHoursStart = setHours(dayStart, 7);
-        const workingHoursEnd = setHours(dayStart, 17);
+        const workingHoursEnd = setHours(dayStart, 18);
         
         const eventsForRooms = allDayEvents.filter(event => 
             requestedRooms.some(room => event.rooms.includes(room)) &&
@@ -278,8 +278,8 @@ export default function TelepresenciaPage() {
     const timeSlots = useMemo(() => {
         const slots = [];
         const start = startOfDay(currentDate);
-        // From 7:00 AM (i=14) to 5:00 PM (i=34)
-        for (let i = 14; i < 34; i++) {
+        // From 7:00 AM (i=14) to 6:00 PM (i=36)
+        for (let i = 14; i < 36; i++) {
             slots.push(addMinutes(start, i * 30));
         }
         return slots;
@@ -288,7 +288,7 @@ export default function TelepresenciaPage() {
     const timeOptions = useMemo(() => {
       const options = [];
       const start = setHours(startOfDay(currentDate), 7);
-      const end = setHours(startOfDay(currentDate), 17);
+      const end = setHours(startOfDay(currentDate), 18);
       let currentTime = start;
       while (isBefore(currentTime, end)) {
           options.push(currentTime);
@@ -599,7 +599,7 @@ export default function TelepresenciaPage() {
                                                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                                         <SelectContent>
                                                             {timeOptions.map((time, i) => (
-                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'hh:mm a')}</SelectItem>
+                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'p', { locale: es })}</SelectItem>
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
@@ -623,7 +623,7 @@ export default function TelepresenciaPage() {
                                                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                                                         <SelectContent>
                                                             {timeOptions.map((time, i) => (
-                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'hh:mm a')}</SelectItem>
+                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'p', { locale: es })}</SelectItem>
                                                             ))}
                                                         </SelectContent>
                                                     </Select>
