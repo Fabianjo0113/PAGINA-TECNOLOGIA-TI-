@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getInventarioEquipos } from '@/app/actions';
@@ -10,7 +11,6 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import InventoryLoading from '../loading';
-import { useParams } from 'next/navigation';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
@@ -30,10 +30,9 @@ const sucreMunicipios = [
   'SAN ONOFRE', 'SAN PEDRO', 'DESDE', 'SUCRE', 'TOLU', 'TOLUVIEJO'
 ].map(m => m.trim().toUpperCase());
 
-export default function RegionalInventoryPage() {
+export default function RegionalInventoryPage({ params }: { params: { regional: string } }) {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const params = useParams<{ regional: string }>();
   const regionalSlug = params.regional || '';
   const regionalName = regionNameMapping[regionalSlug] || regionalSlug.toUpperCase().replace('-', ' ');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);

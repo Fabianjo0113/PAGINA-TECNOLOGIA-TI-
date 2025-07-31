@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -11,10 +12,9 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import EditRemisionLoading from './loading';
 
-export default function EditRemisionPage() {
+export default function EditRemisionPage({ params }: { params: { id: string } }) {
   const { toast } = useToast();
   const router = useRouter();
-  const params = useParams<{ id: string }>();
   const id = params.id;
 
   const [isLoading, setIsLoading] = useState(false);
