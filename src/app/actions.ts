@@ -10,6 +10,7 @@ import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays, format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import * as ics from 'ics';
 
@@ -1479,6 +1480,22 @@ type ConflictingEventInfo = Omit<TelepresenciaEventData, 'start' | 'end'> & {
   id: string;
 }
 
+const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
+    'SALA_TI': 'Sala TI',
+    'SALA_GERENCIA': 'Sala Gerencia',
+    'SALA_MAGANGUE': 'Magangué',
+    'SALA_EL_CARMEN': 'El Carmen de Bolívar',
+    'SALA_RONDA_REAL': 'Ronda Real Piso 2',
+    'SALA_CONCEPCION': 'Concepción',
+    'SALA_BARRANQUILLA': 'Barranquilla',
+    'SALA_SANTA_MARTA': 'Santa Marta',
+    'SALA_SINCELEJO': 'Sincelejo',
+    'SALA_MONTERIA': 'Montería',
+    'OTRA': 'Otra',
+    'TODAS': 'TODAS LAS SALAS',
+};
+
+
 export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; id?: string; error?: string, conflictError?: boolean, conflictingEvent?: ConflictingEventInfo }> {
     const validation = TelepresenciaEventSchema.safeParse(data);
     if (!validation.success) {
@@ -1637,6 +1654,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 
