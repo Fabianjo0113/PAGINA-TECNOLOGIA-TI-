@@ -241,6 +241,9 @@ export default function TelepresenciaPage() {
                     className="w-full"
                     modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
                     modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full', sunday: 'text-red-500' }}
+                    captionLayout="dropdown-buttons"
+                    fromYear={new Date().getFullYear()}
+                    toYear={2040}
                 />
                  <Card>
                     <CardHeader className="p-3">
