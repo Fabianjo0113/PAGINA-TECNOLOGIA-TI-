@@ -31,6 +31,16 @@ const navConfig = [
     adminOnly: false,
   },
   {
+    label: 'Mantenimiento',
+    icon: Wrench,
+    adminOnly: false,
+    subItems: [
+        { href: '/inventario/general', label: 'Inventario', icon: Archive, adminOnly: false },
+        { href: '/crear-acta', label: 'Acta de Mantenimiento', icon: FilePlus, adminOnly: false },
+        { href: '/actas', label: 'Actas y Programación', icon: List, adminOnly: true },
+    ]
+  },
+  {
     label: 'Curso de Inducción',
     icon: BookOpenText,
     adminOnly: false,
@@ -79,18 +89,15 @@ const navConfig = [
     icon: FileText,
     adminOnly: false,
     subItems: [
-      { href: '/crear-acta', label: 'Checklist Mantenimiento', icon: FilePlus, adminOnly: false },
       { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, adminOnly: true },
-      { href: '/actas', label: 'Historial Mantenimiento', icon: List, adminOnly: true },
       { href: '/actas-entrega-retiro', label: 'Historial Entrega/Retiro', icon: List, adminOnly: true },
     ]
   },
   {
-    label: 'Inventario y Remisiones',
-    icon: Archive,
-    adminOnly: false,
+    label: 'Remisiones',
+    icon: Truck,
+    adminOnly: true,
     subItems: [
-      { href: '/inventario/general', label: 'Inventario', icon: Archive, adminOnly: false },
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, adminOnly: true },
       { href: '/remisiones/historial', label: 'Historial Remisiones', icon: List, adminOnly: true }
     ]
@@ -222,7 +229,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           allowedSections = ['Financiera'];
       }
       if (userRole === 'basic') {
-          allowedSections = ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Capacitación'];
+          allowedSections = ['Gestión de Actas', 'Inventario y Remisiones', 'Financiera', 'Inicio', 'Curso de Inducción'];
       }
 
       return config
