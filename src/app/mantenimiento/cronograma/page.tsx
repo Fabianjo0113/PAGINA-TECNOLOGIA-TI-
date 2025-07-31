@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, PlusCircle, Loader2 } from "lucide-react";
+import { Calendar as CalendarIcon, PlusCircle, Loader2 } from "lucide-react";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -16,6 +16,9 @@ import { saveMantenimientoProgramado, getMantenimientosProgramados } from "@/app
 import { useToast } from "@/hooks/use-toast";
 import { format, isSameDay } from "date-fns";
 import { es } from "date-fns/locale";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
 
 export default function CronogramaPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -111,8 +114,8 @@ export default function CronogramaPage() {
                     render={({ field }) => (
                        <Popover>
                         <PopoverTrigger asChild>
-                          <Button variant="outline" className="col-span-3 font-normal">
-                             <Calendar className="mr-2 h-4 w-4" />
+                          <Button variant="outline" className={cn("col-span-3 font-normal", !field.value && "text-muted-foreground")}>
+                             <CalendarIcon className="mr-2 h-4 w-4" />
                              {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                           </Button>
                         </PopoverTrigger>
@@ -122,6 +125,7 @@ export default function CronogramaPage() {
                               selected={field.value}
                               onSelect={(d) => field.onChange(d)}
                               initialFocus
+                              locale={es}
                            />
                         </PopoverContent>
                        </Popover>
@@ -149,15 +153,20 @@ export default function CronogramaPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-            <div className="xl:col-span-3">
+            <div className="xl:col-span-3 border rounded-md p-0 overflow-x-auto">
               <CalendarComponent
                 mode="single"
                 selected={date}
                 onSelect={setDate}
-                className="rounded-md border p-0"
+                className="w-full"
+                classNames={{
+                  months: "flex flex-wrap justify-center gap-4",
+                  month: "border rounded-md p-2",
+                }}
                 numberOfMonths={12}
                 modifiers={{ scheduled: scheduledDays }}
                 modifiersClassNames={{ scheduled: 'bg-primary/20 rounded-full' }}
+                locale={es}
               />
             </div>
             <div className="xl:col-span-1">
