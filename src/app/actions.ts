@@ -1483,7 +1483,9 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
     try {
         const eventsCollection = collection(db, 'telepresencia');
         
-        // Simplified query to get potentially conflicting events
+        // Query for events that could potentially overlap.
+        // An event overlaps if its start time is before the new event's end time,
+        // AND its end time is after the new event's start time.
         const q = query(
             eventsCollection,
             where('end', '>', Timestamp.fromDate(validatedData.start))
@@ -1491,17 +1493,21 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         
         const overlappingEventsSnap = await getDocs(q);
         
-        // Client-side filtering
+        const newStart = new Date(validatedData.start);
+        const newEnd = new Date(validatedData.end);
+
+        // Further filter in the client to check the second condition of overlap
         const overlappingEvents = overlappingEventsSnap.docs
-            .map(doc => ({...doc.data(), start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate()}) as TelepresenciaEventData)
-            .filter(event => new Date(event.start) < new Date(validatedData.end));
+            .map(doc => ({ ...doc.data(), id: doc.id, start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate() }) as Evento)
+            .filter(event => new Date(event.start) < newEnd);
 
         for (const room of validatedData.rooms) {
             for (const existingEvent of overlappingEvents) {
                 if (existingEvent.rooms && existingEvent.rooms.includes(room)) {
+                     const errorMessage = `La sala "${room.replace(/_/g, ' ')}" ya está ocupada de ${format(existingEvent.start, 'p')} a ${format(existingEvent.end, 'p')}. Por favor, elige otro horario.`;
                     return { 
                         success: false,
-                        error: `La sala "${room.replace(/_/g, ' ')}" ya está ocupada de ${format(existingEvent.start, 'p')} a ${format(existingEvent.end, 'p')}. Por favor, elige otro horario.`,
+                        error: errorMessage,
                         conflictError: true 
                     };
                 }
@@ -1621,6 +1627,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 
