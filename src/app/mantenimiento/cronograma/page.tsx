@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Calendar, PlusCircle, Loader2 } from "lucide-react";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,7 +31,7 @@ export default function CronogramaPage() {
     },
   });
 
-  const { formState: { isSubmitting }, handleSubmit, reset } = form;
+  const { formState: { isSubmitting }, handleSubmit, reset, control } = form;
 
   const fetchEvents = async () => {
     const fetchedEvents = await getMantenimientosProgramados();
@@ -51,7 +51,7 @@ export default function CronogramaPage() {
       });
       setIsDialogOpen(false);
       reset();
-      fetchEvents();
+      fetchEvents(); // Refresh events after saving
     } else {
       toast({
         title: "Error",
@@ -61,7 +61,13 @@ export default function CronogramaPage() {
     }
   };
 
-  const todaysEvents = events.filter(event => isSameDay(new Date(event.date), date || new Date()));
+  const todaysEvents = useMemo(() => 
+    events.filter(event => isSameDay(new Date(event.date), date || new Date()))
+  , [events, date]);
+
+  const scheduledDays = useMemo(() => 
+    events.map(event => new Date(event.date))
+  , [events]);
 
   return (
     <div className="w-full space-y-6">
@@ -87,23 +93,38 @@ export default function CronogramaPage() {
                   <Label htmlFor="title" className="text-right">
                     Título
                   </Label>
-                  <Input id="title" {...form.register("title")} placeholder="Ej: Mantenimiento Sede Ronda Real" className="col-span-3" />
+                  <Controller
+                    control={control}
+                    name="title"
+                    render={({ field }) => (
+                      <Input id="title" {...field} placeholder="Ej: Mantenimiento Sede Ronda Real" className="col-span-3" />
+                    )}
+                  />
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="date" className="text-right">
                     Fecha
                   </Label>
                   <Controller
-                    control={form.control}
+                    control={control}
                     name="date"
                     render={({ field }) => (
-                      <Input
-                        id="date"
-                        type="date"
-                        className="col-span-3"
-                        value={format(field.value, 'yyyy-MM-dd')}
-                        onChange={(e) => field.onChange(new Date(e.target.value))}
-                      />
+                       <Popover>
+                        <PopoverTrigger asChild>
+                          <Button variant="outline" className="col-span-3 font-normal">
+                             <Calendar className="mr-2 h-4 w-4" />
+                             {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                           <CalendarComponent
+                              mode="single"
+                              selected={field.value}
+                              onSelect={(d) => field.onChange(d)}
+                              initialFocus
+                           />
+                        </PopoverContent>
+                       </Popover>
                     )}
                   />
                 </div>
@@ -121,33 +142,37 @@ export default function CronogramaPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Calendario de Mantenimientos</CardTitle>
+          <CardTitle>Calendario Anual de Mantenimientos</CardTitle>
           <CardDescription>
-            Visualiza y gestiona los mantenimientos programados por año.
+            Visualiza y gestiona los mantenimientos programados. Los días con eventos están resaltados.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2">
+          <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+            <div className="xl:col-span-3">
               <CalendarComponent
                 mode="single"
                 selected={date}
                 onSelect={setDate}
-                className="rounded-md border"
-                numberOfMonths={3}
+                className="rounded-md border p-0"
+                numberOfMonths={12}
+                modifiers={{ scheduled: scheduledDays }}
+                modifiersClassNames={{ scheduled: 'bg-primary/20 rounded-full' }}
               />
             </div>
-            <div>
-              <h3 className="font-semibold mb-2">Mantenimientos para {date ? format(date, "PPP", { locale: es }) : '...'}</h3>
-              <div className="space-y-2">
+            <div className="xl:col-span-1">
+              <h3 className="font-semibold mb-4 text-center xl:text-left">
+                Mantenimientos para {date ? format(date, "PPP", { locale: es }) : '...'}
+              </h3>
+              <div className="space-y-2 border rounded-lg p-3 min-h-[150px] bg-muted/50">
                  {todaysEvents.length > 0 ? (
                     todaysEvents.map(event => (
-                      <div key={event.id} className="text-sm p-2 bg-muted rounded-md">
+                      <div key={event.id} className="text-sm p-2 bg-background rounded-md shadow-sm">
                         {event.title}
                       </div>
                     ))
                  ) : (
-                    <p className="text-sm text-muted-foreground">No hay mantenimientos programados para esta fecha.</p>
+                    <p className="text-sm text-muted-foreground text-center pt-10">No hay mantenimientos programados para esta fecha.</p>
                  )}
               </div>
             </div>
