@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +16,7 @@ import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoo
 import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent, generateIcsFile } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
-import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay } from 'date-fns';
+import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay, isAfter, isBefore, parseISO } from 'date-fns';
 import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil, Calendar as CalendarIconLucide, ChevronLeft, ChevronRight } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -24,6 +24,8 @@ import AgendaLoading from './loading';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { saveAs } from 'file-saver';
 import { FormDescription } from '@/components/ui/form';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 type Evento = TelepresenciaEventData & { id: string };
 
@@ -59,6 +61,44 @@ const roomColors: Record<string, string> = {
   'TODAS': 'bg-gray-600 border-gray-800 text-white',
 };
 
+function MeetingProgress({ start, end }: { start: Date; end: Date }) {
+    const [now, setNow] = useState(new Date());
+
+    useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), 60000); // Update every minute
+        return () => clearInterval(timer);
+    }, []);
+
+    const isFuture = isAfter(start, now);
+    const isPast = isBefore(end, now);
+    const inProgress = !isFuture && !isPast;
+
+    if (isPast) return null;
+
+    let progress = 0;
+    if (inProgress) {
+        const totalDuration = end.getTime() - start.getTime();
+        const elapsed = now.getTime() - start.getTime();
+        progress = Math.min(100, (elapsed / totalDuration) * 100);
+    }
+    
+    let colorClass = 'bg-gray-300';
+    if (inProgress) {
+        if (progress < 10) colorClass = 'bg-green-400';
+        else if (progress < 85) colorClass = 'bg-yellow-400';
+        else colorClass = 'bg-red-500';
+    }
+
+    return (
+        <div className="w-full h-1 bg-gray-200 rounded-full overflow-hidden mt-1">
+            <div
+                className={`h-full rounded-full transition-all duration-500 ${colorClass}`}
+                style={{ width: `${progress}%` }}
+            ></div>
+        </div>
+    );
+}
+
 
 export default function TelepresenciaPage() {
     const [events, setEvents] = useState<Evento[]>([]);
@@ -68,6 +108,7 @@ export default function TelepresenciaPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
+    const [now, setNow] = useState(new Date());
 
     const form = useForm<TelepresenciaEventData>({
         resolver: zodResolver(TelepresenciaEventSchema),
@@ -80,15 +121,23 @@ export default function TelepresenciaPage() {
             end: new Date(),
         },
     });
+    
+    useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), 60000); // Update every minute
+        return () => clearInterval(timer);
+    }, []);
 
     const fetchEvents = useCallback(async () => {
         setIsLoading(true);
         const fetchedEvents = await getTelepresenciaEvents();
-        setEvents(fetchedEvents.map(e => ({
+        setEvents(fetchedEvents
+          .map(e => ({
             ...e,
             start: new Date(e.start),
             end: new Date(e.end),
-        })));
+        }))
+        .filter(e => isAfter(e.end, new Date())) // Filter out past events
+      );
         setIsLoading(false);
     }, []);
 
@@ -220,7 +269,10 @@ export default function TelepresenciaPage() {
                     </Button>
                 </header>
                 <div className="flex-1 overflow-auto">
-                    <div className="grid grid-cols-8 h-full">
+                    <div 
+                        key={weekDays[0].toISOString()}
+                        className="grid grid-cols-8 h-full animate-subtle-lift"
+                    >
                         <div className="col-span-1 border-r">
                             {timeSlots.map(hour => (
                                 <div key={hour.toISOString()} className="h-24 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
@@ -266,6 +318,7 @@ export default function TelepresenciaPage() {
                                                     <p className="font-bold truncate">{event.title}</p>
                                                     <p className="truncate">{format(event.start, 'p', {locale:es})} - {format(event.end, 'p', {locale:es})}</p>
                                                     <p className="truncate opacity-70">{Array.isArray(event.rooms) ? event.rooms.map(r => roomTranslations[r]).join(', ') : ''}</p>
+                                                    <MeetingProgress start={event.start} end={event.end} />
                                                 </div>
                                             );
                                         })}
@@ -342,10 +395,10 @@ export default function TelepresenciaPage() {
                                 )} />
                                 <DialogFooter>
                                     {editingEvent && (
-                                        <Button type="button" variant="destructive" onClick={() => handleDelete(editingEvent.id)} disabled={form.formState.isSubmitting}>
-                                            <Trash2 className="mr-2 h-4 w-4"/>
-                                            Eliminar
-                                        </Button>
+                                        <>
+                                            <Button type="button" variant="outline" size="icon" onClick={() => handleDelete(editingEvent.id)} disabled={form.formState.isSubmitting}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                            <Button type="button" variant="outline" size="icon" onClick={() => handleDownloadIcs(editingEvent)} disabled={form.formState.isSubmitting}><CalendarIconLucide className="h-4 w-4"/></Button>
+                                        </>
                                     )}
                                     <div className="flex-grow"></div>
                                     <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
