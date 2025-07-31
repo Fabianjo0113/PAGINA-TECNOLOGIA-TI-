@@ -41,20 +41,16 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
         }
     }
     
-    // For external URLs, use a server-side proxy to bypass CORS issues
     try {
-        const proxyUrl = `/api/image-proxy?url=${encodeURIComponent(url)}`;
-        const response = await fetch(proxyUrl);
+        const response = await fetch(url);
         if (!response.ok) {
-            console.error(`Failed to fetch image via proxy: ${response.status} ${response.statusText}`);
-            const errorBody = await response.text();
-            console.error("Proxy error body:", errorBody);
+            console.error(`Failed to fetch image: ${response.status} ${response.statusText}`);
             return null;
         }
         const arrayBuffer = await response.arrayBuffer();
         return Buffer.from(arrayBuffer);
     } catch (error) {
-        console.error("Error fetching image via proxy:", error);
+        console.error("Error fetching image:", error);
         return null;
     }
 }
