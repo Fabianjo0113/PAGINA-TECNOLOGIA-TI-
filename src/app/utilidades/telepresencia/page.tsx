@@ -16,7 +16,7 @@ import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoo
 import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent, generateIcsFile } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
-import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay, isAfter, isBefore, parseISO } from 'date-fns';
+import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay, isAfter, isBefore, parseISO, addMinutes } from 'date-fns';
 import { Loader2, Trash2, Video, Clock, PlusCircle, Pencil, Calendar as CalendarIconLucide, ChevronLeft, ChevronRight } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -159,13 +159,15 @@ export default function TelepresenciaPage() {
     }, [currentDate]);
 
     const timeSlots = useMemo(() => {
-        return eachHourOfInterval({
-            start: startOfDay(currentDate),
-            end: endOfDay(currentDate)
-        });
+        const slots = [];
+        const start = startOfDay(currentDate);
+        for (let i = 0; i < 48; i++) { // 48 half-hour slots in a day
+            slots.push(addMinutes(start, i * 30));
+        }
+        return slots;
     }, [currentDate]);
 
-    const handleOpenDialog = (eventToEdit: Evento | null = null, date: Date | null = null, hour: number | null = null) => {
+    const handleOpenDialog = (eventToEdit: Evento | null = null, date: Date | null = null, hour: number | null = null, minute: number | null = null) => {
         setEditingEvent(eventToEdit);
         if (eventToEdit) {
             form.reset({
@@ -176,8 +178,9 @@ export default function TelepresenciaPage() {
         } else {
             const startDate = date || new Date();
             const startHour = hour !== null ? hour : new Date().getHours();
-            const start = setMinutes(setHours(startDate, startHour), 0);
-            const end = setMinutes(setHours(startDate, startHour + 1), 0);
+            const startMinute = minute !== null ? minute : 0;
+            const start = setMinutes(setHours(startDate, startHour), startMinute);
+            const end = addMinutes(start, 60);
             form.reset({
                 title: '',
                 observation: '',
@@ -243,12 +246,9 @@ export default function TelepresenciaPage() {
                     locale={es}
                     modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
                     modifiersClassNames={{ holiday: 'text-red-600', sunday: 'text-red-500' }}
-                    captionLayout="dropdown-buttons"
-                    fromYear={new Date().getFullYear()}
-                    toYear={2040}
                     className="w-full"
                     classNames={{
-                      caption_label: "hidden",
+                      caption_label: "capitalize"
                     }}
                 />
                  <Card>
@@ -290,9 +290,9 @@ export default function TelepresenciaPage() {
                         {/* Time column */}
                         <div className="border-r">
                             <div className="h-[65px] border-b"></div> {/* Header space */}
-                            {timeSlots.map(hour => (
-                                <div key={hour.toISOString()} className="h-12 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
-                                    {format(hour, 'p', {locale: es})}
+                            {timeSlots.map(slot => (
+                                <div key={slot.toISOString()} className="h-10 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
+                                    {slot.getMinutes() === 0 ? format(slot, 'p', {locale: es}) : ''}
                                 </div>
                             ))}
                         </div>
@@ -306,23 +306,21 @@ export default function TelepresenciaPage() {
                                         <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : (getDay(day) === 0 || isHoliday(day)) ? 'text-red-600' : ''}`}>{format(day, 'd')}</p>
                                     </div>
                                     <div className="relative h-full">
-                                        {timeSlots.map((hour, hourIndex) => (
-                                            <div key={hourIndex} className="h-12 border-b" onClick={(e) => {
+                                        {timeSlots.map((slot, hourIndex) => (
+                                            <div key={hourIndex} className="h-10 border-b" onClick={(e) => {
                                                 if (e.target === e.currentTarget) {
-                                                    handleOpenDialog(null, day, hour.getHours());
+                                                    handleOpenDialog(null, day, slot.getHours(), slot.getMinutes());
                                                 }
                                             }}></div>
                                         ))}
                                         {events.filter(e => isSameDay(e.start, day)).map(event => {
-                                            const startHour = event.start.getHours();
-                                            const startMinutes = event.start.getMinutes();
-                                            const endHour = event.end.getHours();
-                                            const endMinutes = event.end.getMinutes();
-                                            const durationInMinutes = (endHour * 60 + endMinutes) - (startHour * 60 + startMinutes);
+                                            const startTotalMinutes = event.start.getHours() * 60 + event.start.getMinutes();
+                                            const endTotalMinutes = event.end.getHours() * 60 + event.end.getMinutes();
+                                            const durationInMinutes = endTotalMinutes - startTotalMinutes;
                                             
-                                            // 3rem per hour since h-12 is 3rem (48px)
-                                            const top = ((startHour * 60 + startMinutes) / 60) * 3; 
-                                            const height = (durationInMinutes / 60) * 3;
+                                            // 2.5rem per 30 minutes since h-10 is 2.5rem (40px)
+                                            const top = (startTotalMinutes / 30) * 2.5; 
+                                            const height = (durationInMinutes / 30) * 2.5;
                                             
                                             const roomKey = Array.isArray(event.rooms) ? event.rooms[0] : 'OTRA';
                                             const colorClass = roomColors[roomKey] || 'bg-gray-200 border-gray-400';
