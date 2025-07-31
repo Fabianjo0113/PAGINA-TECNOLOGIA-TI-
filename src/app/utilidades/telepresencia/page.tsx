@@ -145,7 +145,7 @@ export default function TelepresenciaPage() {
             }
         });
         fetchEvents();
-        const timer = setInterval(fetchEvents, 30000);
+        const timer = setInterval(fetchEvents, 60000); // Refresh every minute
         return () => clearInterval(timer);
     }, [fetchEvents]);
     
@@ -276,7 +276,7 @@ export default function TelepresenciaPage() {
                         <div className="border-r">
                             <div className="h-[65px] border-b"></div> {/* Header space */}
                             {timeSlots.map(hour => (
-                                <div key={hour.toISOString()} className="h-24 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
+                                <div key={hour.toISOString()} className="h-12 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
                                     {format(hour, 'p', {locale: es})}
                                 </div>
                             ))}
@@ -292,7 +292,7 @@ export default function TelepresenciaPage() {
                                     </div>
                                     <div className="relative h-full">
                                         {timeSlots.map((hour, hourIndex) => (
-                                            <div key={hourIndex} className="h-24 border-b" onClick={(e) => {
+                                            <div key={hourIndex} className="h-12 border-b" onClick={(e) => {
                                                 if (e.target === e.currentTarget) {
                                                     handleOpenDialog(null, day, hour.getHours());
                                                 }
@@ -305,8 +305,9 @@ export default function TelepresenciaPage() {
                                             const endMinutes = event.end.getMinutes();
                                             const durationInMinutes = (endHour * 60 + endMinutes) - (startHour * 60 + startMinutes);
                                             
-                                            const top = ((startHour * 60 + startMinutes) / 60) * 6; // 6rem per hour
-                                            const height = (durationInMinutes / 60) * 6;
+                                            // 3rem per hour since h-12 is 3rem (48px)
+                                            const top = ((startHour * 60 + startMinutes) / 60) * 3; 
+                                            const height = (durationInMinutes / 60) * 3;
                                             
                                             const roomKey = Array.isArray(event.rooms) ? event.rooms[0] : 'OTRA';
                                             const colorClass = roomColors[roomKey] || 'bg-gray-200 border-gray-400';
