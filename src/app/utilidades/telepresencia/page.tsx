@@ -26,6 +26,7 @@ import AgendaLoading from './loading';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { saveAs } from 'file-saver';
 import { FormDescription } from '@/components/ui/form';
+import { Progress } from '@/components/ui/progress';
 
 type Evento = TelepresenciaEventData & { id: string };
 
@@ -46,6 +47,46 @@ const roomTranslations: Record<typeof TelepresenciaRoomEnum[number], string> = {
 
 const allRooms = TelepresenciaRoomEnum.filter(r => r !== 'OTRA' && r !== 'TODAS');
 
+const MeetingProgress = ({ start, end }: { start: Date; end: Date }) => {
+    const [progress, setProgress] = useState(0);
+    const [color, setColor] = useState('bg-gray-400');
+
+    useEffect(() => {
+        const updateProgress = () => {
+            const now = new Date().getTime();
+            const startTime = new Date(start).getTime();
+            const endTime = new Date(end).getTime();
+
+            if (now < startTime) {
+                setProgress(0);
+                setColor('bg-gray-400');
+                return;
+            }
+            if (now >= endTime) {
+                setProgress(100);
+                setColor('bg-red-600');
+                return;
+            }
+
+            const duration = endTime - startTime;
+            const elapsed = now - startTime;
+            const percentage = (elapsed / duration) * 100;
+            setProgress(percentage);
+
+            if (percentage < 25) setColor('bg-green-500');
+            else if (percentage < 75) setColor('bg-yellow-500');
+            else setColor('bg-orange-500');
+        };
+
+        updateProgress();
+        const interval = setInterval(updateProgress, 60000); // Update every minute
+
+        return () => clearInterval(interval);
+    }, [start, end]);
+
+    return <Progress value={progress} className="h-1" indicatorClassName={color} />;
+};
+
 
 export default function TelepresenciaPage() {
     const [events, setEvents] = useState<Evento[]>([]);
@@ -55,6 +96,14 @@ export default function TelepresenciaPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
+    const [now, setNow] = useState(new Date());
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setNow(new Date());
+        }, 60000); // Update every minute
+        return () => clearInterval(timer);
+    }, []);
 
     const form = useForm<TelepresenciaEventData>({
         resolver: zodResolver(TelepresenciaEventSchema),
@@ -104,7 +153,11 @@ export default function TelepresenciaPage() {
     const roomAvailability = useMemo(() => {
         const availability: Record<string, { title: string; time: string; event: Evento }[]> = {};
         allRooms.forEach(room => {
-            const eventsForRoom = eventsOnSelectedDate.filter(e => Array.isArray(e.rooms) && e.rooms.includes(room));
+            const eventsForRoom = eventsOnSelectedDate.filter(e => {
+                const isRoomInEvent = Array.isArray(e.rooms) && e.rooms.includes(room);
+                const isEventFinished = new Date(e.end) < now;
+                return isRoomInEvent && !isEventFinished;
+            });
             availability[room] = eventsForRoom.map(event => ({
                 title: event.title,
                 time: `${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`,
@@ -112,7 +165,7 @@ export default function TelepresenciaPage() {
             }));
         });
         return availability;
-    }, [eventsOnSelectedDate]);
+    }, [eventsOnSelectedDate, now]);
 
 
     const handleOpenDialog = (eventToEdit: Evento | null = null) => {
@@ -266,12 +319,13 @@ export default function TelepresenciaPage() {
                                         </div>
                                     </div>
                                     {isOccupied && (
-                                        <ScrollArea className="h-24 pr-3">
+                                        <ScrollArea className="h-40 pr-3">
                                             <div className="space-y-2">
                                             {availability.map((event, index) => (
                                                 <div key={index} className="text-xs text-red-700 bg-red-100 p-2 rounded-md">
-                                                    <p className="font-semibold truncate" title={event.title}>{event.title}</p>
+                                                    <p className="font-semibold truncate" title={event.event.title}>{event.event.title}</p>
                                                     <p className="flex items-center gap-1"><Clock className="h-3 w-3" />{event.time}</p>
+                                                    <MeetingProgress start={event.event.start} end={event.event.end} />
                                                 </div>
                                             ))}
                                             </div>
