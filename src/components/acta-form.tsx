@@ -80,10 +80,10 @@ const TaskTableComponent = ({
                       name={aplicaPath}
                       render={({ field }) => (
                         <FormItem className="flex items-center justify-center space-x-0">
-                          {readOnly ? (
-                            field.value && <Check className="h-4 w-4 text-primary" />
-                          ) : (
-                            <FormControl>
+                          <FormControl>
+                            {readOnly ? (
+                              <div>{field.value && <Check className="h-4 w-4 text-primary" />}</div>
+                            ) : (
                               <Checkbox
                                 checked={field.value}
                                 onCheckedChange={(checked) => {
@@ -94,8 +94,8 @@ const TaskTableComponent = ({
                                 }}
                                 aria-label={`Aplica ${task}`}
                               />
-                            </FormControl>
-                          )}
+                            )}
+                          </FormControl>
                         </FormItem>
                       )}
                     />
@@ -106,10 +106,10 @@ const TaskTableComponent = ({
                       name={noAplicaPath}
                       render={({ field }) => (
                         <FormItem className="flex items-center justify-center space-x-0">
-                           {readOnly ? (
-                            field.value && <Check className="h-4 w-4 text-primary" />
-                          ) : (
-                            <FormControl>
+                          <FormControl>
+                             {readOnly ? (
+                               <div>{field.value && <Check className="h-4 w-4 text-primary" />}</div>
+                            ) : (
                               <Checkbox
                                 checked={field.value}
                                 onCheckedChange={(checked) => {
@@ -120,8 +120,8 @@ const TaskTableComponent = ({
                                 }}
                                 aria-label={`No aplica ${task}`}
                               />
-                            </FormControl>
-                          )}
+                            )}
+                          </FormControl>
                         </FormItem>
                       )}
                     />
@@ -515,16 +515,16 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             render={({ field }) => (
                                 <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
                                     <FormControl>
-                                        {readOnly ? (
-                                            field.value && <Check className="h-4 w-4 text-primary" />
-                                        ) : (
-                                            <Checkbox
-                                                checked={!!field.value}
-                                                onCheckedChange={field.onChange}
-                                                id={`componente-${comp}`}
-                                                disabled={readOnly}
-                                            />
-                                        )}
+                                      {readOnly ? (
+                                        <div>{field.value && <Check className="h-4 w-4 text-primary" />}</div>
+                                      ) : (
+                                        <Checkbox
+                                          checked={!!field.value}
+                                          onCheckedChange={field.onChange}
+                                          id={`componente-${comp}`}
+                                          disabled={readOnly}
+                                        />
+                                      )}
                                     </FormControl>
                                     <FormLabel htmlFor={`componente-${comp}`} className="font-normal cursor-pointer">
                                         {comp}
