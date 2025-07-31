@@ -38,6 +38,7 @@ const navConfig = [
         { href: '/inventario/general', label: 'Inventario', icon: Archive, adminOnly: false },
         { href: '/crear-acta', label: 'Acta de Mantenimiento', icon: FilePlus, adminOnly: false },
         { href: '/actas', label: 'Actas y Programación', icon: List, adminOnly: true },
+        { href: '/mantenimiento/cronograma', label: 'Cronograma', icon: Calendar, adminOnly: true },
     ]
   },
   {
