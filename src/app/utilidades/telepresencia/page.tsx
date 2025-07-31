@@ -23,7 +23,6 @@ import { auth } from '@/lib/firebase';
 import AgendaLoading from './loading';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { saveAs } from 'file-saver';
-import { FormDescription } from '@/components/ui/form';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
@@ -108,7 +107,6 @@ export default function TelepresenciaPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
-    const [now, setNow] = useState(new Date());
 
     const form = useForm<TelepresenciaEventData>({
         resolver: zodResolver(TelepresenciaEventSchema),
@@ -123,7 +121,7 @@ export default function TelepresenciaPage() {
     });
     
     useEffect(() => {
-        const timer = setInterval(() => setNow(new Date()), 60000); // Update every minute
+        const timer = setInterval(() => setCurrentDate(new Date()), 60000);
         return () => clearInterval(timer);
     }, []);
 
@@ -136,7 +134,7 @@ export default function TelepresenciaPage() {
             start: new Date(e.start),
             end: new Date(e.end),
         }))
-        .filter(e => isAfter(e.end, new Date())) // Filter out past events
+        .filter(e => isAfter(e.end, addDays(new Date(), -1)))
       );
         setIsLoading(false);
     }, []);
@@ -173,7 +171,7 @@ export default function TelepresenciaPage() {
             });
         } else {
             const startDate = date || new Date();
-            const startHour = hour !== null ? hour : 8;
+            const startHour = hour !== null ? hour : new Date().getHours();
             const start = setMinutes(setHours(startDate, startHour), 0);
             const end = setMinutes(setHours(startDate, startHour + 1), 0);
             form.reset({
@@ -269,21 +267,25 @@ export default function TelepresenciaPage() {
                     </Button>
                 </header>
                 <div className="flex-1 overflow-auto">
-                    <div 
+                    <div
                         key={weekDays[0].toISOString()}
-                        className="grid grid-cols-8 h-full animate-subtle-lift"
+                        className="grid grid-cols-[auto_1fr] h-full animate-subtle-lift"
                     >
-                        <div className="col-span-1 border-r">
+                        {/* Time column */}
+                        <div className="border-r">
+                            <div className="h-[65px] border-b"></div> {/* Header space */}
                             {timeSlots.map(hour => (
                                 <div key={hour.toISOString()} className="h-24 text-right pr-2 pt-1 border-b text-xs text-muted-foreground">
                                     {format(hour, 'p', {locale: es})}
                                 </div>
                             ))}
                         </div>
-                        <div className="col-span-7 grid grid-cols-7 relative">
-                            {weekDays.map((day, dayIndex) => (
+
+                        {/* Calendar grid */}
+                        <div className="grid grid-cols-7 relative">
+                             {weekDays.map((day, dayIndex) => (
                                 <div key={day.toISOString()} className={`border-r ${isSameDay(day, new Date()) ? 'bg-blue-50' : ''}`}>
-                                    <div className="text-center py-2 border-b">
+                                    <div className="text-center py-2 border-b h-[65px]">
                                         <p className="text-sm font-medium">{format(day, 'EEE', {locale: es})}</p>
                                         <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : ''}`}>{format(day, 'd')}</p>
                                     </div>
@@ -302,8 +304,8 @@ export default function TelepresenciaPage() {
                                             const endMinutes = event.end.getMinutes();
                                             const durationInMinutes = (endHour * 60 + endMinutes) - (startHour * 60 + startMinutes);
                                             
-                                            const top = (startHour * 60 + startMinutes) / 60 * 6; // 6rem per hour
-                                            const height = durationInMinutes / 60 * 6;
+                                            const top = ((startHour * 60 + startMinutes) / 60) * 6; // 6rem per hour
+                                            const height = (durationInMinutes / 60) * 6;
                                             
                                             const roomKey = Array.isArray(event.rooms) ? event.rooms[0] : 'OTRA';
                                             const colorClass = roomColors[roomKey] || 'bg-gray-200 border-gray-400';
@@ -329,6 +331,7 @@ export default function TelepresenciaPage() {
                     </div>
                 </div>
 
+
                 <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                     <DialogContent>
                         <DialogHeader>
@@ -351,7 +354,7 @@ export default function TelepresenciaPage() {
                                         <FormItem>
                                             <div className="mb-4">
                                                 <FormLabel className="text-base">Salas</FormLabel>
-                                                <FormDescription>Selecciona una o más salas para agendar.</FormDescription>
+                                                <p className="text-sm text-muted-foreground">Selecciona una o más salas para agendar.</p>
                                             </div>
                                             <div className="grid grid-cols-2 gap-2">
                                                 {allRooms.map((room) => (
@@ -415,4 +418,3 @@ export default function TelepresenciaPage() {
         </div>
     );
 }
-
