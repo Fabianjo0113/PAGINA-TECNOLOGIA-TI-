@@ -82,7 +82,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const createCheckCell = (checked?: boolean) => new TableCell({
             children: [new Paragraph({ text: checked ? "X" : "", alignment: AlignmentType.CENTER })],
             borders: { left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
-            width: { size: 5, type: WidthType.PERCENTAGE }
+            width: { size: 10, type: WidthType.PERCENTAGE }
         });
 
         const createSectionTable = (title: string, tasks: string[], taskData: any) => {
@@ -187,13 +187,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const componentesTable = new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
-                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Componentes", style: "sectionTitle" })], columnSpan: 7, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" }, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} })]}),
+                new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: "Componentes", style: "sectionTitle" })], columnSpan: ComponentesEnum.length, shading: { type: ShadingType.CLEAR, fill: "D9D9D9" }, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }} })]}),
                 new TableRow({
                     children: ComponentesEnum.map(comp => new TableCell({
                         children: [new Paragraph({ text: `${acta.componentes?.[comp] ? '☑' : '☐'} ${comp}`})]
                     }))
                 }),
-                new TableRow({ children: [new TableCell({ children: [new Paragraph(`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`)], columnSpan: 7 })]})
+                new TableRow({ children: [new TableCell({ children: [new Paragraph(`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`)], columnSpan: ComponentesEnum.length, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" } } })]})
             ]
         });
 
