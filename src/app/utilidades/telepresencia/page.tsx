@@ -22,6 +22,7 @@ import type { DateRange } from 'react-day-picker';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import AgendaLoading from './loading';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 type Evento = TelepresenciaEventData & { id: string };
 
@@ -202,28 +203,30 @@ export default function TelepresenciaPage() {
                         <CardTitle>Agendamientos para <br/> {format(selectedDate, 'PPP', { locale: es })}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="space-y-4">
-                            {eventsOnSelectedDate.length > 0 ? (
-                                eventsOnSelectedDate.map(event => (
-                                    <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
-                                        <p className="font-semibold">{event.title}</p>
-                                        <p className="text-xs text-muted-foreground">{Array.isArray(event.rooms) ? event.rooms.map(r => roomTranslations[r as keyof typeof roomTranslations] || r).join(', ') : ''} | {event.user}</p>
-                                        {event.observation && <p className="text-xs mt-1 italic">"{event.observation}"</p>}
-                                        <p className="text-xs mt-1">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
-                                        <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleOpenDialog(event)}>
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDelete(event.id)}>
-                                                <Trash2 className="h-4 w-4 text-destructive" />
-                                            </Button>
+                        <ScrollArea className="h-80 pr-4">
+                            <div className="space-y-4">
+                                {eventsOnSelectedDate.length > 0 ? (
+                                    eventsOnSelectedDate.map(event => (
+                                        <div key={event.id} className="p-3 bg-muted rounded-lg text-sm relative group">
+                                            <p className="font-semibold">{event.title}</p>
+                                            <p className="text-xs text-muted-foreground">{Array.isArray(event.rooms) ? event.rooms.map(r => roomTranslations[r as keyof typeof roomTranslations] || r).join(', ') : ''} | {event.user}</p>
+                                            {event.observation && <p className="text-xs mt-1 italic">"{event.observation}"</p>}
+                                            <p className="text-xs mt-1">{`${format(event.start, 'p', { locale: es })} - ${format(event.end, 'p', { locale: es })}`}</p>
+                                            <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleOpenDialog(event)}>
+                                                    <Pencil className="h-4 w-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDelete(event.id)}>
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                </Button>
+                                            </div>
                                         </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className="text-sm text-muted-foreground">No hay salas agendadas para esta fecha.</p>
-                            )}
-                        </div>
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">No hay salas agendadas para esta fecha.</p>
+                                )}
+                            </div>
+                        </ScrollArea>
                     </CardContent>
                 </Card>
             </div>
@@ -238,21 +241,25 @@ export default function TelepresenciaPage() {
                             const availability = roomAvailability[room];
                             const isOccupied = availability && availability.length > 0;
                             return (
-                                <div key={room} className={`flex items-start gap-3 p-3 rounded-md border ${isOccupied ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
-                                    <Video className={`h-5 w-5 mt-0.5 shrink-0 ${isOccupied ? 'text-red-500' : 'text-green-500'}`} />
-                                    <div>
-                                        <span className="text-sm font-medium">{roomTranslations[room]}</span>
-                                        {isOccupied && (
-                                            <div className="mt-1 space-y-1.5">
-                                              {availability.map((event, index) => (
-                                                <div key={index} className="text-xs text-red-700">
+                                <div key={room} className={`flex flex-col gap-3 p-3 rounded-md border ${isOccupied ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
+                                    <div className="flex items-start gap-3">
+                                        <Video className={`h-5 w-5 mt-0.5 shrink-0 ${isOccupied ? 'text-red-500' : 'text-green-500'}`} />
+                                        <div>
+                                            <span className="text-sm font-medium">{roomTranslations[room]}</span>
+                                        </div>
+                                    </div>
+                                    {isOccupied && (
+                                        <ScrollArea className="h-24 pr-3">
+                                            <div className="space-y-2">
+                                            {availability.map((event, index) => (
+                                                <div key={index} className="text-xs text-red-700 bg-red-100 p-2 rounded-md">
                                                     <p className="font-semibold truncate" title={event.title}>{event.title}</p>
                                                     <p className="flex items-center gap-1"><Clock className="h-3 w-3" />{event.time}</p>
                                                 </div>
-                                              ))}
+                                            ))}
                                             </div>
-                                        )}
-                                    </div>
+                                        </ScrollArea>
+                                    )}
                                 </div>
                             );
                         })}
