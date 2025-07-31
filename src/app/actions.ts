@@ -1506,9 +1506,11 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
     try {
         const eventsCollection = collection(db, 'telepresencia');
         
+        // Firestore query to find potential overlaps
         const q = query(
             eventsCollection,
-            where('end', '>', Timestamp.fromDate(validatedData.start))
+            where('rooms', 'array-contains-any', validatedData.rooms),
+            where('start', '<', Timestamp.fromDate(validatedData.end))
         );
         
         const overlappingEventsSnap = await getDocs(q);
@@ -1518,28 +1520,28 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
 
         const overlappingEvents = overlappingEventsSnap.docs
             .map(doc => ({ ...doc.data(), id: doc.id, start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate() }))
-            .filter(event => new Date(event.start) < newEnd);
+            .filter(event => new Date(event.end) > newStart); // Further filter in code since Firestore can't do (start < newEnd && end > newStart) in one query.
 
-        for (const room of validatedData.rooms) {
-            for (const existingEvent of overlappingEvents) {
-                if (existingEvent.rooms && existingEvent.rooms.includes(room)) {
-                     const errorMessage = `La sala "${roomTranslations[room] || room}" ya está ocupada de ${format(existingEvent.start, 'p', {locale: es})} a ${format(existingEvent.end, 'p', {locale: es})}. Por favor, elige otro horario.`;
-                    
-                     const serializableConflictingEvent = {
-                        ...existingEvent,
-                        start: existingEvent.start.toISOString(),
-                        end: existingEvent.end.toISOString(),
-                     };
 
-                    return { 
-                        success: false,
-                        error: errorMessage,
-                        conflictError: true,
-                        conflictingEvent: serializableConflictingEvent
-                    };
-                }
-            }
+        if (overlappingEvents.length > 0) {
+            const firstConflict = overlappingEvents[0];
+            const conflictingRoom = validatedData.rooms.find(room => firstConflict.rooms.includes(room));
+            const errorMessage = `La sala "${roomTranslations[conflictingRoom!] || conflictingRoom}" ya está ocupada de ${format(firstConflict.start, 'p', {locale: es})} a ${format(firstConflict.end, 'p', {locale: es})}. Por favor, elige otro horario.`;
+            
+            const serializableConflictingEvent = {
+                ...firstConflict,
+                start: firstConflict.start.toISOString(),
+                end: firstConflict.end.toISOString(),
+            };
+
+            return { 
+                success: false,
+                error: errorMessage,
+                conflictError: true,
+                conflictingEvent: serializableConflictingEvent
+            };
         }
+
 
         const newEventRef = doc(collection(db, 'telepresencia'));
         const payload = {
@@ -1654,6 +1656,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 
