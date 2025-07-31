@@ -107,6 +107,7 @@ export default function TelepresenciaPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
+    const lastEventCount = useRef(0);
 
     const form = useForm<TelepresenciaEventData>({
         resolver: zodResolver(TelepresenciaEventSchema),
@@ -120,23 +121,22 @@ export default function TelepresenciaPage() {
         },
     });
     
-    useEffect(() => {
-        const timer = setInterval(() => setCurrentDate(new Date()), 60000);
-        return () => clearInterval(timer);
-    }, []);
-
     const fetchEvents = useCallback(async () => {
-        setIsLoading(true);
+        // No need to set loading here to avoid flickering on auto-refresh
         const fetchedEvents = await getTelepresenciaEvents();
-        setEvents(fetchedEvents
+        const freshEvents = fetchedEvents
           .map(e => ({
             ...e,
             start: new Date(e.start),
             end: new Date(e.end),
         }))
-        .filter(e => isAfter(e.end, addDays(new Date(), -1)))
-      );
-        setIsLoading(false);
+        .filter(e => isAfter(e.end, addDays(new Date(), -1)));
+      
+        if (freshEvents.length !== lastEventCount.current) {
+          setEvents(freshEvents);
+          lastEventCount.current = freshEvents.length;
+        }
+        setIsLoading(false); // Set loading false only after initial fetch
     }, []);
 
     useEffect(() => {
@@ -145,7 +145,9 @@ export default function TelepresenciaPage() {
                 setUserEmail(user.email);
             }
         });
-        fetchEvents();
+        fetchEvents(); // Initial fetch
+        const timer = setInterval(fetchEvents, 30000); // Refresh every 30 seconds
+        return () => clearInterval(timer);
     }, [fetchEvents]);
     
     const weekStartsOn = 1; // Lunes
@@ -357,7 +359,7 @@ export default function TelepresenciaPage() {
                                         <FormItem>
                                             <div className="mb-4">
                                                 <FormLabel className="text-base">Salas</FormLabel>
-                                                <p className="text-sm text-muted-foreground">Selecciona una o más salas para agendar.</p>
+                                                <DialogDescription>Selecciona una o más salas para agendar.</DialogDescription>
                                             </div>
                                             <div className="grid grid-cols-2 gap-2">
                                                 {allRooms.map((room) => (
