@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -505,25 +506,29 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 
                 <section className={cn("border-x border-b border-black text-xs", readOnly ? "bg-transparent" : "bg-white")}>
                     <div className={cn("text-center p-1 font-semibold border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Componentes</div>
-                    <div className="flex flex-wrap gap-x-0 gap-y-0 items-center justify-start text-xs border-b border-black min-h-[28px]">
-                      {ComponentesEnum.map((comp, idx) => (
-                        <div key={comp} className={cn("flex-1 p-1 flex items-center justify-center border-r border-black", idx === ComponentesEnum.length - 1 && "border-r-0")}>
+                    <div className="grid grid-cols-7 text-xs border-b border-black min-h-[28px]">
+                      {ComponentesEnum.map((comp) => (
+                        <div key={comp} className="p-1 flex items-center justify-center border-r border-black last:border-r-0">
                            <FormField
                             control={form.control}
                             name={`componentes.${comp}` as any}
                             render={({ field }) => (
                                 <FormItem className="flex flex-row items-center space-x-1.5 space-y-0">
-                                <FormControl>
-                                    <Checkbox
-                                        checked={!!field.value}
-                                        onCheckedChange={field.onChange}
-                                        id={`componente-${comp}`}
-                                        disabled={readOnly}
-                                    />
-                                </FormControl>
-                                <FormLabel htmlFor={`componente-${comp}`} className="font-normal cursor-pointer">
-                                    {comp}
-                                </FormLabel>
+                                    <FormControl>
+                                        {readOnly ? (
+                                            field.value && <Check className="h-4 w-4 text-primary" />
+                                        ) : (
+                                            <Checkbox
+                                                checked={!!field.value}
+                                                onCheckedChange={field.onChange}
+                                                id={`componente-${comp}`}
+                                                disabled={readOnly}
+                                            />
+                                        )}
+                                    </FormControl>
+                                    <FormLabel htmlFor={`componente-${comp}`} className="font-normal cursor-pointer">
+                                        {comp}
+                                    </FormLabel>
                                 </FormItem>
                             )}
                             />
