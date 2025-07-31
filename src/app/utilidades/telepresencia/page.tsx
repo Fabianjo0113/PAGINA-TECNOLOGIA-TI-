@@ -238,6 +238,9 @@ export default function TelepresenciaPage() {
         },
     });
     
+    const { watch, setValue } = form;
+    const selectedRooms = watch('rooms');
+    
     const fetchEvents = useCallback(async () => {
         const fetchedEvents = await getTelepresenciaEvents();
         const freshEvents = fetchedEvents
@@ -512,35 +515,52 @@ export default function TelepresenciaPage() {
                                     <FormField
                                         control={form.control}
                                         name="rooms"
-                                        render={() => (
+                                        render={({ field }) => (
                                             <FormItem>
                                                 <div className="mb-4">
                                                     <FormLabel className="text-base">Salas</FormLabel>
                                                     <DialogDescription>Selecciona una o más salas para agendar.</DialogDescription>
                                                 </div>
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    {allRooms.map((room) => (
-                                                        <FormField
-                                                            key={room}
-                                                            control={form.control}
-                                                            name="rooms"
-                                                            render={({ field }) => (
-                                                                <FormItem key={room} className="flex flex-row items-start space-x-3 space-y-0">
-                                                                    <FormControl>
-                                                                        <Checkbox
-                                                                            checked={field.value?.includes(room)}
-                                                                            onCheckedChange={(checked) => {
-                                                                                return checked
-                                                                                    ? field.onChange([...(field.value || []), room])
-                                                                                    : field.onChange(field.value?.filter((value) => value !== room));
-                                                                            }}
-                                                                        />
-                                                                    </FormControl>
-                                                                    <FormLabel className="font-normal">{roomTranslations[room]}</FormLabel>
-                                                                </FormItem>
-                                                            )}
+                                                <div className="border p-2 rounded-md space-y-2">
+                                                    <div className="flex items-center space-x-3">
+                                                        <Checkbox
+                                                            id="select-all-rooms"
+                                                            checked={selectedRooms.length === allRooms.length}
+                                                            onCheckedChange={(checked) => {
+                                                                setValue('rooms', checked ? allRooms : [], { shouldValidate: true });
+                                                            }}
                                                         />
-                                                    ))}
+                                                        <label
+                                                            htmlFor="select-all-rooms"
+                                                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                                        >
+                                                            Seleccionar Todas las Salas
+                                                        </label>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-2 pt-2 border-t">
+                                                        {allRooms.map((room) => (
+                                                            <FormField
+                                                                key={room}
+                                                                control={form.control}
+                                                                name="rooms"
+                                                                render={({ field }) => (
+                                                                    <FormItem key={room} className="flex flex-row items-start space-x-3 space-y-0">
+                                                                        <FormControl>
+                                                                            <Checkbox
+                                                                                checked={field.value?.includes(room)}
+                                                                                onCheckedChange={(checked) => {
+                                                                                    return checked
+                                                                                        ? field.onChange([...(field.value || []), room])
+                                                                                        : field.onChange(field.value?.filter((value) => value !== room));
+                                                                                }}
+                                                                            />
+                                                                        </FormControl>
+                                                                        <FormLabel className="font-normal">{roomTranslations[room]}</FormLabel>
+                                                                    </FormItem>
+                                                                )}
+                                                            />
+                                                        ))}
+                                                    </div>
                                                 </div>
                                                 <FormMessage />
                                             </FormItem>
@@ -637,4 +657,3 @@ export default function TelepresenciaPage() {
         </>
     );
 }
-
