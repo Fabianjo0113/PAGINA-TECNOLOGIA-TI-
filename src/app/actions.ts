@@ -1493,7 +1493,7 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         
         // Client-side filtering
         const overlappingEvents = overlappingEventsSnap.docs
-            .map(doc => doc.data() as TelepresenciaEventData)
+            .map(doc => ({...doc.data(), start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate()}) as TelepresenciaEventData)
             .filter(event => new Date(event.start) < new Date(validatedData.end));
 
         for (const room of validatedData.rooms) {
@@ -1621,6 +1621,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 
