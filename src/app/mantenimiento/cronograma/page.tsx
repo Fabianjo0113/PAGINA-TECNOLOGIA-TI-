@@ -9,7 +9,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData } from "@/lib/schema";
 import { saveMantenimientoProgramado, getMantenimientosProgramados } from "@/app/actions";
@@ -61,7 +61,7 @@ export default function CronogramaPage() {
     }
   };
 
-  const todaysEvents = events.filter(event => isSameDay(event.date, date || new Date()));
+  const todaysEvents = events.filter(event => isSameDay(new Date(event.date), date || new Date()));
 
   return (
     <div className="w-full space-y-6">
