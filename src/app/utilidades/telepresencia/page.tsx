@@ -228,7 +228,7 @@ export default function TelepresenciaPage() {
 
     return (
         <div className="flex h-[calc(100vh-10rem)] bg-card rounded-lg border shadow-sm">
-            <div className="w-64 border-r p-4 flex flex-col gap-4">
+            <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
                 <Calendar
                     mode="single"
                     selected={currentDate}
