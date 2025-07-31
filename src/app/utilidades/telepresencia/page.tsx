@@ -236,9 +236,6 @@ export default function TelepresenciaPage() {
                     onSelect={(date) => date && setCurrentDate(date)}
                     locale={es}
                     className="w-full"
-                    captionLayout="dropdown-buttons"
-                    fromYear={new Date().getFullYear() - 5}
-                    toYear={new Date().getFullYear() + 5}
                 />
                  <Card>
                     <CardHeader className="p-3">
