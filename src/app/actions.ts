@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays, format } from 'date-fns';
+import { addMonths, isPast, differenceInDays, format, isAfter } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import * as ics from 'ics';
@@ -1509,23 +1509,29 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         const eventsCollection = collection(db, 'telepresencia');
         
         // Simplified query to avoid composite index requirement.
-        // Fetches all events that could possibly conflict on the same day and filters in code.
-        const q = query(
-            eventsCollection,
-            where('start', '<', Timestamp.fromDate(newEnd))
-        );
+        // Fetches all events that could possibly conflict and filters in code.
+        const q = query(eventsCollection, where('start', '<', Timestamp.fromDate(newEnd)));
         
         const potentiallyConflictingEventsSnap = await getDocs(q);
         
         // Filter in code
         const conflictingEvents = potentiallyConflictingEventsSnap.docs
-            .map(doc => ({ ...doc.data(), id: doc.id, start: (doc.data().start as Timestamp).toDate(), end: (doc.data().end as Timestamp).toDate() } as unknown as Evento))
+            .map(doc => ({ 
+                id: doc.id,
+                ...doc.data() as Omit<TelepresenciaEventData, 'start'|'end'>, 
+                start: (doc.data().start as Timestamp).toDate(),
+                end: (doc.data().end as Timestamp).toDate()
+            }))
             .filter(event => {
-                const eventEnd = new Date(event.end);
+                const eventEnd = event.end;
+                const eventStart = event.start;
+                
                 // Check for overlap and room conflict
-                return eventEnd > newStart && event.rooms.some(room => validatedData.rooms.includes(room));
+                const hasOverlap = eventStart < newEnd && eventEnd > newStart;
+                const hasRoomConflict = event.rooms.some(room => validatedData.rooms.includes(room));
+                
+                return hasOverlap && hasRoomConflict;
             });
-
 
         if (conflictingEvents.length > 0) {
             const firstConflict = conflictingEvents[0];
@@ -1550,8 +1556,8 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         const newEventRef = doc(collection(db, 'telepresencia'));
         const payload = {
             ...validatedData,
-            start: Timestamp.fromDate(validatedData.start),
-            end: Timestamp.fromDate(validatedData.end),
+            start: Timestamp.fromDate(newStart),
+            end: Timestamp.fromDate(newEnd),
         };
         await setDoc(newEventRef, payload);
         
@@ -1574,12 +1580,15 @@ export async function updateTelepresenciaEvent(id: string, data: TelepresenciaEv
     }
     const validatedData = validation.data;
     const docRef = doc(db, 'telepresencia', id);
+    
+    const newStart = new Date(validatedData.start);
+    const newEnd = new Date(validatedData.end);
 
     try {
         const payload = {
             ...validatedData,
-            start: Timestamp.fromDate(validatedData.start),
-            end: Timestamp.fromDate(validatedData.end),
+            start: Timestamp.fromDate(newStart),
+            end: Timestamp.fromDate(newEnd),
         };
         await updateDoc(docRef, payload as any);
         revalidatePath('/utilidades/telepresencia');
@@ -1660,6 +1669,7 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
     
 
     
+
 
 
 
