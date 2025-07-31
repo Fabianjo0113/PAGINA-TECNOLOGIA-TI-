@@ -1482,14 +1482,18 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
     try {
         const eventsCollection = collection(db, 'telepresencia');
         
-        // Check for conflicts
+        // Simplified query to get potentially conflicting events
         const q = query(
             eventsCollection,
-            where('end', '>', Timestamp.fromDate(validatedData.start)),
-            where('start', '<', Timestamp.fromDate(validatedData.end))
+            where('end', '>', Timestamp.fromDate(validatedData.start))
         );
+        
         const overlappingEventsSnap = await getDocs(q);
-        const overlappingEvents = overlappingEventsSnap.docs.map(doc => doc.data() as TelepresenciaEventData);
+        
+        // Client-side filtering
+        const overlappingEvents = overlappingEventsSnap.docs
+            .map(doc => doc.data() as TelepresenciaEventData)
+            .filter(event => new Date(event.start) < new Date(validatedData.end));
 
         for (const room of validatedData.rooms) {
             for (const existingEvent of overlappingEvents) {
@@ -1591,6 +1595,7 @@ export async function deleteTelepresenciaEvent(id: string): Promise<{ success?: 
     
 
     
+
 
 
 
