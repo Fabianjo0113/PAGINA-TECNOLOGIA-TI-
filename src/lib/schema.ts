@@ -16,18 +16,20 @@ export const EquipoItemSchema = z.object({
 const ComponentesEnum = ["Disco", "Memoria", "Teclado", "Mouse", "Base", "Adaptador", "Otros"] as const;
 type ComponenteKey = typeof ComponentesEnum[number];
 
+// Changed default for component checkboxes to true
 const ComponentesSchema = z.object(
   Object.fromEntries(
-    ComponentesEnum.map(key => [key, z.boolean().optional().default(false)])
+    ComponentesEnum.map(key => [key, z.boolean().optional().default(true)])
   ) as Record<ComponenteKey, z.ZodOptional<z.ZodDefault<z.ZodBoolean>>>
 ).default(Object.fromEntries(
-  ComponentesEnum.map(key => [key, false])
+  ComponentesEnum.map(key => [key, true])
 ) as Record<ComponenteKey, boolean>);
 
+
 const TaskItemSchema = z.object({
-  aplica: z.boolean().optional().default(true), // Cambiado de false a true
+  aplica: z.boolean().optional().default(true),
   noAplica: z.boolean().optional().default(false),
-}).default({ aplica: true, noAplica: false }); // Cambiado el default de aplica
+}).default({ aplica: true, noAplica: false });
 
 export const sanitizeTaskKey = (task: string) => task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
 
@@ -59,11 +61,14 @@ export const evidenciasTasksList = [
   "Adjuntar formato firmado de viáticos"
 ];
 
+// Changed default for task list schemas to true
 const createTasksSchema = (tasks: string[]) => z.object(
     Object.fromEntries(
         tasks.map(task => [sanitizeTaskKey(task), TaskItemSchema.default({ aplica: true, noAplica: false })])
     )
-);
+).default(Object.fromEntries(
+    tasks.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
+));
 
 
 export const ActaDataSchema = z.object({
@@ -83,22 +88,14 @@ export const ActaDataSchema = z.object({
   
   equipos: z.array(EquipoItemSchema).optional().default([]),
   
-  componentes: ComponentesSchema, // Default ya está en el schema de Componentes
+  componentes: ComponentesSchema,
   
   novedadEncontrada: z.string().trim().optional().default(''),
 
-  hardwareSoftwareTasks: createTasksSchema(hardwareSoftwareTasksList).default(Object.fromEntries(
-    hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  )),
-  conectividadTasks: createTasksSchema(conectividadTasksList).default(Object.fromEntries(
-    conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  )),
-  capacitacionTasks: createTasksSchema(capacitacionTasksList).default(Object.fromEntries(
-    capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  )),
-  evidenciasTasks: createTasksSchema(evidenciasTasksList).default(Object.fromEntries(
-    evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  )),
+  hardwareSoftwareTasks: createTasksSchema(hardwareSoftwareTasksList),
+  conectividadTasks: createTasksSchema(conectividadTasksList),
+  capacitacionTasks: createTasksSchema(capacitacionTasksList),
+  evidenciasTasks: createTasksSchema(evidenciasTasksList),
   
   observaciones: z.string().trim().optional().default(''),
   
@@ -422,6 +419,7 @@ export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
       
 
     
+
 
 
 
