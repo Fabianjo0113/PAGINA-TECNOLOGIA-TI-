@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1504,6 +1503,10 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
     const newStart = new Date(validatedData.start);
     const newEnd = new Date(validatedData.end);
 
+    if (isBefore(newStart, new Date())) {
+        return { success: false, error: "No se puede agendar una reunión en un horario que ya ha pasado. Por favor, elige una hora futura." };
+    }
+
     try {
         const eventsCollection = collection(db, 'telepresencia');
         
@@ -1511,7 +1514,7 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         const dayEnd = endOfDay(newStart);
 
         const q = query(eventsCollection,
-            where('start', '>=', Timestamp.fromDate(dayStart)),
+            where('end', '>', Timestamp.fromDate(dayStart)),
             where('start', '<', Timestamp.fromDate(dayEnd))
         );
         
@@ -1657,31 +1660,3 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
   
   return { value };
 }
-      
-
-
-    
-
-      
-
-
-    
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
