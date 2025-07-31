@@ -25,6 +25,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { saveAs } from 'file-saver';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { getColombianHolidays } from '@/lib/holidays';
 
 type Evento = TelepresenciaEventData & { id: string };
 
@@ -108,6 +109,9 @@ export default function TelepresenciaPage() {
     const [userEmail, setUserEmail] = useState<string | null>(null);
     const { toast } = useToast();
     const lastEventCount = useRef(0);
+    
+    const holidays = useMemo(() => getColombianHolidays(currentDate.getFullYear()), [currentDate]);
+    const isHoliday = (date: Date) => holidays.some(h => isSameDay(h, date));
 
     const form = useForm<TelepresenciaEventData>({
         resolver: zodResolver(TelepresenciaEventSchema),
@@ -235,6 +239,8 @@ export default function TelepresenciaPage() {
                     onSelect={(date) => date && setCurrentDate(date)}
                     locale={es}
                     className="w-full"
+                    modifiers={{ holiday: holidays }}
+                    modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full' }}
                 />
                  <Card>
                     <CardHeader className="p-3">
@@ -285,7 +291,7 @@ export default function TelepresenciaPage() {
                         {/* Calendar grid */}
                         <div className="grid grid-cols-7 relative">
                              {weekDays.map((day, dayIndex) => (
-                                <div key={day.toISOString()} className={cn("border-r", getDay(day) === 0 ? "bg-red-50/50" : isSameDay(day, new Date()) ? 'bg-blue-50' : '')}>
+                                <div key={day.toISOString()} className={cn("border-r", (getDay(day) === 0 || isHoliday(day)) ? "bg-red-50/50" : isSameDay(day, new Date()) ? 'bg-blue-50' : '')}>
                                     <div className="text-center py-2 border-b h-[65px]">
                                         <p className="text-sm font-medium">{format(day, 'EEE', {locale: es})}</p>
                                         <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : ''}`}>{format(day, 'd')}</p>
@@ -420,5 +426,3 @@ export default function TelepresenciaPage() {
         </div>
     );
 }
-
-    
