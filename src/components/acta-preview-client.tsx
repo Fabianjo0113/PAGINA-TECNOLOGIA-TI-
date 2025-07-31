@@ -388,19 +388,20 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         currentY = (pdf as any).lastAutoTable.finalY + 3;
         
         const checkMark = (checked?: boolean) => checked ? '☑' : '☐';
-        const half = Math.ceil(ComponentesEnum.length / 2);
-        const firstHalf = ComponentesEnum.slice(0, half);
-        const secondHalf = ComponentesEnum.slice(half);
-
-        const componentesBody = firstHalf.map((comp, index) => {
-            const row = [`${checkMark(acta.componentes?.[comp])} ${comp}`];
-            if (index < secondHalf.length) {
-                const secondComp = secondHalf[index];
-                row.push(`${checkMark(acta.componentes?.[secondComp])} ${secondComp}`);
-            } else {
-                row.push('');
-            }
-            return row;
+        const componentRows = [
+            ["Disco", "Base"],
+            ["Memoria", "Adaptador"],
+            ["Teclado", "Otros"],
+            ["Mouse", ""]
+        ];
+        
+        const componentesBody = componentRows.map(row => {
+            const leftComp = row[0] as (typeof ComponentesEnum)[number];
+            const rightComp = row[1] as (typeof ComponentesEnum)[number];
+            return [
+                leftComp ? `${checkMark(acta.componentes?.[leftComp])} ${leftComp}` : '',
+                rightComp ? `${checkMark(acta.componentes?.[rightComp])} ${rightComp}` : ''
+            ];
         });
         
         (pdf as any).autoTable({
