@@ -1,8 +1,7 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData, TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData, TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum, MantenimientoProgramadoSchema, type MantenimientoProgramadoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -1659,4 +1658,46 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
   }
   
   return { value };
+}
+
+// --- Mantenimiento Programado Actions ---
+
+export async function saveMantenimientoProgramado(data: MantenimientoProgramadoData): Promise<{ success: boolean; id?: string; error?: string }> {
+    const validation = MantenimientoProgramadoSchema.safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed" };
+    }
+    try {
+        const payload = {
+            ...validation.data,
+            date: Timestamp.fromDate(new Date(validation.data.date)),
+            createdAt: Timestamp.now(),
+        };
+        const docRef = await addDoc(collection(db, 'mantenimientosProgramados'), payload);
+        revalidatePath('/mantenimiento/cronograma');
+        return { success: true, id: docRef.id };
+    } catch (error: any) {
+        console.error("Error saving mantenimiento programado: ", error);
+        return { success: false, error: `Failed to save event. Details: ${error.message}` };
+    }
+}
+
+export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
+  try {
+    const eventsCollection = collection(db, 'mantenimientosProgramados');
+    const q = query(eventsCollection, orderBy('date', 'asc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        date: (data.date as Timestamp).toDate(),
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as MantenimientoProgramadoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching mantenimientos programados: ", error);
+    return [];
+  }
 }
