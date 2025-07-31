@@ -99,6 +99,38 @@ function MeetingProgress({ start, end }: { start: Date; end: Date }) {
     );
 }
 
+const DatePickerDialog = ({ currentDate, setCurrentDate, children }: { currentDate: Date, setCurrentDate: (date: Date) => void, children: React.ReactNode }) => {
+    const [open, setOpen] = useState(false);
+    const holidays = useMemo(() => getColombianHolidays(currentDate.getFullYear()), [currentDate]);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                {children}
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md p-0" hideCloseButton>
+                <Calendar
+                    mode="single"
+                    selected={currentDate}
+                    onSelect={(date) => {
+                        if (date) {
+                            setCurrentDate(date);
+                        }
+                        setOpen(false);
+                    }}
+                    locale={es}
+                    modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
+                    modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full', sunday: 'text-red-500' }}
+                    captionLayout="dropdown-buttons"
+                    fromYear={new Date().getFullYear()}
+                    toYear={2040}
+                    initialFocus
+                />
+            </DialogContent>
+        </Dialog>
+    );
+};
+
 export default function TelepresenciaPage() {
     const [events, setEvents] = useState<Evento[]>([]);
     const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -232,18 +264,17 @@ export default function TelepresenciaPage() {
     return (
         <div className="flex h-[calc(100vh-10rem)] bg-card rounded-lg border shadow-sm">
             <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
-                <Calendar
-                    mode="single"
-                    selected={currentDate}
-                    onSelect={(date) => date && setCurrentDate(date)}
-                    locale={es}
-                    className="w-full"
-                    modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
-                    modifiersClassNames={{ holiday: 'bg-red-100 text-red-800 rounded-full', sunday: 'text-red-500' }}
-                    captionLayout="dropdown-buttons"
-                    fromYear={new Date().getFullYear()}
-                    toYear={2040}
-                />
+                 <DatePickerDialog currentDate={currentDate} setCurrentDate={setCurrentDate}>
+                     <div className="flex items-center justify-between p-2 rounded-md hover:bg-muted cursor-pointer">
+                        <h2 className="text-lg font-semibold capitalize">
+                            {format(currentDate, 'MMMM yyyy', { locale: es })}
+                        </h2>
+                        <div className="flex items-center">
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setCurrentDate(prev => addDays(prev, -30))}}><ChevronLeft className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setCurrentDate(prev => addDays(prev, 30))}}><ChevronRight className="h-4 w-4" /></Button>
+                        </div>
+                    </div>
+                 </DatePickerDialog>
                  <Card>
                     <CardHeader className="p-3">
                         <CardTitle className="text-base">Salas</CardTitle>
