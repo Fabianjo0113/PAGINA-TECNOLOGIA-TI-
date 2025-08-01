@@ -74,8 +74,8 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
 
             // --- Header Images ---
             const [icontecLogo, iqnetLogo, mutualserLogo, pieDePagina] = await Promise.all([
-                fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media"),
-                fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media"),
+                fetchImageAsBase64("https://i.ibb.co/7jBvSg0/icontec-iso-9001-logo.png"),
+                fetchImageAsBase64("https://i.ibb.co/qD4GYj0/iqnet-certified-logo.png"),
                 fetchImageAsBase64("https://i.ibb.co/fGZLD80/logo-mutualser-largo.png"),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
