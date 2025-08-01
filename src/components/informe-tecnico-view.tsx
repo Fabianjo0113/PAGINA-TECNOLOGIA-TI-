@@ -20,34 +20,34 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        if (url.startsWith('data:')) {
-            return url;
-        }
-        if (url.startsWith('blob:')) {
-            const response = await fetch(url);
-            const blob = await response.blob();
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result as string);
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
-        }
-      
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        const response = await fetch(proxyUrl);
-  
-        if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
-            return null;
-        }
+      if (url.startsWith('data:')) {
+        return url;
+      }
+      if (url.startsWith('blob:')) {
+        const response = await fetch(url);
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
         });
+      }
+      
+      const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+      const response = await fetch(proxyUrl);
+
+      if (!response.ok) {
+        console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
+        return null;
+      }
+      const blob = await response.blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
     } catch (error) {
       console.error("Error fetching or converting image:", error);
       return null;
@@ -90,7 +90,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             if (!headerImageBase64) throw new Error("No se pudo cargar la imagen del encabezado.");
 
             const headerImgProps = pdf.getImageProperties(headerImageBase64);
-            const headerImgHeight = (contentWidth * imgProps.height) / imgProps.width;
+            const headerImgHeight = (contentWidth * headerImgProps.height) / headerImgProps.width;
             let y = margin + headerImgHeight + 2;
 
 
