@@ -40,6 +40,10 @@ export default function InformeTecnicoPage() {
   const [isSearching, setIsSearching] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
+  const [isFechaInformeOpen, setIsFechaInformeOpen] = useState(false);
+  const [isFechaEntregaOpen, setIsFechaEntregaOpen] = useState(false);
+  const [isFechaEventoOpen, setIsFechaEventoOpen] = useState(false);
+
   const { control, handleSubmit, setValue, getValues } = useForm<InformeTecnicoFormData>({
     defaultValues: {
       ciudad: "",
@@ -137,14 +141,14 @@ export default function InformeTecnicoPage() {
                 <tr className="border-b border-black">
                   <td className="p-2 border-r border-black w-1/3">Fecha del informe: 
                     <Controller name="fechaInforme" control={control} render={({ field }) => (
-                      <Popover>
+                      <Popover open={isFechaInformeOpen} onOpenChange={setIsFechaInformeOpen}>
                         <PopoverTrigger asChild>
                           <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
                             {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                             <CalendarIcon className="ml-2 h-3 w-3" />
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaInformeOpen(false);}} initialFocus /></PopoverContent>
                       </Popover>
                     )}/>
                   </td>
@@ -169,14 +173,14 @@ export default function InformeTecnicoPage() {
                  <tr className="border-b border-black">
                     <td className="p-2 border-r border-black">Fecha de entrega de equipo: 
                        <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
-                         <Popover>
+                         <Popover open={isFechaEntregaOpen} onOpenChange={setIsFechaEntregaOpen}>
                           <PopoverTrigger asChild>
                             <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
                               {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                               <CalendarIcon className="ml-2 h-3 w-3" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                          <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaEntregaOpen(false);}} initialFocus /></PopoverContent>
                         </Popover>
                        )}/>
                     </td>
@@ -197,14 +201,14 @@ export default function InformeTecnicoPage() {
                       Fecha y hora del evento que ocasionó el daño al equipo de cómputo:
                       <div className="flex items-center gap-1 mt-1">
                          <Controller name="fechaHoraEvento" control={control} render={({ field }) => (
-                            <Popover>
+                            <Popover open={isFechaEventoOpen} onOpenChange={setIsFechaEventoOpen}>
                               <PopoverTrigger asChild>
                                   <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 font-normal", !field.value && "text-muted-foreground")}>
                                       {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                                       <CalendarIcon className="ml-2 h-3 w-3" />
                                   </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                              <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaEventoOpen(false);}} initialFocus /></PopoverContent>
                             </Popover>
                          )}/>
                         <Controller name="horaEvento" control={control} render={({ field }) => <Input {...field} type="time" className="inline-block w-auto h-6 text-xs p-1" />} />
