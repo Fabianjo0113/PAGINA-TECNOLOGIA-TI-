@@ -57,36 +57,39 @@ export default function InformeTecnicoPage() {
            <table className="w-full text-xs border-collapse border border-black">
               <tbody>
                 <tr className="border-b border-black">
-                  <td className="p-2 border-r border-black w-1/2">Fecha del informe: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                  <td className="p-2 w-1/2">Ciudad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                  <td className="p-2 border-r border-black w-1/3">Fecha del informe: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                  <td className="p-2 border-r border-black w-1/3">Ciudad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                  <td className="p-2 w-1/3">Doc. Identidad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
                 <tr className="border-b border-black">
-                  <td className="p-2 border-r border-black">Nombre del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                  <td className="p-2">Cargo del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td className="p-2 border-r border-black">Nombre del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td colSpan={2} className="p-2">Cargo del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
                 <tr className="border-b border-black">
                    <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                   <td className="p-2">Oficina de trabajo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td colSpan={2} className="p-2">Oficina de trabajo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
-                <tr className="border-b border-black">
+                 <tr className="border-b border-black">
                     <td className="p-2 border-r border-black">Fecha de entrega de equipo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                    <td className="p-2">
-                      <div className="flex items-center gap-4">
-                          <span>Tiene Acta de responsabilidad de equipo:</span>
-                          <div className="flex items-center gap-2">
-                            <Label htmlFor="acta-si">SI</Label>
-                            <Checkbox id="acta-si" />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Label htmlFor="acta-no">NO</Label>
-                            <Checkbox id="acta-no" />
+                    <td colSpan={2} className="p-2">
+                      <div className="grid grid-cols-3 items-center">
+                          <span className="col-span-1">Tiene Acta de responsabilidad de equipo:</span>
+                          <div className="col-span-2 flex items-center gap-4">
+                              <div className="flex items-center gap-2">
+                                <Label htmlFor="acta-si">SI</Label>
+                                <Checkbox id="acta-si" />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Label htmlFor="acta-no">NO</Label>
+                                <Checkbox id="acta-no" />
+                              </div>
                           </div>
                       </div>
                     </td>
                 </tr>
                 <tr>
                    <td className="p-2 border-r border-black">Fecha y hora del evento que ocasionó el daño al equipo de cómputo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                   <td className="p-2">Lugar donde ocurrió el evento: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
               </tbody>
             </table>
@@ -127,3 +130,4 @@ export default function InformeTecnicoPage() {
     </div>
   );
 }
+
