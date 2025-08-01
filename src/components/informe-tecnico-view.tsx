@@ -24,7 +24,6 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             return url;
         }
 
-        // Use a CORS proxy for external URLs.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         
@@ -73,18 +72,21 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             let y = margin;
 
             // --- Header Images ---
-            const [icontecLogo, iqnetLogo, mutualserLogo, pieDePagina] = await Promise.all([
-                fetchImageAsBase64("https://i.ibb.co/7jBvSg0/icontec-iso-9001-logo.png"),
-                fetchImageAsBase64("https://i.ibb.co/qD4GYj0/iqnet-certified-logo.png"),
-                fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            const [encabezadoImg, supersaludLogo, pieDePagina] = await Promise.all([
+                fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
+                fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
-
-            if (icontecLogo) pdf.addImage(icontecLogo, 'PNG', margin, y, 15, 15);
-            if (iqnetLogo) pdf.addImage(iqnetLogo, 'PNG', margin + 17, y, 15, 15);
-            if (mutualserLogo) pdf.addImage(mutualserLogo, 'PNG', pageWidth - margin - 40, y, 40, 10);
             
-            y += 18; // Space after logos
+            if (encabezadoImg) {
+                const headerImgProps = pdf.getImageProperties(encabezadoImg);
+                const headerAspectRatio = headerImgProps.height / headerImgProps.width;
+                const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
+                pdf.addImage(encabezadoImg, 'PNG', margin, y, pageWidth - margin * 2, headerPdfHeight);
+                y += headerPdfHeight + 2;
+            } else {
+                console.warn("Encabezado image failed to load.");
+            }
 
             // --- Header Table ---
             (pdf as any).autoTable({
@@ -214,13 +216,13 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                                  y = margin;
                              }
                          }
-                         pdf.addImage(base64, 'JPEG', photoX, y, photoWidth, photoHeight);
+                         pdf.addImage(base64, 'PNG', photoX, y, photoWidth, photoHeight);
                          photoX += photoWidth + 5;
                      }
                  }
             }
             
-            // --- Add Footer to All Pages ---
+            // --- Add Footer and Right-side Logo to All Pages ---
             const pageCount = pdf.internal.getNumberOfPages();
             for (let i = 1; i <= pageCount; i++) {
                 pdf.setPage(i);
@@ -229,6 +231,12 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                     const footerAspectRatio = footerImgProps.height / footerImgProps.width;
                     const footerPdfHeight = (pageWidth - margin * 2) * footerAspectRatio;
                     pdf.addImage(pieDePagina, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
+                }
+                if (supersaludLogo) {
+                    const logoProps = pdf.getImageProperties(supersaludLogo);
+                    const logoHeight = 25;
+                    const logoWidth = (logoHeight * logoProps.width) / logoProps.height;
+                    pdf.addImage(supersaludLogo, 'PNG', pageWidth - logoWidth, pageHeight / 2 - logoHeight / 2, logoWidth, logoHeight);
                 }
             }
 
