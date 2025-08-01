@@ -126,6 +126,9 @@ export default function CronogramaPage() {
                               onSelect={(d) => field.onChange(d)}
                               initialFocus
                               locale={es}
+                              fromYear={2015}
+                              toYear={2040}
+                              captionLayout="dropdown-nav"
                            />
                         </PopoverContent>
                        </Popover>
