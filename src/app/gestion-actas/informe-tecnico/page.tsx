@@ -418,8 +418,8 @@ export default function InformeTecnicoPage() {
                 </tr>
                 <tr className="border-t border-black">
                   <td className="p-2 border-r border-black">
-                    <Controller name="entregaNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" placeholder="MARICELA CABALLERO SAMPAYO" />} />
-                    <Controller name="entregaCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" placeholder="AUX. DE MERCADEO"/>} />
+                    <Controller name="entregaNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" placeholder="Nombre completo de quien entrega..." />} />
+                    <Controller name="entregaCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" placeholder="Cargo de quien entrega..." />} />
                   </td>
                   <td className="p-2">
                     <Controller name="recibeNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" />} />
