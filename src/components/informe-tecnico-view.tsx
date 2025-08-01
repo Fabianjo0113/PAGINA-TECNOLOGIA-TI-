@@ -82,15 +82,36 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 y += imgHeight;
             }
             
-            pdf.setFontSize(8).setFont("helvetica", "normal");
-            pdf.text("SC-CER812220 CO-SC-CER812220", pageWidth - margin, y, { align: 'right' });
-            y += 4;
-            pdf.setFontSize(10).setFont("helvetica", "bold");
-            pdf.text("FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO", pageWidth / 2, y, { align: 'center' });
-            y += 4;
-            pdf.setFontSize(8);
-            pdf.text(`PAGINA 1 DE 1`, pageWidth - margin, y, { align: 'right' });
-            y += 5;
+            // Add the quality system header table
+            (pdf as any).autoTable({
+                startY: y,
+                body: [
+                    [
+                        { content: 'SISTEMA DE CALIDAD', rowSpan: 2, styles: { fontStyle: 'bold', valign: 'top' } },
+                        { content: 'EDICIÓN:', styles: { } },
+                        { content: 'CÓDIGO:', styles: { } },
+                    ],
+                    [
+                        { content: 'FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO', rowSpan: 2, styles: { fontStyle: 'bold', valign: 'top' } },
+                        { content: 'FECHA: 08-03-2019', styles: { } },
+                    ],
+                    [
+                        { content: '' }, // Empty cell under SISTEMA DE CALIDAD
+                        { content: 'PAGINA 1 DE 3', styles: { } },
+                    ]
+                ],
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
+                columnStyles: {
+                    0: { cellWidth: contentWidth * 0.25 },
+                    1: { cellWidth: contentWidth * 0.5 },
+                    2: { cellWidth: contentWidth * 0.25 }
+                },
+                margin: { left: margin, right: margin }
+            });
+
+            y = (pdf as any).lastAutoTable.finalY + 5;
+
 
             (pdf as any).autoTable({
                 startY: y,
@@ -128,7 +149,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
               ],
               theme: 'grid',
               styles: { fontSize: 8, cellPadding: 1.5 },
-              headStyles: { fontStyle: 'bold', fillColor: [240, 240, 240] },
+              headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
               margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
@@ -141,7 +162,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                   ...(informe.otraParteCual ? [[`Otra: ${informe.otraParteCual}`]] : [])
               ],
               theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5 },
-              headStyles: { fontStyle: 'bold', fillColor: [240, 240, 240] },
+              headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
               margin: { left: margin, right: margin }
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
@@ -152,7 +173,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                     head: [[title]],
                     body: [[content]],
                     theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5 },
-                    headStyles: { fontStyle: 'bold', fillColor: [240, 240, 240] },
+                    headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
                     margin: { left: margin, right: margin }
                 });
                 y = (pdf as any).lastAutoTable.finalY + 5;
