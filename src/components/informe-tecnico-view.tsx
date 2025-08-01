@@ -76,7 +76,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 firmaRecibeBase64,
                 pieDePaginaBase64
             ] = await Promise.all([
-                fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+                fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
                 fetchImageAsBase64(informe.entregaFirma || ''),
                 fetchImageAsBase64(informe.recibeFirma || ''),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
@@ -116,7 +116,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 margin: { left: margin, right: margin }
             });
 
-            y = (pdf as any).lastAutoTable.finalY + 5; 
+            y = (pdf as any).lastAutoTable.finalY + 3;
 
             const addAutoTableWithPageCheck = (options: any) => {
                 const headerAndFooterHeight = 40; // Approximate height for header/footer
@@ -190,12 +190,19 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             if (informe.otraParteCual) partesAfectadas.push(`Otra: ${informe.otraParteCual}`);
 
             addAutoTableWithPageCheck({
-                head: [[{ content: "Forma del evento: Seleccione una o más opciones sobre cómo ocurrió el evento.", colSpan: 2, styles: { fillColor: [240, 240, 240], textColor: 0, fontStyle: 'bold' } }]],
+                head: [[{ content: "Forma del evento: Seleccione una o más opciones sobre cómo ocurrió el evento.", colSpan: 1, styles: { fillColor: [240, 240, 240], textColor: 0, fontStyle: 'bold' } }]],
                 body: [
-                    ...eventosSeleccionados.map(e => [{ content: e, colSpan: 2, styles: { cellPadding: 1 } }]),
-                    [{ content: `Descripción: ${informe.descripcion || 'N/A'}`, colSpan: 2, styles: { cellPadding: 2, minCellHeight: 20 } }],
-                    [{ content: "Partes del equipo de cómputo que se afectaron", colSpan: 2, styles: { fillColor: [240, 240, 240], textColor: 0, fontStyle: 'bold' } }],
-                    [{ content: partesAfectadas.join(', ') || 'N/A', colSpan: 2, styles: { cellPadding: 1 } }],
+                    ...eventosSeleccionados.map(e => [{ content: e, styles: { cellPadding: 1 } }]),
+                    [{ content: `Descripción: ${informe.descripcion || 'N/A'}`, styles: { cellPadding: 2, minCellHeight: 20 } }],
+                ],
+                theme: 'grid',
+                styles: { fontSize: 8, lineWidth: 0.1, lineColor: [100, 100, 100] },
+            });
+            
+             addAutoTableWithPageCheck({
+                head: [[{ content: "Partes del equipo de cómputo que se afectaron", styles: { fillColor: [240, 240, 240], textColor: 0, fontStyle: 'bold' } }]],
+                body: [
+                    [{ content: partesAfectadas.join(', ') || 'N/A', styles: { cellPadding: 1 } }],
                 ],
                 theme: 'grid',
                 styles: { fontSize: 8, lineWidth: 0.1, lineColor: [100, 100, 100] },
