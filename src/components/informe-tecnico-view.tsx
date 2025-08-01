@@ -74,9 +74,8 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             let y = margin;
 
             // --- Header Images ---
-            const [headerImgBase64, supersaludLogo, pieDePagina] = await Promise.all([
+            const [headerImgBase64, pieDePagina] = await Promise.all([
                 fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
-                fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
             
@@ -227,7 +226,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                  }
             }
             
-            // --- Add Footer and Right-side Logo to All Pages ---
+            // --- Add Footer to All Pages ---
             const pageCount = pdf.internal.getNumberOfPages();
             for (let i = 1; i <= pageCount; i++) {
                 pdf.setPage(i);
@@ -236,12 +235,6 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                     const footerAspectRatio = footerImgProps.height / footerImgProps.width;
                     const footerPdfHeight = (pageWidth - margin * 2) * footerAspectRatio;
                     pdf.addImage(pieDePagina, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
-                }
-                if (supersaludLogo) {
-                    const logoProps = pdf.getImageProperties(supersaludLogo);
-                    const logoHeight = 25;
-                    const logoWidth = (logoHeight * logoProps.width) / logoProps.height;
-                    pdf.addImage(supersaludLogo, 'PNG', pageWidth - logoWidth, pageHeight / 2 - logoHeight / 2, logoWidth, logoHeight);
                 }
             }
 
