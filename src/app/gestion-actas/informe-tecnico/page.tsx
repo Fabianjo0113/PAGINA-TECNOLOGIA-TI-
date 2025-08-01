@@ -14,18 +14,37 @@ export default function InformeTecnicoPage() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Generación de Informes Técnicos</CardTitle>
-          <CardDescription>
-            Esta sección está en construcción. Aquí podrás generar informes técnicos detallados.
-          </CardDescription>
+        <CardHeader className="p-0">
+          <div className="border rounded-t-lg overflow-hidden">
+            <table className="w-full text-xs border-collapse">
+              <tbody>
+                <tr>
+                  <td rowSpan={2} className="w-1/4 font-bold p-2 border-r align-top">
+                    SISTEMA DE CALIDAD
+                  </td>
+                  <td className="w-1/2 p-2 border-r">EDICIÓN:</td>
+                  <td className="w-1/4 p-2">CÓDIGO:</td>
+                </tr>
+                <tr className="border-t">
+                  <td rowSpan={2} className="font-bold p-2 border-r align-top">
+                    FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO
+                  </td>
+                  <td className="p-2">FECHA: 08-03-2019</td>
+                </tr>
+                <tr className="border-t">
+                  <td className="w-1/4 font-bold p-2 border-r"></td>
+                  <td className="p-2">PAGINA 1 DE 3</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="text-center py-12 text-muted-foreground">
             <FileText className="mx-auto h-12 w-12" />
-            <h3 className="mt-4 text-lg font-semibold">Próximamente</h3>
+            <h3 className="mt-4 text-lg font-semibold">Contenido del Informe</h3>
             <p className="mt-2 text-sm">
-                Estamos trabajando para traerte una herramienta poderosa para la creación de informes.
+                El resto del formulario del informe técnico irá aquí.
             </p>
           </div>
         </CardContent>
