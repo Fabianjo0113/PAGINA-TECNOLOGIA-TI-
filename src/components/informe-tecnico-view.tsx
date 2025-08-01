@@ -89,10 +89,9 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             
             if (!headerImageBase64) throw new Error("No se pudo cargar la imagen del encabezado.");
 
-            const imgProps = pdf.getImageProperties(headerImageBase64);
+            const headerImgProps = pdf.getImageProperties(headerImageBase64);
             const headerImgHeight = (contentWidth * imgProps.height) / imgProps.width;
-            const headerHeight = headerImgHeight + margin + 5;
-            let y = headerHeight;
+            let y = margin + headerImgHeight + 2;
 
 
             // Add the quality system header table
@@ -189,7 +188,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
 
                 if (y + totalHeight > pageHeight - footerHeight - margin) {
                     pdf.addPage();
-                    y = headerHeight;
+                    y = margin + headerImgHeight + 2; // Start after header on new page
                 }
 
                 (pdf as any).autoTable({
@@ -218,14 +217,14 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                     if (base64) {
                         if (y + photoSize > pageHeight - footerHeight - margin) {
                             pdf.addPage();
-                            y = headerHeight;
+                            y = margin + headerImgHeight + 2;
                         }
                         if (photoX + photoSize > pageWidth - margin) {
                             y += photoSize + 5;
                             photoX = margin;
                              if (y + photoSize > pageHeight - footerHeight - margin) {
                                 pdf.addPage();
-                                y = headerHeight;
+                                y = margin + headerImgHeight + 2;
                             }
                         }
                         pdf.addImage(base64, 'JPEG', photoX, y, photoSize, photoSize);
@@ -236,24 +235,25 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             }
 
             // Signatures
-            let signatureY = y;
-            if (signatureY + 50 > pageHeight - footerHeight - margin) { // Estimate signature block height
+            const signatureBlockHeight = 50; 
+            if (y + signatureBlockHeight > pageHeight - footerHeight - margin) {
               pdf.addPage();
-              signatureY = headerHeight;
+              y = margin + headerImgHeight + 2;
             }
-            pdf.text("Entrega:", margin, signatureY);
-            pdf.text("Recibe:", pageWidth / 2 + margin / 2, signatureY);
             
-            if (firmaEntregaBase64) pdf.addImage(firmaEntregaBase64, 'PNG', margin, signatureY + 2, 60, 30);
-            if (firmaRecibeBase64) pdf.addImage(firmaRecibeBase64, 'PNG', pageWidth / 2 + margin / 2, signatureY + 2, 60, 30);
+            pdf.text("Entrega:", margin, y);
+            pdf.text("Recibe:", pageWidth / 2 + margin / 2, y);
+            
+            if (firmaEntregaBase64) pdf.addImage(firmaEntregaBase64, 'PNG', margin, y + 2, 60, 30);
+            if (firmaRecibeBase64) pdf.addImage(firmaRecibeBase64, 'PNG', pageWidth / 2 + margin / 2, y + 2, 60, 30);
 
             pdf.setLineWidth(0.5);
-            pdf.line(margin, signatureY + 35, margin + 80, signatureY + 35);
-            pdf.line(pageWidth / 2 + margin / 2, signatureY + 35, pageWidth / 2 + margin / 2 + 80, signatureY + 35);
-            pdf.text(informe.entregaNombre || '', margin, signatureY + 40);
-            pdf.text(informe.entregaCargo || '', margin, signatureY + 45);
-            pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, signatureY + 40);
-            pdf.text(informe.recibeCargo || '', pageWidth / 2 + margin / 2, signatureY + 45);
+            pdf.line(margin, y + 35, margin + 80, y + 35);
+            pdf.line(pageWidth / 2 + margin / 2, y + 35, pageWidth / 2 + margin / 2 + 80, y + 35);
+            pdf.text(informe.entregaNombre || '', margin, y + 40);
+            pdf.text(informe.entregaCargo || '', margin, y + 45);
+            pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, y + 40);
+            pdf.text(informe.recibeCargo || '', pageWidth / 2 + margin / 2, y + 45);
 
             // Footer and Header on all pages
             const totalPages = (pdf as any).internal.getNumberOfPages();
