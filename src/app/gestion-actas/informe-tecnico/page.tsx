@@ -50,7 +50,7 @@ type InformeTecnicoFormData = {
 export default function InformeTecnicoPage() {
   const { toast } = useToast();
   const [isSearching, setIsSearching] = useState(false);
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const fechaEntregaEquipoRef = useRef<HTMLButtonElement>(null);
   
   const [isFechaInformeOpen, setIsFechaInformeOpen] = useState(false);
   const [isFechaEntregaOpen, setIsFechaEntregaOpen] = useState(false);
@@ -82,8 +82,8 @@ export default function InformeTecnicoPage() {
       accionRecomendada: '',
       entregaNombre: '',
       entregaCargo: '',
-      recibeNombre: 'FABIAN JOSE CARBAL GONZALEZ',
-      recibeCargo: 'Auxiliar TI BOLIVAR CENTRO',
+      recibeNombre: '',
+      recibeCargo: '',
     }
   });
   
@@ -137,7 +137,7 @@ export default function InformeTecnicoPage() {
       setValue("entregaCargo", cargo);
       
       toast({ title: "Éxito", description: "Datos del usuario cargados desde el inventario." });
-      descriptionRef.current?.focus();
+      fechaEntregaEquipoRef.current?.focus();
     } else {
       toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en el inventario.", variant: "destructive" });
     }
@@ -224,7 +224,7 @@ export default function InformeTecnicoPage() {
                        <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
                          <Popover open={isFechaEntregaOpen} onOpenChange={setIsFechaEntregaOpen}>
                           <PopoverTrigger asChild>
-                            <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
+                            <Button ref={fechaEntregaEquipoRef} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
                               {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                               <CalendarIcon className="ml-2 h-3 w-3" />
                             </Button>
@@ -298,7 +298,6 @@ export default function InformeTecnicoPage() {
                             render={({ field }) => (
                                 <textarea
                                     {...field}
-                                    ref={descriptionRef}
                                     id="descripcion"
                                     placeholder="Describa detalladamente cómo ocurrió el evento..."
                                     className="w-full h-20 text-xs p-1 border rounded-md"
@@ -422,8 +421,8 @@ export default function InformeTecnicoPage() {
                     <Controller name="entregaCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" placeholder="Cargo de quien entrega..." />} />
                   </td>
                   <td className="p-2">
-                    <Controller name="recibeNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" />} />
-                    <Controller name="recibeCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" />} />
+                    <Controller name="recibeNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" placeholder="Nombre completo de quien recibe..." />} />
+                    <Controller name="recibeCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" placeholder="Cargo de quien recibe..." />} />
                   </td>
                 </tr>
               </tbody>
