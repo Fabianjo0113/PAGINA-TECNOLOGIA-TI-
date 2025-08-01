@@ -24,9 +24,12 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             return url;
         }
         
-        // Use a CORS proxy for external URLs.
+        // This function will fail for blob URLs, but we have now changed
+        // the form to provide Base64 data URIs directly, making this path
+        // for external URLs only.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
+        
         if (!response.ok) {
             console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
             return null;
@@ -69,110 +72,120 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
             let y = margin;
-            
-            const addText = (text: string, x: number, yPos: number, options = {}) => {
-                pdf.text(text, x, yPos, options);
-            };
 
-            const addWrappedText = (text: string, x: number, yPos: number, maxWidth: number, lineHeight: number) => {
-                const lines = pdf.splitTextToSize(text, maxWidth);
-                pdf.text(lines, x, yPos);
-                return yPos + (lines.length * lineHeight);
-            };
-            
-            // --- Content Placement ---
-            pdf.setFontSize(8);
+            // --- Header Images ---
+            const [icontecLogo, iqnetLogo, mutualserLogo, pieDePagina] = await Promise.all([
+                fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media"),
+                fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media"),
+                fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media"),
+                fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
+            ]);
 
-            // Row 1
-            addText(informe.fechaInforme ? format(new Date(informe.fechaInforme), 'dd/MM/yyyy') : '', 60, 48);
-            addText(informe.ciudad || '', 110, 48);
-            addText(informe.documentoIdentidad || '', 170, 48);
+            if (icontecLogo) pdf.addImage(icontecLogo, 'PNG', margin, y, 15, 15);
+            if (iqnetLogo) pdf.addImage(iqnetLogo, 'PNG', margin + 17, y, 15, 15);
+            if (mutualserLogo) pdf.addImage(mutualserLogo, 'PNG', pageWidth - margin - 40, y, 40, 10);
+            
+            y += 18; // Space after logos
 
-            // Row 2
-            addText(informe.nombreTrabajador || '', 60, 56);
-            addText(informe.cargoTrabajador || '', 140, 56);
-            
-            // Row 3
-            addText(informe.nombreAuxiliar || '', 80, 64);
-            addText(informe.oficinaTrabajo || '', 155, 64);
-            
-            // Row 4
-            addText(informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'dd/MM/yyyy') : '', 60, 71);
-            if (informe.tieneActa === 'si') addText('X', 142, 71);
-            if (informe.tieneActa === 'no') addText('X', 154, 71);
-
-            // Row 5
-            const fechaHoraEventoStr = informe.fechaHoraEvento ? `${format(new Date(informe.fechaHoraEvento), 'dd/MM/yyyy')} ${informe.horaEvento || ''}` : '';
-            addText(fechaHoraEventoStr, 78, 81);
-            addText(informe.lugarEvento || '', 140, 81);
-            
-            // Eventos
-            const eventosY = 98;
-            const eventosMapping = {
-                "Caída del trabajador": { x: 49, y: eventosY },
-                "Caída de objetos sobre el equipo de computo": { x: 49, y: eventosY + 5 },
-                "Pisadas, choques o golpes al equipo de cómputo": { x: 49, y: eventosY + 10 },
-                "Atrapamientos del equipo de cómputo": { x: 133, y: eventosY },
-                "Sobreesfuerzo sobre las partes del equipo de cómputo": { x: 133, y: eventosY + 5 },
-                "Exposición o contacto del equipo de cómputo con temperatura extrema": { x: 133, y: eventosY + 10 },
-                "Exposición o contacto del equipo de cómputo con la electricidad": { x: 49, y: eventosY + 15 },
-                "Exposición o contacto del equipo de cómputo con líquidos o salpicaduras": { x: 133, y: eventosY + 15 },
-            };
-            Object.entries(informe.eventos || {}).forEach(([key, value]) => {
-                if (value && eventosMapping[key as keyof typeof eventosMapping]) {
-                    const { x, y } = eventosMapping[key as keyof typeof eventosMapping];
-                    addText('X', x, y);
-                }
+            // --- Header Table ---
+            (pdf as any).autoTable({
+                startY: y,
+                body: [
+                    [{ content: 'SISTEMA DE CALIDAD', rowSpan: 2, styles: { valign: 'middle', fontStyle: 'bold' } }, { content: 'EDICIÓN:' }, { content: 'CÓDIGO:' }],
+                    [{ content: 'FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO', styles: { fontStyle: 'bold' } }, { content: 'FECHA: 08-03-2019' }],
+                ],
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+                margin: { left: margin, right: margin }
             });
-            if (informe.otroEvento) {
-                addText('X', 49, eventosY + 20);
-                addText(informe.otroEvento, 60, eventosY + 20);
-            }
+            y = (pdf as any).lastAutoTable.finalY + 5;
 
-            // Descripcion evento
-            addWrappedText(informe.descripcion || '', 20, 128, 180, 4);
-
-            // Partes Afectadas
-            const partesY = 153;
-            const partesMapping = {
-                "Pantalla": { x: 49, y: partesY },
-                "Teclado": { x: 49, y: partesY + 5 },
-                "Mouse": { x: 49, y: partesY + 10 },
-                "Motherboard": { x: 104, y: partesY },
-                "Procesador": { x: 104, y: partesY + 5 },
-                "Puertos USB": { x: 104, y: partesY + 10 },
-                "Fuente de poder": { x: 153, y: partesY },
-                "Memoria interna (RAM)": { x: 153, y: partesY + 5 },
-                "Disco duro Interno": { x: 153, y: partesY + 10 },
-                "Unidad de DVD": { x: 49, y: partesY + 15 },
-            };
-            Object.entries(informe.partesAfectadas || {}).forEach(([key, value]) => {
-                if (value && partesMapping[key as keyof typeof partesMapping]) {
-                    const { x, y } = partesMapping[key as keyof typeof partesMapping];
-                    addText('X', x, y);
-                }
+            // --- Main Info Table ---
+            (pdf as any).autoTable({
+                startY: y,
+                body: [
+                  [{ content: `Fecha del informe: ${informe.fechaInforme ? format(new Date(informe.fechaInforme), 'PPP', { locale: es }) : ''}`, styles: { halign: 'left' } }, { content: `Ciudad: ${informe.ciudad || ''}` }, { content: `Doc. Identidad: ${informe.documentoIdentidad || ''}` }],
+                  [{ content: `Nombre del Trabajador: ${informe.nombreTrabajador || ''}`, colSpan: 2 }, { content: `Cargo del Trabajador: ${informe.cargoTrabajador || ''}` }],
+                  [{ content: `Nombre del Auxiliar de Servicios TI: ${informe.nombreAuxiliar || ''}`, colSpan: 2 }, { content: `Oficina de trabajo: ${informe.oficinaTrabajo || ''}` }],
+                  [{ content: `Fecha de entrega de equipo: ${informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'PPP', { locale: es }) : ''}`, colSpan: 2 }, { content: `Tiene Acta: SI (${informe.tieneActa === 'si' ? 'X' : ''}) NO (${informe.tieneActa === 'no' ? 'X' : ''})` }],
+                  [{ content: `Fecha y hora del evento: ${informe.fechaHoraEvento ? `${format(new Date(informe.fechaHoraEvento), 'PPP', { locale: es })} ${informe.horaEvento || ''}` : ''}`, colSpan: 2 }, { content: `Lugar del evento: ${informe.lugarEvento || ''}` }],
+                ],
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+                margin: { left: margin, right: margin }
             });
-            if (informe.otraParteCual) {
-                addText('X', 104, partesY + 15);
-                addText(informe.otraParteCual, 120, partesY + 15);
-            }
+            y = (pdf as any).lastAutoTable.finalY + 5;
             
-            addWrappedText(informe.diagnosticoTecnico || '', 20, 185, 180, 4);
-            addWrappedText(informe.accionRecomendada || '', 20, 215, 180, 4);
+            // --- Eventos & Partes ---
+            const eventosSeleccionados = Object.keys(informe.eventos || {}).filter(key => informe.eventos?.[key]).join(', ');
+            const partesSeleccionadas = Object.keys(informe.partesAfectadas || {}).filter(key => informe.partesAfectadas?.[key]).join(', ');
+
+            (pdf as any).autoTable({
+                startY: y,
+                head: [[{ content: "Forma del evento", styles: { fillColor: [220, 220, 220], fontStyle: 'bold' } }]],
+                body: [[eventosSeleccionados + (informe.otroEvento ? `, Otro: ${informe.otroEvento}` : '')]],
+                theme: 'grid',
+                styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+                margin: { left: margin, right: margin }
+            });
+            y = (pdf as any).lastAutoTable.finalY + 1;
+            (pdf as any).autoTable({
+                startY: y,
+                head: [[{ content: "Descripción detallada de cómo ocurrió el evento", styles: { fillColor: [220, 220, 220], fontStyle: 'bold' } }]],
+                body: [[informe.descripcion || '']],
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
+            });
+            y = (pdf as any).lastAutoTable.finalY + 5;
+            
+            (pdf as any).autoTable({
+                startY: y,
+                head: [[{ content: "Marque las partes del equipo de cómputo que se afectaron", styles: { fillColor: [220, 220, 220], fontStyle: 'bold' } }]],
+                body: [[partesSeleccionadas + (informe.otraParteCual ? `, Otra: ${informe.otraParteCual}` : '')]],
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
+            });
+            y = (pdf as any).lastAutoTable.finalY + 5;
+
+            // --- Diagnostico & Accion ---
+            (pdf as any).autoTable({
+                startY: y,
+                head: [[{ content: "DIAGNOSTICO TECNICO DETALLADO AUXILIAR TI", styles: { fillColor: [220, 220, 220], fontStyle: 'bold' } }]],
+                body: [[{ content: informe.diagnosticoTecnico || '', styles: { minCellHeight: 25 } }]],
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
+            });
+            y = (pdf as any).lastAutoTable.finalY + 5;
+
+            (pdf as any).autoTable({
+                startY: y,
+                head: [[{ content: "acción recomendada", styles: { fillColor: [220, 220, 220], fontStyle: 'bold' } }]],
+                body: [[{ content: informe.accionRecomendada || '', styles: { minCellHeight: 25 } }]],
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
+            });
+            y = (pdf as any).lastAutoTable.finalY + 5;
 
             // --- Signatures ---
             const firmaEntregaBase64 = await fetchImageAsBase64(informe.entregaFirma || '');
             const firmaRecibeBase64 = await fetchImageAsBase64(informe.recibeFirma || '');
             
-            if (firmaEntregaBase64) pdf.addImage(firmaEntregaBase64, 'PNG', 35, 295, 60, 20);
-            if (firmaRecibeBase64) pdf.addImage(firmaRecibeBase64, 'PNG', 125, 295, 60, 20);
+            (pdf as any).autoTable({
+                startY: y,
+                body: [
+                    [
+                        { content: 'Entrega:', styles: { fontStyle: 'bold' } },
+                        { content: 'Recibe:', styles: { fontStyle: 'bold' } }
+                    ],
+                    [
+                        { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25 } },
+                        { content: firmaRecibeBase64 ? { image: firmaRecibeBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25 } }
+                    ],
+                    [
+                        { content: `${informe.entregaNombre || ''}\n${informe.entregaCargo || ''}` },
+                        { content: `${informe.recibeNombre || ''}\n${informe.recibeCargo || ''}` }
+                    ]
+                ],
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
+            });
             
-            addText(informe.entregaNombre || '', 35, 320);
-            addText(informe.entregaCargo || '', 35, 325);
-            addText(informe.recibeNombre || '', 125, 320);
-            addText(informe.recibeCargo || '', 125, 325);
-            
-            // --- Fotos Page ---
+            // --- Photos Page ---
             if (informe.fotos && informe.fotos.length > 0) {
                  pdf.addPage();
                  y = margin;
@@ -184,12 +197,12 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                  const photoBase64s = await Promise.all(photoPromises);
                  
                  let photoX = margin;
-                 const photoWidth = (contentWidth - 10) / 3;
+                 const photoWidth = (pageWidth - (margin * 2) - 10) / 3;
                  const photoHeight = photoWidth * 0.75; // 4:3 aspect ratio
 
                  for (const base64 of photoBase64s) {
                      if (base64) {
-                         if (y + photoHeight > pageHeight - margin) {
+                         if (y + photoHeight > pageHeight - margin - footerHeight) {
                              pdf.addPage();
                              y = margin;
                              photoX = margin;
@@ -197,7 +210,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                          if (photoX + photoWidth > pageWidth - margin) {
                              y += photoHeight + 5;
                              photoX = margin;
-                              if (y + photoHeight > pageHeight - margin) {
+                              if (y + photoHeight > pageHeight - margin - footerHeight) {
                                  pdf.addPage();
                                  y = margin;
                              }
@@ -207,7 +220,18 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                      }
                  }
             }
-
+            
+            // --- Add Footer to All Pages ---
+            const pageCount = pdf.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                pdf.setPage(i);
+                if (pieDePagina) {
+                    const footerImgProps = pdf.getImageProperties(pieDePagina);
+                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                    const footerPdfHeight = (pageWidth - margin * 2) * footerAspectRatio;
+                    pdf.addImage(pieDePagina, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
+                }
+            }
 
             const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : informe.id;
             pdf.save(`informe-tecnico-${safeConsecutivo}.pdf`);
