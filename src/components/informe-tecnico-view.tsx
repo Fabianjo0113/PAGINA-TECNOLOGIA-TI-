@@ -20,36 +20,34 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        if (url.startsWith('blob:') || url.startsWith('data:')) {
-             const response = await fetch(url);
-             const blob = await response.blob();
-             return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result as string);
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
-        }
-        
-        // Using a CORS proxy for external images
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        
-        const response = await fetch(proxyUrl);
-
-        if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
-            return null;
-        }
+      if (url.startsWith('blob:') || url.startsWith('data:')) {
+        const response = await fetch(url);
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
         });
-    } catch (error) {
-        console.error("Error fetching or converting image:", error);
+      }
+      
+      const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+      const response = await fetch(proxyUrl);
+  
+      if (!response.ok) {
+        console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
         return null;
+      }
+      const blob = await response.blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    } catch (error) {
+      console.error("Error fetching or converting image:", error);
+      return null;
     }
 };
 
@@ -180,10 +178,11 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             y = (pdf as any).lastAutoTable.finalY + 5;
 
             const addSection = (title: string, content: string) => {
-                const textLines = pdf.splitTextToSize(content, contentWidth - 4); // -4 for cell padding
-                const textHeight = textLines.length * (pdf.getFontSize() * 0.352778) + 8; // Approx height + padding
+                const textLines = pdf.splitTextToSize(content || 'N/A', contentWidth - 4); // Use contentWidth and account for padding
+                const textHeight = textLines.length * (pdf.getFontSize() * 0.352778); // Convert pt to mm
                 const headerHeightTable = 8;
-                const totalHeight = headerHeightTable + textHeight;
+                const cellPadding = 3;
+                const totalHeight = headerHeightTable + textHeight + cellPadding;
 
                 if (y + totalHeight > pageHeight - footerHeight - margin) {
                     pdf.addPage();
@@ -193,7 +192,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 (pdf as any).autoTable({
                     startY: y,
                     head: [[title]],
-                    body: [[content]],
+                    body: [[content || 'N/A']],
                     theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, cellWidth: 'wrap' },
                     headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
                     margin: { left: margin, right: margin }
