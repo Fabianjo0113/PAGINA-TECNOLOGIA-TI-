@@ -72,13 +72,11 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 format: 'letter',
             });
             const margin = 10;
-            const headerHeight = 35;
             const footerHeight = 15;
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
             const contentWidth = pageWidth - margin * 2;
-            let y = headerHeight;
-
+            
             const [
                 headerImageBase64,
                 firmaEntregaBase64,
@@ -91,6 +89,14 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
             
+            if (!headerImageBase64) throw new Error("No se pudo cargar la imagen del encabezado.");
+
+            const imgProps = pdf.getImageProperties(headerImageBase64);
+            const headerImgHeight = (contentWidth * imgProps.height) / imgProps.width;
+            const headerHeight = headerImgHeight + margin;
+            let y = headerHeight;
+
+
             // Add the quality system header table
             (pdf as any).autoTable({
                 startY: y,
@@ -256,10 +262,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 pdf.setPage(i);
                 // Header
                 if (headerImageBase64) {
-                    const imgProps = pdf.getImageProperties(headerImageBase64);
-                    const aspectRatio = imgProps.height / imgProps.width;
-                    const imgHeight = contentWidth * aspectRatio;
-                    pdf.addImage(headerImageBase64, 'PNG', margin, margin, contentWidth, imgHeight);
+                    pdf.addImage(headerImageBase64, 'PNG', margin, margin, contentWidth, headerImgHeight);
                 }
                 // Footer
                 if (pieDePaginaBase64) {
