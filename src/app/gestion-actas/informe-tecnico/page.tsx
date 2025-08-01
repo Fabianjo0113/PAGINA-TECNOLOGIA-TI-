@@ -6,21 +6,22 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useForm, Controller } from 'react-hook-form';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Search, Loader2, Upload, Trash2, Save } from "lucide-react";
+import { CalendarIcon, Search, Loader2, Upload, Trash2, Save, ChevronsUpDown, Check } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { findInventarioByCedula, saveInformeTecnico } from "@/app/actions";
+import { findInventarioByCedula, saveInformeTecnico, getInventarioEquipos } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import Image from 'next/image';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useRouter } from "next/navigation";
-import { type InformeTecnicoData } from "@/lib/schema";
+import { type InformeTecnicoData, type InventarioEquipoData } from "@/lib/schema";
 
 
 type InformeTecnicoFormData = {
@@ -54,7 +55,7 @@ export default function InformeTecnicoPage() {
   const router = useRouter();
   const [isSearching, setIsSearching] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const descripcionRef = useRef<HTMLTextAreaElement>(null);
+  const fechaEntregaRef = useRef<HTMLButtonElement>(null);
   
   const [isFechaInformeOpen, setIsFechaInformeOpen] = useState(false);
   const [isFechaEntregaOpen, setIsFechaEntregaOpen] = useState(false);
@@ -65,6 +66,17 @@ export default function InformeTecnicoPage() {
   
   const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const recibeSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+
+  const [municipios, setMunicipios] = useState<{ label: string; value: string }[]>([]);
+
+  useEffect(() => {
+    async function fetchMunicipios() {
+      const inventario = await getInventarioEquipos();
+      const uniqueMunicipios = [...new Set(inventario.map(item => item.ubicacion).filter(Boolean))] as string[];
+      setMunicipios(uniqueMunicipios.sort().map(m => ({ label: m, value: m })));
+    }
+    fetchMunicipios();
+  }, []);
 
   const { control, handleSubmit, setValue, getValues } = useForm<InformeTecnicoData>({
     defaultValues: {
@@ -137,11 +149,11 @@ export default function InformeTecnicoPage() {
       setValue("cargoTrabajador", cargo);
       setValue("oficinaTrabajo", result.ubicacion || "");
       
-      setValue("entregaNombre", nombreCompleto);
-      setValue("entregaCargo", cargo);
+      setValue("entregaNombre", "");
+      setValue("entregaCargo", "");
       
       toast({ title: "Éxito", description: "Datos del usuario cargados desde el inventario." });
-      descripcionRef.current?.focus();
+      fechaEntregaRef.current?.focus();
     } else {
       toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en el inventario.", variant: "destructive" });
     }
@@ -255,7 +267,7 @@ export default function InformeTecnicoPage() {
                         <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
                           <Popover open={isFechaEntregaOpen} onOpenChange={setIsFechaEntregaOpen}>
                             <PopoverTrigger asChild>
-                              <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
+                              <Button ref={fechaEntregaRef} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
                                 {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                                 <CalendarIcon className="ml-2 h-3 w-3" />
                               </Button>
@@ -283,7 +295,7 @@ export default function InformeTecnicoPage() {
                           <Controller name="fechaHoraEvento" control={control} render={({ field }) => (
                               <Popover open={isFechaEventoOpen} onOpenChange={setIsFechaEventoOpen}>
                                 <PopoverTrigger asChild>
-                                    <Button ref={descripcionRef} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 font-normal", !field.value && "text-muted-foreground")}>
+                                    <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 font-normal", !field.value && "text-muted-foreground")}>
                                         {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                                         <CalendarIcon className="ml-2 h-3 w-3" />
                                     </Button>
@@ -294,7 +306,56 @@ export default function InformeTecnicoPage() {
                           <Controller name="horaEvento" control={control} render={({ field }) => <Input {...field} type="time" className="inline-block w-auto h-6 text-xs p-1" />} />
                         </div>
                     </td>
-                    <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: <Controller name="lugarEvento" control={control} render={({ field }) => <Input {...field} placeholder="Lugar del evento..." className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                    <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: 
+                      <Controller
+                        name="lugarEvento"
+                        control={control}
+                        render={({ field }) => {
+                          const [open, setOpen] = useState(false);
+                          return (
+                            <Popover open={open} onOpenChange={setOpen}>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  role="combobox"
+                                  className="w-auto h-6 text-xs p-1 ml-1 font-normal"
+                                >
+                                  {field.value || "Seleccionar o escribir..."}
+                                  <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0">
+                                <Command>
+                                  <CommandInput
+                                    placeholder="Buscar o escribir municipio..."
+                                    className="h-9"
+                                    onValueChange={(search) => field.onChange(search)}
+                                  />
+                                  <CommandList>
+                                    <CommandEmpty>No se encontraron municipios. Puedes escribir uno nuevo.</CommandEmpty>
+                                    <CommandGroup>
+                                      {municipios.map((municipio) => (
+                                        <CommandItem
+                                          key={municipio.value}
+                                          value={municipio.value}
+                                          onSelect={(currentValue) => {
+                                            field.onChange(currentValue.toUpperCase());
+                                            setOpen(false);
+                                          }}
+                                        >
+                                          <Check className={cn("mr-2 h-4 w-4", field.value === municipio.value ? "opacity-100" : "opacity-0")} />
+                                          {municipio.label}
+                                        </CommandItem>
+                                      ))}
+                                    </CommandGroup>
+                                  </CommandList>
+                                </Command>
+                              </PopoverContent>
+                            </Popover>
+                          );
+                        }}
+                      />
+                    </td>
                   </tr>
                 </tbody>
               </table>
