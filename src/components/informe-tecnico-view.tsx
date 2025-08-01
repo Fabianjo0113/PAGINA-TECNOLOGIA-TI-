@@ -23,23 +23,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         if (url.startsWith('data:image')) {
             return url;
         }
-        if (url.startsWith('blob:')) {
-            // This path is problematic and should ideally be avoided by converting blobs to base64 upon upload.
-            const response = await fetch(url);
-            const blob = await response.blob();
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    if (typeof reader.result === 'string') {
-                      resolve(reader.result);
-                    } else {
-                      reject(new Error("Failed to read file as Base64."));
-                    }
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
-        }
+        
         // Use a CORS proxy for external URLs
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
@@ -187,8 +171,8 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                         { content: `Oficina de trabajo: ${informe.oficinaTrabajo || 'N/A'}` }
                     ],
                     [
-                        { content: `Fecha de entrega de equipo: ${informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'PPP', { locale: es }) : 'N/A'}`, colSpan: 2 },
-                        { content: `Tiene Acta de responsabilidad de equipo: SI (${informe.tieneActa === 'si' ? 'X' : ' '}) NO (${informe.tieneActa === 'no' ? 'X' : ' '})`},
+                        { content: `Fecha de entrega de equipo: ${informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'PPP', { locale: es }) : 'N/A'}` },
+                        { content: `Tiene Acta de responsabilidad de equipo: SI (${informe.tieneActa === 'si' ? 'X' : ' '}) NO (${informe.tieneActa === 'no' ? 'X' : ' '})`, colSpan: 2 },
                     ],
                     [
                         { content: `Fecha y hora del evento que ocasionó el daño: ${informe.fechaHoraEvento ? format(new Date(informe.fechaHoraEvento), 'PPP', { locale: es }) : ''} ${informe.horaEvento || ''}` },
@@ -266,7 +250,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             y += 33;
             pdf.setLineWidth(0.5);
             pdf.line(margin, y, margin + 80, y);
-            pdf.line(pageWidth / 2 + margin / 2, pageWidth / 2 + margin / 2 + 80, y);
+            pdf.line(pageWidth / 2 + margin / 2, y, pageWidth / 2 + margin / 2 + 80, y);
             y += 5;
             pdf.text(informe.entregaNombre || '', margin, y);
             pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, y);
