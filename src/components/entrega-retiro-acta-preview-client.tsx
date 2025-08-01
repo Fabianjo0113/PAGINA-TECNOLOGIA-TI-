@@ -64,10 +64,11 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
 
   const generateDocx = async (actaData: EntregaRetiroActaData & { id: string }) => {
     try {
-        const [headerImageBuffer, entregadoPorFirmaBuffer, recibidoPorFirmaBuffer] = await Promise.all([
+        const [headerImageBuffer, entregadoPorFirmaBuffer, recibidoPorFirmaBuffer, footerImageBuffer] = await Promise.all([
           fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
           fetchImageAsBuffer(actaData.entregadoPorFirma || ''),
-          fetchImageAsBuffer(actaData.recibidoPorFirma || '')
+          fetchImageAsBuffer(actaData.recibidoPorFirma || ''),
+          fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
         ]);
         
         if (!headerImageBuffer) {
@@ -81,6 +82,14 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
                         children: [new Paragraph({
                             children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
                         })],
+                    }),
+                },
+                 footers: {
+                    default: new Footer({
+                        children: footerImageBuffer ? [new Paragraph({
+                            children: [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 30 } })],
+                            alignment: AlignmentType.CENTER
+                        })] : [],
                     }),
                 },
                 children: [

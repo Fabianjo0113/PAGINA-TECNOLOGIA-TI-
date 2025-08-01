@@ -58,10 +58,22 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             });
             const margin = 10;
             const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
             const contentWidth = pageWidth - margin * 2;
             let y = margin;
 
-            const headerImageBase64 = await fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png");
+            const [
+                headerImageBase64,
+                firmaEntregaBase64,
+                firmaRecibeBase64,
+                pieDePaginaBase64
+            ] = await Promise.all([
+                fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+                fetchImageAsBase64(informe.entregaFirma || ''),
+                fetchImageAsBase64(informe.recibeFirma || ''),
+                fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
+            ]);
+
             if (headerImageBase64) {
                 const imgProps = pdf.getImageProperties(headerImageBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
@@ -159,9 +171,17 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 const photoSize = (contentWidth - 10) / 3; // 3 photos per row with some gap
                 for (const base64 of photoBase64s) {
                     if (base64) {
+                        if (y + photoSize > pageHeight - margin - 20) { // Check space for photo and footer
+                            pdf.addPage();
+                            y = margin;
+                        }
                         if (photoX + photoSize > pageWidth - margin) {
                             y += photoSize + 5;
                             photoX = margin;
+                             if (y + photoSize > pageHeight - margin - 20) {
+                                pdf.addPage();
+                                y = margin;
+                            }
                         }
                         pdf.addImage(base64, 'JPEG', photoX, y, photoSize, photoSize);
                         photoX += photoSize + 5;
@@ -171,10 +191,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             }
 
             // Signatures
-            const firmaEntregaBase64 = await fetchImageAsBase64(informe.entregaFirma || '');
-            const firmaRecibeBase64 = await fetchImageAsBase64(informe.recibeFirma || '');
-
-            const signatureY = y > pdf.internal.pageSize.getHeight() - 70 ? (pdf.addPage(), margin) : y;
+            const signatureY = y > pageHeight - 70 ? (pdf.addPage(), margin) : y;
             pdf.text("Entrega:", margin, signatureY);
             pdf.text("Recibe:", pageWidth / 2 + margin / 2, signatureY);
             
@@ -188,6 +205,19 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             pdf.text(informe.entregaCargo || '', margin, signatureY + 45);
             pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, signatureY + 40);
             pdf.text(informe.recibeCargo || '', pageWidth / 2 + margin / 2, signatureY + 45);
+
+            // Footer on all pages
+            const totalPages = (pdf as any).internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                pdf.setPage(i);
+                if (pieDePaginaBase64) {
+                    const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
+                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                    const footerPdfHeight = contentWidth * footerAspectRatio;
+                    pdf.addImage(pieDePaginaBase64, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
+                }
+            }
+
 
             const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : informe.id;
             pdf.save(`informe-tecnico-${safeConsecutivo}.pdf`);
