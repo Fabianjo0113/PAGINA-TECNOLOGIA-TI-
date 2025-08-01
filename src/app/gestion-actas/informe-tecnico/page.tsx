@@ -7,6 +7,7 @@ import Link from "next/link";
 import { FileText } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function InformeTecnicoPage() {
   const eventos = [
@@ -56,35 +57,47 @@ export default function InformeTecnicoPage() {
            <table className="w-full text-xs border-collapse border border-black">
               <tbody>
                 <tr className="border-b border-black">
-                  <td className="w-1/2 p-2 border-r border-black">Fecha del informe: &lt;03/09/2024&gt;</td>
-                  <td className="w-1/2 p-2">Ciudad: &lt;MAGANGUE&gt;</td>
+                  <td className="p-2 border-r border-black w-1/2">Fecha del informe: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                  <td className="p-2 w-1/2">Ciudad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
                 <tr className="border-b border-black">
-                  <td className="p-2 border-r border-black">Nombre del Trabajador: &lt;MARICELA CABALLERO SAMPAYO&gt;</td>
-                  <td className="p-2">Cargo del Trabajador: &lt;SIAU&gt;</td>
+                  <td className="p-2 border-r border-black">Nombre del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                  <td className="p-2">Cargo del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
                 <tr className="border-b border-black">
-                   <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: &lt;FABIAN JOSE CARBAL GONZALEZ&gt;</td>
-                   <td className="p-2">Oficina de trabajo: &lt;MUTUALSER MAGANGUE BOLIVAR&gt;</td>
+                   <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td className="p-2">Oficina de trabajo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
                 <tr className="border-b border-black">
-                   <td className="p-2 border-r border-black">Fecha de entrega de equipo: &lt;NO ESPECIFICADA&gt;</td>
-                   <td className="p-2">Tiene Acta de responsabilidad de equipo: SI _X__ NO___</td>
+                    <td className="p-2 border-r border-black">Fecha de entrega de equipo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                    <td className="p-2">
+                      <div className="flex items-center gap-4">
+                          <span>Tiene Acta de responsabilidad de equipo:</span>
+                          <div className="flex items-center gap-2">
+                            <Label htmlFor="acta-si">SI</Label>
+                            <Checkbox id="acta-si" />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Label htmlFor="acta-no">NO</Label>
+                            <Checkbox id="acta-no" />
+                          </div>
+                      </div>
+                    </td>
                 </tr>
                 <tr>
-                   <td className="p-2 border-r border-black">Fecha y hora del evento que ocasionó el daño al equipo de cómputo: &lt;03/09/2024&gt;</td>
-                   <td className="p-2">Lugar donde ocurrió el evento: &lt;OFICINA DE MAGANGUE BOLIVAR&gt;</td>
+                   <td className="p-2 border-r border-black">Fecha y hora del evento que ocasionó el daño al equipo de cómputo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td className="p-2">Lugar donde ocurrió el evento: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
               </tbody>
             </table>
             
             <table className="w-full text-xs border-collapse border border-black">
               <thead>
-                <tr className="border-b border-black">
-                  <td colSpan={2} className="p-2">
-                    <span className="font-bold">Forma del evento:</span>
-                    <span> &lt;Marque con una equis (x) la forma en que el trabajador manifiesta ocurrió el evento que ocasionó el daño al equipo de cómputo&gt;</span>
-                  </td>
+                <tr className="border-b border-black bg-gray-100">
+                  <th colSpan={2} className="p-2 text-left font-semibold">
+                    Forma del evento:
+                    <span className="font-normal"> Marque con una equis (x) la forma en que el trabajador manifiesta ocurrió el evento que ocasionó el daño al equipo de cómputo</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
