@@ -21,7 +21,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
       if (url.startsWith('data:image')) {
-        return url; // It's already a base64 data URL
+        return url;
       }
       if (url.startsWith('blob:')) {
         const response = await fetch(url);
@@ -33,7 +33,6 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
           reader.readAsDataURL(blob);
         });
       }
-      // For external URLs, use a proxy
       const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
       const response = await fetch(proxyUrl);
 
@@ -88,153 +87,156 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             ]);
             
             if (!headerImageBase64) throw new Error("No se pudo cargar la imagen del encabezado.");
-
             const headerImgProps = pdf.getImageProperties(headerImageBase64);
             const headerImgHeight = (contentWidth * headerImgProps.height) / headerImgProps.width;
+
             let y = margin + headerImgHeight + 2;
 
+            // Helper function to add content and manage page breaks
+            const addContent = (contentFunc: (currentY: number) => number) => {
+              y = contentFunc(y);
+            };
 
-            // Add the quality system header table
-            (pdf as any).autoTable({
-                startY: y,
-                body: [
-                    [
-                        { content: 'SISTEMA DE CALIDAD', rowSpan: 2, styles: { fontStyle: 'bold', valign: 'top' } },
-                        { content: 'EDICIÓN:', styles: { } },
-                        { content: 'CÓDIGO:', styles: { } },
-                    ],
-                    [
-                        { content: 'FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO', rowSpan: 2, styles: { fontStyle: 'bold', valign: 'top' } },
-                        { content: 'FECHA: 08-03-2019', styles: { } },
-                    ],
-                    [
-                        { content: '' }, // Empty cell under SISTEMA DE CALIDAD
-                        { content: 'PAGINA 1 DE 3', styles: { } },
-                    ]
-                ],
-                theme: 'grid',
-                styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
-                columnStyles: {
-                    0: { cellWidth: contentWidth * 0.25 },
-                    1: { cellWidth: contentWidth * 0.5 },
-                    2: { cellWidth: contentWidth * 0.25 }
-                },
-                margin: { left: margin, right: margin }
-            });
-
-            y = (pdf as any).lastAutoTable.finalY + 5;
-
-
-            (pdf as any).autoTable({
-                startY: y,
-                body: [
-                    [{ content: `Fecha del informe: ${informe.fechaInforme ? format(new Date(informe.fechaInforme), 'PPP', { locale: es }) : 'N/A'}`, styles: { cellWidth: contentWidth / 3 } },
-                     { content: `Ciudad: ${informe.ciudad || 'N/A'}`, styles: { cellWidth: contentWidth / 3 } },
-                     { content: `Doc. Identidad: ${informe.documentoIdentidad || 'N/A'}`, styles: { cellWidth: contentWidth / 3 } }],
-                    [{ content: `Nombre del Trabajador: ${informe.nombreTrabajador || 'N/A'}` },
-                     { content: `Cargo del Trabajador: ${informe.cargoTrabajador || 'N/A'}`, colSpan: 2 }],
-                    [{ content: `Nombre del Auxiliar de Servicios TI: ${informe.nombreAuxiliar || 'N/A'}` },
-                     { content: `Oficina de trabajo: ${informe.oficinaTrabajo || 'N/A'}`, colSpan: 2 }],
-                    [{ content: `Fecha de entrega de equipo: ${informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'PPP', { locale: es }) : 'N/A'}` },
-                     { content: `Tiene Acta de responsabilidad de equipo: SI (${informe.tieneActa === 'si' ? 'X' : ''}) NO (${informe.tieneActa === 'no' ? 'X' : ''})`, colSpan: 2 }],
-                    [{ content: `Fecha y hora del evento que ocasionó el daño: ${informe.fechaHoraEvento ? format(new Date(informe.fechaHoraEvento), 'PPP', { locale: es }) : ''} ${informe.horaEvento || ''}` },
-                     { content: `Lugar donde ocurrió el evento: ${informe.lugarEvento || 'N/A'}`, colSpan: 2 }],
-                ],
-                theme: 'grid',
-                styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
-                margin: { left: margin, right: margin }
-            });
-
-            y = (pdf as any).lastAutoTable.finalY + 5;
+            const addHeaderAndFooter = (pageNumber: number, pageCount: number) => {
+                if (headerImageBase64) {
+                    pdf.addImage(headerImageBase64, 'PNG', margin, margin, contentWidth, headerImgHeight);
+                }
+                if (pieDePaginaBase64) {
+                    const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
+                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                    const footerPdfHeight = contentWidth * footerAspectRatio;
+                    pdf.addImage(pieDePaginaBase64, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
+                }
+            };
             
-            const eventosBody = Object.entries(informe.eventos || {})
-                .filter(([_, value]) => value)
-                .map(([key]) => [{ content: `[X] ${key}` }]);
-            if (informe.otroEvento) eventosBody.push([{ content: `[X] Otro: ${informe.otroEvento}` }]);
-
-            (pdf as any).autoTable({
-              startY: y,
-              head: [['Forma del evento']],
-              body: [
-                  [{ content: `Descripción: ${informe.descripcion || 'N/A'}` }],
-                  ...eventosBody
-              ],
-              theme: 'grid',
-              styles: { fontSize: 8, cellPadding: 1.5 },
-              headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
-              margin: { left: margin, right: margin }
+            // --- Page 1 Content ---
+            addContent((currentY) => {
+                 (pdf as any).autoTable({
+                    startY: currentY,
+                    body: [
+                        [
+                            { content: `Fecha del Informe: ${informe.fechaInforme ? format(new Date(informe.fechaInforme), 'PPP', { locale: es }) : 'N/A'}` },
+                            { content: `Ciudad: ${informe.ciudad || 'N/A'}` },
+                            { content: `Doc. Identidad: ${informe.documentoIdentidad || 'N/A'}` }
+                        ],
+                        [
+                            { content: `Nombre del Trabajador: ${informe.nombreTrabajador || 'N/A'}`, colSpan: 2 },
+                            { content: `Cargo del Trabajador: ${informe.cargoTrabajador || 'N/A'}` }
+                        ],
+                        [
+                            { content: `Nombre del Auxiliar de Servicios TI: ${informe.nombreAuxiliar || 'N/A'}` },
+                            { content: `Oficina de trabajo: ${informe.oficinaTrabajo || 'N/A'}`, colSpan: 2 }
+                        ],
+                         [
+                            { content: `Fecha de entrega de equipo: ${informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'PPP', { locale: es }) : 'N/A'}` },
+                            { content: `Tiene Acta de responsabilidad de equipo: SI (${informe.tieneActa === 'si' ? 'X' : ' '}) NO (${informe.tieneActa === 'no' ? 'X' : ' '})` }
+                        ],
+                        [
+                            { content: `Fecha y hora del evento que ocasionó el daño: ${informe.fechaHoraEvento ? format(new Date(informe.fechaHoraEvento), 'PPP', { locale: es }) : ''} ${informe.horaEvento || ''}` },
+                            { content: `Lugar donde ocurrió el evento: ${informe.lugarEvento || 'N/A'}`, colSpan: 2 }
+                        ],
+                    ],
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: [100, 100, 100] },
+                    margin: { left: margin, right: margin }
+                });
+                return (pdf as any).lastAutoTable.finalY + 3;
             });
-            y = (pdf as any).lastAutoTable.finalY + 5;
-
-            (pdf as any).autoTable({
-              startY: y,
-              head: [['Partes del equipo de cómputo que se afectaron']],
-              body: [
-                  ...Object.entries(informe.partesAfectadas || {}).filter(([_, v]) => v).map(([k]) => [k]),
-                  ...(informe.otraParteCual ? [[`Otra: ${informe.otraParteCual}`]] : [])
-              ],
-              theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5 },
-              headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
-              margin: { left: margin, right: margin }
+            
+            // --- FORMA DEL EVENTO SECTION ---
+            addContent((currentY) => {
+                const eventosSeleccionados = Object.entries(informe.eventos || {}).filter(([_, value]) => value).map(([key]) => `[X] ${key}`);
+                if (informe.otroEvento) eventosSeleccionados.push(`[X] Otro: ${informe.otroEvento}`);
+                
+                (pdf as any).autoTable({
+                    startY: currentY,
+                    head: [[{ content: "Forma del evento", styles: { fillColor: [240, 240, 240], textColor: 0, fontStyle: 'bold' } }]],
+                    body: [
+                        [{ content: `Descripción: ${informe.descripcion || 'N/A'}`, styles: { cellPadding: 2 } }],
+                        ...eventosSeleccionados.map(e => [{ content: e, styles: { cellPadding: 1 } }])
+                    ],
+                    theme: 'grid',
+                    styles: { fontSize: 8, lineWidth: 0.1, lineColor: [100, 100, 100] },
+                    margin: { left: margin, right: margin }
+                });
+                return (pdf as any).lastAutoTable.finalY + 3;
             });
-            y = (pdf as any).lastAutoTable.finalY + 5;
 
-            const addSection = (title: string, content: string) => {
-                const textLines = pdf.splitTextToSize(content || 'N/A', contentWidth - 4); // Use contentWidth and account for padding
-                const textHeight = textLines.length * (pdf.getFontSize() * 0.352778); // Convert pt to mm
-                const headerHeightTable = 8;
-                const cellPadding = 3;
-                const totalHeight = headerHeightTable + textHeight + cellPadding;
+             // --- PARTES AFECTADAS SECTION ---
+            addContent((currentY) => {
+                const partesAfectadas = Object.entries(informe.partesAfectadas || {}).filter(([_, v]) => v).map(([k]) => k);
+                if (informe.otraParteCual) partesAfectadas.push(informe.otraParteCual);
 
-                if (y + totalHeight > pageHeight - footerHeight - margin) {
+                (pdf as any).autoTable({
+                    startY: currentY,
+                    head: [[{ content: "Partes del equipo de cómputo que se afectaron", styles: { fillColor: [240, 240, 240], textColor: 0, fontStyle: 'bold' } }]],
+                    body: partesAfectadas.map(p => [p]),
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: [100, 100, 100] },
+                    margin: { left: margin, right: margin }
+                });
+                return (pdf as any).lastAutoTable.finalY + 3;
+            });
+
+            const addSectionWithPageCheck = (title: string, content: string, startY: number) => {
+                const textLines = pdf.splitTextToSize(content || 'N/A', contentWidth - 4);
+                const textHeight = textLines.length * (pdf.getFontSize() * 0.4); 
+                const headerHeight = 8;
+                const cellPadding = 4;
+                const totalHeight = headerHeight + textHeight + cellPadding;
+
+                if (startY + totalHeight > pageHeight - footerHeight - margin) {
                     pdf.addPage();
-                    y = margin + headerImgHeight + 2; // Start after header on new page
+                    startY = margin + headerImgHeight + 2;
                 }
 
                 (pdf as any).autoTable({
-                    startY: y,
+                    startY: startY,
                     head: [[title]],
                     body: [[content || 'N/A']],
-                    theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, cellWidth: 'wrap' },
+                    theme: 'grid',
+                    styles: { fontSize: 8, cellPadding: 1.5, cellWidth: 'wrap' },
                     headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
                     margin: { left: margin, right: margin }
                 });
-                y = (pdf as any).lastAutoTable.finalY + 5;
+                return (pdf as any).lastAutoTable.finalY + 5;
             };
 
-            addSection("DIAGNOSTICO TECNICO DETALLADO AUXILIAR TI", informe.diagnosticoTecnico || 'N/A');
-            addSection("ACCIÓN RECOMENDADA", informe.accionRecomendada || 'N/A');
-
-            // Photos
+            y = addSectionWithPageCheck("DIAGNOSTICO TECNICO DETALLADO AUXILIAR TI", informe.diagnosticoTecnico || 'N/A', y);
+            y = addSectionWithPageCheck("ACCIÓN RECOMENDADA", informe.accionRecomendada || 'N/A', y);
+            
+            // --- PHOTOS ---
             if (informe.fotos && informe.fotos.length > 0) {
-                addSection("FOTOS", "");
-                const photoPromises = informe.fotos.map(fetchImageAsBase64);
-                const photoBase64s = await Promise.all(photoPromises);
-                
-                let photoX = margin;
-                const photoSize = (contentWidth - 10) / 3; // 3 photos per row with some gap
-                for (const base64 of photoBase64s) {
-                    if (base64) {
-                        if (y + photoSize > pageHeight - footerHeight - margin) {
-                            pdf.addPage();
-                            y = margin + headerImgHeight + 2;
-                        }
-                        if (photoX + photoSize > pageWidth - margin) {
-                            y += photoSize + 5;
-                            photoX = margin;
-                             if (y + photoSize > pageHeight - footerHeight - margin) {
-                                pdf.addPage();
-                                y = margin + headerImgHeight + 2;
-                            }
-                        }
-                        pdf.addImage(base64, 'JPEG', photoX, y, photoSize, photoSize);
-                        photoX += photoSize + 5;
-                    }
-                }
-                y += photoSize + 5;
-            }
+                 y = addSectionWithPageCheck("FOTOS", "", y);
+                 const photoPromises = informe.fotos.map(fetchImageAsBase64);
+                 const photoBase64s = await Promise.all(photoPromises);
+                 
+                 let photoX = margin;
+                 const photoSize = (contentWidth - 10) / 3; 
 
-            // Signatures
+                 for (const base64 of photoBase64s) {
+                     if (base64) {
+                         if (y + photoSize > pageHeight - footerHeight - margin) {
+                             pdf.addPage();
+                             y = margin + headerImgHeight + 2;
+                             photoX = margin;
+                         }
+                         if (photoX + photoSize > pageWidth - margin) {
+                             y += photoSize + 5;
+                             photoX = margin;
+                              if (y + photoSize > pageHeight - footerHeight - margin) {
+                                 pdf.addPage();
+                                 y = margin + headerImgHeight + 2;
+                             }
+                         }
+                         pdf.addImage(base64, 'JPEG', photoX, y, photoSize, photoSize);
+                         photoX += photoSize + 5;
+                     }
+                 }
+                 y += photoSize + 5;
+             }
+
+            // --- SIGNATURES ---
             const signatureBlockHeight = 50; 
             if (y + signatureBlockHeight > pageHeight - footerHeight - margin) {
               pdf.addPage();
@@ -243,33 +245,27 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             
             pdf.text("Entrega:", margin, y);
             pdf.text("Recibe:", pageWidth / 2 + margin / 2, y);
+            y += 2;
             
-            if (firmaEntregaBase64) pdf.addImage(firmaEntregaBase64, 'PNG', margin, y + 2, 60, 30);
-            if (firmaRecibeBase64) pdf.addImage(firmaRecibeBase64, 'PNG', pageWidth / 2 + margin / 2, y + 2, 60, 30);
-
+            if (firmaEntregaBase64) pdf.addImage(firmaEntregaBase64, 'PNG', margin, y, 60, 30);
+            if (firmaRecibeBase64) pdf.addImage(firmaRecibeBase64, 'PNG', pageWidth / 2 + margin / 2, y, 60, 30);
+            
+            y += 33;
             pdf.setLineWidth(0.5);
-            pdf.line(margin, y + 35, margin + 80, y + 35);
-            pdf.line(pageWidth / 2 + margin / 2, y + 35, pageWidth / 2 + margin / 2 + 80, y + 35);
-            pdf.text(informe.entregaNombre || '', margin, y + 40);
-            pdf.text(informe.entregaCargo || '', margin, y + 45);
-            pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, y + 40);
-            pdf.text(informe.recibeCargo || '', pageWidth / 2 + margin / 2, y + 45);
+            pdf.line(margin, y, margin + 80, y);
+            pdf.line(pageWidth / 2 + margin / 2, y, pageWidth / 2 + margin / 2 + 80, y);
+            y += 5;
+            pdf.text(informe.entregaNombre || '', margin, y);
+            pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, y);
+            y += 5;
+            pdf.text(informe.entregaCargo || '', margin, y);
+            pdf.text(informe.recibeCargo || '', pageWidth / 2 + margin / 2, y);
 
-            // Footer and Header on all pages
+            // Add Header and Footer to all pages
             const totalPages = (pdf as any).internal.getNumberOfPages();
             for (let i = 1; i <= totalPages; i++) {
                 pdf.setPage(i);
-                // Header
-                if (headerImageBase64) {
-                    pdf.addImage(headerImageBase64, 'PNG', margin, margin, contentWidth, headerImgHeight);
-                }
-                // Footer
-                if (pieDePaginaBase64) {
-                    const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
-                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
-                    const footerPdfHeight = contentWidth * footerAspectRatio;
-                    pdf.addImage(pieDePaginaBase64, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
-                }
+                addHeaderAndFooter(i, totalPages);
             }
 
             const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : informe.id;
