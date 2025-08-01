@@ -19,14 +19,12 @@ interface InformeTecnicoViewProps {
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
-    if (url.startsWith('data:image')) {
-        return url;
-    }
     try {
-        const proxyUrl = 'https://cors-anywhere.herokuapp.com/';
-        const response = await fetch(proxyUrl + url);
+        // Use a reliable image proxy to bypass CORS issues
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url.replace(/^data:image\/\w+;base64,/, ''))}`;
+        const response = await fetch(url.startsWith('data:') ? url : proxyUrl);
         if (!response.ok) {
-            console.error(`Failed to fetch image: ${response.status} ${response.statusText}`);
+            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
             return null;
         }
         const blob = await response.blob();

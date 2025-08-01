@@ -22,35 +22,18 @@ interface ActaPreviewClientProps {
 
 async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     if (!url) return null;
-
-    // If it's a data URL, process it directly
-    if (url.startsWith('data:')) {
-        try {
-            const base64 = url.split(',')[1];
-            if (!base64) return null;
-            const binaryStr = atob(base64);
-            const len = binaryStr.length;
-            const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) {
-                bytes[i] = binaryStr.charCodeAt(i);
-            }
-            return Buffer.from(bytes);
-        } catch (e) {
-            console.error("Failed to decode base64 string:", e);
-            return null;
-        }
-    }
-    
     try {
-        const response = await fetch(url);
+        // Use a reliable image proxy to bypass CORS issues
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url.replace(/^data:image\/\w+;base64,/, ''))}`;
+        const response = await fetch(url.startsWith('data:') ? url : proxyUrl);
         if (!response.ok) {
-            console.error(`Failed to fetch image: ${response.status} ${response.statusText}`);
+            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
             return null;
         }
         const arrayBuffer = await response.arrayBuffer();
         return Buffer.from(arrayBuffer);
     } catch (error) {
-        console.error("Error fetching image:", error);
+        console.error("Error fetching or converting image:", error);
         return null;
     }
 }
