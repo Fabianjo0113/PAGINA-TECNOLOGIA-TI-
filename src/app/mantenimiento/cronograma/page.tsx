@@ -162,8 +162,8 @@ export default function CronogramaPage() {
                 modifiers={{ scheduled: scheduledDays }}
                 modifiersClassNames={{ scheduled: 'bg-primary/20 rounded-full' }}
                 locale={es}
-                fromYear={2020}
-                toYear={2030}
+                fromYear={2015}
+                toYear={2040}
                 captionLayout="dropdown-nav"
               />
             </div>
