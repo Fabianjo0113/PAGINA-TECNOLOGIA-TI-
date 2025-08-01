@@ -20,8 +20,8 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-      if (url.startsWith('data:')) {
-        return url;
+      if (url.startsWith('data:image')) {
+        return url; // It's already a base64 data URL
       }
       if (url.startsWith('blob:')) {
         const response = await fetch(url);
@@ -33,7 +33,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
           reader.readAsDataURL(blob);
         });
       }
-      
+      // For external URLs, use a proxy
       const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
       const response = await fetch(proxyUrl);
 
