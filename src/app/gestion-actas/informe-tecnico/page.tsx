@@ -80,8 +80,8 @@ export default function InformeTecnicoPage() {
       otraParteCual: '',
       diagnosticoTecnico: '',
       accionRecomendada: '',
-      entregaNombre: 'MARICELA CABALLERO SAMPAYO',
-      entregaCargo: 'AUX. DE MERCADEO',
+      entregaNombre: '',
+      entregaCargo: '',
       recibeNombre: 'FABIAN JOSE CARBAL GONZALEZ',
       recibeCargo: 'Auxiliar TI BOLIVAR CENTRO',
     }
@@ -125,9 +125,17 @@ export default function InformeTecnicoPage() {
     setIsSearching(false);
     
     if (result) {
-      setValue("nombreTrabajador", result.responsable || "");
-      setValue("cargoTrabajador", result.cargo || "");
+      const nombreCompleto = result.responsable || "";
+      const cargo = result.cargo || "";
+
+      setValue("nombreTrabajador", nombreCompleto);
+      setValue("cargoTrabajador", cargo);
       setValue("oficinaTrabajo", result.ubicacion || "");
+      
+      // Autofill the "Entrega" signature fields
+      setValue("entregaNombre", nombreCompleto);
+      setValue("entregaCargo", cargo);
+      
       toast({ title: "Éxito", description: "Datos del usuario cargados desde el inventario." });
       descriptionRef.current?.focus();
     } else {
@@ -410,8 +418,8 @@ export default function InformeTecnicoPage() {
                 </tr>
                 <tr className="border-t border-black">
                   <td className="p-2 border-r border-black">
-                    <Controller name="entregaNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" />} />
-                    <Controller name="entregaCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" />} />
+                    <Controller name="entregaNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" placeholder="MARICELA CABALLERO SAMPAYO" />} />
+                    <Controller name="entregaCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" placeholder="AUX. DE MERCADEO"/>} />
                   </td>
                   <td className="p-2">
                     <Controller name="recibeNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" />} />
