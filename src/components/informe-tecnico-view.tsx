@@ -72,7 +72,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             let y = margin;
 
             // --- Header Images ---
-            const [encabezadoImg, supersaludLogo, pieDePagina] = await Promise.all([
+             const [encabezadoImg, supersaludLogo, pieDePagina] = await Promise.all([
                 fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
                 fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
@@ -155,6 +155,10 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             });
             y = (pdf as any).lastAutoTable.finalY + 5;
 
+            // --- PAGE BREAK ---
+            pdf.addPage();
+            y = margin;
+
             (pdf as any).autoTable({
                 startY: y,
                 head: [[{ content: "acción recomendada", styles: { fillColor: [220, 220, 220], fontStyle: 'bold' } }]],
@@ -185,14 +189,13 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 ],
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
             });
+             y = (pdf as any).lastAutoTable.finalY + 5;
             
-            // --- Photos Page ---
+            // --- Photos Section ---
             if (informe.fotos && informe.fotos.length > 0) {
-                 pdf.addPage();
-                 y = margin;
-                 pdf.setFontSize(12).setFont(undefined, 'bold');
-                 pdf.text("FOTOS ANEXAS", pageWidth / 2, y, { align: 'center' });
-                 y += 10;
+                 pdf.setFontSize(10).setFont(undefined, 'bold');
+                 pdf.text("FOTOS ANEXAS", margin, y);
+                 y += 7;
 
                  const photoPromises = informe.fotos.map(fetchImageAsBase64);
                  const photoBase64s = await Promise.all(photoPromises);
