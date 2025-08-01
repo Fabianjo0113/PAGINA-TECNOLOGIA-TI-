@@ -42,13 +42,14 @@ export default function InformeTecnicoPage() {
   
   const { control, handleSubmit, setValue, getValues } = useForm<InformeTecnicoFormData>({
     defaultValues: {
-      ciudad: "MAGANGUE",
-      nombreTrabajador: "MARICELA CABALLERO SAMPAYO",
-      cargoTrabajador: "SIAU",
+      ciudad: "",
+      documentoIdentidad: "",
+      nombreTrabajador: "",
+      cargoTrabajador: "",
       nombreAuxiliar: "FABIAN JOSE CARBAL GONZALEZ",
-      oficinaTrabajo: "MUTUALSER MAGANGUE BOLIVAR",
-      tieneActa: 'si',
-      lugarEvento: "OFICINA DE MAGANGUE BOLIVAR",
+      oficinaTrabajo: "",
+      tieneActa: null,
+      lugarEvento: "",
       eventos: {},
       otroEvento: '',
       horaEvento: '',
@@ -147,10 +148,10 @@ export default function InformeTecnicoPage() {
                       </Popover>
                     )}/>
                   </td>
-                  <td className="p-2 border-r border-black w-1/3">Ciudad: <Controller name="ciudad" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                  <td className="p-2 border-r border-black w-1/3">Ciudad: <Controller name="ciudad" control={control} render={({ field }) => <Input {...field} placeholder="Ciudad" className="inline-block w-auto h-6 text-xs p-1" />} /></td>
                   <td className="p-2 w-1/3">Doc. Identidad: 
                     <div className="inline-flex items-center gap-1">
-                      <Controller name="documentoIdentidad" control={control} render={({ field }) => <Input {...field} className="w-auto h-6 text-xs p-1" onKeyDown={handleKeyDown}/>} />
+                      <Controller name="documentoIdentidad" control={control} render={({ field }) => <Input {...field} placeholder="Documento..." className="w-auto h-6 text-xs p-1" onKeyDown={handleKeyDown}/>} />
                       <Button type="button" size="icon" variant="ghost" className="h-6 w-6" onClick={handleSearch} disabled={isSearching}>
                         {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                       </Button>
@@ -158,12 +159,12 @@ export default function InformeTecnicoPage() {
                   </td>
                 </tr>
                 <tr className="border-b border-black">
-                   <td className="p-2 border-r border-black">Nombre del Trabajador: <Controller name="nombreTrabajador" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
-                   <td colSpan={2} className="p-2">Cargo del Trabajador: <Controller name="cargoTrabajador" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                   <td className="p-2 border-r border-black">Nombre del Trabajador: <Controller name="nombreTrabajador" control={control} render={({ field }) => <Input {...field} placeholder="Nombres y apellidos" className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                   <td colSpan={2} className="p-2">Cargo del Trabajador: <Controller name="cargoTrabajador" control={control} render={({ field }) => <Input {...field} placeholder="Cargo..." className="inline-block w-auto h-6 text-xs p-1" />} /></td>
                 </tr>
                 <tr className="border-b border-black">
                    <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: <Controller name="nombreAuxiliar" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
-                   <td colSpan={2} className="p-2">Oficina de trabajo: <Controller name="oficinaTrabajo" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                   <td colSpan={2} className="p-2">Oficina de trabajo: <Controller name="oficinaTrabajo" control={control} render={({ field }) => <Input {...field} placeholder="Oficina..." className="inline-block w-auto h-6 text-xs p-1" />} /></td>
                 </tr>
                  <tr className="border-b border-black">
                     <td className="p-2 border-r border-black">Fecha de entrega de equipo: 
@@ -209,7 +210,7 @@ export default function InformeTecnicoPage() {
                         <Controller name="horaEvento" control={control} render={({ field }) => <Input {...field} type="time" className="inline-block w-auto h-6 text-xs p-1" />} />
                       </div>
                    </td>
-                   <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: <Controller name="lugarEvento" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                   <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: <Controller name="lugarEvento" control={control} render={({ field }) => <Input {...field} placeholder="Lugar del evento..." className="inline-block w-auto h-6 text-xs p-1" />} /></td>
                 </tr>
               </tbody>
             </table>
@@ -233,7 +234,7 @@ export default function InformeTecnicoPage() {
                 ))}
                 <tr className="border-b border-black">
                    <td className="w-10 text-center border-r border-black"><Controller name="eventos.otro" control={control} render={({ field }) => <Checkbox id="evento-otro" checked={!!field.value} onCheckedChange={field.onChange}/>} /></td>
-                  <td className="p-2 flex items-center gap-2"><span>Otro. (</span><Controller name="otroEvento" control={control} render={({ field }) => <Input {...field} className="inline-block w-full h-6 text-xs p-1" />} /><span>)</span></td>
+                  <td className="p-2 flex items-center gap-2"><span>Otro. (</span><Controller name="otroEvento" control={control} render={({ field }) => <Input {...field} placeholder="Especifique..." className="inline-block w-full h-6 text-xs p-1" />} /><span>)</span></td>
                 </tr>
                  <tr>
                     <td colSpan={2} className="p-2">
@@ -246,6 +247,7 @@ export default function InformeTecnicoPage() {
                                     {...field}
                                     ref={descriptionRef}
                                     id="descripcion"
+                                    placeholder="Describa detalladamente cómo ocurrió el evento..."
                                     className="w-full h-20 text-xs p-1 border rounded-md"
                                 />
                             )}
