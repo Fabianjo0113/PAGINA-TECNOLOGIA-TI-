@@ -24,6 +24,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             return url;
         }
 
+        // Use a CORS proxy for external URLs.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         
@@ -75,7 +76,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const [icontecLogo, iqnetLogo, mutualserLogo, pieDePagina] = await Promise.all([
                 fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media"),
                 fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media"),
-                fetchImageAsBase64("https://i.ibb.co/fGZLD80/logo-mutualser-largo.png"), // Corrected URL
+                fetchImageAsBase64("https://i.ibb.co/fGZLD80/logo-mutualser-largo.png"),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
 
