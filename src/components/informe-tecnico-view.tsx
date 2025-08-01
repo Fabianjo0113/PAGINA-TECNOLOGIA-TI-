@@ -19,12 +19,12 @@ interface InformeTecnicoViewProps {
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
-    // Check if it's already a base64 string
     if (url.startsWith('data:image')) {
         return url;
     }
     try {
-        const response = await fetch(url);
+        const proxyUrl = 'https://cors-anywhere.herokuapp.com/';
+        const response = await fetch(proxyUrl + url);
         if (!response.ok) {
             console.error(`Failed to fetch image: ${response.status} ${response.statusText}`);
             return null;
