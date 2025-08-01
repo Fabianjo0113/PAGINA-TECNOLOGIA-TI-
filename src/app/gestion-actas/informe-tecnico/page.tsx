@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useForm, Controller } from 'react-hook-form';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -32,11 +32,13 @@ type InformeTecnicoFormData = {
   lugarEvento: string;
   eventos: Record<string, boolean>;
   otroEvento: string;
+  descripcion: string;
 };
 
 export default function InformeTecnicoPage() {
   const { toast } = useToast();
   const [isSearching, setIsSearching] = useState(false);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   
   const { control, handleSubmit, setValue, getValues } = useForm<InformeTecnicoFormData>({
     defaultValues: {
@@ -50,6 +52,7 @@ export default function InformeTecnicoPage() {
       eventos: {},
       otroEvento: '',
       horaEvento: '',
+      descripcion: '',
     }
   });
 
@@ -80,8 +83,16 @@ export default function InformeTecnicoPage() {
       setValue("cargoTrabajador", result.cargo || "");
       setValue("oficinaTrabajo", result.ubicacion || "");
       toast({ title: "Éxito", description: "Datos del usuario cargados desde el inventario." });
+      descriptionRef.current?.focus();
     } else {
       toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en el inventario.", variant: "destructive" });
+    }
+  };
+  
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault(); // Evita que se envíe el formulario si está dentro de uno.
+      handleSearch();
     }
   };
 
@@ -139,7 +150,7 @@ export default function InformeTecnicoPage() {
                   <td className="p-2 border-r border-black w-1/3">Ciudad: <Controller name="ciudad" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
                   <td className="p-2 w-1/3">Doc. Identidad: 
                     <div className="inline-flex items-center gap-1">
-                      <Controller name="documentoIdentidad" control={control} render={({ field }) => <Input {...field} className="w-auto h-6 text-xs p-1" />} />
+                      <Controller name="documentoIdentidad" control={control} render={({ field }) => <Input {...field} className="w-auto h-6 text-xs p-1" onKeyDown={handleKeyDown}/>} />
                       <Button type="button" size="icon" variant="ghost" className="h-6 w-6" onClick={handleSearch} disabled={isSearching}>
                         {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                       </Button>
@@ -224,6 +235,23 @@ export default function InformeTecnicoPage() {
                    <td className="w-10 text-center border-r border-black"><Controller name="eventos.otro" control={control} render={({ field }) => <Checkbox id="evento-otro" checked={!!field.value} onCheckedChange={field.onChange}/>} /></td>
                   <td className="p-2 flex items-center gap-2"><span>Otro. (</span><Controller name="otroEvento" control={control} render={({ field }) => <Input {...field} className="inline-block w-full h-6 text-xs p-1" />} /><span>)</span></td>
                 </tr>
+                 <tr>
+                    <td colSpan={2} className="p-2">
+                        <Label htmlFor="descripcion">Descripción</Label>
+                        <Controller
+                            name="descripcion"
+                            control={control}
+                            render={({ field }) => (
+                                <textarea
+                                    {...field}
+                                    ref={descriptionRef}
+                                    id="descripcion"
+                                    className="w-full h-20 text-xs p-1 border rounded-md"
+                                />
+                            )}
+                        />
+                    </td>
+                </tr>
               </tbody>
             </table>
           </form>
@@ -232,4 +260,3 @@ export default function InformeTecnicoPage() {
     </div>
   );
 }
-
