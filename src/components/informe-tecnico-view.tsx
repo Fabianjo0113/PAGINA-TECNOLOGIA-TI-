@@ -60,6 +60,15 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const pageWidth = pdf.internal.pageSize.getWidth();
             const contentWidth = pageWidth - margin * 2;
             let y = margin;
+
+            const headerImageBase64 = await fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png");
+            if (headerImageBase64) {
+                const imgProps = pdf.getImageProperties(headerImageBase64);
+                const aspectRatio = imgProps.height / imgProps.width;
+                const imgHeight = contentWidth * aspectRatio;
+                pdf.addImage(headerImageBase64, 'PNG', margin, y, contentWidth, imgHeight);
+                y += imgHeight;
+            }
             
             pdf.setFontSize(8).setFont("helvetica", "normal");
             pdf.text("SC-CER812220 CO-SC-CER812220", pageWidth - margin, y, { align: 'right' });

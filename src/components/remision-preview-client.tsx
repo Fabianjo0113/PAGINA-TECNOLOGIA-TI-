@@ -64,7 +64,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
   const generateDocx = async (remisionData: RemisionData & { id: string }) => {
      try {
         const [headerImageBuffer, entregaFirmaBuffer, recibeFirmaBuffer] = await Promise.all([
-          fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
+          fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
           fetchImageAsBuffer(remisionData.entregaFirma || ''),
           fetchImageAsBuffer(remisionData.recibeFirma || '')
         ]);

@@ -65,7 +65,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
   const generateDocx = async (actaData: EntregaRetiroActaData & { id: string }) => {
     try {
         const [headerImageBuffer, entregadoPorFirmaBuffer, recibidoPorFirmaBuffer] = await Promise.all([
-          fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
+          fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
           fetchImageAsBuffer(actaData.entregadoPorFirma || ''),
           fetchImageAsBuffer(actaData.recibidoPorFirma || '')
         ]);
