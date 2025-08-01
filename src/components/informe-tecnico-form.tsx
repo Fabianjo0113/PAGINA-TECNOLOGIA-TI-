@@ -24,6 +24,7 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import { Form } from "@/components/ui/form";
 import { auth } from "@/lib/firebase";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface InformeTecnicoFormProps {
   initialData?: Partial<InformeTecnicoData>;
@@ -269,6 +270,23 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
 
     await onSubmit(payload);
   };
+  
+  const horaEvento = watch('horaEvento');
+
+  const handleTimeChange = (part: 'hour' | 'minute', value: string) => {
+    const currentTime = horaEvento || '00:00';
+    let [currentHour, currentMinute] = currentTime.split(':').map(Number);
+
+    if (part === 'hour') {
+      currentHour = Number(value);
+    } else {
+      currentMinute = Number(value);
+    }
+    
+    const newTime = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`;
+    setValue('horaEvento', newTime, { shouldValidate: true });
+  };
+
 
   return (
     <Form {...form}>
@@ -407,7 +425,21 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                                 <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaEventoOpen(false);}} initialFocus /></PopoverContent>
                               </Popover>
                           )}/>
-                          <Controller name="horaEvento" control={control} render={({ field }) => <Input disabled={readOnly} {...field} type="time" className="inline-block w-auto h-6 text-xs p-1" />} />
+                           <div className="flex items-center gap-1">
+                                {readOnly ? <Input value={horaEvento} disabled className="h-6 text-xs p-1" /> : (
+                                    <>
+                                        <Select value={horaEvento?.split(':')[0] || '00'} onValueChange={(h) => handleTimeChange('hour', h)}>
+                                            <SelectTrigger className="w-auto h-6 text-xs"><SelectValue /></SelectTrigger>
+                                            <SelectContent>{Array.from({ length: 24 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                        <span>:</span>
+                                        <Select value={horaEvento?.split(':')[1] || '00'} onValueChange={(m) => handleTimeChange('minute', m)}>
+                                            <SelectTrigger className="w-auto h-6 text-xs"><SelectValue /></SelectTrigger>
+                                            <SelectContent>{Array.from({ length: 60 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </td>
                     <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: 
@@ -592,3 +624,4 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
+
