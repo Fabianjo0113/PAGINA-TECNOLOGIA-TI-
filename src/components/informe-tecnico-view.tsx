@@ -23,10 +23,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         if (url.startsWith('data:image')) {
             return url;
         }
-        
-        // This function will fail for blob URLs, but we have now changed
-        // the form to provide Base64 data URIs directly, making this path
-        // for external URLs only.
+
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         
@@ -53,6 +50,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     }
 };
 
+
 export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
     const [isDownloading, setIsDownloading] = useState(false);
     const { toast } = useToast();
@@ -77,7 +75,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const [icontecLogo, iqnetLogo, mutualserLogo, pieDePagina] = await Promise.all([
                 fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media"),
                 fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media"),
-                fetchImageAsBase64("https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media"),
+                fetchImageAsBase64("https://i.ibb.co/fGZLD80/logo-mutualser-largo.png"), // Corrected URL
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
 
