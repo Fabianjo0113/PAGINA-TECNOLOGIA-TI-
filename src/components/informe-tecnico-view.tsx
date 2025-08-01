@@ -20,7 +20,7 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        if (url.startsWith('blob:')) {
+        if (url.startsWith('blob:') || url.startsWith('data:')) {
              const response = await fetch(url);
              const blob = await response.blob();
              return new Promise((resolve, reject) => {
@@ -31,13 +31,10 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             });
         }
         
-        let finalUrl = url;
-        if (!url.startsWith('data:')) {
-            // Using a CORS proxy for external images
-            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        }
+        // Using a CORS proxy for external images
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         
-        const response = await fetch(finalUrl);
+        const response = await fetch(proxyUrl);
 
         if (!response.ok) {
             console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
@@ -93,7 +90,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
 
             const imgProps = pdf.getImageProperties(headerImageBase64);
             const headerImgHeight = (contentWidth * imgProps.height) / imgProps.width;
-            const headerHeight = headerImgHeight + margin;
+            const headerHeight = headerImgHeight + margin; // Total space for header at the top
             let y = headerHeight;
 
 
@@ -238,7 +235,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
 
             // Signatures
             let signatureY = y;
-            if (signatureY > pageHeight - 70) {
+            if (signatureY + 50 > pageHeight - footerHeight - margin) { // Estimate signature block height
               pdf.addPage();
               signatureY = headerHeight;
             }
