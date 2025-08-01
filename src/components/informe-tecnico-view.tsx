@@ -1,4 +1,3 @@
-
 "use client";
 
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
