@@ -24,7 +24,8 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             return url;
         }
         if (url.startsWith('blob:')) {
-             const response = await fetch(url);
+            // This path is problematic and should ideally be avoided by converting blobs to base64 upon upload.
+            const response = await fetch(url);
             const blob = await response.blob();
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -86,16 +87,25 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const contentWidth = pageWidth - margin * 2;
             
             const [
+                headerImageBase64,
                 firmaEntregaBase64,
                 firmaRecibeBase64,
                 pieDePaginaBase64
             ] = await Promise.all([
+                fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
                 fetchImageAsBase64(informe.entregaFirma || ''),
                 fetchImageAsBase64(informe.recibeFirma || ''),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
             
             let y = margin;
+            
+            if (headerImageBase64) {
+              const headerImgProps = pdf.getImageProperties(headerImageBase64);
+              const headerImgHeight = (contentWidth * headerImgProps.height) / headerImgProps.width;
+              pdf.addImage(headerImageBase64, 'PNG', margin, y, contentWidth, headerImgHeight);
+              y += headerImgHeight + 2; 
+            }
             
             // --- HEADER TABLE ---
             (pdf as any).autoTable({
@@ -122,7 +132,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 margin: { left: margin, right: margin }
             });
 
-            y = (pdf as any).lastAutoTable.finalY + 5; // Start content below the header table
+            y = (pdf as any).lastAutoTable.finalY + 5; 
 
             const addAutoTableWithPageCheck = (options: any) => {
                 const headerAndFooterHeight = 40; // Approximate height for header/footer
@@ -256,7 +266,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             y += 33;
             pdf.setLineWidth(0.5);
             pdf.line(margin, y, margin + 80, y);
-            pdf.line(pageWidth / 2 + margin / 2, y, pageWidth / 2 + margin / 2 + 80, y);
+            pdf.line(pageWidth / 2 + margin / 2, pageWidth / 2 + margin / 2 + 80, y);
             y += 5;
             pdf.text(informe.entregaNombre || '', margin, y);
             pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, y);
