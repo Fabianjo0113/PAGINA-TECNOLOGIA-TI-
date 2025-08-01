@@ -22,7 +22,7 @@ interface ActaPreviewClientProps {
 
 async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     if (!url) return null;
-    
+
     // If it's a data URL, process it directly
     if (url.startsWith('data:')) {
         try {

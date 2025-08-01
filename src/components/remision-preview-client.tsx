@@ -21,6 +21,22 @@ interface RemisionPreviewClientProps {
 
 async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     if (!url) return null;
+    if (url.startsWith('data:')) {
+        try {
+            const base64 = url.split(',')[1];
+            if (!base64) return null;
+            const binaryStr = atob(base64);
+            const len = binaryStr.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryStr.charCodeAt(i);
+            }
+            return Buffer.from(bytes);
+        } catch (e) {
+            console.error("Failed to decode base64 string:", e);
+            return null;
+        }
+    }
     try {
         const response = await fetch(url);
         if (!response.ok) {
@@ -30,23 +46,6 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
         const arrayBuffer = await response.arrayBuffer();
         return Buffer.from(arrayBuffer);
     } catch (error) {
-        // This handles cases where the URL is a base64 string
-        if (url.startsWith('data:')) {
-            try {
-                const base64 = url.split(',')[1];
-                if (!base64) return null;
-                const binaryStr = atob(base64);
-                const len = binaryStr.length;
-                const bytes = new Uint8Array(len);
-                for (let i = 0; i < len; i++) {
-                    bytes[i] = binaryStr.charCodeAt(i);
-                }
-                return Buffer.from(bytes);
-            } catch (e) {
-                console.error("Failed to decode base64 string:", e);
-                return null;
-            }
-        }
         console.error("Error fetching image:", error);
         return null;
     }
@@ -174,6 +173,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
 
   const handleEmailFlow = async () => {
      // For now, this is just a placeholder to show the dialog flow.
+     // In a real implementation, you would generate the PDF here.
      toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
   };
 
