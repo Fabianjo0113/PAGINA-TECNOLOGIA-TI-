@@ -50,6 +50,7 @@ const navConfig = [
       { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, adminOnly: true },
       { href: '/actas-entrega-retiro', label: 'Historial Entrega/Retiro', icon: List, adminOnly: true },
       { href: '/gestion-actas/informe-tecnico', label: 'Informe Técnico', icon: FileSignature, adminOnly: true },
+      { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial de Informes', icon: List, adminOnly: true },
     ]
   },
   {

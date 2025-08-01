@@ -426,3 +426,49 @@ export const MantenimientoProgramadoSchema = z.object({
   createdAt: z.date().optional(),
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
+
+
+// --- Schema para Informe Técnico ---
+const eventCheckSchema = z.record(z.string(), z.boolean());
+
+export const InformeTecnicoDataSchema = z.object({
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  fechaCreacion: z.date().optional(),
+
+  fechaInforme: z.date().optional(),
+  ciudad: z.string().optional().default(''),
+  documentoIdentidad: z.string().optional().default(''),
+  nombreTrabajador: z.string().optional().default(''),
+  cargoTrabajador: z.string().optional().default(''),
+  nombreAuxiliar: z.string().optional().default('FABIAN JOSE CARBAL GONZALEZ'),
+  oficinaTrabajo: z.string().optional().default(''),
+  fechaEntregaEquipo: z.date().optional(),
+  tieneActa: z.enum(['si', 'no']).nullable().optional().default(null),
+  fechaHoraEvento: z.date().optional(),
+  horaEvento: z.string().optional().default(''),
+  lugarEvento: z.string().optional().default(''),
+  
+  eventos: eventCheckSchema.optional().default({}),
+  otroEvento: z.string().optional().default(''),
+  
+  descripcion: z.string().optional().default(''),
+  
+  partesAfectadas: eventCheckSchema.optional().default({}),
+  otraParteCual: z.string().optional().default(''),
+
+  diagnosticoTecnico: z.string().optional().default(''),
+  accionRecomendada: z.string().optional().default(''),
+
+  fotos: z.array(z.string()).optional().default([]),
+
+  entregaNombre: z.string().optional().default(''),
+  entregaCargo: z.string().optional().default(''),
+  entregaFirma: z.string().optional().default(''),
+
+  recibeNombre: z.string().optional().default(''),
+  recibeCargo: z.string().optional().default(''),
+  recibeFirma: z.string().optional().default(''),
+});
+
+export type InformeTecnicoData = z.infer<typeof InformeTecnicoDataSchema>;
