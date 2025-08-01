@@ -1,14 +1,26 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { FileText } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 
 export default function InformeTecnicoPage() {
+  const eventos = [
+    "Caída del trabajador",
+    "Caída de objetos sobre el equipo de computo",
+    "Pisadas, choques o golpes al equipo de cómputo",
+    "Atrapamientos del equipo de cómputo",
+    "Sobreesfuerzo sobre las partes del equipo de cómputo",
+    "Exposición o contacto del equipo de cómputo con temperatura extrema",
+    "Exposición o contacto del equipo de cómputo con la electricidad",
+    "Exposición o contacto del equipo de cómputo con líquidos o salpicaduras",
+  ];
+
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-4">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold">Informe Técnico</h1>
       </div>
@@ -39,7 +51,7 @@ export default function InformeTecnicoPage() {
             </table>
           </div>
         </CardHeader>
-        <CardContent className="pt-2">
+        <CardContent className="pt-2 space-y-4">
            <table className="w-full text-xs border-collapse border border-black">
               <tbody>
                 <tr className="border-b border-black">
@@ -64,13 +76,38 @@ export default function InformeTecnicoPage() {
                 </tr>
               </tbody>
             </table>
-          <div className="text-center py-12 text-muted-foreground">
-            <FileText className="mx-auto h-12 w-12" />
-            <h3 className="mt-4 text-lg font-semibold">Contenido del Informe</h3>
-            <p className="mt-2 text-sm">
-                El resto del formulario del informe técnico irá aquí.
-            </p>
-          </div>
+            
+            <table className="w-full text-xs border-collapse border border-black">
+              <thead>
+                <tr className="border-b border-black">
+                  <td colSpan={2} className="p-2">
+                    <span className="font-bold">Forma del evento:</span>
+                    <span> &lt;Marque con una equis (x) la forma en que el trabajador manifiesta ocurrió el evento que ocasionó el daño al equipo de cómputo&gt;</span>
+                  </td>
+                </tr>
+              </thead>
+              <tbody>
+                {eventos.map((evento, index) => (
+                  <tr key={index} className="border-b border-black">
+                    <td className="w-10 text-center border-r border-black">
+                      <Checkbox id={`evento-${index}`} />
+                    </td>
+                    <td className="p-2">{evento}</td>
+                  </tr>
+                ))}
+                <tr className="border-b border-black">
+                   <td className="w-10 text-center border-r border-black">
+                      <Checkbox id="evento-otro" />
+                    </td>
+                  <td className="p-2 flex items-center gap-2">
+                    <span>Otro. (</span>
+                    <Input className="inline-block w-full h-6 text-xs p-1" />
+                    <span>)</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
         </CardContent>
       </Card>
     </div>
