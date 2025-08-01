@@ -1,25 +1,59 @@
 
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
+import { useForm, Controller } from 'react-hook-form';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, Search, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { findInventarioByCedula } from "@/app/actions";
+import { useToast } from "@/hooks/use-toast";
+
+type InformeTecnicoFormData = {
+  fechaInforme?: Date;
+  ciudad: string;
+  documentoIdentidad: string;
+  nombreTrabajador: string;
+  cargoTrabajador: string;
+  nombreAuxiliar: string;
+  oficinaTrabajo: string;
+  fechaEntregaEquipo?: Date;
+  tieneActa: 'si' | 'no' | null;
+  fechaHoraEvento?: Date;
+  horaEvento: string;
+  lugarEvento: string;
+  eventos: Record<string, boolean>;
+  otroEvento: string;
+};
 
 export default function InformeTecnicoPage() {
-  const [fechaInforme, setFechaInforme] = useState<Date | undefined>();
-  const [fechaEntrega, setFechaEntrega] = useState<Date | undefined>();
-  const [fechaEvento, setFechaEvento] = useState<Date | undefined>();
+  const { toast } = useToast();
+  const [isSearching, setIsSearching] = useState(false);
   
-  const eventos = [
+  const { control, handleSubmit, setValue, getValues } = useForm<InformeTecnicoFormData>({
+    defaultValues: {
+      ciudad: "MAGANGUE",
+      nombreTrabajador: "MARICELA CABALLERO SAMPAYO",
+      cargoTrabajador: "SIAU",
+      nombreAuxiliar: "FABIAN JOSE CARBAL GONZALEZ",
+      oficinaTrabajo: "MUTUALSER MAGANGUE BOLIVAR",
+      tieneActa: 'si',
+      lugarEvento: "OFICINA DE MAGANGUE BOLIVAR",
+      eventos: {},
+      otroEvento: '',
+      horaEvento: '',
+    }
+  });
+
+  const eventosList = [
     "Caída del trabajador",
     "Caída de objetos sobre el equipo de computo",
     "Pisadas, choques o golpes al equipo de cómputo",
@@ -29,6 +63,32 @@ export default function InformeTecnicoPage() {
     "Exposición o contacto del equipo de cómputo con la electricidad",
     "Exposición o contacto del equipo de cómputo con líquidos o salpicaduras",
   ];
+  
+  const handleSearch = async () => {
+    const cedula = getValues("documentoIdentidad");
+    if (!cedula) {
+      toast({ title: "Error", description: "Por favor ingrese un documento de identidad.", variant: "destructive" });
+      return;
+    }
+    
+    setIsSearching(true);
+    const result = await findInventarioByCedula(cedula);
+    setIsSearching(false);
+    
+    if (result) {
+      setValue("nombreTrabajador", result.responsable || "");
+      setValue("cargoTrabajador", result.cargo || "");
+      setValue("oficinaTrabajo", result.ubicacion || "");
+      toast({ title: "Éxito", description: "Datos del usuario cargados desde el inventario." });
+    } else {
+      toast({ title: "No encontrado", description: "No se encontró ningún usuario con ese documento en el inventario.", variant: "destructive" });
+    }
+  };
+
+  const onSubmit = (data: InformeTecnicoFormData) => {
+    console.log(data);
+    // Logic to save the form data will be implemented here
+  };
 
   return (
     <div className="w-full space-y-4">
@@ -42,16 +102,12 @@ export default function InformeTecnicoPage() {
             <table className="w-full text-xs border-collapse">
               <tbody>
                 <tr>
-                  <td rowSpan={2} className="w-1/4 font-bold p-2 border-r align-top">
-                    SISTEMA DE CALIDAD
-                  </td>
+                  <td rowSpan={2} className="w-1/4 font-bold p-2 border-r align-top">SISTEMA DE CALIDAD</td>
                   <td className="w-1/2 p-2 border-r">EDICIÓN:</td>
                   <td className="w-1/4 p-2">CÓDIGO:</td>
                 </tr>
                 <tr className="border-t">
-                  <td rowSpan={2} className="font-bold p-2 border-r align-top">
-                    FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO
-                  </td>
+                  <td rowSpan={2} className="font-bold p-2 border-r align-top">FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO</td>
                   <td className="p-2">FECHA: 08-03-2019</td>
                 </tr>
                 <tr className="border-t">
@@ -63,112 +119,117 @@ export default function InformeTecnicoPage() {
           </div>
         </CardHeader>
         <CardContent className="pt-2 space-y-4">
-           <table className="w-full text-xs border-collapse border border-black">
+          <form onSubmit={handleSubmit(onSubmit)}>
+             <table className="w-full text-xs border-collapse border border-black">
               <tbody>
                 <tr className="border-b border-black">
                   <td className="p-2 border-r border-black w-1/3">Fecha del informe: 
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !fechaInforme && "text-muted-foreground")}>
-                          {fechaInforme ? format(fechaInforme, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                          <CalendarIcon className="ml-2 h-3 w-3" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={fechaInforme} onSelect={setFechaInforme} initialFocus /></PopoverContent>
-                    </Popover>
-                  </td>
-                  <td className="p-2 border-r border-black w-1/3">Ciudad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                  <td className="p-2 w-1/3">Doc. Identidad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                </tr>
-                <tr className="border-b border-black">
-                   <td className="p-2 border-r border-black">Nombre del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                   <td colSpan={2} className="p-2">Cargo del Trabajador: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                </tr>
-                <tr className="border-b border-black">
-                   <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                   <td colSpan={2} className="p-2">Oficina de trabajo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
-                </tr>
-                 <tr className="border-b border-black">
-                    <td className="p-2 border-r border-black">Fecha de entrega de equipo: 
-                       <Popover>
+                    <Controller name="fechaInforme" control={control} render={({ field }) => (
+                      <Popover>
                         <PopoverTrigger asChild>
-                          <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !fechaEntrega && "text-muted-foreground")}>
-                            {fechaEntrega ? format(fechaEntrega, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                          <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
+                            {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                             <CalendarIcon className="ml-2 h-3 w-3" />
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={fechaEntrega} onSelect={setFechaEntrega} initialFocus /></PopoverContent>
+                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
                       </Popover>
+                    )}/>
+                  </td>
+                  <td className="p-2 border-r border-black w-1/3">Ciudad: <Controller name="ciudad" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                  <td className="p-2 w-1/3">Doc. Identidad: 
+                    <div className="inline-flex items-center gap-1">
+                      <Controller name="documentoIdentidad" control={control} render={({ field }) => <Input {...field} className="w-auto h-6 text-xs p-1" />} />
+                      <Button type="button" size="icon" variant="ghost" className="h-6 w-6" onClick={handleSearch} disabled={isSearching}>
+                        {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+                <tr className="border-b border-black">
+                   <td className="p-2 border-r border-black">Nombre del Trabajador: <Controller name="nombreTrabajador" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                   <td colSpan={2} className="p-2">Cargo del Trabajador: <Controller name="cargoTrabajador" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                </tr>
+                <tr className="border-b border-black">
+                   <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: <Controller name="nombreAuxiliar" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                   <td colSpan={2} className="p-2">Oficina de trabajo: <Controller name="oficinaTrabajo" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
+                </tr>
+                 <tr className="border-b border-black">
+                    <td className="p-2 border-r border-black">Fecha de entrega de equipo: 
+                       <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
+                         <Popover>
+                          <PopoverTrigger asChild>
+                            <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
+                              {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                              <CalendarIcon className="ml-2 h-3 w-3" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                        </Popover>
+                       )}/>
                     </td>
                     <td colSpan={2} className="p-2">
-                      <div className="grid grid-cols-3 items-center">
-                          <span className="col-span-1">Tiene Acta de responsabilidad de equipo:</span>
-                          <div className="col-span-2 flex items-center gap-4">
-                              <div className="flex items-center gap-2">
-                                <Label htmlFor="acta-si">SI</Label>
-                                <Checkbox id="acta-si" />
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Label htmlFor="acta-no">NO</Label>
-                                <Checkbox id="acta-no" />
-                              </div>
-                          </div>
-                      </div>
+                      <Controller name="tieneActa" control={control} render={({ field }) => (
+                         <div className="grid grid-cols-3 items-center">
+                            <span className="col-span-1">Tiene Acta de responsabilidad de equipo:</span>
+                            <div className="col-span-2 flex items-center gap-4">
+                                <div className="flex items-center gap-2"><Label htmlFor="acta-si">SI</Label><Checkbox id="acta-si" checked={field.value === 'si'} onCheckedChange={(checked) => field.onChange(checked ? 'si' : null)} /></div>
+                                <div className="flex items-center gap-2"><Label htmlFor="acta-no">NO</Label><Checkbox id="acta-no" checked={field.value === 'no'} onCheckedChange={(checked) => field.onChange(checked ? 'no' : null)} /></div>
+                            </div>
+                        </div>
+                      )}/>
                     </td>
                 </tr>
                 <tr>
                    <td className="p-2 border-r border-black">
                       Fecha y hora del evento que ocasionó el daño al equipo de cómputo:
                       <div className="flex items-center gap-1 mt-1">
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 font-normal", !fechaEvento && "text-muted-foreground")}>
-                                    {fechaEvento ? format(fechaEvento, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                                    <CalendarIcon className="ml-2 h-3 w-3" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={fechaEvento} onSelect={setFechaEvento} initialFocus /></PopoverContent>
-                        </Popover>
-                        <Input type="time" className="inline-block w-auto h-6 text-xs p-1" />
+                         <Controller name="fechaHoraEvento" control={control} render={({ field }) => (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                  <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 font-normal", !field.value && "text-muted-foreground")}>
+                                      {field.value ? format(field.value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                                      <CalendarIcon className="ml-2 h-3 w-3" />
+                                  </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                            </Popover>
+                         )}/>
+                        <Controller name="horaEvento" control={control} render={({ field }) => <Input {...field} type="time" className="inline-block w-auto h-6 text-xs p-1" />} />
                       </div>
                    </td>
-                   <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: <Controller name="lugarEvento" control={control} render={({ field }) => <Input {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
                 </tr>
               </tbody>
             </table>
             
-            <table className="w-full text-xs border-collapse border border-black">
+            <table className="w-full text-xs border-collapse border border-black mt-4">
               <thead>
                 <tr className="border-b border-black bg-gray-100">
-                  <th colSpan={2} className="p-2 text-left font-semibold">
-                    Forma del evento:
-                    <span className="font-normal"> Marque con una equis (x) la forma en que el trabajador manifiesta ocurrió el evento que ocasionó el daño al equipo de cómputo</span>
-                  </th>
+                  <th colSpan={2} className="p-2 text-left font-semibold">Forma del evento: <span className="font-normal">Marque con una equis (x) la forma en que el trabajador manifiesta ocurrió el evento que ocasionó el daño al equipo de cómputo</span></th>
                 </tr>
               </thead>
               <tbody>
-                {eventos.map((evento, index) => (
+                {eventosList.map((evento, index) => (
                   <tr key={index} className="border-b border-black">
                     <td className="w-10 text-center border-r border-black">
-                      <Checkbox id={`evento-${index}`} />
+                      <Controller name={`eventos.${evento}`} control={control} render={({ field }) => (
+                        <Checkbox id={`evento-${index}`} checked={!!field.value} onCheckedChange={field.onChange} />
+                      )}/>
                     </td>
                     <td className="p-2">{evento}</td>
                   </tr>
                 ))}
                 <tr className="border-b border-black">
-                   <td className="w-10 text-center border-r border-black">
-                      <Checkbox id="evento-otro" />
-                    </td>
-                  <td className="p-2 flex items-center gap-2">
-                    <span>Otro. (</span>
-                    <Input className="inline-block w-full h-6 text-xs p-1" />
-                    <span>)</span>
-                  </td>
+                   <td className="w-10 text-center border-r border-black"><Controller name="eventos.otro" control={control} render={({ field }) => <Checkbox id="evento-otro" checked={!!field.value} onCheckedChange={field.onChange}/>} /></td>
+                  <td className="p-2 flex items-center gap-2"><span>Otro. (</span><Controller name="otroEvento" control={control} render={({ field }) => <Input {...field} className="inline-block w-full h-6 text-xs p-1" />} /><span>)</span></td>
                 </tr>
               </tbody>
             </table>
+          </form>
         </CardContent>
       </Card>
     </div>
   );
 }
+
