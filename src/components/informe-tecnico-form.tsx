@@ -16,12 +16,13 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { findInventarioByCedula, getInventarioEquipos } from "@/app/actions";
+import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import Image from 'next/image';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { Form } from "@/components/ui/form";
+import { auth } from "@/lib/firebase";
 
 
 interface InformeTecnicoFormProps {
@@ -92,6 +93,22 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
       fetchMunicipios();
     }
   }, [readOnly]);
+  
+  useEffect(() => {
+    // Autofill receiver info if creating a new form
+    if (!readOnly && !initialData) {
+      const unsubscribe = auth.onAuthStateChanged(async (user) => {
+        if (user) {
+          const userProfile = await getUserProfile(user.uid);
+          if (userProfile) {
+            setValue('recibeNombre', userProfile.displayName || user.displayName || '');
+            setValue('recibeCargo', userProfile.cargo || '');
+          }
+        }
+      });
+      return () => unsubscribe();
+    }
+  }, [readOnly, initialData, setValue]);
 
   
   const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -313,7 +330,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                         </div>
                     </td>
                     <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: 
-                       <Controller name="lugarEvento" control={control} render={({ field }) => <Input disabled={readOnly} {...field} placeholder="Describa el lugar del evento..." className="inline-block w-full h-6 text-xs p-1" />} />
+                       <Controller name="lugarEvento" control={control} render={({ field }) => <Textarea disabled={readOnly} {...field} placeholder="Describa el lugar del evento..." className="inline-block w-full text-xs p-1" />} />
                     </td>
                   </tr>
                 </tbody>
@@ -483,15 +500,8 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
               </table>
           </CardContent>
         </Card>
-        {!readOnly && (
-          <div className="flex justify-end mt-6">
-              <Button type="submit" disabled={isLoading}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                  {isLoading ? 'Guardando...' : 'Guardar Informe'}
-              </Button>
-          </div>
-        )}
       </form>
     </Form>
   );
 }
+
