@@ -16,6 +16,7 @@ import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { findInventarioByCedula } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
 
 type InformeTecnicoFormData = {
   fechaInforme?: Date;
@@ -33,6 +34,10 @@ type InformeTecnicoFormData = {
   eventos: Record<string, boolean>;
   otroEvento: string;
   descripcion: string;
+  partesAfectadas: Record<string, boolean>;
+  otraParteCual: string;
+  diagnosticoTecnico: string;
+  accionRecomendada: string;
 };
 
 export default function InformeTecnicoPage() {
@@ -58,6 +63,10 @@ export default function InformeTecnicoPage() {
       otroEvento: '',
       horaEvento: '',
       descripcion: '',
+      partesAfectadas: {},
+      otraParteCual: '',
+      diagnosticoTecnico: '',
+      accionRecomendada: '',
     }
   });
 
@@ -70,6 +79,12 @@ export default function InformeTecnicoPage() {
     "Exposición o contacto del equipo de cómputo con temperatura extrema",
     "Exposición o contacto del equipo de cómputo con la electricidad",
     "Exposición o contacto del equipo de cómputo con líquidos o salpicaduras",
+  ];
+
+  const partesAfectadasList = [
+    "Pantalla", "Teclado", "Mouse", "Motherboard", "Procesador", 
+    "Puertos USB", "Fuente de poder", "Memoria interna (RAM)", 
+    "Disco duro Interno", "Unidad de DVD"
   ];
   
   const handleSearch = async () => {
@@ -96,7 +111,7 @@ export default function InformeTecnicoPage() {
   
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
-      event.preventDefault(); // Evita que se envíe el formulario si está dentro de uno.
+      event.preventDefault();
       handleSearch();
     }
   };
@@ -260,9 +275,71 @@ export default function InformeTecnicoPage() {
                 </tr>
               </tbody>
             </table>
+
+            <table className="w-full text-xs border-collapse border border-black mt-4">
+               <thead>
+                <tr className="border-b border-black bg-gray-100">
+                  <th colSpan={2} className="p-2 text-left font-semibold">Marque con una equis (x) las partes del equipo de cómputo que se afectaron:</th>
+                </tr>
+              </thead>
+              <tbody>
+                {partesAfectadasList.map((parte, index) => (
+                  <tr key={index} className="border-b border-black">
+                    <td className="w-10 text-center border-r border-black">
+                       <Controller name={`partesAfectadas.${parte}`} control={control} render={({ field }) => (
+                        <Checkbox id={`parte-${index}`} checked={!!field.value} onCheckedChange={field.onChange} />
+                      )}/>
+                    </td>
+                    <td className="p-2">{parte}</td>
+                  </tr>
+                ))}
+                <tr className="border-b border-black">
+                  <td className="w-10 text-center border-r border-black">
+                     <Controller name="partesAfectadas.otra" control={control} render={({ field }) => (
+                      <Checkbox id="parte-otra" checked={!!field.value} onCheckedChange={field.onChange} />
+                    )}/>
+                  </td>
+                  <td className="p-2 flex items-center gap-2">
+                    <span>Otra parte. Cual</span>
+                    <Controller name="otraParteCual" control={control} render={({ field }) => (
+                      <Input {...field} placeholder="Especifique..." className="inline-block w-full h-6 text-xs p-1" />
+                    )}/>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table className="w-full text-xs border-collapse border border-black mt-4">
+              <tbody>
+                <tr className="border-b border-black bg-gray-100">
+                  <td className="p-2 font-semibold">DIAGNOSTICO TECNICO DETALLADO AUXILIAR TI:</td>
+                </tr>
+                <tr className="border-b border-black">
+                  <td className="p-2">
+                     <Controller name="diagnosticoTecnico" control={control} render={({ field }) => (
+                      <Textarea {...field} placeholder="Diagnóstico detallado..." className="w-full h-24 text-xs p-1" />
+                    )}/>
+                  </td>
+                </tr>
+                <tr className="border-b border-black bg-gray-100">
+                  <td className="p-2 font-semibold">acción recomendada</td>
+                </tr>
+                <tr className="border-b border-black">
+                   <td className="p-2">
+                     <Controller name="accionRecomendada" control={control} render={({ field }) => (
+                      <Textarea {...field} placeholder="Acción recomendada..." className="w-full h-24 text-xs p-1" />
+                    )}/>
+                  </td>
+                </tr>
+                <tr className="bg-gray-100">
+                  <td className="p-2 font-semibold">Fotos &lt;Tome fotografías del equipo de cómputo y partes afectadas de tal forma que permita la evaluación del daño por parte de la Gerencia Administrativa&gt;</td>
+                </tr>
+              </tbody>
+            </table>
           </form>
         </CardContent>
       </Card>
     </div>
   );
 }
+
