@@ -43,6 +43,16 @@ const navConfig = [
     ]
   },
   {
+    label: 'Gestión de Actas',
+    icon: FileText,
+    adminOnly: true,
+    subItems: [
+      { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, adminOnly: true },
+      { href: '/actas-entrega-retiro', label: 'Historial Entrega/Retiro', icon: List, adminOnly: true },
+      { href: '/gestion-actas/informe-tecnico', label: 'Informe Técnico', icon: FileSignature, adminOnly: true },
+    ]
+  },
+  {
     label: 'Curso de Inducción',
     icon: BookOpenText,
     adminOnly: false,
@@ -84,15 +94,6 @@ const navConfig = [
         { href: '/utilidades/generador-nomenclatura', label: 'Generador de Nomenclatura', icon: Wand2, adminOnly: true },
         { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Calendar, adminOnly: true },
         { href: '/knowledge-base', label: 'Base de Conocimiento', icon: Bot, adminOnly: true },
-    ]
-  },
-  {
-    label: 'Gestión de Actas',
-    icon: FileText,
-    adminOnly: false,
-    subItems: [
-      { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen, adminOnly: true },
-      { href: '/actas-entrega-retiro', label: 'Historial Entrega/Retiro', icon: List, adminOnly: true },
     ]
   },
   {
