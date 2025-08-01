@@ -192,20 +192,29 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   
   const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
-        const files = Array.from(event.target.files);
-        const filePromises = files.map(file => {
-            return new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => resolve(reader.result as string);
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
+      const files = Array.from(event.target.files);
+      const filePromises = files.map(file => {
+        return new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (typeof reader.result === 'string') {
+              resolve(reader.result);
+            } else {
+              reject(new Error("Failed to read file as Base64."));
+            }
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
         });
+      });
 
-        Promise.all(filePromises).then(base64Strings => {
-            const currentPhotos = getValues('fotos') || [];
-            setValue('fotos', [...currentPhotos, ...base64Strings]);
-        });
+      Promise.all(filePromises).then(base64Strings => {
+        const currentPhotos = getValues('fotos') || [];
+        setValue('fotos', [...currentPhotos, ...base64Strings]);
+      }).catch(error => {
+        console.error("Error reading files:", error);
+        toast({ title: "Error", description: "No se pudo cargar una de las imágenes.", variant: "destructive" });
+      });
     }
   };
 
@@ -308,12 +317,8 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                     <td className="w-1/4 p-2">CÓDIGO:</td>
                   </tr>
                   <tr className="border-t">
-                    <td rowSpan={2} className="font-bold p-2 border-r align-top">FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO</td>
+                    <td className="font-bold p-2 border-r align-top">FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO</td>
                     <td className="p-2">FECHA: 08-03-2019</td>
-                  </tr>
-                  <tr className="border-t">
-                    <td className="w-1/4 font-bold p-2 border-r"></td>
-                    <td className="p-2">PAGINA 1 DE 3</td>
                   </tr>
                 </tbody>
               </table>
@@ -391,29 +396,32 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                     <td colSpan={2} className="p-2">Oficina de trabajo: <Controller name="oficinaTrabajo" control={control} render={({ field }) => <Input disabled={readOnly} {...field} placeholder="Oficina..." className="inline-block w-auto h-6 text-xs p-1" />} /></td>
                   </tr>
                   <tr className="border-b border-black">
-                      <td className="p-2 border-r border-black">Fecha de entrega de equipo: 
-                        <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
-                          <Popover open={!readOnly && isFechaEntregaOpen} onOpenChange={setIsFechaEntregaOpen}>
-                            <PopoverTrigger asChild>
-                              <Button disabled={readOnly} ref={fechaEntregaRef} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
-                                {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                                <CalendarIcon className="ml-2 h-3 w-3" />
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaEntregaOpen(false);}} initialFocus /></PopoverContent>
-                          </Popover>
-                        )}/>
-                      </td>
-                      <td colSpan={2} className="p-2">
-                        <Controller name="tieneActa" control={control} render={({ field }) => (
-                          <div className="grid grid-cols-3 items-center">
-                              <span className="col-span-1">Tiene Acta de responsabilidad de equipo:</span>
-                              <div className="col-span-2 flex items-center gap-4">
+                      <td colSpan={3} className="p-2 border-r border-black">
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            Fecha de entrega de equipo: 
+                            <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
+                              <Popover open={!readOnly && isFechaEntregaOpen} onOpenChange={setIsFechaEntregaOpen}>
+                                <PopoverTrigger asChild>
+                                  <Button disabled={readOnly} ref={fechaEntregaRef} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
+                                    {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                                    <CalendarIcon className="ml-2 h-3 w-3" />
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaEntregaOpen(false);}} initialFocus /></PopoverContent>
+                              </Popover>
+                            )}/>
+                          </div>
+                          <div>
+                            <Controller name="tieneActa" control={control} render={({ field }) => (
+                              <div className="flex items-center gap-4">
+                                  <span>Tiene Acta de responsabilidad de equipo:</span>
                                   <div className="flex items-center gap-2"><Label htmlFor="acta-si">SI</Label><Input type="radio" id="acta-si" name="tieneActa" value="si" checked={field.value === 'si'} onChange={(e) => field.onChange(e.target.value)} disabled={readOnly} /></div>
                                   <div className="flex items-center gap-2"><Label htmlFor="acta-no">NO</Label><Input type="radio" id="acta-no" name="tieneActa" value="no" checked={field.value === 'no'} onChange={(e) => field.onChange(e.target.value)} disabled={readOnly} /></div>
                               </div>
+                            )}/>
                           </div>
-                        )}/>
+                        </div>
                       </td>
                   </tr>
                   <tr>
