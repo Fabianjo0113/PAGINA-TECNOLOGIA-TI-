@@ -38,6 +38,10 @@ type InformeTecnicoFormData = {
   otraParteCual: string;
   diagnosticoTecnico: string;
   accionRecomendada: string;
+  entregaNombre: string;
+  entregaCargo: string;
+  recibeNombre: string;
+  recibeCargo: string;
 };
 
 export default function InformeTecnicoPage() {
@@ -67,6 +71,10 @@ export default function InformeTecnicoPage() {
       otraParteCual: '',
       diagnosticoTecnico: '',
       accionRecomendada: '',
+      entregaNombre: 'MARICELA CABALLERO SAMPAYO',
+      entregaCargo: 'AUX. DE MERCADEO',
+      recibeNombre: 'FABIAN JOSE CARBAL GONZALEZ',
+      recibeCargo: 'Auxiliar TI BOLIVAR CENTRO',
     }
   });
 
@@ -331,15 +339,52 @@ export default function InformeTecnicoPage() {
                     )}/>
                   </td>
                 </tr>
-                <tr className="bg-gray-100">
+                <tr className="bg-gray-100 border-b border-black">
                   <td className="p-2 font-semibold">Fotos &lt;Tome fotografías del equipo de cómputo y partes afectadas de tal forma que permita la evaluación del daño por parte de la Gerencia Administrativa&gt;</td>
+                </tr>
+                 <tr>
+                  <td className="p-2 h-40 align-top">
+                    {/* Placeholder for photo uploads */}
+                    <div className="w-full h-full border-2 border-dashed rounded-md flex items-center justify-center">
+                      <p className="text-muted-foreground">Área para adjuntar fotos</p>
+                    </div>
+                  </td>
                 </tr>
               </tbody>
             </table>
+
+             <table className="w-full text-xs border-collapse border border-black mt-4">
+              <thead>
+                <tr className="border-b border-black">
+                  <th className="p-2 text-left font-semibold border-r border-black">Entrega:</th>
+                  <th className="p-2 text-left font-semibold">Recibe:</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="p-2 border-r border-black h-24 align-top">
+                    {/* Signature pad placeholder */}
+                  </td>
+                  <td className="p-2 align-top">
+                    {/* Signature pad placeholder */}
+                  </td>
+                </tr>
+                <tr className="border-t border-black">
+                  <td className="p-2 border-r border-black">
+                    <Controller name="entregaNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" />} />
+                    <Controller name="entregaCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" />} />
+                  </td>
+                  <td className="p-2">
+                    <Controller name="recibeNombre" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1" />} />
+                    <Controller name="recibeCargo" control={control} render={({ field }) => <Input {...field} className="w-full h-6 text-xs p-1 mt-1" />} />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
           </form>
         </CardContent>
       </Card>
     </div>
   );
 }
-
