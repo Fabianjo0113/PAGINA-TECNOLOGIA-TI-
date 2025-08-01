@@ -3,13 +3,22 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { FileText } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 
 export default function InformeTecnicoPage() {
+  const [fechaInforme, setFechaInforme] = useState<Date | undefined>();
+  const [fechaEntrega, setFechaEntrega] = useState<Date | undefined>();
+  const [fechaEvento, setFechaEvento] = useState<Date | undefined>();
+  
   const eventos = [
     "Caída del trabajador",
     "Caída de objetos sobre el equipo de computo",
@@ -57,7 +66,17 @@ export default function InformeTecnicoPage() {
            <table className="w-full text-xs border-collapse border border-black">
               <tbody>
                 <tr className="border-b border-black">
-                  <td className="p-2 border-r border-black w-1/3">Fecha del informe: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                  <td className="p-2 border-r border-black w-1/3">Fecha del informe: 
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !fechaInforme && "text-muted-foreground")}>
+                          {fechaInforme ? format(fechaInforme, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                          <CalendarIcon className="ml-2 h-3 w-3" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={fechaInforme} onSelect={setFechaInforme} initialFocus /></PopoverContent>
+                    </Popover>
+                  </td>
                   <td className="p-2 border-r border-black w-1/3">Ciudad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                   <td className="p-2 w-1/3">Doc. Identidad: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
@@ -70,7 +89,17 @@ export default function InformeTecnicoPage() {
                    <td colSpan={2} className="p-2">Oficina de trabajo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
                  <tr className="border-b border-black">
-                    <td className="p-2 border-r border-black">Fecha de entrega de equipo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                    <td className="p-2 border-r border-black">Fecha de entrega de equipo: 
+                       <Popover>
+                        <PopoverTrigger asChild>
+                          <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !fechaEntrega && "text-muted-foreground")}>
+                            {fechaEntrega ? format(fechaEntrega, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                            <CalendarIcon className="ml-2 h-3 w-3" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={fechaEntrega} onSelect={setFechaEntrega} initialFocus /></PopoverContent>
+                      </Popover>
+                    </td>
                     <td colSpan={2} className="p-2">
                       <div className="grid grid-cols-3 items-center">
                           <span className="col-span-1">Tiene Acta de responsabilidad de equipo:</span>
@@ -88,7 +117,21 @@ export default function InformeTecnicoPage() {
                     </td>
                 </tr>
                 <tr>
-                   <td className="p-2 border-r border-black">Fecha y hora del evento que ocasionó el daño al equipo de cómputo: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
+                   <td className="p-2 border-r border-black">
+                      Fecha y hora del evento que ocasionó el daño al equipo de cómputo:
+                      <div className="flex items-center gap-1 mt-1">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant={"outline"} className={cn("w-auto h-6 text-xs p-1 font-normal", !fechaEvento && "text-muted-foreground")}>
+                                    {fechaEvento ? format(fechaEvento, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                                    <CalendarIcon className="ml-2 h-3 w-3" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={fechaEvento} onSelect={setFechaEvento} initialFocus /></PopoverContent>
+                        </Popover>
+                        <Input type="time" className="inline-block w-auto h-6 text-xs p-1" />
+                      </div>
+                   </td>
                    <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: <Input className="inline-block w-auto h-6 text-xs p-1" /></td>
                 </tr>
               </tbody>
@@ -124,10 +167,8 @@ export default function InformeTecnicoPage() {
                 </tr>
               </tbody>
             </table>
-
         </CardContent>
       </Card>
     </div>
   );
 }
-
