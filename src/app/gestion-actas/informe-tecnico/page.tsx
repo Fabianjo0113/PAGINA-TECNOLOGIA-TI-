@@ -39,7 +39,31 @@ export default function InformeTecnicoPage() {
             </table>
           </div>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="pt-2">
+           <table className="w-full text-xs border-collapse border border-black">
+              <tbody>
+                <tr className="border-b border-black">
+                  <td className="w-1/2 p-2 border-r border-black">Fecha del informe: &lt;03/09/2024&gt;</td>
+                  <td className="w-1/2 p-2">Ciudad: &lt;MAGANGUE&gt;</td>
+                </tr>
+                <tr className="border-b border-black">
+                  <td className="p-2 border-r border-black">Nombre del Trabajador: &lt;MARICELA CABALLERO SAMPAYO&gt;</td>
+                  <td className="p-2">Cargo del Trabajador: &lt;SIAU&gt;</td>
+                </tr>
+                <tr className="border-b border-black">
+                   <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: &lt;FABIAN JOSE CARBAL GONZALEZ&gt;</td>
+                   <td className="p-2">Oficina de trabajo: &lt;MUTUALSER MAGANGUE BOLIVAR&gt;</td>
+                </tr>
+                <tr className="border-b border-black">
+                   <td className="p-2 border-r border-black">Fecha de entrega de equipo: &lt;NO ESPECIFICADA&gt;</td>
+                   <td className="p-2">Tiene Acta de responsabilidad de equipo: SI _X__ NO___</td>
+                </tr>
+                <tr>
+                   <td className="p-2 border-r border-black">Fecha y hora del evento que ocasionó el daño al equipo de cómputo: &lt;03/09/2024&gt;</td>
+                   <td className="p-2">Lugar donde ocurrió el evento: &lt;OFICINA DE MAGANGUE BOLIVAR&gt;</td>
+                </tr>
+              </tbody>
+            </table>
           <div className="text-center py-12 text-muted-foreground">
             <FileText className="mx-auto h-12 w-12" />
             <h3 className="mt-4 text-lg font-semibold">Contenido del Informe</h3>
