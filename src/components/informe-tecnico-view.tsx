@@ -24,7 +24,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             return url;
         }
         if (url.startsWith('blob:')) {
-            const response = await fetch(url);
+             const response = await fetch(url);
             const blob = await response.blob();
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -86,64 +86,70 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const contentWidth = pageWidth - margin * 2;
             
             const [
-                headerImageBase64,
                 firmaEntregaBase64,
                 firmaRecibeBase64,
                 pieDePaginaBase64
             ] = await Promise.all([
-                fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
                 fetchImageAsBase64(informe.entregaFirma || ''),
                 fetchImageAsBase64(informe.recibeFirma || ''),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
             
-            if (!headerImageBase64) throw new Error("No se pudo cargar la imagen del encabezado.");
-            const headerImgProps = pdf.getImageProperties(headerImageBase64);
-            const headerImgHeight = (contentWidth * headerImgProps.height) / headerImgProps.width;
-
-            let y = margin + headerImgHeight + 2;
-
-            const addHeaderAndFooter = () => {
-                const totalPages = (pdf as any).internal.getNumberOfPages();
-                for (let i = 1; i <= totalPages; i++) {
-                    pdf.setPage(i);
-                    // Add header
-                    if (headerImageBase64) {
-                        pdf.addImage(headerImageBase64, 'PNG', margin, margin, contentWidth, headerImgHeight);
-                    }
-                    // Add footer
-                    if (pieDePaginaBase64) {
-                        const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
-                        const footerAspectRatio = footerImgProps.height / footerImgProps.width;
-                        const footerPdfHeight = contentWidth * footerAspectRatio;
-                        pdf.addImage(pieDePaginaBase64, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
-                    }
-                }
-            };
+            let y = margin;
             
+            // --- HEADER TABLE ---
+            (pdf as any).autoTable({
+                startY: y,
+                body: [
+                    [
+                        { content: 'SISTEMA DE CALIDAD', rowSpan: 2, styles: { halign: 'left', valign: 'top', fontStyle: 'bold', fontSize: 8 } },
+                        { content: 'EDICIÓN:', styles: { fontSize: 8 } },
+                        { content: 'CÓDIGO:', styles: { fontSize: 8 } },
+                    ],
+                    [
+                        { content: 'FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO', styles: { fontStyle: 'bold', fontSize: 8 } },
+                        { content: 'FECHA: 08-03-2019', styles: { fontSize: 8 } },
+                    ],
+                ],
+                theme: 'grid',
+                styles: { cellPadding: 1.5, lineWidth: 0.1, lineColor: [100, 100, 100] },
+                tableWidth: 'auto',
+                columnStyles: {
+                    0: { cellWidth: contentWidth * 0.25 },
+                    1: { cellWidth: contentWidth * 0.50 },
+                    2: { cellWidth: contentWidth * 0.25 },
+                },
+                margin: { left: margin, right: margin }
+            });
+
+            y = (pdf as any).lastAutoTable.finalY + 5; // Start content below the header table
+
             const addAutoTableWithPageCheck = (options: any) => {
-                (pdf as any).autoTable({ 
-                    ...options, 
+                const headerAndFooterHeight = 40; // Approximate height for header/footer
+                (pdf as any).autoTable({
+                    ...options,
                     startY: y,
-                    didDrawPage: (data) => {
-                        y = data.cursor?.y ?? margin; 
+                    pageBreak: 'auto',
+                    didDrawPage: (data: any) => {
+                        y = data.cursor?.y ?? margin;
                     },
-                    margin: { top: margin + headerImgHeight + 2, bottom: margin + footerHeight }
+                    margin: { top: margin, bottom: footerHeight }
                 });
                 y = (pdf as any).lastAutoTable.finalY + 3;
             };
 
-             const addSectionWithPageCheck = (title: string, content: string) => {
-                const textLines = pdf.splitTextToSize(content || 'N/A', contentWidth - 4);
-                const textHeight = textLines.length * (pdf.getFontSize() * 0.45);
+            const addSectionWithPageCheck = (title: string, content: string) => {
+                const textLines = pdf.splitTextToSize(content || 'N/A', contentWidth - 4); // Subtract padding
+                const textHeight = textLines.length * (pdf.getFontSize() * 0.45); // Approximate line height
                 const headerHeight = 8;
                 const cellPadding = 4;
                 const totalHeight = headerHeight + textHeight + cellPadding;
-
+            
                 if (y + totalHeight > pageHeight - footerHeight - margin) {
                     pdf.addPage();
-                    y = margin + headerImgHeight + 2;
+                    y = margin;
                 }
+                
                 addAutoTableWithPageCheck({
                     head: [[title]],
                     body: [[content || 'N/A']],
@@ -167,12 +173,12 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                         { content: `Cargo del Trabajador: ${informe.cargoTrabajador || 'N/A'}` }
                     ],
                     [
-                        { content: `Nombre del Auxiliar de Servicios TI: ${informe.nombreAuxiliar || 'N/A'}` },
-                        { content: `Oficina de trabajo: ${informe.oficinaTrabajo || 'N/A'}`, colSpan: 2 }
+                        { content: `Nombre del Auxiliar de Servicios TI: ${informe.nombreAuxiliar || 'N/A'}`, colSpan: 2 },
+                        { content: `Oficina de trabajo: ${informe.oficinaTrabajo || 'N/A'}` }
                     ],
                     [
-                        { content: `Fecha de entrega de equipo: ${informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'PPP', { locale: es }) : 'N/A'}`},
-                        { content: `Tiene Acta de responsabilidad de equipo: SI (${informe.tieneActa === 'si' ? 'X' : ' '}) NO (${informe.tieneActa === 'no' ? 'X' : ' '})`, colSpan: 2},
+                        { content: `Fecha de entrega de equipo: ${informe.fechaEntregaEquipo ? format(new Date(informe.fechaEntregaEquipo), 'PPP', { locale: es }) : 'N/A'}`, colSpan: 2 },
+                        { content: `Tiene Acta de responsabilidad de equipo: SI (${informe.tieneActa === 'si' ? 'X' : ' '}) NO (${informe.tieneActa === 'no' ? 'X' : ' '})`},
                     ],
                     [
                         { content: `Fecha y hora del evento que ocasionó el daño: ${informe.fechaHoraEvento ? format(new Date(informe.fechaHoraEvento), 'PPP', { locale: es }) : ''} ${informe.horaEvento || ''}` },
@@ -216,7 +222,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                      if (base64) {
                          if (y + photoSize > pageHeight - footerHeight - margin) {
                              pdf.addPage();
-                             y = margin + headerImgHeight + 2;
+                             y = margin;
                              photoX = margin;
                          }
                          if (photoX + photoSize > pageWidth - margin) {
@@ -224,7 +230,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                              photoX = margin;
                               if (y + photoSize > pageHeight - footerHeight - margin) {
                                  pdf.addPage();
-                                 y = margin + headerImgHeight + 2;
+                                 y = margin;
                              }
                          }
                          pdf.addImage(base64, 'JPEG', photoX, y, photoSize, photoSize);
@@ -237,7 +243,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const signatureBlockHeight = 45; 
             if (y + signatureBlockHeight > pageHeight - footerHeight - margin) {
               pdf.addPage();
-              y = margin + headerImgHeight + 2;
+              y = margin;
             }
             
             pdf.text("Entrega:", margin, y);
@@ -258,7 +264,18 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             pdf.text(informe.entregaCargo || '', margin, y);
             pdf.text(informe.recibeCargo || '', pageWidth / 2 + margin / 2, y);
 
-            addHeaderAndFooter();
+            // Add footer to all pages
+            const totalPages = (pdf as any).internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                pdf.setPage(i);
+                if (pieDePaginaBase64) {
+                    const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
+                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                    const footerPdfHeight = contentWidth * footerAspectRatio;
+                    pdf.addImage(pieDePaginaBase64, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
+                }
+            }
+
 
             const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : informe.id;
             pdf.save(`informe-tecnico-${safeConsecutivo}.pdf`);
