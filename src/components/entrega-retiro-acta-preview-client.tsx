@@ -22,11 +22,16 @@ interface EntregaRetiroActaPreviewClientProps {
 async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     if (!url) return null;
     try {
-        // Use a reliable image proxy to bypass CORS issues
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url.replace(/^data:image\/\w+;base64,/, ''))}`;
-        const response = await fetch(url.startsWith('data:') ? url : proxyUrl);
+        // Handle blob URLs, data URLs, and external URLs appropriately
+        let finalUrl = url;
+        if (!url.startsWith('data:') && !url.startsWith('blob:')) {
+            finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        }
+        
+        const response = await fetch(finalUrl);
+
         if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
+            console.error(`Failed to fetch image from ${url}: ${response.status} ${response.statusText}`);
             return null;
         }
         const arrayBuffer = await response.arrayBuffer();
