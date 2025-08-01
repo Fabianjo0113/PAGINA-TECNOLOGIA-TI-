@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import Image from 'next/image';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
-import { Form } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { auth } from "@/lib/firebase";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -33,18 +33,20 @@ interface InformeTecnicoFormProps {
   isLoading?: boolean;
 }
 
-const MultiSelectDropdown = ({
-  options,
-  selected,
-  onToggle,
-  placeholder,
-  readOnly
-}: {
+interface MultiSelectDropdownProps {
   options: string[],
   selected: Record<string, boolean>,
   onToggle: (option: string, isSelected: boolean) => void,
   placeholder: string,
   readOnly?: boolean
+}
+
+const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
+  options,
+  selected,
+  onToggle,
+  placeholder,
+  readOnly
 }) => {
     const [open, setOpen] = useState(false);
     const selectedOptions = Object.keys(selected).filter(key => selected[key]);
@@ -624,4 +626,3 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
-
