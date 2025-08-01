@@ -152,21 +152,19 @@ export default function CronogramaPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-            <div className="xl:col-span-3 border rounded-md p-0 overflow-x-auto">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div className="xl:col-span-2 flex justify-center border rounded-md p-4">
               <CalendarComponent
                 mode="single"
                 selected={date}
                 onSelect={setDate}
-                className="w-full"
-                classNames={{
-                  months: "flex flex-wrap justify-center gap-4",
-                  month: "border rounded-md p-2",
-                }}
-                numberOfMonths={12}
+                className="w-full max-w-md"
                 modifiers={{ scheduled: scheduledDays }}
                 modifiersClassNames={{ scheduled: 'bg-primary/20 rounded-full' }}
                 locale={es}
+                fromYear={2020}
+                toYear={2030}
+                captionLayout="dropdown-nav"
               />
             </div>
             <div className="xl:col-span-1">
