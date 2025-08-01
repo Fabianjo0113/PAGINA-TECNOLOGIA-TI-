@@ -460,7 +460,7 @@ export const InformeTecnicoDataSchema = z.object({
   diagnosticoTecnico: z.string().optional().default(''),
   accionRecomendada: z.string().optional().default(''),
 
-  fotos: z.array(z.string()).optional().default([]),
+  fotos: z.array(z.string().url()).optional().default([]),
 
   entregaNombre: z.string().optional().default(''),
   entregaCargo: z.string().optional().default(''),
