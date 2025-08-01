@@ -453,7 +453,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
               
               <table className="w-full text-xs border-collapse border border-black mt-4">
                   <thead>
-                      <tr className="border-b border-black bg-gray-100">
+                      <tr className="border-b border-black bg-gray-200">
                           <th className="p-2 text-left font-semibold">Forma del evento: <span className="font-normal">Seleccione una o más opciones sobre cómo ocurrió el evento.</span></th>
                       </tr>
                   </thead>
@@ -493,7 +493,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
 
               <table className="w-full text-xs border-collapse border border-black mt-4">
                   <thead>
-                      <tr className="border-b border-black bg-gray-100">
+                      <tr className="border-b border-black bg-gray-200">
                           <th className="p-2 text-left font-semibold">Marque las partes del equipo de cómputo que se afectaron:</th>
                       </tr>
                   </thead>
@@ -527,7 +527,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
 
               <table className="w-full text-xs border-collapse border border-black mt-4">
                 <tbody>
-                  <tr className="border-b border-black bg-gray-100">
+                  <tr className="border-b border-black bg-gray-200">
                     <td className="p-2 font-semibold">DIAGNOSTICO TECNICO DETALLADO AUXILIAR TI:</td>
                   </tr>
                   <tr className="border-b border-black">
@@ -537,7 +537,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                       )}/>
                     </td>
                   </tr>
-                  <tr className="border-b border-black bg-gray-100">
+                  <tr className="border-b border-black bg-gray-200">
                     <td className="p-2 font-semibold">acción recomendada</td>
                   </tr>
                   <tr className="border-b border-black">
@@ -547,7 +547,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                       )}/>
                     </td>
                   </tr>
-                  <tr className="bg-gray-100 border-b border-black">
+                  <tr className="bg-gray-200 border-b border-black">
                     <td className="p-2 font-semibold">Fotos &lt;Tome fotografías del equipo de cómputo y partes afectadas de tal forma que permita la evaluación del daño por parte de la Gerencia Administrativa&gt;</td>
                   </tr>
                   <tr>
