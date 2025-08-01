@@ -168,11 +168,21 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             y = (pdf as any).lastAutoTable.finalY + 5;
 
             const addSection = (title: string, content: string) => {
+                const textLines = pdf.splitTextToSize(content, contentWidth - 4); // -4 for cell padding
+                const textHeight = textLines.length * (pdf.getFontSize() * 0.352778) + 8; // Approx height + padding
+                const headerHeight = 8;
+                const totalHeight = headerHeight + textHeight;
+
+                if (y + totalHeight > pageHeight - margin - 20) { // Check space for section + footer
+                    pdf.addPage();
+                    y = margin;
+                }
+
                 (pdf as any).autoTable({
                     startY: y,
                     head: [[title]],
                     body: [[content]],
-                    theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5 },
+                    theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, cellWidth: 'wrap' },
                     headStyles: { fontStyle: 'bold', fillColor: [220, 220, 220] },
                     margin: { left: margin, right: margin }
                 });
