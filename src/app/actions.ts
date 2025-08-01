@@ -1,7 +1,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData, TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum, MantenimientoProgramadoSchema, type MantenimientoProgramadoData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, UserProfileSchema, type UserProfileData, ViaticosDataSchema, type ViaticosData, TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -1699,5 +1699,108 @@ export async function getMantenimientosProgramados(): Promise<(MantenimientoProg
   } catch (error) {
     console.error("Error fetching mantenimientos programados: ", error);
     return [];
+  }
+}
+
+// --- Informe Tecnico Actions ---
+export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = InformeTecnicoDataSchema.safeParse(data);
+  if (!validation.success) {
+    console.error("Validation failed for InformeTecnico:", validation.error.issues);
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'informesTecnicosConsecutivo');
+  let consecutivoFormattedForToast = 'N/A';
+
+  try {
+    const newInformeId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextConsecutivoValue = 1;
+      if (counterSnap.exists()) {
+        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+
+      const consecutivoFormatted = `IT-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      consecutivoFormattedForToast = consecutivoFormatted;
+
+      const payload = {
+        ...validation.data,
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+        fechaInforme: validation.data.fechaInforme ? Timestamp.fromDate(new Date(validation.data.fechaInforme)) : Timestamp.now(),
+        fechaEntregaEquipo: validation.data.fechaEntregaEquipo ? Timestamp.fromDate(new Date(validation.data.fechaEntregaEquipo)) : null,
+        fechaHoraEvento: validation.data.fechaHoraEvento ? Timestamp.fromDate(new Date(validation.data.fechaHoraEvento)) : null,
+      };
+
+      const newInformeRef = doc(collection(db, 'informesTecnicos'));
+      transaction.set(newInformeRef, payload);
+
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      return newInformeRef.id;
+    });
+
+    revalidatePath('/gestion-actas/informe-tecnico/historial');
+    revalidatePath(`/gestion-actas/informe-tecnico/${newInformeId}`);
+    return { id: newInformeId, consecutivoPlaceholder: consecutivoFormattedForToast };
+
+  } catch (error: any) {
+    console.error("Error saving informe técnico with transaction: ", error);
+    let detailedErrorMessage = 'An unknown error occurred during the transaction.';
+    if (error instanceof Error) {
+        detailedErrorMessage = error.message;
+    }
+    return { error: `Failed to save informe. Details: ${detailedErrorMessage}` };
+  }
+}
+
+export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id: string })[]> {
+  try {
+    const informesCollection = collection(db, 'informesTecnicos');
+    const q = query(informesCollection, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
+        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
+      } as InformeTecnicoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching informes técnicos: ", error);
+    return [];
+  }
+}
+
+export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'informesTecnicos', id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
+        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
+      } as InformeTecnicoData & { id: string };
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching informe técnico: ", error);
+    return null;
   }
 }

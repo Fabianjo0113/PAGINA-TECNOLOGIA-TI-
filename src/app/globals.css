@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -137,11 +138,11 @@ body {
     print-color-adjust: exact;
   }
 
-  body > *:not(.acta-preview-container):not(.remision-preview-container) {
+  body > *:not(.acta-preview-container):not(.remision-preview-container):not(.informe-tecnico-container) {
     display: none !important;
   }
 
-  .acta-preview-container, .remision-preview-container {
+  .acta-preview-container, .remision-preview-container, .informe-tecnico-container {
     visibility: visible !important;
     position: absolute !important;
     left: 0 !important;
@@ -153,7 +154,8 @@ body {
 
   /* Apply a subset of the PDF styles for direct browser printing */
   .acta-preview-container form .card,
-  .remision-preview-container form .card {
+  .remision-preview-container form .card,
+  .informe-tecnico-container form .card {
     box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
@@ -164,8 +166,7 @@ body {
     border-radius: 0 !important;
   }
 
-  .acta-preview-container .print-hide,
-  .remision-preview-container .print-hide {
+  .print-hide {
     display: none !important;
   }
   

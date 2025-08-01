@@ -71,7 +71,7 @@ export default function HistorialInformesPage() {
                     <TableCell>{informe.documentoIdentidad || 'N/A'}</TableCell>
                     <TableCell>{informe.lugarEvento || 'N/A'}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" asChild disabled>
+                      <Button variant="outline" size="sm" asChild>
                         <Link href={`/gestion-actas/informe-tecnico/${informe.id}`}>
                           <Eye className="mr-2 h-4 w-4" /> Ver
                         </Link>
@@ -87,4 +87,5 @@ export default function HistorialInformesPage() {
     </div>
   );
 }
+
 
