@@ -20,10 +20,12 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
+        // Data URLs are already base64, so just return them
         if (url.startsWith('data:image')) {
             return url;
         }
 
+        // For external URLs, use a CORS proxy
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         
@@ -72,20 +74,20 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             let y = margin;
 
             // --- Header Images ---
-             const [encabezadoImg, supersaludLogo, pieDePagina] = await Promise.all([
-                fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
+            const [headerImgBase64, supersaludLogo, pieDePagina] = await Promise.all([
+                fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
                 fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
             
-            if (encabezadoImg) {
-                const headerImgProps = pdf.getImageProperties(encabezadoImg);
+            if (headerImgBase64) {
+                const headerImgProps = pdf.getImageProperties(headerImgBase64);
                 const headerAspectRatio = headerImgProps.height / headerImgProps.width;
                 const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
-                pdf.addImage(encabezadoImg, 'PNG', margin, y, pageWidth - margin * 2, headerPdfHeight);
+                pdf.addImage(headerImgBase64, 'PNG', margin, y, pageWidth - margin * 2, headerPdfHeight);
                 y += headerPdfHeight + 2;
             } else {
-                console.warn("Encabezado image failed to load.");
+                console.warn("Header image failed to load.");
             }
 
             // --- Header Table ---
