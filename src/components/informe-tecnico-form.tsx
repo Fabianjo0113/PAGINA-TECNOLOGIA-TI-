@@ -126,7 +126,6 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   const [isFechaEntregaOpen, setIsFechaEntregaOpen] = useState(false);
   const [isFechaEventoOpen, setIsFechaEventoOpen] = useState(false);
   
-  const [imagePreviews, setImagePreviews] = useState<string[]>(initialData?.fotos || []);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
@@ -153,10 +152,6 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
       otraParteCual: '',
       diagnosticoTecnico: '',
       accionRecomendada: '',
-      entregaNombre: '',
-      entregaCargo: '',
-      recibeNombre: '',
-      recibeCargo: '',
       fotos: [],
       ...initialData,
       fechaInforme: initialData?.fechaInforme ? new Date(initialData.fechaInforme) : new Date(),
@@ -198,9 +193,19 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
         const files = Array.from(event.target.files);
-        const newPreviews = files.map(file => URL.createObjectURL(file));
-        setImagePreviews(prev => [...prev, ...newPreviews]);
-        // Here you would also store the file objects if you were to upload them
+        const filePromises = files.map(file => {
+            return new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result as string);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        });
+
+        Promise.all(filePromises).then(base64Strings => {
+            const currentPhotos = getValues('fotos') || [];
+            setValue('fotos', [...currentPhotos, ...base64Strings]);
+        });
     }
   };
 
@@ -267,7 +272,6 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
         ...data,
         entregaFirma,
         recibeFirma,
-        fotos: imagePreviews, // Store base64 previews for now
     };
 
     await onSubmit(payload);
@@ -569,9 +573,9 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                             />
                           </div>
                         )}
-                        {imagePreviews.length > 0 && (
+                        {watch('fotos').length > 0 && (
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                            {imagePreviews.map((src, index) => (
+                            {watch('fotos').map((src, index) => (
                               <div key={index} className="relative aspect-square">
                                 <Image src={src} alt={`Vista previa ${index + 1}`} fill className="object-cover rounded-md" />
                               </div>
@@ -626,3 +630,4 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
+
