@@ -20,16 +20,27 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // Handle blob URLs, data URLs, and external URLs appropriately
+        if (url.startsWith('blob:')) {
+             const response = await fetch(url);
+             const blob = await response.blob();
+             return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result as string);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+        
         let finalUrl = url;
-        if (!url.startsWith('data:') && !url.startsWith('blob:')) {
+        if (!url.startsWith('data:')) {
+            // Using a CORS proxy for external images
             finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         }
         
         const response = await fetch(finalUrl);
 
         if (!response.ok) {
-            console.error(`Failed to fetch image from ${url}: ${response.status} ${response.statusText}`);
+            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
             return null;
         }
         const blob = await response.blob();
@@ -44,6 +55,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         return null;
     }
 };
+
 
 export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
     const [isDownloading, setIsDownloading] = useState(false);
@@ -60,8 +72,8 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 format: 'letter',
             });
             const margin = 10;
-            const headerHeight = 30; // Reserve space for the header
-            const footerHeight = 15; // Reserve space for the footer
+            const headerHeight = 35;
+            const footerHeight = 15;
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
             const contentWidth = pageWidth - margin * 2;
@@ -167,8 +179,8 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             const addSection = (title: string, content: string) => {
                 const textLines = pdf.splitTextToSize(content, contentWidth - 4); // -4 for cell padding
                 const textHeight = textLines.length * (pdf.getFontSize() * 0.352778) + 8; // Approx height + padding
-                const headerHeight = 8;
-                const totalHeight = headerHeight + textHeight;
+                const headerHeightTable = 8;
+                const totalHeight = headerHeightTable + textHeight;
 
                 if (y + totalHeight > pageHeight - footerHeight - margin) {
                     pdf.addPage();
