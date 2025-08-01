@@ -57,10 +57,12 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 format: 'letter',
             });
             const margin = 10;
+            const headerHeight = 30; // Reserve space for the header
+            const footerHeight = 15; // Reserve space for the footer
             const pageWidth = pdf.internal.pageSize.getWidth();
             const pageHeight = pdf.internal.pageSize.getHeight();
             const contentWidth = pageWidth - margin * 2;
-            let y = margin;
+            let y = headerHeight;
 
             const [
                 headerImageBase64,
@@ -73,14 +75,6 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 fetchImageAsBase64(informe.recibeFirma || ''),
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
-
-            if (headerImageBase64) {
-                const imgProps = pdf.getImageProperties(headerImageBase64);
-                const aspectRatio = imgProps.height / imgProps.width;
-                const imgHeight = contentWidth * aspectRatio;
-                pdf.addImage(headerImageBase64, 'PNG', margin, y, contentWidth, imgHeight);
-                y += imgHeight;
-            }
             
             // Add the quality system header table
             (pdf as any).autoTable({
@@ -173,9 +167,9 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 const headerHeight = 8;
                 const totalHeight = headerHeight + textHeight;
 
-                if (y + totalHeight > pageHeight - margin - 20) { // Check space for section + footer
+                if (y + totalHeight > pageHeight - footerHeight - margin) {
                     pdf.addPage();
-                    y = margin;
+                    y = headerHeight;
                 }
 
                 (pdf as any).autoTable({
@@ -202,16 +196,16 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 const photoSize = (contentWidth - 10) / 3; // 3 photos per row with some gap
                 for (const base64 of photoBase64s) {
                     if (base64) {
-                        if (y + photoSize > pageHeight - margin - 20) { // Check space for photo and footer
+                        if (y + photoSize > pageHeight - footerHeight - margin) {
                             pdf.addPage();
-                            y = margin;
+                            y = headerHeight;
                         }
                         if (photoX + photoSize > pageWidth - margin) {
                             y += photoSize + 5;
                             photoX = margin;
-                             if (y + photoSize > pageHeight - margin - 20) {
+                             if (y + photoSize > pageHeight - footerHeight - margin) {
                                 pdf.addPage();
-                                y = margin;
+                                y = headerHeight;
                             }
                         }
                         pdf.addImage(base64, 'JPEG', photoX, y, photoSize, photoSize);
@@ -222,7 +216,11 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             }
 
             // Signatures
-            const signatureY = y > pageHeight - 70 ? (pdf.addPage(), margin) : y;
+            let signatureY = y;
+            if (signatureY > pageHeight - 70) {
+              pdf.addPage();
+              signatureY = headerHeight;
+            }
             pdf.text("Entrega:", margin, signatureY);
             pdf.text("Recibe:", pageWidth / 2 + margin / 2, signatureY);
             
@@ -237,10 +235,18 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             pdf.text(informe.recibeNombre || '', pageWidth / 2 + margin / 2, signatureY + 40);
             pdf.text(informe.recibeCargo || '', pageWidth / 2 + margin / 2, signatureY + 45);
 
-            // Footer on all pages
+            // Footer and Header on all pages
             const totalPages = (pdf as any).internal.getNumberOfPages();
             for (let i = 1; i <= totalPages; i++) {
                 pdf.setPage(i);
+                // Header
+                if (headerImageBase64) {
+                    const imgProps = pdf.getImageProperties(headerImageBase64);
+                    const aspectRatio = imgProps.height / imgProps.width;
+                    const imgHeight = contentWidth * aspectRatio;
+                    pdf.addImage(headerImageBase64, 'PNG', margin, margin, contentWidth, imgHeight);
+                }
+                // Footer
                 if (pieDePaginaBase64) {
                     const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
                     const footerAspectRatio = footerImgProps.height / footerImgProps.width;
@@ -248,7 +254,6 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                     pdf.addImage(pieDePaginaBase64, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
                 }
             }
-
 
             const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : informe.id;
             pdf.save(`informe-tecnico-${safeConsecutivo}.pdf`);
