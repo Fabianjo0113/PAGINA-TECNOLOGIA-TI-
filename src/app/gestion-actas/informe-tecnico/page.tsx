@@ -10,7 +10,7 @@ import { useState, useRef } from "react";
 import { useForm, Controller } from 'react-hook-form';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Search, Loader2, Upload } from "lucide-react";
+import { CalendarIcon, Search, Loader2, Upload, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ import { findInventarioByCedula } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import Image from 'next/image';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 
 
 type InformeTecnicoFormData = {
@@ -57,6 +58,9 @@ export default function InformeTecnicoPage() {
   
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
+  const recibeSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
 
   const { control, handleSubmit, setValue, getValues } = useForm<InformeTecnicoFormData>({
     defaultValues: {
@@ -377,7 +381,7 @@ export default function InformeTecnicoPage() {
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
                           {imagePreviews.map((src, index) => (
                             <div key={index} className="relative aspect-square">
-                              <Image src={src} alt={`Vista previa ${index + 1}`} layout="fill" className="object-cover rounded-md" />
+                              <Image src={src} alt={`Vista previa ${index + 1}`} fill className="object-cover rounded-md" />
                             </div>
                           ))}
                         </div>
@@ -398,10 +402,10 @@ export default function InformeTecnicoPage() {
               <tbody>
                 <tr>
                   <td className="p-2 border-r border-black h-24 align-top">
-                    {/* Signature pad placeholder */}
+                     <SignatureCanvas ref={entregaSignatureCanvasRef} width={400} height={80} className="w-full h-full bg-gray-100" />
                   </td>
                   <td className="p-2 align-top">
-                    {/* Signature pad placeholder */}
+                     <SignatureCanvas ref={recibeSignatureCanvasRef} width={400} height={80} className="w-full h-full bg-gray-100" />
                   </td>
                 </tr>
                 <tr className="border-t border-black">
