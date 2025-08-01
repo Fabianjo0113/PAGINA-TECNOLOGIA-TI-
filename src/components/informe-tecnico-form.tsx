@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
@@ -8,10 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Search, Loader2, Upload, Save, ChevronsUpDown, Check } from "lucide-react";
+import { CalendarIcon, Search, Loader2, Upload, Save, ChevronsUpDown, Check, X } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -23,7 +23,7 @@ import Image from 'next/image';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { Form } from "@/components/ui/form";
 import { auth } from "@/lib/firebase";
-
+import { Badge } from "@/components/ui/badge";
 
 interface InformeTecnicoFormProps {
   initialData?: Partial<InformeTecnicoData>;
@@ -31,6 +31,87 @@ interface InformeTecnicoFormProps {
   onSubmit?: (data: InformeTecnicoData) => Promise<void>;
   isLoading?: boolean;
 }
+
+const MultiSelectDropdown = ({
+  options,
+  selected,
+  onToggle,
+  placeholder,
+  readOnly
+}: {
+  options: string[],
+  selected: Record<string, boolean>,
+  onToggle: (option: string, isSelected: boolean) => void,
+  placeholder: string,
+  readOnly?: boolean
+}) => {
+    const [open, setOpen] = useState(false);
+    const selectedOptions = Object.keys(selected).filter(key => selected[key]);
+
+    if (readOnly) {
+        return (
+            <div className="flex flex-wrap gap-1">
+                {selectedOptions.length > 0 ? (
+                    selectedOptions.map(option => <Badge key={option} variant="secondary">{option}</Badge>)
+                ) : (
+                    <p className="text-xs text-muted-foreground">No hay selecciones.</p>
+                )}
+            </div>
+        );
+    }
+    
+    return (
+        <div className="space-y-2">
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={open}
+                        className="w-full justify-between font-normal"
+                    >
+                        {placeholder}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                    <Command>
+                        <CommandInput placeholder="Buscar opción..." />
+                        <CommandList>
+                            <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+                            <CommandGroup>
+                                {options.map((option) => (
+                                    <CommandItem
+                                        key={option}
+                                        value={option}
+                                        onSelect={() => onToggle(option, !selected[option])}
+                                    >
+                                        <Check className={cn("mr-2 h-4 w-4", selected[option] ? "opacity-100" : "opacity-0")} />
+                                        {option}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
+             <div className="flex flex-wrap gap-1">
+                {selectedOptions.map(option => (
+                    <Badge key={option} variant="secondary" className="flex items-center gap-1">
+                        {option}
+                        <button
+                            type="button"
+                            className="rounded-full hover:bg-muted-foreground/20"
+                            onClick={() => onToggle(option, false)}
+                        >
+                            <X className="h-3 w-3" />
+                        </button>
+                    </Badge>
+                ))}
+            </div>
+        </div>
+    );
+};
 
 
 export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, isLoading = false }: InformeTecnicoFormProps) {
@@ -81,7 +162,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     }
   });
 
-  const { control, handleSubmit: handleHookSubmit, setValue, getValues } = form;
+  const { control, handleSubmit: handleHookSubmit, setValue, getValues, watch } = form;
 
   useEffect(() => {
     async function fetchMunicipios() {
@@ -304,8 +385,8 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                           <div className="grid grid-cols-3 items-center">
                               <span className="col-span-1">Tiene Acta de responsabilidad de equipo:</span>
                               <div className="col-span-2 flex items-center gap-4">
-                                  <div className="flex items-center gap-2"><Label htmlFor="acta-si">SI</Label><Checkbox id="acta-si" disabled={readOnly} checked={field.value === 'si'} onCheckedChange={(checked) => field.onChange(checked ? 'si' : null)} /></div>
-                                  <div className="flex items-center gap-2"><Label htmlFor="acta-no">NO</Label><Checkbox id="acta-no" disabled={readOnly} checked={field.value === 'no'} onCheckedChange={(checked) => field.onChange(checked ? 'no' : null)} /></div>
+                                  <div className="flex items-center gap-2"><Label htmlFor="acta-si">SI</Label><Input type="radio" id="acta-si" name="tieneActa" value="si" checked={field.value === 'si'} onChange={(e) => field.onChange(e.target.value)} disabled={readOnly} /></div>
+                                  <div className="flex items-center gap-2"><Label htmlFor="acta-no">NO</Label><Input type="radio" id="acta-no" name="tieneActa" value="no" checked={field.value === 'no'} onChange={(e) => field.onChange(e.target.value)} disabled={readOnly} /></div>
                               </div>
                           </div>
                         )}/>
@@ -337,78 +418,77 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
               </table>
               
               <table className="w-full text-xs border-collapse border border-black mt-4">
-                <thead>
-                  <tr className="border-b border-black bg-gray-100">
-                    <th colSpan={2} className="p-2 text-left font-semibold">Forma del evento: <span className="font-normal">Marque con una equis (x) la forma en que el trabajador manifiesta ocurrió el evento que ocasionó el daño al equipo de cómputo</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {eventosList.map((evento, index) => (
-                    <tr key={index} className="border-b border-black">
-                      <td className="w-10 text-center border-r border-black">
-                        <Controller name={`eventos.${evento}`} control={control} render={({ field }) => (
-                          <Checkbox id={`evento-${index}`} disabled={readOnly} checked={!!field.value} onCheckedChange={field.onChange} />
-                        )}/>
-                      </td>
-                      <td className="p-2">{evento}</td>
-                    </tr>
-                  ))}
-                  <tr className="border-b border-black">
-                    <td className="w-10 text-center border-r border-black"><Controller name="eventos.otro" control={control} render={({ field }) => <Checkbox id="evento-otro" disabled={readOnly} checked={!!field.value} onCheckedChange={field.onChange}/>} /></td>
-                    <td className="p-2 flex items-center gap-2"><span>Otro. (</span><Controller name="otroEvento" control={control} render={({ field }) => <Input {...field} disabled={readOnly} placeholder="Especifique..." className="inline-block w-full h-6 text-xs p-1" />} /><span>)</span></td>
-                  </tr>
-                  <tr>
-                      <td colSpan={2} className="p-2">
-                          <Label htmlFor="descripcion">Descripción</Label>
-                          <Controller
-                              name="descripcion"
-                              control={control}
-                              render={({ field }) => (
-                                  <Textarea
-                                      {...field}
-                                      id="descripcion"
-                                      disabled={readOnly}
-                                      placeholder="Describa detalladamente cómo ocurrió el evento..."
-                                      className="w-full h-20 text-xs p-1 border rounded-md"
-                                  />
-                              )}
-                          />
-                      </td>
-                  </tr>
-                </tbody>
+                  <thead>
+                      <tr className="border-b border-black bg-gray-100">
+                          <th className="p-2 text-left font-semibold">Forma del evento: <span className="font-normal">Seleccione una o más opciones sobre cómo ocurrió el evento.</span></th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      <tr>
+                          <td className="p-2">
+                              <MultiSelectDropdown
+                                  options={eventosList}
+                                  selected={watch('eventos') || {}}
+                                  onToggle={(option, isSelected) => {
+                                      const current = getValues('eventos') || {};
+                                      setValue('eventos', { ...current, [option]: isSelected });
+                                  }}
+                                  placeholder="Seleccionar forma(s) del evento..."
+                                  readOnly={readOnly}
+                              />
+                          </td>
+                      </tr>
+                      <tr className="border-t border-black">
+                          <td className="p-2">
+                              <Controller name="otroEvento" control={control} render={({ field }) => (
+                                <div className="flex items-center gap-2">
+                                  <Label>Otro:</Label>
+                                  <Input {...field} disabled={readOnly} placeholder="Especifique si seleccionó 'Otro'" className="h-7 text-xs flex-grow" />
+                                </div>
+                              )} />
+                          </td>
+                      </tr>
+                      <tr className="border-t border-black">
+                          <td className="p-2">
+                              <Label htmlFor="descripcion">Descripción detallada de cómo ocurrió el evento</Label>
+                              <Controller name="descripcion" control={control} render={({ field }) => <Textarea {...field} id="descripcion" disabled={readOnly} className="w-full h-20 text-xs p-1 border rounded-md" />} />
+                          </td>
+                      </tr>
+                  </tbody>
               </table>
 
               <table className="w-full text-xs border-collapse border border-black mt-4">
-                <thead>
-                  <tr className="border-b border-black bg-gray-100">
-                    <th colSpan={2} className="p-2 text-left font-semibold">Marque con una equis (x) las partes del equipo de cómputo que se afectaron:</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {partesAfectadasList.map((parte, index) => (
-                    <tr key={index} className="border-b border-black">
-                      <td className="w-10 text-center border-r border-black">
-                        <Controller name={`partesAfectadas.${parte}`} control={control} render={({ field }) => (
-                          <Checkbox id={`parte-${index}`} disabled={readOnly} checked={!!field.value} onCheckedChange={field.onChange} />
-                        )}/>
-                      </td>
-                      <td className="p-2">{parte}</td>
-                    </tr>
-                  ))}
-                  <tr className="border-b border-black">
-                    <td className="w-10 text-center border-r border-black">
-                      <Controller name="partesAfectadas.otra" control={control} render={({ field }) => (
-                        <Checkbox id="parte-otra" disabled={readOnly} checked={!!field.value} onCheckedChange={field.onChange} />
-                      )}/>
-                    </td>
-                    <td className="p-2 flex items-center gap-2">
-                      <span>Otra parte. Cual</span>
-                      <Controller name="otraParteCual" control={control} render={({ field }) => (
-                        <Input {...field} disabled={readOnly} placeholder="Especifique..." className="inline-block w-full h-6 text-xs p-1" />
-                      )}/>
-                    </td>
-                  </tr>
-                </tbody>
+                  <thead>
+                      <tr className="border-b border-black bg-gray-100">
+                          <th className="p-2 text-left font-semibold">Marque las partes del equipo de cómputo que se afectaron:</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      <tr>
+                          <td className="p-2">
+                              <MultiSelectDropdown
+                                  options={partesAfectadasList}
+                                  selected={watch('partesAfectadas') || {}}
+                                  onToggle={(option, isSelected) => {
+                                      const current = getValues('partesAfectadas') || {};
+                                      setValue('partesAfectadas', { ...current, [option]: isSelected });
+                                  }}
+                                  placeholder="Seleccionar parte(s) afectada(s)..."
+                                  readOnly={readOnly}
+                              />
+                          </td>
+                      </tr>
+                      <tr className="border-t border-black">
+                          <td className="p-2">
+                               <Controller name="otraParteCual" control={control} render={({ field }) => (
+                                 <div className="flex items-center gap-2">
+                                    <Label>Otra parte. ¿Cuál?</Label>
+                                    <Input {...field} disabled={readOnly} placeholder="Especifique..." className="inline-block w-full h-7 text-xs p-1" />
+                                 </div>
+                                )}/>
+                          </td>
+                      </tr>
+                  </tbody>
               </table>
 
               <table className="w-full text-xs border-collapse border border-black mt-4">
@@ -498,10 +578,17 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                   </tr>
                 </tbody>
               </table>
+               {!readOnly && (
+                <div className="flex justify-end mt-4">
+                    <Button type="submit" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Guardar Informe
+                    </Button>
+                </div>
+              )}
           </CardContent>
         </Card>
       </form>
     </Form>
   );
 }
-
