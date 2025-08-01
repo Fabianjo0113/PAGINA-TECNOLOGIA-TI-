@@ -10,13 +10,15 @@ import { useState, useRef } from "react";
 import { useForm, Controller } from 'react-hook-form';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Search, Loader2 } from "lucide-react";
+import { CalendarIcon, Search, Loader2, Upload } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { findInventarioByCedula } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
+import Image from 'next/image';
+
 
 type InformeTecnicoFormData = {
   fechaInforme?: Date;
@@ -52,6 +54,9 @@ export default function InformeTecnicoPage() {
   const [isFechaInformeOpen, setIsFechaInformeOpen] = useState(false);
   const [isFechaEntregaOpen, setIsFechaEntregaOpen] = useState(false);
   const [isFechaEventoOpen, setIsFechaEventoOpen] = useState(false);
+  
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { control, handleSubmit, setValue, getValues } = useForm<InformeTecnicoFormData>({
     defaultValues: {
@@ -77,6 +82,15 @@ export default function InformeTecnicoPage() {
       recibeCargo: 'Auxiliar TI BOLIVAR CENTRO',
     }
   });
+  
+  const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+        const files = Array.from(event.target.files);
+        const newPreviews = files.map(file => URL.createObjectURL(file));
+        setImagePreviews(prev => [...prev, ...newPreviews]);
+        // Here you would also store the file objects if you were to upload them
+    }
+  };
 
   const eventosList = [
     "Caída del trabajador",
@@ -344,9 +358,30 @@ export default function InformeTecnicoPage() {
                 </tr>
                  <tr>
                   <td className="p-2 h-40 align-top">
-                    {/* Placeholder for photo uploads */}
-                    <div className="w-full h-full border-2 border-dashed rounded-md flex items-center justify-center">
-                      <p className="text-muted-foreground">Área para adjuntar fotos</p>
+                    <div className="w-full h-full border-2 border-dashed rounded-md p-2 space-y-2">
+                      <div className="flex items-center justify-center">
+                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                          <Upload className="mr-2 h-4 w-4" />
+                          Adjuntar Fotos
+                        </Button>
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          multiple
+                          accept="image/*"
+                          className="hidden"
+                          onChange={handleImageFileChange}
+                        />
+                      </div>
+                      {imagePreviews.length > 0 && (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                          {imagePreviews.map((src, index) => (
+                            <div key={index} className="relative aspect-square">
+                              <Image src={src} alt={`Vista previa ${index + 1}`} layout="fill" className="object-cover rounded-md" />
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </td>
                 </tr>
