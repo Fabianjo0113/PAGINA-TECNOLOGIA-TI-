@@ -1,12 +1,9 @@
-
 "use client";
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { ArrowRight, BookOpenText, FileText, Home, Landmark, LucideIcon, Presentation, Settings, ShoppingCart, Truck, Users, Wrench, Package, Archive, FilePlus, List, PackageOpen, FileSignature, Calendar, Globe, KeyRound, Palette, Cloud, Mail, Trash2, LayoutDashboard, Wand2, Bot, Plane, ClipboardList, Briefcase, Store } from 'lucide-react';
+import { LucideIcon, BookOpenText, FileText, Settings, Truck, Wrench, Presentation, Users, Landmark, ShoppingCart } from 'lucide-react';
 
 interface MenuItem {
     href: string;
@@ -34,12 +31,6 @@ export default function MainMenuPage() {
     return (
         <div
             className="w-full min-h-full flex flex-col items-center justify-center"
-            style={{
-                backgroundImage: "url('https://i.ibb.co/VYSxwZdQ/9744.png')",
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-                backgroundRepeat: 'no-repeat',
-            }}
         >
             <header 
                 className="relative text-center w-full overflow-hidden h-64 flex flex-col justify-center items-center text-white p-4"
@@ -63,24 +54,18 @@ export default function MainMenuPage() {
             </header>
             
             <div className="w-full max-w-6xl mx-auto p-4 md:p-8">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-8 text-center">
                     {menuItems.map((item) => (
-                        <Card key={item.href} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-2">
-                           <CardHeader>
-                               <div className="w-fit mb-4">
-                                  <item.icon className="h-6 w-6 text-primary" />
-                              </div>
-                              <CardTitle>{item.label}</CardTitle>
-                              <CardDescription>{item.description}</CardDescription>
-                           </CardHeader>
-                           <CardContent className="flex-grow flex items-end">
-                               <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                                  <Link href={item.href}>
-                                      Acceder <ArrowRight className="ml-2 h-4 w-4" />
-                                  </Link>
-                               </Button>
-                           </CardContent>
-                        </Card>
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className="flex flex-col items-center justify-center gap-3 p-4 rounded-lg transition-all duration-300 ease-in-out hover:scale-110 hover:text-primary"
+                        >
+                            <div className="p-4 rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20">
+                                <item.icon className="h-10 w-10 text-primary" />
+                            </div>
+                            <span className="text-sm font-semibold text-foreground">{item.label}</span>
+                        </Link>
                     ))}
                 </div>
             </div>
