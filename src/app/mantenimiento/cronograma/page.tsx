@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados } from '@/app/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Save, Trash2, Check } from 'lucide-react';
+import { PlusCircle, Loader2, Check } from 'lucide-react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { format, eachDayOfInterval } from 'date-fns';
@@ -47,7 +47,6 @@ export default function MantenimientoCronogramaPage() {
   const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
   const [startDate, setStartDate] = useState<Date | undefined>(new Date());
   const [endDate, setEndDate] = useState<Date | undefined>(new Date());
-  const [scheduledTasks, setScheduledTasks] = useState<Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]>([]);
 
   const { toast } = useToast();
   
@@ -73,7 +72,7 @@ export default function MantenimientoCronogramaPage() {
     fetchData();
   }, []);
 
-  const handleAddTask = () => {
+  const handleAddTask = async () => {
     if (!selectedMunicipio || !startDate) {
         toast({
             title: "Datos incompletos",
@@ -105,39 +104,17 @@ export default function MantenimientoCronogramaPage() {
         municipio: selectedMunicipio,
         observaciones: 'Pendiente',
     }));
-
-    setScheduledTasks(prevTasks => [...prevTasks, ...newTasks]);
-     toast({
-        title: "Tareas Agregadas",
-        description: `${newTasks.length} tarea(s) para ${selectedMunicipio} han sido agregadas a la lista para guardar.`,
-    });
-  };
-  
-  const handleRemoveTask = (index: number) => {
-    setScheduledTasks(prevTasks => prevTasks.filter((_, i) => i !== index));
-  };
-
-  const handleSaveSchedule = async () => {
-    if (scheduledTasks.length === 0) {
-        toast({
-            title: "No hay tareas",
-            description: "Agrega al menos una tarea antes de guardar.",
-            variant: "destructive",
-        });
-        return;
-    }
     
     setIsSaving(true);
-    const result = await saveMantenimientosBatch(scheduledTasks);
+    const result = await saveMantenimientosBatch(newTasks);
     setIsSaving(false);
 
     if (result.success) {
         toast({
-            title: "Cronograma Guardado",
-            description: `${result.count} tareas de mantenimiento han sido guardadas exitosamente.`,
+            title: "Tareas Guardadas",
+            description: `${result.count} tarea(s) para ${selectedMunicipio} han sido guardadas exitosamente.`,
         });
-        setScheduledTasks([]);
-        fetchData(); // Refresh data after saving
+        await fetchData(); // Refresh data from database
     } else {
         toast({
             title: "Error al Guardar",
@@ -150,9 +127,7 @@ export default function MantenimientoCronogramaPage() {
   const tasksByMonthAndMunicipio = useMemo(() => {
     const data: Record<string, Record<string, number[]>> = {};
 
-    const allTasks = [...allScheduledTasks, ...scheduledTasks];
-
-    allTasks.forEach(task => {
+    allScheduledTasks.forEach(task => {
         const monthName = meses[new Date(task.date).getMonth()];
         const municipioName = task.municipio || 'Sin Municipio';
         const dayOfMonth = new Date(task.date).getDate();
@@ -168,7 +143,7 @@ export default function MantenimientoCronogramaPage() {
         }
     });
     return data;
-  }, [allScheduledTasks, scheduledTasks]);
+  }, [allScheduledTasks]);
 
 
   return (
@@ -200,51 +175,12 @@ export default function MantenimientoCronogramaPage() {
                     <label className="text-sm font-medium">Fecha de Salida</label>
                     <DatePicker date={endDate} setDate={setEndDate} />
                  </div>
-                <Button onClick={handleAddTask} className="w-full sm:w-auto">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
+                <Button onClick={handleAddTask} className="w-full sm:w-auto" disabled={isSaving}>
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                    {isSaving ? 'Agregando...' : 'Agregar Tarea'}
                 </Button>
             </CardContent>
         </Card>
-        
-        {scheduledTasks.length > 0 && (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Mantenimientos a Guardar</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Municipio</TableHead>
-                                <TableHead>Fecha Programada</TableHead>
-                                <TableHead>Observaciones</TableHead>
-                                <TableHead className="text-right">Acción</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {scheduledTasks.map((task, index) => (
-                                <TableRow key={index}>
-                                    <TableCell>{task.municipio}</TableCell>
-                                    <TableCell>{format(task.date, "PPP", { locale: es })}</TableCell>
-                                    <TableCell>{task.observaciones}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveTask(index)}>
-                                            <Trash2 className="h-4 w-4 text-destructive" />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                    <div className="mt-4 flex justify-end">
-                        <Button onClick={handleSaveSchedule} disabled={isSaving}>
-                            <Save className="mr-2 h-4 w-4"/>
-                            {isSaving ? "Guardando..." : "Guardar Cronograma Mensual"}
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
-        )}
 
         <Card>
             <CardHeader>
