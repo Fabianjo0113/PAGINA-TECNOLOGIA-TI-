@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -394,6 +393,7 @@ export default function TelepresenciaPage() {
                                 fromYear={new Date().getFullYear()}
                                 toYear={2040}
                                 captionLayout="dropdown-nav"
+                                holidays={holidays}
                             />
                         </DialogContent>
                     </Dialog>
@@ -406,8 +406,7 @@ export default function TelepresenciaPage() {
                             }
                         }}
                         locale={es}
-                        modifiers={{ holiday: holidays, sunday: { dayOfWeek: [0] } }}
-                        modifiersClassNames={{ holiday: 'text-red-600', sunday: 'text-red-500' }}
+                        holidays={holidays}
                         className="w-full"
                         classNames={{
                           caption_label: "capitalize hidden",

@@ -3,7 +3,7 @@
 
 import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { DayPicker, useDayPicker, useNavigation } from "react-day-picker"
+import { DayPicker, useDayPicker, useNavigation, type Matcher } from "react-day-picker"
 import { es } from 'date-fns/locale';
 
 import { cn } from "@/lib/utils"
@@ -17,12 +17,16 @@ import {
 } from "./select"
 import { format } from "date-fns"
 
-export type CalendarProps = React.ComponentProps<typeof DayPicker>
+export type CalendarProps = React.ComponentProps<typeof DayPicker> & {
+  holidays?: Matcher | Matcher[];
+};
+
 
 function Calendar({
   className,
   classNames,
   showOutsideDays = true,
+  holidays = [],
   ...props
 }: CalendarProps) {
   return (
@@ -64,6 +68,16 @@ function Calendar({
           "aria-selected:bg-accent aria-selected:text-accent-foreground",
         day_hidden: "invisible",
         ...classNames,
+      }}
+      modifiers={{
+        sunday: { dayOfWeek: [0] },
+        holiday: holidays,
+        ...props.modifiers
+      }}
+      modifiersClassNames={{
+        sunday: 'text-red-500',
+        holiday: 'text-red-500',
+        ...props.modifiersClassNames
       }}
       components={{
         IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" />,
