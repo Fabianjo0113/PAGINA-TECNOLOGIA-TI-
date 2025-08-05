@@ -234,7 +234,7 @@ export default function MantenimientoCronogramaPage() {
                                 <Table className="border border-collapse mt-4">
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">Consecutivo</TableHead>
+                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">Item</TableHead>
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">MUNICIPIO</TableHead>
                                             {renderDaysHeader(new Date(2024, mesIndex + 1, 0).getDate())}
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">ESTADO</TableHead>
@@ -242,12 +242,12 @@ export default function MantenimientoCronogramaPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio) => {
+                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio, index) => {
                                             const tasksForMunicipio = tasksByMonthAndMunicipio[mes]?.[municipio] || [];
                                             const firstTask = tasksForMunicipio[0];
                                             return (
                                                 <TableRow key={municipio}>
-                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{firstTask?.id || 'N/A'}</TableCell>
+                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{index + 1}</TableCell>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
                                                     {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksForMunicipio || [])}
                                                     <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
