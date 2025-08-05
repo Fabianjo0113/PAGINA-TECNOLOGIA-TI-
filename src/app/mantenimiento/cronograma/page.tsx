@@ -11,11 +11,27 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 const municipios = [
-  "REPELON", "SABANALARGA", "GALAPA", "JUAN DE ACOSTA", "CHINU", 
-  "SAN ANDRES SOTAVENTO", "LA APARTADA", "SAN CARLOS", "LA UNION", 
-  "MAJAGUAL", "SAN MARCOS", "SUCRE SUCRE", "PINILLOS", "ACHI", 
-  "TURBANA", "SAN JUAN NEPOMUCENO", "SANTANA", "SAN SEBASTIAN"
+  "ACHI", "ALTOS DEL ROSARIO", "ARJONA", "ARROYO HONDO", "AYAPEL",
+  "BANCO MAGDALENA", "BARANOA", "BARRANCO DE LOBA", "BETULIA", "BOGOTA",
+  "BUENAVISTA", "BUENAVISTA CORDOBA", "CALAMAR", "CAMPO DE LA CRUZ",
+  "CANALETE", "CANDELARIA", "CANAPOTE", "CERETE", "CHALAN", "CHIMA", "CHINU",
+  "CIENAGA", "CIENAGA DE ORO", "CICUCO", "COLOSO", "CORDOBA", "COROZAL",
+  "COTORRA", "EL CARMEN DE BOLIVAR", "EL GUAMO", "EL PEÑON", "GALAPA",
+  "GALERAS", "GUAMAL", "HATILLO DE LOBA", "JUAN DE ACOSTA", "LA APARTADA",
+  "LA UNION", "LORICA", "LOS PALMITOS", "MAHATES", "MAJAGUAL", "MALAMBO",
+  "MARIA LA BAJA", "MOMIL", "MOMPOX", "MONTECRISTO", "MONITOS", "MORROA",
+  "NOROSI", "NVA GRANADA", "OVEJAS", "PINILLOS", "PIVIJAY", "PLATO",
+  "PLANETA RICA", "POLONUEVO", "PTO LIBERTADOR", "PUEBLO NUEVO", "PUERTO ESCONDIDO",
+  "PURISIMA", "REGIDOR", "REPELON", "RIO VIEJO", "SABANALARGA", "SAHAGUN",
+  "SALAMINA", "SAMPUES", "SAN ANDRES SOTAVENTO", "SAN ANTERO", "SAN BERNARDO",
+  "SAN CARLOS", "SAN CRISTOBAL", "SAN ESTANISLAO", "SAN FERNANDO", "SAN JACINTO",
+  "SAN JACINTO DEL CUACA", "SAN JOSE DE URE", "SAN JUAN NEPOMUCENO", "SAN MARCOS",
+  "SAN ONOFRE", "SAN PEDRO", "SAN SEBASTIAN", "SANTA ROSA DE LIMA", "SANTANA",
+  "SIMITI", "SINCE", "SOPLAVIENTO", "SUCRE SUCRE", "SUAN", "TALAIGUA",
+  "TENERIFE", "TIERRALTA", "TIQUISIO", "TOLU", "TOLUVIEJO", "TUCHIN", "TURBACO",
+  "VALENCIA", "VALLEDUPAR", "VILLANUEVA", "ZAMBRANO"
 ];
+
 
 const meses = [
   "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", 
@@ -72,16 +88,19 @@ const CronogramaMes = ({ mes }: { mes: string }) => {
 
 export default function CronogramaAnualPage() {
 
+    const municipiosColumn1 = municipios.slice(0, Math.ceil(municipios.length / 2));
+    const municipiosColumn2 = municipios.slice(Math.ceil(municipios.length / 2));
+
   return (
     <div className="w-full space-y-4 bg-white p-4">
       <header className="mb-4">
           <h1 className="text-xl font-bold text-gray-800 text-center">CRONOGRAMA DE MANTENIMIENTOS DISPOSITIVOS TI</h1>
       </header>
 
-      <Tabs defaultValue="FEBRERO" className="w-full">
+      <Tabs defaultValue="DATA_MUNICIPIOS" className="w-full">
          <div className="flex justify-center items-end mb-4">
              <TabsList>
-                <TabsTrigger value="DATA_MUNICIPIOS" disabled>DATA_MUNICIPIOS</TabsTrigger>
+                <TabsTrigger value="DATA_MUNICIPIOS">DATA_MUNICIPIOS</TabsTrigger>
                 <TabsTrigger value="MANTE_X_MES" disabled>MANTE_X_MES</TabsTrigger>
                 {meses.map(mes => (
                   <TabsTrigger key={mes} value={mes}>{mes}</TabsTrigger>
@@ -89,9 +108,53 @@ export default function CronogramaAnualPage() {
                 <TabsTrigger value="DATA_SEDES_PRINCIPALES" disabled>DATA_SEDES_PRINCIPALES</TabsTrigger>
              </TabsList>
          </div>
+         
+         <TabsContent value="DATA_MUNICIPIOS">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Listado de Municipios</CardTitle>
+                    <CardDescription>Lista completa de municipios incluidos en el cronograma de mantenimiento.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-2 gap-x-8">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>IT</TableHead>
+                                    <TableHead>MUNICIPIO</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {municipiosColumn1.map((municipio, index) => (
+                                    <TableRow key={index}>
+                                        <TableCell>{index + 1}</TableCell>
+                                        <TableCell>{municipio}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>IT</TableHead>
+                                    <TableHead>MUNICIPIO</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {municipiosColumn2.map((municipio, index) => (
+                                    <TableRow key={index}>
+                                        <TableCell>{index + 1 + municipiosColumn1.length}</TableCell>
+                                        <TableCell>{municipio}</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
+         </TabsContent>
 
-         <TabsContent value="FEBRERO"><CronogramaMes mes="FEBRERO" /></TabsContent>
-         {meses.slice(1).map(mes => (
+         {meses.map(mes => (
            <TabsContent key={mes} value={mes}><CronogramaMes mes={mes} /></TabsContent>
          ))}
          
