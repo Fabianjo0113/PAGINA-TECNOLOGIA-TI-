@@ -5,10 +5,10 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Loader2, Calendar as CalendarIcon, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Loader2, Calendar as CalendarIcon, Edit, Trash2, ListChecks } from 'lucide-react';
 import { getMantenimientosProgramados, saveMantenimientoProgramado } from '@/app/actions';
 import type { MantenimientoProgramadoData } from '@/lib/schema';
-import { format, isSameDay } from 'date-fns';
+import { format, isSameDay, isSameMonth } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import CronogramaLoading from './loading';
 import { getColombianHolidays } from '@/lib/holidays';
+import { Badge } from '@/components/ui/badge';
 
 export default function CronogramaPage() {
   const [date, setDate] = useState<Date>(new Date());
@@ -42,8 +43,17 @@ export default function CronogramaPage() {
   const isHoliday = (day: Date) => holidays.some(h => isSameDay(h, day));
 
   const eventsForSelectedDay = useMemo(() => {
-    return events.filter(event => isSameDay(new Date(event.date), date));
+    return events
+      .filter(event => isSameDay(new Date(event.date), date))
+      .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [date, events]);
+  
+  const eventsForSelectedMonth = useMemo(() => {
+    return events
+      .filter(event => isSameMonth(new Date(event.date), date))
+      .sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [date, events]);
+
 
   const handleAddEvent = async () => {
     if (!newEventTitle.trim()) {
@@ -133,6 +143,39 @@ export default function CronogramaPage() {
                     </Card>
                 </div>
             </div>
+        </CardContent>
+      </Card>
+      
+       <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ListChecks className="h-6 w-6 text-primary" />
+            <span>Agenda Mensual - {format(date, "MMMM 'de' yyyy", { locale: es })}</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {eventsForSelectedMonth.length > 0 ? (
+            <div className="space-y-4">
+              {eventsForSelectedMonth.map(event => (
+                <div key={event.id} className="flex items-start gap-4 p-3 border rounded-lg">
+                  <div className="text-center w-16 flex-shrink-0">
+                    <p className="font-bold text-lg text-primary">{format(new Date(event.date), 'dd', { locale: es })}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{format(new Date(event.date), 'EEEE', { locale: es })}</p>
+                  </div>
+                  <div className="border-l pl-4 flex-1">
+                    <p className="font-medium">{event.title}</p>
+                    <Badge variant="outline" className="mt-1">
+                      {isHoliday(new Date(event.date)) ? 'Festivo' : 'Día Laboral'}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-8">
+              No hay mantenimientos programados para {format(date, "MMMM", { locale: es })}.
+            </p>
+          )}
         </CardContent>
       </Card>
       
