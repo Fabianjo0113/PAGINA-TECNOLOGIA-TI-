@@ -13,7 +13,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
@@ -45,7 +45,8 @@ export default function MantenimientoCronogramaPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [startDate, setStartDate] = useState<Date | undefined>(new Date());
+  const [endDate, setEndDate] = useState<Date | undefined>(new Date());
   const [scheduledTasks, setScheduledTasks] = useState<Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]>([]);
 
   const { toast } = useToast();
@@ -73,18 +74,21 @@ export default function MantenimientoCronogramaPage() {
   }, []);
 
   const handleAddTask = () => {
-    if (!selectedMunicipio || !selectedDate) {
+    if (!selectedMunicipio || !startDate) {
         toast({
             title: "Datos incompletos",
-            description: "Por favor, selecciona un municipio y una fecha.",
+            description: "Por favor, selecciona un municipio y una fecha de inicio.",
             variant: "destructive",
         });
         return;
     }
     
+    // Use endDate if available, otherwise default to startDate
+    const finalDate = endDate || startDate;
+
     const newTask: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'> = {
         title: `Mantenimiento en ${selectedMunicipio}`,
-        date: selectedDate,
+        date: finalDate,
         municipio: selectedMunicipio,
         observaciones: 'Pendiente', // Default value
     };
@@ -92,7 +96,7 @@ export default function MantenimientoCronogramaPage() {
     setScheduledTasks(prevTasks => [...prevTasks, newTask]);
      toast({
         title: "Tarea Agregada",
-        description: `Mantenimiento para ${selectedMunicipio} el ${format(selectedDate, "PPP", { locale: es })} listo para guardar.`,
+        description: `Mantenimiento para ${selectedMunicipio} el ${format(finalDate, "PPP", { locale: es })} listo para guardar.`,
     });
   };
   
@@ -154,7 +158,7 @@ export default function MantenimientoCronogramaPage() {
         <Card>
             <CardHeader>
                 <CardTitle>Programar Mantenimientos</CardTitle>
-                <CardDescription>Selecciona un municipio y una fecha para agregar una nueva tarea de mantenimiento al cronograma mensual.</CardDescription>
+                <CardDescription>Selecciona un municipio y un rango de fechas para agregar nuevas tareas de mantenimiento.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col sm:flex-row items-end gap-4">
                  <div className="grid w-full sm:w-auto sm:flex-1 gap-1.5">
@@ -171,8 +175,12 @@ export default function MantenimientoCronogramaPage() {
                     </Select>
                  </div>
                  <div className="grid w-full sm:w-auto gap-1.5">
-                    <label className="text-sm font-medium">Fecha</label>
-                    <DatePicker date={selectedDate} setDate={setSelectedDate} />
+                    <label className="text-sm font-medium">Fecha de Inicio</label>
+                    <DatePicker date={startDate} setDate={setStartDate} />
+                 </div>
+                 <div className="grid w-full sm:w-auto gap-1.5">
+                    <label className="text-sm font-medium">Fecha de Salida</label>
+                    <DatePicker date={endDate} setDate={setEndDate} />
                  </div>
                 <Button onClick={handleAddTask} className="w-full sm:w-auto">
                     <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
