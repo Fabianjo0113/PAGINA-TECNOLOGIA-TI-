@@ -5,17 +5,42 @@ import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getInventarioEquipos, saveMantenimientosBatch } from '@/app/actions';
+import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados } from '@/app/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Save, Trash2 } from 'lucide-react';
+import { PlusCircle, Save, Trash2, Calendar, Check, X } from 'lucide-react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+
+const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+
+const renderDaysHeader = (daysInMonth: number) => {
+    const headers = [];
+    for (let i = 1; i <= daysInMonth; i++) {
+        headers.push(<TableHead key={i} className="border border-slate-300 text-center text-xs p-1">{i}</TableHead>);
+    }
+    return headers;
+};
+
+const renderDaysCells = (daysInMonth: number, scheduledDays: number[]) => {
+    const cells = [];
+    for (let i = 1; i <= daysInMonth; i++) {
+        cells.push(
+            <TableCell key={i} className="border border-slate-300 text-center text-xs p-1">
+                {scheduledDays.includes(i) ? <Check className="h-4 w-4 mx-auto text-green-500" /> : ''}
+            </TableCell>
+        );
+    }
+    return cells;
+};
+
 
 export default function MantenimientoCronogramaPage() {
   const [municipios, setMunicipios] = useState<string[]>([]);
+  const [allScheduledTasks, setAllScheduledTasks] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -25,18 +50,23 @@ export default function MantenimientoCronogramaPage() {
 
   const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchMunicipios() {
-        setLoading(true);
-        const inventario = await getInventarioEquipos();
-        const uniqueMunicipios = [...new Set(inventario.map(item => item.ubicacion).filter(Boolean) as string[])];
-        setMunicipios(uniqueMunicipios.sort());
-        if (uniqueMunicipios.length > 0) {
-            setSelectedMunicipio(uniqueMunicipios[0]);
-        }
-        setLoading(false);
+  const fetchData = async () => {
+    setLoading(true);
+    const [inventario, scheduled] = await Promise.all([
+      getInventarioEquipos(),
+      getMantenimientosProgramados()
+    ]);
+    const uniqueMunicipios = [...new Set(inventario.map(item => item.ubicacion).filter(Boolean) as string[])];
+    setMunicipios(uniqueMunicipios.sort());
+    if (uniqueMunicipios.length > 0) {
+        setSelectedMunicipio(uniqueMunicipios[0]);
     }
-    fetchMunicipios();
+    setAllScheduledTasks(scheduled);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchData();
   }, []);
 
   const handleAddTask = () => {
@@ -87,6 +117,7 @@ export default function MantenimientoCronogramaPage() {
             description: `${result.count} tareas de mantenimiento han sido guardadas exitosamente.`,
         });
         setScheduledTasks([]);
+        fetchData(); // Refresh data after saving
     } else {
         toast({
             title: "Error al Guardar",
@@ -96,6 +127,25 @@ export default function MantenimientoCronogramaPage() {
     }
   };
   
+  const tasksByMonthAndMunicipio = useMemo(() => {
+    const data: Record<string, Record<string, number[]>> = {};
+    allScheduledTasks.forEach(task => {
+        const monthName = meses[new Date(task.date).getMonth()];
+        const municipioName = task.municipio || 'Sin Municipio';
+        const dayOfMonth = new Date(task.date).getDate();
+
+        if (!data[monthName]) {
+            data[monthName] = {};
+        }
+        if (!data[monthName][municipioName]) {
+            data[monthName][municipioName] = [];
+        }
+        data[monthName][municipioName].push(dayOfMonth);
+    });
+    return data;
+  }, [allScheduledTasks]);
+
+
   return (
     <div className="w-full space-y-4">
         <Card>
@@ -166,6 +216,48 @@ export default function MantenimientoCronogramaPage() {
                 </CardContent>
             </Card>
         )}
+
+        <Card>
+            <CardHeader>
+                 <CardTitle>Vista de Cronograma Mensual</CardTitle>
+                 <CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                 <Tabs defaultValue="ENERO" className="w-full">
+                    <TabsList className="grid w-full grid-cols-6 md:grid-cols-12">
+                        {meses.map(mes => (
+                            <TabsTrigger key={mes} value={mes}>{mes.substring(0,3)}</TabsTrigger>
+                        ))}
+                    </TabsList>
+                    {meses.map((mes, mesIndex) => (
+                        <TabsContent key={mes} value={mes}>
+                             <div className="overflow-x-auto">
+                                <Table className="border border-collapse mt-4">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">MUNICIPIO</TableHead>
+                                            {renderDaysHeader(new Date(2024, mesIndex + 1, 0).getDate())}
+                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">ESTADO</TableHead>
+                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">OBSERVACIONES</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {municipios.map((municipio) => (
+                                            <TableRow key={municipio}>
+                                                <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
+                                                {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksByMonthAndMunicipio[mes]?.[municipio] || [])}
+                                                <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
+                                                <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </TabsContent>
+                    ))}
+                </Tabs>
+            </CardContent>
+        </Card>
     </div>
   );
 }
