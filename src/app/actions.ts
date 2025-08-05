@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1153,6 +1152,51 @@ export async function importInventarioEquipos(items: InventarioEquipoData[]): Pr
   } catch (error: any) {
     console.error("Error importing inventory items in batch: ", error);
     return { error: `Failed to import items. Details: ${error.message}` };
+  }
+}
+
+export async function unifyScannerNames(): Promise<{success: boolean, updatedCount: number, error?: string}> {
+  const oldNames = [
+    "CANON DR-C225", 
+    "DR-C225 II", 
+    "CANON DR-C225 II", 
+    "Canon DR-C225II", 
+    "ESCANER CANON DR 225"
+  ];
+  const newName = "ESCANER CANON DR-225II";
+  const newModel = "DR-225II";
+
+  const inventarioRef = collection(db, 'inventario');
+  const batch = writeBatch(db);
+  let updatedCount = 0;
+
+  try {
+    // Query for old names in 'nombreEquipo'
+    const qNombre = query(inventarioRef, where('nombreEquipo', 'in', oldNames));
+    const nombreSnapshot = await getDocs(qNombre);
+    nombreSnapshot.forEach(doc => {
+      batch.update(doc.ref, { nombreEquipo: newName, modelo: newModel });
+      updatedCount++;
+    });
+
+    // Query for old names in 'modelo'
+    const qModelo = query(inventarioRef, where('modelo', 'in', oldNames));
+    const modeloSnapshot = await getDocs(qModelo);
+    modeloSnapshot.forEach(doc => {
+      // Check if we already updated this doc to avoid duplicate counts
+      if (!nombreSnapshot.docs.some(d => d.id === doc.id)) {
+        batch.update(doc.ref, { nombreEquipo: newName, modelo: newModel });
+        updatedCount++;
+      }
+    });
+
+    await batch.commit();
+    console.log(`Successfully updated ${updatedCount} documents.`);
+    revalidatePath('/inventario');
+    return { success: true, updatedCount };
+  } catch (error: any) {
+    console.error("Error unifying scanner names: ", error);
+    return { success: false, updatedCount: 0, error: error.message };
   }
 }
 
