@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag } from 'lucide-react';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat } from 'lucide-react';
 import Link from 'next/link';
 
 interface ProjectPoint {
@@ -40,7 +40,7 @@ const projectPoints: ProjectPoint[] = [
     icon: Search,
     title: "2. Justificación",
     content: (
-      <Accordion type="single" className="w-full">
+      <Accordion type="single" collapsible className="w-full">
         <AccordionItem value="item-1">
           <AccordionTrigger>Problemática y Solución</AccordionTrigger>
           <AccordionContent>
@@ -159,31 +159,84 @@ const projectPoints: ProjectPoint[] = [
   },
   {
     icon: DollarSign,
-    title: "8. Recursos",
+    title: "8. Recursos y Costos",
     content: (
-       <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-         <li><strong>Humanos:</strong> Equipo de desarrollo de TI (Fabian Carbal Gonzalez y Jose Dominguez Madera), líderes de proceso para la definición de requerimientos y auxiliares de soporte como usuarios clave para pruebas y retroalimentación.</li>
-         <li><strong>Tecnológicos:</strong> Firebase Studio (Entorno de Desarrollo), Google Firebase (Firestore, Authentication, Storage), Next.js, React, TypeScript y Tailwind CSS.</li>
-       </ul>
+       <Accordion type="multiple" defaultValue={['recursos']} className="w-full">
+        <AccordionItem value="recursos">
+          <AccordionTrigger>Recursos Tecnológicos y Humanos</AccordionTrigger>
+          <AccordionContent>
+             <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+               <li><strong>Humanos:</strong> Equipo de desarrollo de TI (Fabian Carbal Gonzalez y Jose Dominguez Madera), líderes de proceso para la definición de requerimientos y auxiliares de soporte como usuarios clave para pruebas y retroalimentación.</li>
+               <li><strong>Tecnológicos:</strong> Firebase Studio (Entorno de Desarrollo), Google Firebase (Firestore, Authentication, Storage), Next.js, React, TypeScript y Tailwind CSS.</li>
+             </ul>
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="costos">
+          <AccordionTrigger>Análisis de Costos (Firebase)</AccordionTrigger>
+          <AccordionContent>
+            <p className="text-muted-foreground">El proyecto utiliza el ecosistema de **Google Firebase**, lo que ofrece una estructura de costos altamente eficiente y escalable.</p>
+            <p className="mt-2 text-muted-foreground"><strong>Estado Actual (Plan Spark - Gratuito):</strong> Actualmente, el portal opera completamente dentro de los límites del plan gratuito de Firebase. Esto significa que **no hay costos operativos recurrentes**. Este plan incluye generosas cuotas para:</p>
+            <ul className="list-disc list-inside space-y-1 text-muted-foreground mt-2 ml-4">
+              <li>**Firestore:** Lecturas, escrituras y eliminaciones de documentos.</li>
+              <li>**Firebase Authentication:** Miles de verificaciones de usuarios al mes.</li>
+              <li>**Cloud Storage:** Almacenamiento de archivos (GB) y transferencias.</li>
+              <li>**Cloud Functions:** Invocaciones de funciones de backend.</li>
+            </ul>
+             <p className="mt-2 text-muted-foreground"><strong>Estado Deseado (Plan Blaze - Paga por lo que usas):</strong> Si el uso del portal supera los límites del plan gratuito, se puede actualizar al plan Blaze. Este modelo es de pago por consumo, lo que significa que solo se paga por los recursos que exceden la cuota gratuita. Esto garantiza que la plataforma puede escalar para soportar un mayor número de usuarios y datos sin necesidad de una inversión inicial elevada, manteniendo los costos alineados con el uso real.</p>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    )
+  },
+   {
+    icon: Zap,
+    title: "9. Integraciones y Automatización Futura",
+    content: (
+        <Accordion type="multiple" className="w-full">
+            <AccordionItem value="auth">
+                <AccordionTrigger>Microsoft 365 y Directorio Activo</AccordionTrigger>
+                <AccordionContent>
+                    <p className="text-muted-foreground"><strong>Estado Actual:</strong> La autenticación con Microsoft 365 ya está implementada. Los usuarios pueden iniciar sesión con sus credenciales corporativas, lo que simplifica el acceso y mejora la seguridad al centralizar la gestión de usuarios a través del Directorio Activo de Azure.</p>
+                    <p className="mt-2 text-muted-foreground"><strong>Estado Deseado:</strong> Sincronizar automáticamente los datos del perfil del Directorio Activo (como cargo y dependencia) con el perfil del usuario en el portal para mantener la información siempre actualizada.</p>
+                </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="jira">
+                <AccordionTrigger>Integración con Jira Service Management</AccordionTrigger>
+                <AccordionContent>
+                    <p className="text-muted-foreground"><strong>Estado Actual:</strong> La gestión de tickets se realiza manualmente en Jira.</p>
+                    <p className="mt-2 text-muted-foreground"><strong>Estado Deseado:</strong> Automatizar la creación de tickets en Jira. Por ejemplo, cuando un usuario reporte un problema a través de un formulario en el portal o cuando el sistema detecte un error crítico (a través de Firebase Crashlytics), se podría generar un ticket automáticamente con toda la información relevante, asignándolo al equipo de soporte correspondiente. Esto eliminaría la necesidad de la doble digitación y agilizaría el tiempo de respuesta.</p>
+                </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="otras">
+                <AccordionTrigger>Otras Integraciones Potenciales</AccordionTrigger>
+                <AccordionContent>
+                    <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+                        <li><strong>Slack/Microsoft Teams:</strong> Enviar notificaciones automáticas a canales específicos sobre eventos importantes, como la creación de una nueva remisión, la aprobación de un viático o la caída de un servicio.</li>
+                        <li><strong>Google Analytics:</strong> Aunque Firebase tiene su propia analítica, una integración más profunda con Google Analytics 4 permitiría crear embudos de conversión y analizar el comportamiento del usuario de manera más avanzada.</li>
+                        <li><strong>BigQuery:</strong> Para análisis de datos a gran escala, la información almacenada en Firestore puede ser exportada a BigQuery para ejecutar consultas complejas y generar inteligencia de negocio sobre el uso de activos y la eficiencia operativa.</li>
+                    </ul>
+                </AccordionContent>
+            </AccordionItem>
+        </Accordion>
     )
   },
   {
     icon: Telescope,
-    title: "9. Resultados Esperados",
+    title: "10. Resultados Esperados",
     content: (
       <p className="text-muted-foreground">Se espera una reducción de al menos un 50% en el tiempo dedicado a la creación y gestión de actas y solicitudes de viáticos. Se proyecta una mejora del 95% en la precisión y actualización del inventario de activos. La centralización de la información y los reportes visuales permitirán una toma de decisiones más rápida y basada en datos. Finalmente, se espera reducir el tiempo de incorporación de nuevos auxiliares de TI gracias al curso de inducción estandarizado.</p>
     )
   },
   {
     icon: BarChart,
-    title: "10. Evaluación",
+    title: "11. Evaluación",
     content: (
         <p className="text-muted-foreground">El éxito del proyecto se medirá a través de indicadores clave de rendimiento (KPIs) como: el número de actas generadas digitalmente por mes, el tiempo promedio para la aprobación de un viático, el tiempo medio para localizar un activo en el inventario y su historial, y la tasa de finalización del curso de inducción. Se realizarán encuestas de satisfacción a los usuarios (auxiliares y administrativos) para evaluar la usabilidad y el impacto en su trabajo diario.</p>
     )
   },
   {
     icon: Flag,
-    title: "11. Conclusión",
+    title: "12. Conclusión",
     content: (
        <p className="text-muted-foreground">El Portal de Gestión Integral de TI representa una transformación digital fundamental para las operaciones de la Gerencia de Tecnología. Al reemplazar procesos manuales y fragmentados con una plataforma unificada y automatizada, el proyecto no solo optimiza la eficiencia y la trazabilidad, sino que también establece una base tecnológica robusta para futuras innovaciones. El portal mejora la gestión de activos, agiliza los procesos administrativos y estandariza la capacitación, impactando positivamente en la productividad y la capacidad de respuesta de todo el equipo de TI.</p>
     )
