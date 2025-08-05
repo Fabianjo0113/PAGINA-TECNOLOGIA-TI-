@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format, eachDayOfInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getRegionalInfoByMunicipio } from '@/lib/regional-data';
+import { getRegionalInfoByMunicipio, regions } from '@/lib/regional-data';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -65,6 +65,7 @@ export default function MantenimientoCronogramaPage() {
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
+  const [selectedRegional, setSelectedRegional] = useState<string>('');
   const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
   const [startDate, setStartDate] = useState<Date | undefined>(new Date());
   const [endDate, setEndDate] = useState<Date | undefined>(new Date());
@@ -94,7 +95,7 @@ export default function MantenimientoCronogramaPage() {
     if (!selectedMunicipio || !startDate) {
         toast({
             title: "Datos incompletos",
-            description: "Por favor, selecciona un municipio y una fecha de inicio.",
+            description: "Por favor, selecciona una regional, un municipio y una fecha de inicio.",
             variant: "destructive",
         });
         return;
@@ -167,35 +168,58 @@ export default function MantenimientoCronogramaPage() {
     return data;
   }, [allScheduledTasks]);
   
-  const availableMunicipios = useMemo(() => {
-    const scheduledInActiveMonth = Object.keys(tasksByMonthAndMunicipio[activeMonth] || {});
-    return allMunicipios.filter(m => !scheduledInActiveMonth.includes(m));
-  }, [activeMonth, tasksByMonthAndMunicipio, allMunicipios]);
+  const availableMunicipiosForRegional = useMemo(() => {
+    if (!selectedRegional) return [];
+
+    return allMunicipios.filter(municipio => {
+      const regionalInfo = getRegionalInfoByMunicipio(municipio);
+      const scheduledInActiveMonth = tasksByMonthAndMunicipio[activeMonth]?.[municipio];
+      
+      const regionMatch = regionalInfo.name.toUpperCase().includes(selectedRegional.toUpperCase());
+      
+      // Special check for Bolivar subregions
+      if (selectedRegional.toUpperCase() === 'BOLÍVAR' && regionalInfo.name.toUpperCase().startsWith('BOLÍVAR')) {
+          return !scheduledInActiveMonth;
+      }
+      
+      return regionMatch && !scheduledInActiveMonth;
+    });
+  }, [selectedRegional, allMunicipios, activeMonth, tasksByMonthAndMunicipio]);
   
   useEffect(() => {
-    if (availableMunicipios.length > 0 && !availableMunicipios.includes(selectedMunicipio)) {
-        setSelectedMunicipio(availableMunicipios[0]);
-    } else if (availableMunicipios.length === 0) {
-        setSelectedMunicipio('');
-    }
-  }, [availableMunicipios, selectedMunicipio]);
+    // Reset municipio when regional changes
+    setSelectedMunicipio('');
+  }, [selectedRegional]);
 
   return (
     <div className="w-full space-y-4">
         <Card>
             <CardHeader>
                 <CardTitle>Programar Mantenimientos</CardTitle>
-                <CardDescription>Selecciona un municipio y un rango de fechas para agregar nuevas tareas de mantenimiento.</CardDescription>
+                <CardDescription>Selecciona una regional, un municipio y un rango de fechas para agregar nuevas tareas de mantenimiento.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col sm:flex-row items-end gap-4">
                  <div className="grid w-full sm:w-auto sm:flex-1 gap-1.5">
-                    <label className="text-sm font-medium">Municipio</label>
-                    <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={loading || availableMunicipios.length === 0}>
+                    <label className="text-sm font-medium">Regional</label>
+                    <Select value={selectedRegional} onValueChange={setSelectedRegional} disabled={loading}>
                         <SelectTrigger>
-                            <SelectValue placeholder={loading ? "Cargando..." : (availableMunicipios.length === 0 ? "No hay municipios disponibles" : "Seleccionar municipio")} />
+                            <SelectValue placeholder={loading ? "Cargando..." : "Seleccionar regional"} />
                         </SelectTrigger>
                         <SelectContent>
-                            {availableMunicipios.map(municipio => (
+                            {regions.filter(r => r.slug !== 'general').map(region => (
+                                <SelectItem key={region.slug} value={region.name}>{region.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                 </div>
+                 <div className="grid w-full sm:w-auto sm:flex-1 gap-1.5">
+                    <label className="text-sm font-medium">Municipio</label>
+                    <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional || availableMunicipiosForRegional.length === 0}>
+                        <SelectTrigger>
+                            <SelectValue placeholder={!selectedRegional ? "Seleccione regional primero" : "Seleccionar municipio"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {availableMunicipiosForRegional.map(municipio => (
                                 <SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>
                             ))}
                         </SelectContent>
@@ -247,7 +271,7 @@ export default function MantenimientoCronogramaPage() {
                                             const firstTask = tasksForMunicipio[0];
                                             return (
                                                 <TableRow key={municipio}>
-                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{index + 1}</TableCell>
+                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold text-center">{index + 1}</TableCell>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
                                                     {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksForMunicipio || [])}
                                                     <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
