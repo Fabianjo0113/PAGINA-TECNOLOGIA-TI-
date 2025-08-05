@@ -1,169 +1,168 @@
 
 "use client";
 
-import { useEffect, useState } from 'react';
-import mermaid from 'mermaid';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { FileText, Workflow, CheckCircle } from 'lucide-react';
-import Image from 'next/image';
-import { cn } from '@/lib/utils';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { Calendar } from "@/components/ui/calendar";
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { PlusCircle, Loader2, Calendar as CalendarIcon, Edit, Trash2 } from 'lucide-react';
+import { getMantenimientosProgramados, saveMantenimientoProgramado } from '@/app/actions';
+import type { MantenimientoProgramadoData } from '@/lib/schema';
+import { format, isSameDay } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import CronogramaLoading from './loading';
+import { getColombianHolidays } from '@/lib/holidays';
 
-const municipios = [
-  "ACHI", "ALTOS DEL ROSARIO", "ARJONA", "ARROYO HONDO", "AYAPEL",
-  "BANCO MAGDALENA", "BARANOA", "BARRANCO DE LOBA", "BETULIA", "BOGOTA",
-  "BUENAVISTA", "BUENAVISTA CORDOBA", "CALAMAR", "CAMPO DE LA CRUZ",
-  "CANALETE", "CANDELARIA", "CANAPOTE", "CERETE", "CHALAN", "CHIMA", "CHINU",
-  "CIENAGA", "CIENAGA DE ORO", "CICUCO", "COLOSO", "CORDOBA", "COROZAL",
-  "COTORRA", "EL CARMEN DE BOLIVAR", "EL GUAMO", "EL PEÑON", "GALAPA",
-  "GALERAS", "GUAMAL", "HATILLO DE LOBA", "JUAN DE ACOSTA", "LA APARTADA",
-  "LA UNION", "LORICA", "LOS PALMITOS", "MAHATES", "MAJAGUAL", "MALAMBO",
-  "MARIA LA BAJA", "MOMIL", "MOMPOX", "MONTECRISTO", "MONITOS", "MORROA",
-  "NOROSI", "NVA GRANADA", "OVEJAS", "PINILLOS", "PIVIJAY", "PLATO",
-  "PLANETA RICA", "POLONUEVO", "PTO LIBERTADOR", "PUEBLO NUEVO", "PUERTO ESCONDIDO",
-  "PURISIMA", "REGIDOR", "REPELON", "RIO VIEJO", "SABANALARGA", "SAHAGUN",
-  "SALAMINA", "SAMPUES", "SAN ANDRES SOTAVENTO", "SAN ANTERO", "SAN BERNARDO",
-  "SAN CARLOS", "SAN CRISTOBAL", "SAN ESTANISLAO", "SAN FERNANDO", "SAN JACINTO",
-  "SAN JACINTO DEL CUACA", "SAN JOSE DE URE", "SAN JUAN NEPOMUCENO", "SAN MARCOS",
-  "SAN ONOFRE", "SAN PEDRO", "SAN SEBASTIAN", "SANTA ROSA DE LIMA", "SANTANA",
-  "SIMITI", "SINCE", "SOPLAVIENTO", "SUCRE SUCRE", "SUAN", "TALAIGUA",
-  "TENERIFE", "TIERRALTA", "TIQUISIO", "TOLU", "TOLUVIEJO", "TUCHIN", "TURBACO",
-  "VALENCIA", "VALLEDUPAR", "VILLANUEVA", "ZAMBRANO"
-];
+export default function CronogramaPage() {
+  const [date, setDate] = useState<Date>(new Date());
+  const [events, setEvents] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newEventTitle, setNewEventTitle] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
 
+  const fetchEvents = useCallback(async () => {
+    setIsLoading(true);
+    const fetchedEvents = await getMantenimientosProgramados();
+    setEvents(fetchedEvents);
+    setIsLoading(false);
+  }, []);
 
-const meses = [
-  "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", 
-  "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE I",
-];
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+  
+  const holidays = useMemo(() => getColombianHolidays(date.getFullYear()), [date]);
+  
+  const isHoliday = (day: Date) => holidays.some(h => isSameDay(h, day));
 
-const CronogramaMes = ({ mes }: { mes: string }) => {
-  // Simple logic for days in month. A real implementation might need a date library.
-  const daysInMonth = (mes.startsWith("FEBRERO")) ? 29 : (mes.startsWith("DICIEMBRE")) ? 2 : 30;
-  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-  if (mes === "FEBRERO") {
-    days.push(1,2); // as per image
+  const eventsForSelectedDay = useMemo(() => {
+    return events.filter(event => isSameDay(new Date(event.date), date));
+  }, [date, events]);
+
+  const handleAddEvent = async () => {
+    if (!newEventTitle.trim()) {
+        toast({ title: "Error", description: "El título del mantenimiento no puede estar vacío.", variant: "destructive" });
+        return;
+    }
+    
+    setIsSaving(true);
+    const newEvent: MantenimientoProgramadoData = {
+        title: newEventTitle,
+        date: date,
+    };
+    const result = await saveMantenimientoProgramado(newEvent);
+    setIsSaving(false);
+
+    if (result.success) {
+        toast({ title: "Éxito", description: "Mantenimiento programado correctamente." });
+        setIsDialogOpen(false);
+        setNewEventTitle('');
+        await fetchEvents(); // Refresh events list
+    } else {
+        toast({ title: "Error", description: result.error || "No se pudo guardar el evento.", variant: "destructive" });
+    }
+  };
+
+  if (isLoading) {
+    return <CronogramaLoading />;
   }
 
   return (
-    <Card className="border-2 border-blue-800">
-      <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <Table className="border-collapse">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="border border-slate-300 p-1 bg-blue-900 text-white font-bold text-center align-middle" rowSpan={2}>IT</TableHead>
-                <TableHead className="border border-slate-300 p-1 bg-blue-900 text-white font-bold text-center align-middle" rowSpan={2}>MUNICIPIO</TableHead>
-                <TableHead className="border border-slate-300 p-1 bg-blue-900 text-white font-bold text-center" colSpan={days.length + (mes === "FEBRERO" ? -2 : 0) + 2}>FECHAS MANTENIMIENTOS</TableHead>
-                <TableHead className="border border-slate-300 p-1 bg-blue-900 text-white font-bold text-center align-middle" rowSpan={2}>ESTADO</TableHead>
-                <TableHead className="border border-slate-300 p-1 bg-blue-900 text-white font-bold text-center align-middle" rowSpan={2}>OBSERVACIONES</TableHead>
-              </TableRow>
-              <TableRow>
-                {days.map((day, index) => (
-                  <TableHead key={`${mes}-day-${index}`} className="border border-slate-300 p-1 w-8 h-8 text-center bg-blue-900 text-white font-bold text-xs">{day}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {municipios.map((municipio, index) => (
-                <TableRow key={`${mes}-${municipio}`}>
-                  <TableCell className="border border-slate-300 text-center text-xs p-1">{index + 1}</TableCell>
-                  <TableCell className="border border-slate-300 font-medium text-xs p-1">{municipio}</TableCell>
-                  {days.map((day, dIndex) => (
-                    <TableCell key={`${mes}-${municipio}-day-${dIndex}`} className="border border-slate-300 p-1"></TableCell>
-                  ))}
-                  <TableCell className="border border-slate-300 p-1"></TableCell>
-                  <TableCell className="border border-slate-300 p-1"></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
+    <div className="w-full space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h1 className="text-3xl font-bold">Cronograma de Mantenimientos</h1>
+        <Button onClick={() => setIsDialogOpen(true)}>
+          <PlusCircle className="mr-2 h-4 w-4" /> Programar Nuevo Mantenimiento
+        </Button>
+      </div>
 
-
-export default function CronogramaAnualPage() {
-
-    const municipiosColumn1 = municipios.slice(0, Math.ceil(municipios.length / 2));
-    const municipiosColumn2 = municipios.slice(Math.ceil(municipios.length / 2));
-
-  return (
-    <div className="w-full space-y-4 bg-white p-4">
-      <header className="mb-4">
-          <h1 className="text-xl font-bold text-gray-800 text-center">CRONOGRAMA DE MANTENIMIENTOS DISPOSITIVOS TI</h1>
-      </header>
-
-      <Tabs defaultValue="DATA_MUNICIPIOS" className="w-full">
-         <div className="flex justify-center items-end mb-4">
-             <TabsList>
-                <TabsTrigger value="DATA_MUNICIPIOS">DATA_MUNICIPIOS</TabsTrigger>
-                <TabsTrigger value="MANTE_X_MES" disabled>MANTE_X_MES</TabsTrigger>
-                {meses.map(mes => (
-                  <TabsTrigger key={mes} value={mes}>{mes}</TabsTrigger>
-                ))}
-                <TabsTrigger value="DATA_SEDES_PRINCIPALES" disabled>DATA_SEDES_PRINCIPALES</TabsTrigger>
-             </TabsList>
-         </div>
-         
-         <TabsContent value="DATA_MUNICIPIOS">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Listado de Municipios</CardTitle>
-                    <CardDescription>Lista completa de municipios incluidos en el cronograma de mantenimiento.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-2 gap-x-8">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>IT</TableHead>
-                                    <TableHead>MUNICIPIO</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {municipiosColumn1.map((municipio, index) => (
-                                    <TableRow key={index}>
-                                        <TableCell>{index + 1}</TableCell>
-                                        <TableCell>{municipio}</TableCell>
-                                    </TableRow>
+      <Card>
+        <CardContent className="p-2 md:p-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 flex justify-center">
+                    <Calendar
+                        mode="single"
+                        selected={date}
+                        onSelect={(newDate) => setDate(newDate || new Date())}
+                        className="p-0"
+                        locale={es}
+                        modifiers={{
+                            scheduled: events.map(e => new Date(e.date)),
+                            holiday: holidays,
+                            sunday: { dayOfWeek: [0] }
+                        }}
+                        modifiersClassNames={{
+                            scheduled: 'bg-primary/20 text-primary-foreground font-bold',
+                            holiday: 'text-red-600',
+                            sunday: 'text-red-500',
+                        }}
+                    />
+                </div>
+                <div className="lg:col-span-1">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                               <CalendarIcon className="h-5 w-5" />
+                               <span>Tareas para el {format(date, "PPP", { locale: es })}</span>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {isHoliday(date) && <p className="text-sm font-semibold text-red-600 mb-2">Día festivo</p>}
+                            {eventsForSelectedDay.length > 0 ? (
+                                <ul className="space-y-3">
+                                {eventsForSelectedDay.map(event => (
+                                    <li key={event.id} className="flex justify-between items-center text-sm p-2 bg-muted rounded-md">
+                                        <span>{event.title}</span>
+                                        <div className="flex gap-1">
+                                            <Button variant="ghost" size="icon" className="h-7 w-7"><Edit className="h-4 w-4 text-muted-foreground"/></Button>
+                                            <Button variant="ghost" size="icon" className="h-7 w-7"><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                        </div>
+                                    </li>
                                 ))}
-                            </TableBody>
-                        </Table>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>IT</TableHead>
-                                    <TableHead>MUNICIPIO</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {municipiosColumn2.map((municipio, index) => (
-                                    <TableRow key={index}>
-                                        <TableCell>{index + 1 + municipiosColumn1.length}</TableCell>
-                                        <TableCell>{municipio}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                </CardContent>
-            </Card>
-         </TabsContent>
-
-         {meses.map(mes => (
-           <TabsContent key={mes} value={mes}><CronogramaMes mes={mes} /></TabsContent>
-         ))}
-         
-         <div className="flex justify-end items-end mt-4">
-             <div className="text-gray-500 font-bold text-sm" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>
-                 VIGILADO Supersalud
-             </div>
-         </div>
-      </Tabs>
+                                </ul>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">No hay mantenimientos programados para este día.</p>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+        </CardContent>
+      </Card>
+      
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent>
+              <DialogHeader>
+                  <DialogTitle>Programar Nuevo Mantenimiento</DialogTitle>
+                  <DialogDescription>
+                      Agrega una nueva tarea de mantenimiento para el día: {format(date, "PPP", { locale: es })}.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="py-4 space-y-2">
+                  <Label htmlFor="event-title">Título del Mantenimiento</Label>
+                  <Input 
+                    id="event-title" 
+                    value={newEventTitle} 
+                    onChange={(e) => setNewEventTitle(e.target.value)} 
+                    placeholder="Ej: Mantenimiento preventivo Sede Ronda Real"
+                  />
+              </div>
+              <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
+                  <Button onClick={handleAddEvent} disabled={isSaving}>
+                      {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                      {isSaving ? 'Guardando...' : 'Guardar'}
+                  </Button>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
