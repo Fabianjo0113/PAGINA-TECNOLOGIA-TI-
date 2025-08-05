@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2, BookOpenText, Globe, Palette, Cloud, Mail, Trash2, Calendar } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2, BookOpenText, Globe, Palette, Cloud, Mail, Trash2, Calendar, Workflow } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -83,6 +83,7 @@ const navConfig = [
     subItems: [
         { href: '/presentacion', label: 'General', icon: LayoutDashboard, adminOnly: true },
         { href: '/presentacion/auxiliares', label: 'Auxiliares', icon: Users, adminOnly: true },
+        { href: '/presentacion/flujo', label: 'Flujo General', icon: Workflow, adminOnly: true },
     ]
   },
   {

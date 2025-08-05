@@ -2,9 +2,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen } from 'lucide-react';
 
 interface ProjectPoint {
     icon: LucideIcon;
@@ -37,9 +35,16 @@ const projectPoints: ProjectPoint[] = [
     ]
   },
   {
-    icon: FileText,
-    title: "4. Marco Teórico",
-    content: "El proyecto se basa en los principios de ITIL (Information Technology Infrastructure Library) para la gestión de servicios de TI, enfocándose en la gestión de activos y la automatización de procesos. Se utilizan tecnologías modernas como Next.js para el frontend y Firebase para el backend, garantizando una arquitectura escalable, segura y en tiempo real."
+    icon: ShoppingCart,
+    title: "4. Funcionalidades Clave",
+    content: [
+        { type: 'resource', title: 'Gestión de Actas y Mantenimiento:', text: 'Digitalización de actas de mantenimiento, entrega y retiro de equipos, con programación y seguimiento de mantenimientos preventivos.' },
+        { type: 'resource', title: 'Inventario Centralizado:', text: 'Registro y consulta de todos los activos tecnológicos, con vistas por regional y subregión.' },
+        { type: 'resource', title: 'Módulo Financiero:', text: 'Automatización del proceso de solicitud, aprobación y seguimiento de viáticos.' },
+        { type: 'resource', title: 'Tienda Interna e-lab:', text: 'Plataforma para que los técnicos soliciten componentes, integrada con la gestión de remisiones.' },
+        { type: 'resource', title: 'Curso de Inducción:', text: 'Campus virtual para la capacitación estandarizada de nuevos empleados en herramientas y políticas de TI.' },
+        { type: 'resource', title: 'Utilidades y Administración:', text: 'Herramientas como generador de nomenclatura, agenda de telepresencia, gestión de usuarios y un dashboard con informes visuales.' },
+    ]
   },
   {
     icon: Settings,
