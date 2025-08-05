@@ -85,10 +85,7 @@ export default function CronogramaAnualPage() {
          ))}
 
          <div className="flex justify-between items-end mt-4">
-            <div>
-               <p className="text-xs font-bold text-gray-600">FOR-TIC-10 Versión 01 Aprobado 2024-12-09</p>
-               <p className="text-xs text-gray-600">Aprobó: Gerente de Tecnología de la</p>
-            </div>
+            <div />
              <TabsList>
                 <TabsTrigger value="DATA_MUNICIPIOS" disabled>DATA_MUNICIPIOS</TabsTrigger>
                 <TabsTrigger value="MANTE_X_MES" disabled>MANTE_X_MES</TabsTrigger>
