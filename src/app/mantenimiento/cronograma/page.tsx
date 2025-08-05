@@ -143,7 +143,7 @@ export default function MantenimientoCronogramaPage() {
   };
   
   const tasksByMonthAndMunicipio = useMemo(() => {
-    const data: Record<string, Record<string, { day: number; info: { color: string; initials: string; name: string } }[]>> = {};
+    const data: Record<string, Record<string, { day: number; info: { color: string; initials: string; name: string }; id: string }[]>> = {};
     
     allScheduledTasks.forEach(task => {
         const monthName = meses[new Date(task.date).getMonth()];
@@ -160,7 +160,7 @@ export default function MantenimientoCronogramaPage() {
         
         const existingEntry = data[monthName][municipioName].find(d => d.day === dayOfMonth);
         if (!existingEntry) {
-          data[monthName][municipioName].push({ day: dayOfMonth, info: regionalInfo });
+          data[monthName][municipioName].push({ day: dayOfMonth, info: regionalInfo, id: task.id || 'N/A' });
         }
     });
 
@@ -234,7 +234,7 @@ export default function MantenimientoCronogramaPage() {
                                 <Table className="border border-collapse mt-4">
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">REGIONAL</TableHead>
+                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">Consecutivo</TableHead>
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">MUNICIPIO</TableHead>
                                             {renderDaysHeader(new Date(2024, mesIndex + 1, 0).getDate())}
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">ESTADO</TableHead>
@@ -243,12 +243,13 @@ export default function MantenimientoCronogramaPage() {
                                     </TableHeader>
                                     <TableBody>
                                         {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio) => {
-                                            const regionalInfo = getRegionalInfoByMunicipio(municipio);
+                                            const tasksForMunicipio = tasksByMonthAndMunicipio[mes]?.[municipio] || [];
+                                            const firstTask = tasksForMunicipio[0];
                                             return (
                                                 <TableRow key={municipio}>
-                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{regionalInfo.name}</TableCell>
+                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{firstTask?.id || 'N/A'}</TableCell>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
-                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksByMonthAndMunicipio[mes]?.[municipio] || [])}
+                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksForMunicipio || [])}
                                                     <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
                                                     <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
                                                 </TableRow>
@@ -256,7 +257,7 @@ export default function MantenimientoCronogramaPage() {
                                         })}
                                         {Object.keys(tasksByMonthAndMunicipio[mes] || {}).length === 0 && (
                                             <TableRow>
-                                                <TableCell colSpan={35} className="h-24 text-center text-muted-foreground">
+                                                <TableCell colSpan={37} className="h-24 text-center text-muted-foreground">
                                                     No hay mantenimientos programados para {mes}.
                                                 </TableCell>
                                             </TableRow>
