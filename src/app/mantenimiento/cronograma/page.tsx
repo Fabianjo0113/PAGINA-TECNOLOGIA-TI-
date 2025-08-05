@@ -39,7 +39,7 @@ const renderDaysCells = (daysInMonth: number, scheduledDays: number[]) => {
 
 
 export default function MantenimientoCronogramaPage() {
-  const [municipios, setMunicipios] = useState<string[]>([]);
+  const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
   const [allScheduledTasks, setAllScheduledTasks] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -47,6 +47,7 @@ export default function MantenimientoCronogramaPage() {
   const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
   const [startDate, setStartDate] = useState<Date | undefined>(new Date());
   const [endDate, setEndDate] = useState<Date | undefined>(new Date());
+  const [activeMonth, setActiveMonth] = useState(meses[new Date().getMonth()]);
 
   const { toast } = useToast();
   
@@ -60,10 +61,7 @@ export default function MantenimientoCronogramaPage() {
       getMantenimientosProgramados()
     ]);
     const uniqueMunicipios = [...new Set(inventario.map(item => item.ubicacion).filter(Boolean) as string[])];
-    setMunicipios(uniqueMunicipios.sort());
-    if (uniqueMunicipios.length > 0) {
-        setSelectedMunicipio(uniqueMunicipios[0]);
-    }
+    setAllMunicipios(uniqueMunicipios.sort());
     setAllScheduledTasks(scheduled);
     setLoading(false);
   };
@@ -144,6 +142,19 @@ export default function MantenimientoCronogramaPage() {
     });
     return data;
   }, [allScheduledTasks]);
+  
+  const availableMunicipios = useMemo(() => {
+    const scheduledInActiveMonth = Object.keys(tasksByMonthAndMunicipio[activeMonth] || {});
+    return allMunicipios.filter(m => !scheduledInActiveMonth.includes(m));
+  }, [activeMonth, tasksByMonthAndMunicipio, allMunicipios]);
+  
+  useEffect(() => {
+    if (availableMunicipios.length > 0 && !availableMunicipios.includes(selectedMunicipio)) {
+        setSelectedMunicipio(availableMunicipios[0]);
+    } else if (availableMunicipios.length === 0) {
+        setSelectedMunicipio('');
+    }
+  }, [availableMunicipios, selectedMunicipio]);
 
 
   return (
@@ -156,12 +167,12 @@ export default function MantenimientoCronogramaPage() {
             <CardContent className="flex flex-col sm:flex-row items-end gap-4">
                  <div className="grid w-full sm:w-auto sm:flex-1 gap-1.5">
                     <label className="text-sm font-medium">Municipio</label>
-                    <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={loading}>
+                    <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={loading || availableMunicipios.length === 0}>
                         <SelectTrigger>
-                            <SelectValue placeholder={loading ? "Cargando..." : "Seleccionar municipio"} />
+                            <SelectValue placeholder={loading ? "Cargando..." : (availableMunicipios.length === 0 ? "No hay municipios disponibles" : "Seleccionar municipio")} />
                         </SelectTrigger>
                         <SelectContent>
-                            {municipios.map(municipio => (
+                            {availableMunicipios.map(municipio => (
                                 <SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>
                             ))}
                         </SelectContent>
@@ -188,7 +199,7 @@ export default function MantenimientoCronogramaPage() {
                  <CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription>
             </CardHeader>
             <CardContent>
-                 <Tabs defaultValue={currentMonthName} className="w-full">
+                 <Tabs defaultValue={currentMonthName} onValueChange={setActiveMonth} className="w-full">
                     <TabsList className="grid w-full grid-cols-6 md:grid-cols-12">
                         {meses.map(mes => (
                             <TabsTrigger key={mes} value={mes} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{mes.substring(0,3)}</TabsTrigger>
@@ -215,6 +226,13 @@ export default function MantenimientoCronogramaPage() {
                                                 <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
                                             </TableRow>
                                         ))}
+                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).length === 0 && (
+                                            <TableRow>
+                                                <TableCell colSpan={34} className="h-24 text-center text-muted-foreground">
+                                                    No hay mantenimientos programados para {mes}.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
                                     </TableBody>
                                 </Table>
                             </div>
