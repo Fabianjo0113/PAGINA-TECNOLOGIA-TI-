@@ -1,10 +1,12 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { FileText, Workflow, CheckCircle } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
@@ -72,13 +74,8 @@ export default function CronogramaAnualPage() {
 
   return (
     <div className="w-full space-y-4 bg-white p-4">
-      <header className="flex justify-between items-start mb-4">
-          <h1 className="text-xl font-bold text-gray-800">CRONOGRAMA DE MANTENIMIENTOS DISPOSITIVOS TI</h1>
-           <div className="flex items-center gap-2">
-              <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={50} height={50} className="object-contain" />
-              <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={50} height={50} className="object-contain" />
-              <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={150} height={40} className="object-contain" />
-          </div>
+      <header className="mb-4">
+          <h1 className="text-xl font-bold text-gray-800 text-center">CRONOGRAMA DE MANTENIMIENTOS DISPOSITIVOS TI</h1>
       </header>
 
       <Tabs defaultValue="FEBRERO" className="w-full">
