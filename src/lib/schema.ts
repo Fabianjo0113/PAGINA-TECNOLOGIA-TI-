@@ -422,6 +422,8 @@ export const MantenimientoProgramadoSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
   date: z.date(),
+  municipio: z.string().optional(),
+  observaciones: z.string().optional(),
   createdAt: z.date().optional(),
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;

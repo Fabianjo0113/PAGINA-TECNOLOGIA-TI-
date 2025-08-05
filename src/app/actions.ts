@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1681,6 +1682,36 @@ export async function saveMantenimientoProgramado(data: MantenimientoProgramadoD
         return { success: false, error: `Failed to save event. Details: ${error.message}` };
     }
 }
+
+export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]): Promise<{ success: boolean; count?: number; error?: string }> {
+    const batch = writeBatch(db);
+    
+    for (const task of tasks) {
+        const validation = MantenimientoProgramadoSchema.omit({id: true, createdAt: true}).safeParse(task);
+        if (!validation.success) {
+            return { success: false, error: `Validation failed for task: ${task.title}` };
+        }
+
+        const newDocRef = doc(collection(db, 'mantenimientosProgramados'));
+        const payload = {
+            ...validation.data,
+            date: Timestamp.fromDate(new Date(validation.data.date)),
+            createdAt: Timestamp.now(),
+        };
+        batch.set(newDocRef, payload);
+    }
+    
+    try {
+        await batch.commit();
+        revalidatePath('/mantenimiento/cronograma');
+        revalidatePath('/mantenimiento/listado');
+        return { success: true, count: tasks.length };
+    } catch (error: any) {
+        console.error("Error saving batch maintenance: ", error);
+        return { success: false, error: `Failed to save batch. Details: ${error.message}` };
+    }
+}
+
 
 export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
   try {
