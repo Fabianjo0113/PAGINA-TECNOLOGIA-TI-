@@ -242,7 +242,7 @@ export default function MantenimientoCronogramaPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {municipios.map((municipio) => (
+                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio) => (
                                             <TableRow key={municipio}>
                                                 <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
                                                 {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksByMonthAndMunicipio[mes]?.[municipio] || [])}
