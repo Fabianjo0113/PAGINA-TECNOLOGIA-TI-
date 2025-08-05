@@ -14,50 +14,50 @@ import 'jspdf-autotable';
 const flowchartDefinition = `
 graph TD
     subgraph "Portal de Acceso"
-        A(Inicio) --> B{Login};
-        B -- "Auxiliar de TI" --> C[Menú Principal];
-        B -- "Admin" --> C;
+        A(Inicio) --> B{Login de Usuario};
+        B -->|Auxiliar/Admin| C[Menú Principal];
     end
 
     subgraph "Módulo de Mantenimiento"
-        C --> D[Mantenimiento];
-        D --> E[Inventario];
-        E --> F[Seleccionar Equipo];
-        F --> G[Crear Acta de Mantenimiento];
+        C --> D[Inventario];
+        D --> E{Seleccionar Equipo};
+        E --> F[Crear Acta de Mantenimiento];
+        F --> G[Llenar Checklist y Firmar];
         G --> H[Guardar y Generar PDF];
-        D --> I[Programar Mantenimiento];
-        I --> J[Cronograma Mensual];
+        C --> I[Cronograma de Mantenimiento];
+        I --> J[Programar Tareas por Regional];
     end
 
     subgraph "Módulo de Gestión de Actas"
-        C -- "Admin" --> K[Gestión de Actas];
+        C --> K[Gestión de Actas];
         K --> L[Acta de Entrega/Retiro];
         K --> M[Informe Técnico];
+        L & M --> H;
     end
     
     subgraph "Módulo Financiero"
         C --> N[Financiera];
         N --> O[Solicitud de Viáticos];
         O --> P[Historial y Aprobación];
-        N --> Q[Tabla de Viáticos];
+        N --> Q[Consultar Tabla de Viáticos];
     end
 
-    subgraph "Tienda e-lab (Admin)"
-        C -- "Admin" --> R[e-lab Tienda];
+    subgraph "Tienda Interna e-lab"
+        C -- "Admin" --> R[e-lab];
         R --> S[Gestionar Productos];
-        R --> T[Ver Pedidos];
-        T --> U[Actualizar Estado de Pedido];
+        R --> T[Ver Pedidos de Auxiliares];
+        T --> U[Actualizar Estado];
         U -- "Estado: Despachado" --> V[Generar Remisión Automática];
     end
 
-    subgraph "Capacitación y Ayuda"
+    subgraph "Capacitación y Soporte"
         C --> W[Curso de Inducción];
-        C -- "Admin" --> X[Tutoriales];
-        C -- "Admin" --> Y[Base de Conocimiento con IA];
+        C --> X[Base de Conocimiento con IA];
+        C --> Y[Tutoriales];
     end
     
-    subgraph "Administración (Admin)"
-        C -- "Admin" --> Z[Administración];
+    subgraph "Administración"
+        C -- "Admin" --> Z[Admin];
         Z --> AA[Gestión de Usuarios];
         Z --> AB[Dashboard de Reportes];
     end
@@ -193,3 +193,4 @@ export default function GeneralFlowchartPage() {
     </div>
   );
 }
+
