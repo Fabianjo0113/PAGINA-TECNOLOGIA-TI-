@@ -1,22 +1,22 @@
-import type { Metadata } from 'next';
+
+"use client";
+
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import AppShell from '@/components/app-shell';
 import { CartProvider } from '@/context/cart-context';
-
-export const metadata: Metadata = {
-  title: 'Gerencia de T.I.',
-  description: 'Aplicación para la gestión de actas de la Gerencia de T.I.',
-  icons: {
-    icon: 'https://i.ibb.co/sxPm1Kj/logo-ti.png',
-  },
-};
+import { usePathname } from 'next/navigation';
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const pathname = usePathname();
+  const publicRoutes = ['/login', '/signup', '/forgot-password'];
+  const isPublicRoute = publicRoutes.includes(pathname);
+  const isHomePage = pathname === '/';
+
   return (
     <html lang="es">
       <head>
@@ -26,9 +26,13 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <CartProvider>
-          <AppShell>
-            {children}
-          </AppShell>
+          {isPublicRoute || isHomePage ? (
+            children
+          ) : (
+            <AppShell>
+              {children}
+            </AppShell>
+          )}
         </CartProvider>
         <Toaster />
       </body>
