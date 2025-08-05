@@ -79,13 +79,7 @@ export default function CronogramaAnualPage() {
       </header>
 
       <Tabs defaultValue="FEBRERO" className="w-full">
-         <TabsContent value="FEBRERO"><CronogramaMes mes="FEBRERO" /></TabsContent>
-         {meses.slice(1).map(mes => (
-           <TabsContent key={mes} value={mes}><CronogramaMes mes={mes} /></TabsContent>
-         ))}
-
-         <div className="flex justify-between items-end mt-4">
-            <div />
+         <div className="flex justify-center items-end mb-4">
              <TabsList>
                 <TabsTrigger value="DATA_MUNICIPIOS" disabled>DATA_MUNICIPIOS</TabsTrigger>
                 <TabsTrigger value="MANTE_X_MES" disabled>MANTE_X_MES</TabsTrigger>
@@ -94,6 +88,14 @@ export default function CronogramaAnualPage() {
                 ))}
                 <TabsTrigger value="DATA_SEDES_PRINCIPALES" disabled>DATA_SEDES_PRINCIPALES</TabsTrigger>
              </TabsList>
+         </div>
+
+         <TabsContent value="FEBRERO"><CronogramaMes mes="FEBRERO" /></TabsContent>
+         {meses.slice(1).map(mes => (
+           <TabsContent key={mes} value={mes}><CronogramaMes mes={mes} /></TabsContent>
+         ))}
+         
+         <div className="flex justify-end items-end mt-4">
              <div className="text-gray-500 font-bold text-sm" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>
                  VIGILADO Supersalud
              </div>
