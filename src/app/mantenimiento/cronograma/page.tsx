@@ -136,7 +136,10 @@ export default function MantenimientoCronogramaPage() {
   
   const tasksByMonthAndMunicipio = useMemo(() => {
     const data: Record<string, Record<string, number[]>> = {};
-    allScheduledTasks.forEach(task => {
+
+    const allTasks = [...allScheduledTasks, ...scheduledTasks];
+
+    allTasks.forEach(task => {
         const monthName = meses[new Date(task.date).getMonth()];
         const municipioName = task.municipio || 'Sin Municipio';
         const dayOfMonth = new Date(task.date).getDate();
@@ -147,10 +150,12 @@ export default function MantenimientoCronogramaPage() {
         if (!data[monthName][municipioName]) {
             data[monthName][municipioName] = [];
         }
-        data[monthName][municipioName].push(dayOfMonth);
+        if (!data[monthName][municipioName].includes(dayOfMonth)) {
+          data[monthName][municipioName].push(dayOfMonth);
+        }
     });
     return data;
-  }, [allScheduledTasks]);
+  }, [allScheduledTasks, scheduledTasks]);
 
 
   return (
