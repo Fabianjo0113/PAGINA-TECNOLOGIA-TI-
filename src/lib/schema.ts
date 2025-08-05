@@ -417,7 +417,6 @@ export const TelepresenciaEventSchema = z.object({
 
 export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
       
-
 // --- Schema para Mantenimiento Programado ---
 export const MantenimientoProgramadoSchema = z.object({
   id: z.string().optional(),
@@ -426,7 +425,6 @@ export const MantenimientoProgramadoSchema = z.object({
   createdAt: z.date().optional(),
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
-
 
 // --- Schema para Informe Técnico ---
 const eventCheckSchema = z.record(z.string(), z.boolean());
