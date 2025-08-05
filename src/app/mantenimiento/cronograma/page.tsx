@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados } from '@/app/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Save, Trash2, Calendar, Check, X } from 'lucide-react';
+import { PlusCircle, Save, Trash2, Check } from 'lucide-react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -49,6 +49,9 @@ export default function MantenimientoCronogramaPage() {
   const [scheduledTasks, setScheduledTasks] = useState<Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]>([]);
 
   const { toast } = useToast();
+  
+  const currentMonthName = useMemo(() => meses[new Date().getMonth()], []);
+
 
   const fetchData = async () => {
     setLoading(true);
@@ -223,7 +226,7 @@ export default function MantenimientoCronogramaPage() {
                  <CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription>
             </CardHeader>
             <CardContent>
-                 <Tabs defaultValue="ENERO" className="w-full">
+                 <Tabs defaultValue={currentMonthName} className="w-full">
                     <TabsList className="grid w-full grid-cols-6 md:grid-cols-12">
                         {meses.map(mes => (
                             <TabsTrigger key={mes} value={mes}>{mes.substring(0,3)}</TabsTrigger>
