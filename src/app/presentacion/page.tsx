@@ -1,9 +1,10 @@
 
 "use client";
 
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat } from 'lucide-react';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import {
   Dialog,
@@ -21,45 +22,6 @@ interface ProjectPoint {
     title: string;
     content: React.ReactNode;
 }
-
-const ProjectSectionCard = ({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) => (
-    <Dialog>
-        <Card className="w-full">
-            <DialogTrigger asChild>
-                <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
-                    <div className="flex items-start gap-4">
-                        <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-3">
-                            <Icon className="h-6 w-6" />
-                        </div>
-                        <div>
-                            <CardTitle className="text-xl">{title}</CardTitle>
-                        </div>
-                    </div>
-                </CardHeader>
-            </DialogTrigger>
-        </Card>
-
-        <DialogContent className="max-w-5xl max-h-[90vh]">
-            <DialogHeader>
-                <DialogTitle className="flex items-center gap-3 text-2xl">
-                    <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-2">
-                        <Icon className="h-5 w-5" />
-                    </div>
-                    {title}
-                </DialogTitle>
-            </DialogHeader>
-            <div className="py-4 overflow-y-auto pr-6">
-                {children}
-            </div>
-            <DialogFooter>
-                <DialogClose asChild>
-                    <Button variant="outline">Cerrar</Button>
-                </DialogClose>
-            </DialogFooter>
-        </DialogContent>
-    </Dialog>
-);
-
 
 const projectPoints: ProjectPoint[] = [
   {
@@ -275,6 +237,24 @@ const projectPoints: ProjectPoint[] = [
 ];
 
 export default function GeneralPresentationPage() {
+    const [open, setOpen] = useState(false);
+    const [activeIndex, setActiveIndex] = useState(0);
+
+    const openDialog = (index: number) => {
+        setActiveIndex(index);
+        setOpen(true);
+    };
+
+    const goToNext = () => {
+        setActiveIndex((prevIndex) => (prevIndex + 1) % projectPoints.length);
+    };
+
+    const goToPrevious = () => {
+        setActiveIndex((prevIndex) => (prevIndex - 1 + projectPoints.length) % projectPoints.length);
+    };
+
+    const activePoint = projectPoints[activeIndex];
+
     return (
         <div className="w-full space-y-6">
             <header className="space-y-1 pb-4 border-b">
@@ -283,12 +263,45 @@ export default function GeneralPresentationPage() {
             </header>
             
             <div className="space-y-6">
-              {projectPoints.map((point) => (
-                  <ProjectSectionCard key={point.title} icon={point.icon} title={point.title}>
-                      {point.content}
-                  </ProjectSectionCard>
+              {projectPoints.map((point, index) => (
+                  <Card className="w-full cursor-pointer hover:bg-muted/50 transition-colors" key={point.title} onClick={() => openDialog(index)}>
+                      <CardHeader>
+                          <div className="flex items-start gap-4">
+                              <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-3">
+                                  <point.icon className="h-6 w-6" />
+                              </div>
+                              <div>
+                                  <CardTitle className="text-xl">{point.title}</CardTitle>
+                              </div>
+                          </div>
+                      </CardHeader>
+                  </Card>
               ))}
             </div>
+
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent className="max-w-5xl h-[90vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-3 text-2xl">
+                            <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-2">
+                                <activePoint.icon className="h-5 w-5" />
+                            </div>
+                            {activePoint.title}
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="py-4 pr-6 overflow-y-auto flex-grow">
+                        {activePoint.content}
+                    </div>
+                    <DialogFooter className="justify-between">
+                         <Button variant="outline" onClick={goToPrevious}>
+                             <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
+                         </Button>
+                         <Button variant="outline" onClick={goToNext}>
+                            Siguiente <ArrowRight className="ml-2 h-4 w-4" />
+                         </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Card className="mt-8">
                 <CardHeader>
@@ -306,3 +319,4 @@ export default function GeneralPresentationPage() {
         </div>
     );
 }
+
