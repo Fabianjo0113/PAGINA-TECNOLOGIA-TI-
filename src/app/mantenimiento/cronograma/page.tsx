@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle, Save, Trash2, Check } from 'lucide-react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, eachDayOfInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -83,20 +83,33 @@ export default function MantenimientoCronogramaPage() {
         return;
     }
     
-    // Use endDate if available, otherwise default to startDate
-    const finalDate = endDate || startDate;
+    const finalEndDate = endDate || startDate;
 
-    const newTask: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'> = {
+    if (finalEndDate < startDate) {
+      toast({
+        title: "Rango de fechas inválido",
+        description: "La fecha final no puede ser anterior a la fecha de inicio.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const dateRange = eachDayOfInterval({
+      start: startDate,
+      end: finalEndDate,
+    });
+
+    const newTasks = dateRange.map(date => ({
         title: `Mantenimiento en ${selectedMunicipio}`,
-        date: finalDate,
+        date: date,
         municipio: selectedMunicipio,
-        observaciones: 'Pendiente', // Default value
-    };
+        observaciones: 'Pendiente',
+    }));
 
-    setScheduledTasks(prevTasks => [...prevTasks, newTask]);
+    setScheduledTasks(prevTasks => [...prevTasks, ...newTasks]);
      toast({
-        title: "Tarea Agregada",
-        description: `Mantenimiento para ${selectedMunicipio} el ${format(finalDate, "PPP", { locale: es })} listo para guardar.`,
+        title: "Tareas Agregadas",
+        description: `${newTasks.length} tarea(s) para ${selectedMunicipio} han sido agregadas a la lista para guardar.`,
     });
   };
   
@@ -242,7 +255,7 @@ export default function MantenimientoCronogramaPage() {
                  <Tabs defaultValue={currentMonthName} className="w-full">
                     <TabsList className="grid w-full grid-cols-6 md:grid-cols-12">
                         {meses.map(mes => (
-                            <TabsTrigger key={mes} value={mes}>{mes.substring(0,3)}</TabsTrigger>
+                            <TabsTrigger key={mes} value={mes} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{mes.substring(0,3)}</TabsTrigger>
                         ))}
                     </TabsList>
                     {meses.map((mes, mesIndex) => (
