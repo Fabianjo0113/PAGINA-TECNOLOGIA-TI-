@@ -15,6 +15,8 @@ import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
+import { auxiliaresPorRegional } from '@/lib/viaticos-data';
+
 
 const bajoSinuMunicipios = [
   'MONTERIA', 'CERETE', 'SAN PELAYO', 'COTORRA', 'LORICA', 'SAN ANTERO', 
@@ -147,6 +149,7 @@ const RegionalInventoryPage = () => {
                     <TableHead>No. Serie</TableHead>
                     <TableHead>Responsable</TableHead>
                     <TableHead>Ubicación</TableHead>
+                    <TableHead>Auxiliar TI</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -159,6 +162,7 @@ const RegionalInventoryPage = () => {
                     <TableCell>{item.numeroSerie || 'N/A'}</TableCell>
                     <TableCell>{item.responsable || 'N/A'}</TableCell>
                     <TableCell>{item.ubicacion || 'N/A'}</TableCell>
+                    <TableCell>{auxiliaresPorRegional['CORDOBA BAJO SINU']}</TableCell>
                     <TableCell>
                         <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                             {item.estado || 'N/A'}

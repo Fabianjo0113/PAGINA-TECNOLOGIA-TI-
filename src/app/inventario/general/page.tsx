@@ -25,6 +25,8 @@ import {
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
+import { auxiliaresPorRegional } from '@/lib/viaticos-data';
+
 
 export default function GeneralInventoryPage() {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
@@ -291,7 +293,7 @@ export default function GeneralInventoryPage() {
                       <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                       <TableCell>{item.responsable || 'N/A'}</TableCell>
                       <TableCell>{item.ubicacion || 'N/A'}</TableCell>
-                      <TableCell>{item.auxiliarTI || 'N/A'}</TableCell>
+                      <TableCell>{auxiliaresPorRegional[item.regional?.toUpperCase() as keyof typeof auxiliaresPorRegional] || 'No Asignado'}</TableCell>
                       <TableCell>
                           <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                               {item.estado || 'N/A'}

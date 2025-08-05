@@ -15,6 +15,8 @@ import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
+import { auxiliaresPorRegional } from '@/lib/viaticos-data';
+
 
 export default function CentralInventoryPage() {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
@@ -49,6 +51,12 @@ export default function CentralInventoryPage() {
         )
     );
   }, [inventory, searchTerm, regionalName]);
+  
+  const getAuxiliarForCentral = (index: number) => {
+    const auxiliares = auxiliaresPorRegional['CENTRAL'].split(' / ');
+    return auxiliares[index % auxiliares.length];
+  }
+
 
   const handleExport = () => {
     const headers = [
@@ -140,12 +148,13 @@ export default function CentralInventoryPage() {
                     <TableHead>Tipo Equipo</TableHead>
                     <TableHead>Responsable</TableHead>
                     <TableHead>Ubicación</TableHead>
+                    <TableHead>Auxiliar TI</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
                 </TableHeader>
                 <TableBody>
-                {filteredInventory.map((item) => (
+                {filteredInventory.map((item, index) => (
                     <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.nombreEquipo || 'N/A'}</TableCell>
                     <TableCell>{item.activoFijo || 'N/A'}</TableCell>
@@ -153,6 +162,7 @@ export default function CentralInventoryPage() {
                     <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                     <TableCell>{item.responsable || 'N/A'}</TableCell>
                     <TableCell>{item.ubicacion || 'N/A'}</TableCell>
+                    <TableCell>{getAuxiliarForCentral(index)}</TableCell>
                     <TableCell>
                         <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                             {item.estado || 'N/A'}
