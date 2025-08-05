@@ -234,6 +234,7 @@ export default function MantenimientoCronogramaPage() {
                                 <Table className="border border-collapse mt-4">
                                     <TableHeader>
                                         <TableRow>
+                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">REGIONAL</TableHead>
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">MUNICIPIO</TableHead>
                                             {renderDaysHeader(new Date(2024, mesIndex + 1, 0).getDate())}
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">ESTADO</TableHead>
@@ -241,17 +242,21 @@ export default function MantenimientoCronogramaPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio) => (
-                                            <TableRow key={municipio}>
-                                                <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
-                                                {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksByMonthAndMunicipio[mes]?.[municipio] || [])}
-                                                <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
-                                                <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
-                                            </TableRow>
-                                        ))}
+                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio) => {
+                                            const regionalInfo = getRegionalInfoByMunicipio(municipio);
+                                            return (
+                                                <TableRow key={municipio}>
+                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{regionalInfo.name}</TableCell>
+                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
+                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksByMonthAndMunicipio[mes]?.[municipio] || [])}
+                                                    <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
+                                                    <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
+                                                </TableRow>
+                                            )
+                                        })}
                                         {Object.keys(tasksByMonthAndMunicipio[mes] || {}).length === 0 && (
                                             <TableRow>
-                                                <TableCell colSpan={34} className="h-24 text-center text-muted-foreground">
+                                                <TableCell colSpan={35} className="h-24 text-center text-muted-foreground">
                                                     No hay mantenimientos programados para {mes}.
                                                 </TableCell>
                                             </TableRow>
