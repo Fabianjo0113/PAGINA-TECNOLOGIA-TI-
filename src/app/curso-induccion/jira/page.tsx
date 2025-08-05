@@ -59,7 +59,7 @@ export default function JiraServiceCenterPage() {
 
             <Separator />
             
-             <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
+             <Accordion type="single" className="w-full" defaultValue="item-1">
                 <AccordionItem value="item-1">
                     <AccordionTrigger className="text-lg font-semibold">
                        <Ticket className="mr-2 h-5 w-5 text-primary" /> Crear un Caso en Jira Service Management

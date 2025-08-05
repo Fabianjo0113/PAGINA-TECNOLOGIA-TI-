@@ -64,7 +64,7 @@ export default function BrandStrategyPage() {
         <CardContent className="space-y-6">
           <p>Como parte del equipo, cada uno de nosotros es un embajador de la marca. Al utilizar correctamente los elementos de nuestra identidad visual, contribuyes a construir una imagen profesional y unificada. Esto es crucial en cada correo que envías, cada documento que creas y cada presentación que realizas.</p>
           
-          <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
+          <Accordion type="single" className="w-full" defaultValue="item-1">
             <AccordionItem value="item-1">
               <AccordionTrigger className="text-lg font-semibold">
                 Elementos Clave de Nuestra Identidad de Marca

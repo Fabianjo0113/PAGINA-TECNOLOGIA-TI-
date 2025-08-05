@@ -40,7 +40,7 @@ const projectPoints: ProjectPoint[] = [
     icon: Search,
     title: "2. Justificación",
     content: (
-      <Accordion type="single" collapsible className="w-full">
+      <Accordion type="single" className="w-full">
         <AccordionItem value="item-1">
           <AccordionTrigger>Problemática y Solución</AccordionTrigger>
           <AccordionContent>
@@ -55,7 +55,7 @@ const projectPoints: ProjectPoint[] = [
     icon: Target,
     title: "3. Objetivos",
     content: (
-      <Accordion type="multiple" collapsible className="w-full" defaultValue={['general', 'specific']}>
+      <Accordion type="multiple" defaultValue={['general', 'specific']} className="w-full">
         <AccordionItem value="general">
           <AccordionTrigger>Objetivo General</AccordionTrigger>
           <AccordionContent>
@@ -83,7 +83,7 @@ const projectPoints: ProjectPoint[] = [
     icon: GitBranch,
     title: "4. Alcance del Portal",
     content: (
-      <Accordion type="multiple" collapsible className="w-full">
+      <Accordion type="multiple" className="w-full">
         <AccordionItem value="mantenimiento">
           <AccordionTrigger>Módulo de Mantenimiento y Actas</AccordionTrigger>
           <AccordionContent>
@@ -222,4 +222,3 @@ export default function GeneralPresentationPage() {
         </div>
     );
 }
-
