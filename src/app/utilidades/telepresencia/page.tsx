@@ -223,7 +223,7 @@ export default function TelepresenciaPage() {
     const [conflictingEventInfo, setConflictingEventInfo] = useState<(Evento & { error: string, start: string, end: string }) | null>(null);
 
     const holidays = useMemo(() => getColombianHolidays(currentDate.getFullYear()), [currentDate]);
-    const isHoliday = (date: Date) => holidays.some(h => isSameDay(h, date));
+    const isHoliday = (date: Date) => holidays.some(h => isSameDay(h.date, date));
 
     const form = useForm<TelepresenciaEventData>({
         resolver: zodResolver(TelepresenciaEventSchema),

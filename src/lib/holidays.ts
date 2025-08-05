@@ -33,37 +33,41 @@ const moveToNextMonday = (date: Date): Date => {
 };
 
 // Function to get all Colombian holidays for a given year
-export const getColombianHolidays = (year: number): Date[] => {
+export const getColombianHolidays = (year: number): { date: Date; name: string }[] => {
     const easter = getEaster(year);
-    const holidays: Date[] = [];
+    const holidays: { date: Date; name: string }[] = [];
 
     // Fixed holidays
-    holidays.push(new Date(year, 0, 1));  // Año Nuevo
-    holidays.push(new Date(year, 4, 1));  // Día del Trabajo
-    holidays.push(new Date(year, 6, 20)); // Grito de la Independencia
-    holidays.push(new Date(year, 7, 7));  // Batalla de Boyacá
-    holidays.push(new Date(year, 11, 8)); // Inmaculada Concepción
-    holidays.push(new Date(year, 11, 25));// Navidad
+    holidays.push({ date: new Date(year, 0, 1), name: "Año Nuevo" });
+    holidays.push({ date: new Date(year, 4, 1), name: "Día del Trabajo" });
+    holidays.push({ date: new Date(year, 6, 20), name: "Grito de la Independencia" });
+    holidays.push({ date: new Date(year, 7, 7), name: "Batalla de Boyacá" });
+    holidays.push({ date: new Date(year, 11, 8), name: "Inmaculada Concepción" });
+    holidays.push({ date: new Date(year, 11, 25), name: "Navidad" });
 
     // Holidays that move to the next Monday (Ley Emiliani)
-    holidays.push(moveToNextMonday(new Date(year, 0, 6)));    // Reyes Magos
-    holidays.push(moveToNextMonday(new Date(year, 2, 19)));   // San José
-    holidays.push(moveToNextMonday(new Date(year, 5, 29)));   // San Pedro y San Pablo
-    holidays.push(moveToNextMonday(new Date(year, 7, 15)));   // Asunción de la Virgen
-    holidays.push(moveToNextMonday(new Date(year, 9, 12)));   // Día de la Raza
-    holidays.push(moveToNextMonday(new Date(year, 10, 1)));  // Todos los Santos
-    holidays.push(moveToNextMonday(new Date(year, 10, 11))); // Independencia de Cartagena
+    holidays.push({ date: moveToNextMonday(new Date(year, 0, 6)), name: "Reyes Magos" });
+    holidays.push({ date: moveToNextMonday(new Date(year, 2, 19)), name: "San José" });
+    holidays.push({ date: moveToNextMonday(new Date(year, 5, 29)), name: "San Pedro y San Pablo" });
+    holidays.push({ date: moveToNextMonday(new Date(year, 7, 15)), name: "Asunción de la Virgen" });
+    holidays.push({ date: moveToNextMonday(new Date(year, 9, 12)), name: "Día de la Raza" });
+    holidays.push({ date: moveToNextMonday(new Date(year, 10, 1)), name: "Todos los Santos" });
+    holidays.push({ date: moveToNextMonday(new Date(year, 10, 11)), name: "Independencia de Cartagena" });
 
     // Holidays dependent on Easter
-    holidays.push(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 3)); // Jueves Santo
-    holidays.push(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 2)); // Viernes Santo
-    holidays.push(moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 43))); // Ascensión del Señor
-    holidays.push(moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 64))); // Corpus Christi
-    holidays.push(moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 71))); // Sagrado Corazón
+    holidays.push({ date: new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 3), name: "Jueves Santo" });
+    holidays.push({ date: new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 2), name: "Viernes Santo" });
+    holidays.push({ date: moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 43)), name: "Ascensión del Señor" });
+    holidays.push({ date: moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 64)), name: "Corpus Christi" });
+    holidays.push({ date: moveToNextMonday(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + 71)), name: "Sagrado Corazón" });
 
     // Filter out duplicates and return sorted dates
-    const uniqueDates = holidays.map(d => d.getTime());
-    const uniqueHolidays = [...new Set(uniqueDates)].map(time => new Date(time));
+    const uniqueDates = new Map<number, { date: Date; name: string }>();
+    holidays.forEach(h => {
+        uniqueDates.set(h.date.getTime(), h);
+    });
+    
+    const uniqueHolidays = Array.from(uniqueDates.values());
 
-    return uniqueHolidays.sort((a, b) => a.getTime() - b.getTime());
+    return uniqueHolidays.sort((a, b) => a.date.getTime() - b.date.getTime());
 };
