@@ -1,34 +1,19 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
-import Image from 'next/image';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
-const DATA_MUNICIPIOS = [
-  "REPELON", "SABANALARGA", "GALAPA", "JUAN DE ACOSTA", "CHINU", 
-  "SAN ANDRES SOTAVENTO", "LA APARTADA", "SAN CARLOS", "LA UNION", 
-  "MAJAGUAL", "SAN MARCOS", "SUCRE SUCRE", "PINILLOS", "ACHI", 
-  "TURBANA", "SAN JUAN NEPOMUCENO", "SANTANA", "SAN SEBASTIAN"
-];
+import { getInventarioEquipos } from '@/app/actions';
+import { type InventarioEquipoData } from '@/lib/schema';
+import { Button } from '@/components/ui/button';
 
 const DATA_SEDES_PRINCIPALES = [
-    "SEDE CONCEPCION CARTAGENA",
-    "SEDE RONDA REAL",
-    "SEDE SANTA LUCIA",
-    "SEDE MAMONAL",
-    "SEDE BARRANQUILLA",
-    "SEDE EL CARMEN DE BOLIVAR",
-    "SEDE SINCELEJO",
-    "SEDE MONTERIA",
-    "SEDE MAGANGUE",
-    "SEDE SANTA MARTA",
-    "SEDE VALLEDUPAR",
-    "SEDE RIOACHA",
-    "SEDE BOGOTA"
+    "SEDE CONCEPCION CARTAGENA", "SEDE RONDA REAL", "SEDE SANTA LUCIA", "SEDE MAMONAL",
+    "SEDE BARRANQUILLA", "SEDE EL CARMEN DE BOLIVAR", "SEDE SINCELEJO", "SEDE MONTERIA",
+    "SEDE MAGANGUE", "SEDE SANTA MARTA", "SEDE VALLEDUPAR", "SEDE RIOACHA", "SEDE BOGOTA"
 ];
 
 
@@ -59,7 +44,7 @@ const CronogramaTable = ({ title, data }: { title: string, data: string[] }) => 
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.map((municipio, index) => (
+            {data.length > 0 ? data.map((municipio, index) => (
               <TableRow key={index}>
                 <TableCell colSpan={2} className="border border-slate-300 text-left text-xs p-1">{municipio}</TableCell>
                 {daysInMonth.map(day => (
@@ -76,7 +61,13 @@ const CronogramaTable = ({ title, data }: { title: string, data: string[] }) => 
                 <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
                 <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={38} className="text-center h-24 text-muted-foreground">
+                    Seleccione un municipio para ver el cronograma.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>
@@ -85,38 +76,74 @@ const CronogramaTable = ({ title, data }: { title: string, data: string[] }) => 
 };
 
 export default function MantenimientoCronogramaPage() {
-  const [selectedView, setSelectedView] = useState("DATA_MUNICIPIOS");
-  const months = ["FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
-  const views = ["DATA_MUNICIPIOS", ...months, "DATA_SEDES_PRINCIPALES"];
+  const [selectedView, setSelectedView] = useState("FEBRERO");
+  const [municipios, setMunicipios] = useState<string[]>([]);
+  const [selectedMunicipio, setSelectedMunicipio] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const renderContent = () => {
-    switch(selectedView) {
-      case "DATA_MUNICIPIOS":
-        return <CronogramaTable title="DATA MUNICIPIOS" data={DATA_MUNICIPIOS} />;
-      case "DATA_SEDES_PRINCIPALES":
-        return <CronogramaTable title="SEDES PRINCIPALES" data={DATA_SEDES_PRINCIPALES} />;
-      default:
-        return <CronogramaTable title={selectedView} data={[]} />;
+  useEffect(() => {
+    async function fetchMunicipios() {
+        setLoading(true);
+        const inventario = await getInventarioEquipos();
+        const uniqueMunicipios = [...new Set(inventario.map(item => item.ubicacion).filter(Boolean) as string[])];
+        setMunicipios(uniqueMunicipios.sort());
+        setLoading(false);
     }
-  };
+    fetchMunicipios();
+  }, []);
 
+  const months = ["FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+  
+  const filteredData = useMemo(() => {
+    if (selectedView === 'DATA_SEDES_PRINCIPALES') {
+        return selectedMunicipio ? DATA_SEDES_PRINCIPALES.filter(s => s === selectedMunicipio) : DATA_SEDES_PRINCIPALES;
+    }
+    return selectedMunicipio ? [selectedMunicipio] : [];
+  }, [selectedMunicipio, selectedView]);
+
+  const handleClearFilter = () => {
+    setSelectedMunicipio(null);
+  };
+  
   return (
     <div className="w-full space-y-4">
-        <div className="flex justify-start">
-            <Select value={selectedView} onValueChange={setSelectedView}>
-                <SelectTrigger className="w-[280px]">
-                    <SelectValue placeholder="Seleccionar vista" />
-                </SelectTrigger>
-                <SelectContent>
-                    {views.map(view => (
-                        <SelectItem key={view} value={view}>{view.replace(/_/g, ' ')}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+             <div className="flex gap-2 items-center">
+                <Select value={selectedView} onValueChange={setSelectedView}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Seleccionar vista" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {months.map(view => (
+                            <SelectItem key={view} value={view}>{view.replace(/_/g, ' ')}</SelectItem>
+                        ))}
+                         <SelectItem value="DATA_SEDES_PRINCIPALES">SEDES PRINCIPALES</SelectItem>
+                    </SelectContent>
+                </Select>
+                 <Select value={selectedMunicipio || ''} onValueChange={(value) => setSelectedMunicipio(value || null)}>
+                    <SelectTrigger className="w-full sm:w-[220px]">
+                        <SelectValue placeholder="Seleccionar municipio..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {loading ? (
+                            <SelectItem value="loading" disabled>Cargando municipios...</SelectItem>
+                        ) : (
+                            (selectedView === 'DATA_SEDES_PRINCIPALES' ? DATA_SEDES_PRINCIPALES : municipios).map(municipio => (
+                                <SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>
+                            ))
+                        )}
+                    </SelectContent>
+                </Select>
+                 {selectedMunicipio && (
+                    <Button variant="ghost" onClick={handleClearFilter}>Limpiar Filtro</Button>
+                )}
+            </div>
         </div>
         
-        {renderContent()}
+        <CronogramaTable 
+          title={selectedView === 'DATA_SEDES_PRINCIPALES' ? 'SEDES PRINCIPALES' : selectedView} 
+          data={filteredData} 
+        />
     </div>
   );
 }
-
