@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -19,7 +19,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { findInventarioBySerial } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface InventarioEquipoFormProps {
   initialData?: Partial<InventarioEquipoData>;
@@ -29,44 +29,37 @@ interface InventarioEquipoFormProps {
 }
 
 const dependenciaOptions = [
-  "Gerencia Regional",
-  "Gerencia Exp Fidelizacion Cliente",
-  "Gerencia Financiera",
-  "Gerencia General",
-  "Gerencia Mercadeo",
-  "Gerencia Gestion del Riesgo",
-  "Gerencia de Redes Integrales",
-  "Interoperabilidad",
-  "Dirección de acceso a los servicios",
+  "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera",
+  "Gerencia General", "Gerencia Mercadeo", "Gerencia Gestion del Riesgo",
+  "Gerencia de Redes Integrales", "Interoperabilidad", "Dirección de acceso a los servicios",
   "Gerencia TI",
 ];
+
+const auxiliaresPorRegional: Record<string, string> = {
+    'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
+    'SUCRE': 'Jose Gregorio Dominguez Madera',
+    'BOLIVAR SUR': 'Fabian Jose Carbal Gonzalez',
+    'BOLIVAR CENTRO': 'Kevin Andres Julio Ramos',
+    'BOLIVAR NORTE': 'Luis Angel Chiquillo Ruiz',
+    'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
+    'CORDOBA BAJO SINU': 'Jairo David Ayala Parra',
+    'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
+    'MAGDALENA': 'Elkin Damian Gomez Fuentes',
+};
 
 export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false, isEditing = false }: InventarioEquipoFormProps) {
   const form = useForm<InventarioEquipoData>({
     resolver: zodResolver(InventarioEquipoSchema),
     defaultValues: {
-      nombreEquipo: '',
-      numeroSerie: '',
-      activoFijo: '',
-      modelo: '',
-      marca: '',
-      tipoEquipo: '',
-      estado: '',
-      enServicio: false,
-      responsable: '',
-      cedula: '',
-      cargo: '',
-      dependencia: '',
-      regional: '',
-      ubicacion: '',
-      precioCompra: 0,
+      nombreEquipo: '', numeroSerie: '', activoFijo: '', modelo: '', marca: '', tipoEquipo: '',
+      estado: '', enServicio: false, responsable: '', cedula: '', cargo: '', dependencia: '',
+      regional: '', ubicacion: '', auxiliarTI: '', precioCompra: 0,
       monitor: { marcaModelo: '', placa: '', serial: '', estado: '' },
       impresora: { marcaModelo: '', placa: '', serial: '', estado: '' },
       escaner: { marcaModelo: '', placa: '', serial: '', estado: '' },
       telefonoIp: { marcaModelo: '', placa: '', serial: '', estado: '' },
       otroDispositivo: { marcaModelo: '', placa: '', serial: '', estado: '' },
       ...initialData,
-      // Ensure dates are Date objects
       fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
       fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
     },
@@ -75,6 +68,19 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
   const { toast } = useToast();
   const router = useRouter();
   const [isSearching, setIsSearching] = useState(false);
+  const regional = useWatch({ control: form.control, name: 'regional' });
+
+  useEffect(() => {
+    if (regional) {
+        const auxiliar = auxiliaresPorRegional[regional.toUpperCase()];
+        if (auxiliar) {
+            form.setValue('auxiliarTI', auxiliar);
+        } else {
+             form.setValue('auxiliarTI', '');
+        }
+    }
+  }, [regional, form]);
+
 
   const handleSearchBySerial = async () => {
     const serial = form.getValues('numeroSerie');
@@ -194,6 +200,9 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
               )} />
               <FormField control={form.control} name="ubicacion" render={({ field }) => (
                 <FormItem><FormLabel>Ubicación</FormLabel><FormControl><Input placeholder="Sede o área específica" {...field} /></FormControl><FormMessage /></FormItem>
+              )} />
+              <FormField control={form.control} name="auxiliarTI" render={({ field }) => (
+                 <FormItem><FormLabel>Auxiliar TI</FormLabel><FormControl><Input placeholder="Nombre del auxiliar" {...field} disabled /></FormControl><FormMessage /></FormItem>
               )} />
             </CardContent>
         </Card>

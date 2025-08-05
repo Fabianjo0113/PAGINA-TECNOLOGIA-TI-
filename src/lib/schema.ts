@@ -310,6 +310,7 @@ export const InventarioEquipoSchema = z.object({
   dependencia: z.string().optional().default(''),
   regional: z.string().optional().default(''),
   ubicacion: z.string().optional().default(''),
+  auxiliarTI: z.string().optional().default(''),
   
   // Purchase
   precioCompra: z.coerce.number().optional().default(0),

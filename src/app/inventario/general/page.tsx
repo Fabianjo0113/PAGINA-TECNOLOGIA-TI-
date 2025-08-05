@@ -81,8 +81,8 @@ export default function GeneralInventoryPage() {
 
   const handleExport = () => {
     const headers = [
-      "Nombre Equipo", "Activo Fijo", "Número de Serie", "Modelo", "Marca", "Tipo de Equipo", "Estado", "En Servicio",
-      "Responsable", "Cédula", "Cargo", "Dependencia o Área", "Regional", "Ubicación",
+      "Nombre Equipo", "Activo Fijo", "No. Serie", "Modelo", "Marca", "Tipo Equipo", "Estado", "En Servicio",
+      "Responsable", "Cédula", "Cargo", "Dependencia o Área", "Regional", "Ubicación", "Auxiliar TI",
       "Precio de Compra", "Fecha de Compra", "Fecha de Garantía",
       "Monitor Marca/Modelo", "Monitor Placa", "Monitor Serial", "Monitor Estado",
       "Impresora Marca/Modelo", "Impresora Placa", "Impresora Serial", "Impresora Estado",
@@ -103,7 +103,7 @@ export default function GeneralInventoryPage() {
 
     const csvRows = filteredInventory.map(item => [
       escapeCsvCell(item.nombreEquipo), escapeCsvCell(item.activoFijo), escapeCsvCell(item.numeroSerie), escapeCsvCell(item.modelo), escapeCsvCell(item.marca), escapeCsvCell(item.tipoEquipo), escapeCsvCell(item.estado), escapeCsvCell(item.enServicio),
-      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
+      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion), escapeCsvCell(item.auxiliarTI),
       escapeCsvCell(item.precioCompra), escapeCsvCell(item.fechaCompra ? format(new Date(item.fechaCompra), 'dd/MM/yyyy') : ''), escapeCsvCell(item.fechaGarantia ? format(new Date(item.fechaGarantia), 'dd/MM/yyyy') : ''),
       escapeCsvCell(item.monitor?.marcaModelo), escapeCsvCell(item.monitor?.placa), escapeCsvCell(item.monitor?.serial), escapeCsvCell(item.monitor?.estado),
       escapeCsvCell(item.impresora?.marcaModelo), escapeCsvCell(item.impresora?.placa), escapeCsvCell(item.impresora?.serial), escapeCsvCell(item.impresora?.estado),
@@ -175,6 +175,7 @@ export default function GeneralInventoryPage() {
             dependencia: row["Dependencia o Área"] || '',
             regional: row["Regional"] || '',
             ubicacion: row["Ubicación"] || '',
+            auxiliarTI: row["Auxiliar TI"] || '',
             precioCompra: parseFloat(row["Precio de Compra"]) || 0,
             fechaCompra: parseDate(row["Fecha de Compra"]),
             fechaGarantia: parseDate(row["Fecha de Garantía"]),
@@ -273,11 +274,11 @@ export default function GeneralInventoryPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Nombre Equipo</TableHead>
-                    <TableHead>Activo Fijo</TableHead>
                     <TableHead>No. Serie</TableHead>
                     <TableHead>Tipo Equipo</TableHead>
                     <TableHead>Responsable</TableHead>
                     <TableHead>Ubicación</TableHead>
+                    <TableHead>Auxiliar TI</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                   </TableRow>
@@ -286,11 +287,11 @@ export default function GeneralInventoryPage() {
                   {filteredInventory.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.nombreEquipo || 'N/A'}</TableCell>
-                      <TableCell>{item.activoFijo || 'N/A'}</TableCell>
                       <TableCell>{item.numeroSerie || 'N/A'}</TableCell>
                       <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                       <TableCell>{item.responsable || 'N/A'}</TableCell>
                       <TableCell>{item.ubicacion || 'N/A'}</TableCell>
+                      <TableCell>{item.auxiliarTI || 'N/A'}</TableCell>
                       <TableCell>
                           <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                               {item.estado || 'N/A'}
