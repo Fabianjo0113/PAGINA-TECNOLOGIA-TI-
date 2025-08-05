@@ -67,8 +67,8 @@ export default function MainMenuPage() {
                     {menuItems.map((item) => (
                         <Card key={item.href} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-2">
                            <CardHeader>
-                               <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
-                                  <item.icon className="h-8 w-8" />
+                               <div className="w-fit mb-4">
+                                  <item.icon className="h-6 w-6 text-primary" />
                               </div>
                               <CardTitle>{item.label}</CardTitle>
                               <CardDescription>{item.description}</CardDescription>

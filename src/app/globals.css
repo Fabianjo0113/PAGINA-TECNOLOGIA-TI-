@@ -100,14 +100,7 @@ body {
     @apply border-border;
   }
   body {
-    @apply text-foreground;
-    background-image: url('https://i.ibb.co/Vc3XR5FR/descarga-14.png');
-    background-repeat: repeat;
-    background-attachment: fixed;
-  }
-
-  .bg-background {
-      background-color: transparent !important;
+    @apply bg-background text-foreground;
   }
 }
 
