@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getInventarioEquipos } from '@/app/actions';
 import { type InventarioEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
+import { PlusCircle } from 'lucide-react';
+import Link from 'next/link';
 
 const DATA_SEDES_PRINCIPALES = [
     "SEDE CONCEPCION CARTAGENA", "SEDE RONDA REAL", "SEDE SANTA LUCIA", "SEDE MAMONAL",
@@ -107,8 +109,8 @@ export default function MantenimientoCronogramaPage() {
   
   return (
     <div className="w-full space-y-4">
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-             <div className="flex gap-2 items-center">
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+             <div className="flex flex-wrap gap-2 items-center">
                 <Select value={selectedView} onValueChange={setSelectedView}>
                     <SelectTrigger className="w-full sm:w-[180px]">
                         <SelectValue placeholder="Seleccionar vista" />
@@ -138,6 +140,11 @@ export default function MantenimientoCronogramaPage() {
                     <Button variant="ghost" onClick={handleClearFilter}>Limpiar Filtro</Button>
                 )}
             </div>
+            <Button asChild>
+                <Link href="/mantenimiento/listado">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Tarea
+                </Link>
+            </Button>
         </div>
         
         <CronogramaTable 
