@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
 import { useParams } from 'next/navigation';
+import { auxiliaresPorRegional } from '@/lib/viaticos-data';
 
 const regionNameMapping: { [key: string]: string } = {
     'atlantico': 'ATLANTICO',
@@ -177,6 +178,7 @@ export default function RegionalInventoryPage() {
                     <TableHead>Tipo Equipo</TableHead>
                     <TableHead>Responsable</TableHead>
                     <TableHead>Ubicación</TableHead>
+                    <TableHead>Auxiliar TI</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -190,6 +192,7 @@ export default function RegionalInventoryPage() {
                     <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                     <TableCell>{item.responsable || 'N/A'}</TableCell>
                     <TableCell>{item.ubicacion || 'N/A'}</TableCell>
+                    <TableCell>{auxiliaresPorRegional[regionalName.toUpperCase() as keyof typeof auxiliaresPorRegional] || 'No Asignado'}</TableCell>
                     <TableCell>
                         <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                             {item.estado || 'N/A'}
