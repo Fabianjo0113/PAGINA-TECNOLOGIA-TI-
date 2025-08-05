@@ -15,6 +15,7 @@ import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
+import { useParams } from 'next/navigation';
 
 const regionNameMapping: { [key: string]: string } = {
     'atlantico': 'ATLANTICO',
@@ -30,7 +31,8 @@ const sucreMunicipios = [
   'SAN ONOFRE', 'SAN PEDRO', 'DESDE', 'SUCRE', 'TOLU', 'TOLUVIEJO'
 ].map(m => m.trim().toUpperCase());
 
-export default function RegionalInventoryPage({ params }: { params: { regional: string } }) {
+export default function RegionalInventoryPage() {
+  const params = useParams<{ regional: string }>();
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const regionalSlug = params.regional || '';
