@@ -440,7 +440,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                               </Popover>
                           )}/>
                            <div className="flex items-center gap-1">
-                                {readOnly ? <Input value={horaEvento} disabled className="h-6 text-xs p-1" /> : (
+                                {readOnly ? <Input value={horaEvento || ''} disabled className="h-6 text-xs p-1" /> : (
                                     <>
                                         <Select value={horaEvento?.split(':')[0] || '00'} onValueChange={(h) => handleTimeChange('hour', h)}>
                                             <SelectTrigger className="w-auto h-6 text-xs"><SelectValue /></SelectTrigger>
