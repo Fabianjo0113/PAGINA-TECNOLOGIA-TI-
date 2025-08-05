@@ -8,12 +8,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados } from '@/app/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Loader2, Check } from 'lucide-react';
+import { PlusCircle, Loader2 } from 'lucide-react';
 import { DatePicker } from '@/components/ui/date-picker';
 import { useToast } from '@/hooks/use-toast';
 import { format, eachDayOfInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getRegionalInfoByMunicipio } from '@/lib/regional-data';
+import { cn } from '@/lib/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
@@ -25,18 +33,31 @@ const renderDaysHeader = (daysInMonth: number) => {
     return headers;
 };
 
-const renderDaysCells = (daysInMonth: number, scheduledDays: number[]) => {
+const renderDaysCells = (daysInMonth: number, scheduledDays: { day: number; info: { color: string; initials: string; name: string } }[]) => {
     const cells = [];
     for (let i = 1; i <= daysInMonth; i++) {
+        const scheduledInfo = scheduledDays.find(s => s.day === i)?.info;
         cells.push(
-            <TableCell key={i} className="border border-slate-300 text-center text-xs p-1">
-                {scheduledDays.includes(i) ? <Check className="h-4 w-4 mx-auto text-green-500" /> : ''}
+            <TableCell key={i} className="border border-slate-300 text-center text-xs p-0.5">
+                {scheduledInfo ? (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <div className={cn("w-full h-full rounded-sm flex items-center justify-center text-white font-bold text-[10px]", scheduledInfo.color)}>
+                                    {scheduledInfo.initials}
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{scheduledInfo.name}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                ) : null}
             </TableCell>
         );
     }
     return cells;
 };
-
 
 export default function MantenimientoCronogramaPage() {
   const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
@@ -52,7 +73,6 @@ export default function MantenimientoCronogramaPage() {
   const { toast } = useToast();
   
   const currentMonthName = useMemo(() => meses[new Date().getMonth()], []);
-
 
   const fetchData = async () => {
     setLoading(true);
@@ -123,12 +143,13 @@ export default function MantenimientoCronogramaPage() {
   };
   
   const tasksByMonthAndMunicipio = useMemo(() => {
-    const data: Record<string, Record<string, number[]>> = {};
-
+    const data: Record<string, Record<string, { day: number; info: { color: string; initials: string; name: string } }[]>> = {};
+    
     allScheduledTasks.forEach(task => {
         const monthName = meses[new Date(task.date).getMonth()];
         const municipioName = task.municipio || 'Sin Municipio';
         const dayOfMonth = new Date(task.date).getDate();
+        const regionalInfo = getRegionalInfoByMunicipio(municipioName);
 
         if (!data[monthName]) {
             data[monthName] = {};
@@ -136,10 +157,13 @@ export default function MantenimientoCronogramaPage() {
         if (!data[monthName][municipioName]) {
             data[monthName][municipioName] = [];
         }
-        if (!data[monthName][municipioName].includes(dayOfMonth)) {
-          data[monthName][municipioName].push(dayOfMonth);
+        
+        const existingEntry = data[monthName][municipioName].find(d => d.day === dayOfMonth);
+        if (!existingEntry) {
+          data[monthName][municipioName].push({ day: dayOfMonth, info: regionalInfo });
         }
     });
+
     return data;
   }, [allScheduledTasks]);
   
@@ -155,7 +179,6 @@ export default function MantenimientoCronogramaPage() {
         setSelectedMunicipio('');
     }
   }, [availableMunicipios, selectedMunicipio]);
-
 
   return (
     <div className="w-full space-y-4">

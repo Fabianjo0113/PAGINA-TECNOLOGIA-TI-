@@ -8,33 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader } from '@/components/ui/card';
-
-const regions = [
-  { slug: 'general', name: 'General', color: 'bg-sky-500' },
-  { slug: 'atlantico', name: 'ATLANTICO', color: 'bg-emerald-500' },
-  { slug: 'magdalena', name: 'MAGDALENA', color: 'bg-amber-500' },
-  { 
-    slug: 'bolivar', 
-    name: 'BOLÍVAR', 
-    color: 'bg-rose-500',
-    subRegions: [
-      { slug: 'bolivar/norte', name: 'Bolívar Norte' },
-      { slug: 'bolivar/centro', name: 'Bolívar Centro' },
-      { slug: 'bolivar/sur', name: 'Bolívar Sur' },
-    ] 
-  },
-  { 
-    slug: 'cordoba', 
-    name: 'CÓRDOBA', 
-    color: 'bg-indigo-500',
-    subRegions: [
-      { slug: 'cordoba/bajo-sinu', name: 'Córdoba Bajo Sinú' },
-      { slug: 'cordoba/alto-sinu', name: 'Córdoba Alto Sinú' },
-    ]
-  },
-  { slug: 'central', name: 'CENTRAL', color: 'bg-fuchsia-500' },
-  { slug: 'sucre', name: 'SUCRE', color: 'bg-orange-500' },
-];
+import { regions } from '@/lib/regional-data';
 
 export default function InventoryLayout({
   children,
@@ -65,7 +39,7 @@ export default function InventoryLayout({
                           "flex items-center gap-1 text-white transition-all duration-300 ease-in-out hover:-translate-y-1 hover:scale-105 hover:shadow-lg",
                           isRegionActive(region) ? 'shadow-md -translate-y-0.5 scale-105' : 'shadow-sm',
                           region.color,
-                          `hover:${region.color}/90`
+                          region.hoverColor
                         )}
                         style={{ transformStyle: 'preserve-3d' }}
                       >
@@ -90,7 +64,7 @@ export default function InventoryLayout({
                       "text-white transition-all duration-300 ease-in-out hover:-translate-y-1 hover:scale-105 hover:shadow-lg",
                       isRegionActive(region) ? 'shadow-md -translate-y-0.5 scale-105' : 'shadow-sm',
                       region.color,
-                      `hover:${region.color}/90`
+                      region.hoverColor
                     )}
                     style={{ transformStyle: 'preserve-3d' }}
                   >
