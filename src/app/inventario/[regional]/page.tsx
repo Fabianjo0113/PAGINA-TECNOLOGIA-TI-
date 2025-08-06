@@ -16,7 +16,8 @@ import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
 import { useParams } from 'next/navigation';
-import { auxiliaresPorRegional, atlanticoMunicipios, sucreMunicipios, magdalenaMunicipios } from '@/lib/regional-data';
+import { atlanticoMunicipios, sucreMunicipios, magdalenaMunicipios } from '@/lib/regional-data';
+import { auxiliaresPorRegional } from '@/lib/viaticos-data';
 
 const regionNameMapping: { [key: string]: string } = {
     'atlantico': 'ATLANTICO',
