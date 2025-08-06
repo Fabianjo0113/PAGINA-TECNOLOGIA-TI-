@@ -68,3 +68,9 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
     // Default fallback
     return { color: 'bg-gray-400', initials: '??', name: 'Indefinido' };
 };
+
+export const getRegionalNameByMunicipio = (municipio?: string): string => {
+    if (!municipio) return '';
+    const info = getRegionalInfoByMunicipio(municipio);
+    return info.name !== 'Indefinido' ? info.name.toUpperCase() : '';
+};
