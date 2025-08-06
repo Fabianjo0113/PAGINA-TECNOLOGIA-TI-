@@ -20,6 +20,7 @@ import { findInventarioBySerial } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
+import { regions as allRegions } from '@/lib/regional-data';
 
 interface InventarioEquipoFormProps {
   initialData?: Partial<InventarioEquipoData>;
@@ -46,6 +47,15 @@ const auxiliaresPorRegional: Record<string, string> = {
     'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
     'MAGDALENA': 'Elkin Damian Gomez Fuentes',
 };
+
+const regionOptions = allRegions
+  .filter(r => r.slug !== 'general')
+  .flatMap(region =>
+    region.subRegions
+      ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
+      : [{ value: region.name.toUpperCase(), label: region.name }]
+  );
+
 
 export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false, isEditing = false }: InventarioEquipoFormProps) {
   const form = useForm<InventarioEquipoData>({
@@ -196,7 +206,17 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
                 </FormItem>
               )} />
               <FormField control={form.control} name="regional" render={({ field }) => (
-                <FormItem><FormLabel>Regional</FormLabel><FormControl><Input placeholder="Ej: Atlántico, Bolívar" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Regional</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional" /></SelectTrigger></FormControl>
+                    <SelectContent>
+                      {regionOptions.map(option => (
+                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
               )} />
               <FormField control={form.control} name="ubicacion" render={({ field }) => (
                 <FormItem><FormLabel>Ubicación</FormLabel><FormControl><Input placeholder="Sede o área específica" {...field} /></FormControl><FormMessage /></FormItem>
@@ -211,7 +231,7 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
             <CardHeader><CardTitle>Información de Compra</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <FormField control={form.control} name="precioCompra" render={({ field }) => (
-                <FormItem><FormLabel>Precio de Compra</FormLabel><FormControl><Input type="number" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Precio de Compra</FormLabel><FormControl><Input type="number" step="0.01" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="fechaCompra" render={({ field }) => (
                 <FormItem><FormLabel>Fecha de Compra</FormLabel>
