@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados } from '@/app/actions';
+import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados, updateMantenimientoStatus } from '@/app/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -59,6 +59,15 @@ const renderDaysCells = (daysInMonth: number, scheduledDays: { day: number; info
     return cells;
 };
 
+const statusOptions: MantenimientoProgramadoData['status'][] = ["Pendiente", "Realizado", "Cancelado", "Reprogramado"];
+const statusColors: Record<MantenimientoProgramadoData['status'], string> = {
+  Pendiente: 'bg-yellow-100 text-yellow-800',
+  Realizado: 'bg-green-100 text-green-800',
+  Cancelado: 'bg-red-100 text-red-800',
+  Reprogramado: 'bg-blue-100 text-blue-800',
+};
+
+
 export default function MantenimientoCronogramaPage() {
   const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
   const [allScheduledTasks, setAllScheduledTasks] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
@@ -90,6 +99,39 @@ export default function MantenimientoCronogramaPage() {
   useEffect(() => {
     fetchData();
   }, []);
+  
+  const handleStatusUpdate = async (taskId: string, newStatus: MantenimientoProgramadoData['status']) => {
+    const originalTask = allScheduledTasks.find(t => t.id === taskId);
+    if (!originalTask || originalTask.status === newStatus) return;
+
+    // Optimistically update UI
+    setAllScheduledTasks(prevTasks =>
+      prevTasks.map(task =>
+        task.id === taskId ? { ...task, status: newStatus } : task
+      )
+    );
+
+    const result = await updateMantenimientoStatus(taskId, newStatus);
+
+    if (result.success) {
+      toast({
+        title: "Estado Actualizado",
+        description: `La tarea ha sido marcada como ${newStatus}.`
+      });
+    } else {
+      // Revert optimistic update on failure
+      setAllScheduledTasks(prevTasks =>
+        prevTasks.map(task =>
+          task.id === taskId ? { ...task, status: originalTask.status } : task
+        )
+      );
+      toast({
+        title: "Error al Actualizar",
+        description: result.error || "No se pudo actualizar el estado de la tarea.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleAddTask = async () => {
     if (!selectedMunicipio || !startDate) {
@@ -121,7 +163,8 @@ export default function MantenimientoCronogramaPage() {
         title: `Mantenimiento en ${selectedMunicipio}`,
         date: date,
         municipio: selectedMunicipio,
-        observaciones: 'Pendiente',
+        status: 'Pendiente' as const,
+        observaciones: '',
     }));
     
     setIsSaving(true);
@@ -144,7 +187,7 @@ export default function MantenimientoCronogramaPage() {
   };
   
   const tasksByMonthAndMunicipio = useMemo(() => {
-    const data: Record<string, Record<string, { day: number; info: { color: string; initials: string; name: string }; id: string }[]>> = {};
+    const data: Record<string, Record<string, { days: { day: number; info: { color: string; initials: string; name: string }; id: string }[]; status: MantenimientoProgramadoData['status']; observaciones: string; firstTaskId: string }>> = {};
     
     allScheduledTasks.forEach(task => {
         const monthName = meses[new Date(task.date).getMonth()];
@@ -156,13 +199,10 @@ export default function MantenimientoCronogramaPage() {
             data[monthName] = {};
         }
         if (!data[monthName][municipioName]) {
-            data[monthName][municipioName] = [];
+            data[monthName][municipioName] = { days: [], status: task.status, observaciones: task.observaciones || '', firstTaskId: task.id || '' };
         }
         
-        const existingEntry = data[monthName][municipioName].find(d => d.day === dayOfMonth);
-        if (!existingEntry) {
-          data[monthName][municipioName].push({ day: dayOfMonth, info: regionalInfo, id: task.id || 'N/A' });
-        }
+        data[monthName][municipioName].days.push({ day: dayOfMonth, info: regionalInfo, id: task.id || 'N/A' });
     });
 
     return data;
@@ -267,15 +307,27 @@ export default function MantenimientoCronogramaPage() {
                                     </TableHeader>
                                     <TableBody>
                                         {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio, index) => {
-                                            const tasksForMunicipio = tasksByMonthAndMunicipio[mes]?.[municipio] || [];
-                                            const firstTask = tasksForMunicipio[0];
+                                            const taskGroup = tasksByMonthAndMunicipio[mes][municipio];
                                             return (
                                                 <TableRow key={municipio}>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold text-center">{index + 1}</TableCell>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
-                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), tasksForMunicipio || [])}
-                                                    <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
-                                                    <TableCell className="border border-slate-300 text-center text-xs p-1"></TableCell>
+                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), taskGroup.days || [])}
+                                                    <TableCell className="border border-slate-300 text-center text-xs p-1 min-w-[150px]">
+                                                        <Select value={taskGroup.status} onValueChange={(newStatus) => handleStatusUpdate(taskGroup.firstTaskId, newStatus as MantenimientoProgramadoData['status'])}>
+                                                            <SelectTrigger className={cn("h-7 text-xs", statusColors[taskGroup.status])}>
+                                                                <SelectValue placeholder="Estado" />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {statusOptions.map(option => (
+                                                                    <SelectItem key={option} value={option}>
+                                                                        {option}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </TableCell>
+                                                    <TableCell className="border border-slate-300 text-center text-xs p-1 min-w-[150px]">{taskGroup.observaciones}</TableCell>
                                                 </TableRow>
                                             )
                                         })}

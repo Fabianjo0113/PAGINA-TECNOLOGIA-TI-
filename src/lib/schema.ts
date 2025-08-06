@@ -419,15 +419,19 @@ export const TelepresenciaEventSchema = z.object({
 export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
       
 // --- Schema para Mantenimiento Programado ---
+const MantenimientoStatusEnum = ["Pendiente", "Realizado", "Cancelado", "Reprogramado"] as const;
+
 export const MantenimientoProgramadoSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
   date: z.date(),
   municipio: z.string().optional(),
-  observaciones: z.string().optional(),
+  status: z.enum(MantenimientoStatusEnum).default('Pendiente'),
+  observaciones: z.string().optional().default(''),
   createdAt: z.date().optional(),
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
+
 
 // --- Schema para Informe Técnico ---
 const eventCheckSchema = z.record(z.string(), z.boolean());
