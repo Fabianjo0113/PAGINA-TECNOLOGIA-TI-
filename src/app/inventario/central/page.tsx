@@ -15,7 +15,7 @@ import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
-import { auxiliaresPorRegional } from '@/lib/viaticos-data';
+import { auxiliaresPorRegional, centralMunicipios } from '@/lib/regional-data';
 
 
 export default function CentralInventoryPage() {
@@ -39,7 +39,8 @@ export default function CentralInventoryPage() {
 
   const filteredInventory = useMemo(() => {
     const regionalInventory = inventory.filter(item => 
-      item.regional?.trim().toUpperCase() === regionalName.toUpperCase()
+      (item.regional?.trim().toUpperCase() === regionalName.toUpperCase()) ||
+      centralMunicipios.includes(item.ubicacion?.trim().toUpperCase() || '')
     );
     
     if (!searchTerm) return regionalInventory;

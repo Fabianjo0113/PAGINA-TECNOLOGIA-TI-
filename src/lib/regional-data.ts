@@ -28,34 +28,36 @@ export const regions = [
   { slug: 'sucre', name: 'SUCRE', color: 'orange', auxiliar: 'Jose Gregorio Dominguez Madera', initials: 'JD' },
 ];
 
+export const bolivarSurMunicipios = ['MAGANGUE', 'BARRANCO DE LOBA', 'ALTO DEL ROSARIO', 'MOMPOS', 'HATILLO DE LOBA', 'RIO VIEJO', 'TALAIGUA NUEVO', 'CICUCO', 'EL PEÑON', 'PINILLOS', 'MONTECRISTO', 'TIQUISIO', 'NOROSI', 'SIMITI', 'REGIDOR', 'ACHI', 'SAN JACINTO DEL CAUCA', 'MARGARITA'].map(m => m.trim().toUpperCase());
+export const bolivarCentroMunicipios = ['EL CARMEN DE BOLIVAR', 'SAN JUAN NEPOMUCENO', 'SAN JACINTO', 'CORDOBA', 'ZAMBRANO', 'EL GUAMO', 'CALAMAR', 'ARROYO HONDO'].map(m => m.trim().toUpperCase());
+export const bolivarNorteMunicipios = ['CARTAGENA', 'TURBACO', 'TURBANA', 'ARJONA', 'VILLANUEVA', 'SAN CRISTOBAL', 'SANTA ROSA', 'MAHATES', 'MARIA LA BAJA', 'SAN ESTANISLAO', 'SOPLAVIENTO'].map(m => m.trim().toUpperCase());
+export const cordobaBajoSinuMunicipios = ['MONTERIA', 'CERETE', 'SAN PELAYO', 'COTORRA', 'LORICA', 'SAN ANTERO', 'SAN BERNARDO', 'MOÑITOS', 'PURISIMA', 'MOMIL', 'TUCHIN', 'SAN ANDRES DE SOTAVENTO', 'CHINU', 'SAHAGUN'].map(m => m.trim().toUpperCase());
+export const cordobaAltoSinuMunicipios = ['PLANETA RICA', 'CANALETE', 'PUERTO ESCONDIDO', 'BUENAVISTA', 'LA APARTADA', 'AYAPEL', 'MONTELIBANO', 'SAN JOSE DE URE', 'PUERTO LIBERTADOR', 'TIERRALTA', 'VALENCIA', 'SAN CARLOS', 'PUEBLO NUEVO', 'CIENAGA DE ORO'].map(m => m.trim().toUpperCase());
+export const sucreMunicipios = ['SINCELEJO', 'BUENAVISTA', 'CHALAN', 'COLOSO', 'COROZAL', 'GALERAS', 'LA UNION', 'LOS PALMITOS', 'MAJAGUAL', 'MORROA', 'OVEJAS', 'MUESTRAS', 'SAN JUAN DE BETULIA', 'SAN MARCOS', 'SAN ONOFRE', 'SAN PEDRO', 'DESDE', 'SUCRE', 'TOLU', 'TOLUVIEJO', 'BETULIA'].map(m => m.trim().toUpperCase());
+export const atlanticoMunicipios = ['BARRANQUILLA', 'BARANOA', 'CAMPO DE LA CRUZ', 'CANDELARIA', 'GALAPA', 'JUAN DE ACOSTA', 'LURUACO', 'MALAMBO', 'MANATI', 'PALMAR DE VARELA', 'PIOJO', 'POLO NUEVO', 'PONEDERA', 'PUERTO COLOMBIA', 'REPELON', 'SABANAGRANDE', 'SABANALARGA', 'SANTA LUCIA', 'SANTO TOMAS', 'SOLEDAD', 'SUAN', 'TUBARA', 'USIACURI'].map(m => m.trim().toUpperCase());
+export const magdalenaMunicipios = ['SANTA MARTA', 'ALGARROBO', 'ARACATACA', 'ARIGUANI', 'CERRO SAN ANTONIO', 'CHIVOLO', 'CIENAGA', 'CONCORDIA', 'EL BANCO', 'EL PEÑON', 'EL RETEN', 'FUNDACION', 'GUAMAL', 'NUEVA GRANADA', 'PEDRAZA', 'PIJIÑO DEL CARMEN', 'PIVIJAY', 'PLATO', 'PUEBLOVIEJO', 'REMOLINO', 'SABANAS DE SAN ANGEL', 'SALAMINA', 'SAN SEBASTIAN DE BUENAVISTA', 'SAN ZENON', 'SANTA ANA', 'SANTA BARBARA DE PINTO', 'SITIONUEVO', 'TENERIFE', 'ZAPAYAN'].map(m => m.trim().toUpperCase());
+export const centralMunicipios = ['RONDA P1', 'RONDA P2', 'RONDA P7', 'CANAPOTE', 'SAN FERNANDO', 'CENTRAL'].map(m => m.trim().toUpperCase());
+
+
 export const getRegionalInfoByMunicipio = (municipio?: string): { color: string; initials: string; name: string } => {
     if (!municipio) return { color: 'bg-gray-400', initials: '??', name: 'Indefinido' };
 
     const municipioUpper = municipio.toUpperCase();
 
-    // Find in main regions first
-    const mainRegion = regions.find(r => r.name === municipioUpper || (r.slug.toUpperCase() === municipioUpper && !r.subRegions));
-    if (mainRegion && mainRegion.initials) {
-        return { color: `bg-${mainRegion.color}-500`, initials: mainRegion.initials, name: mainRegion.name };
-    }
-    
     // Check inside subregions for Bolivar
-    const bolivar = regions.find(r => r.slug === 'bolivar');
-    const bolivarSurMunicipios = ['MAGANGUE', 'BARRANCO DE LOBA', 'ALTO DEL ROSARIO', 'MOMPOS', 'HATILLO DE LOBA', 'RIO VIEJO', 'TALAIGUA NUEVO', 'CICUCO', 'EL PEÑON', 'PINILLOS', 'MONTECRISTO', 'TIQUISIO', 'NOROSI', 'SIMITI', 'REGIDOR', 'ACHI', 'SAN JACINTO DEL CAUCA', 'MARGARITA'];
-    const bolivarCentroMunicipios = ['EL CARMEN DE BOLIVAR', 'SAN JUAN NEPOMUCENO', 'SAN JACINTO', 'CORDOBA', 'ZAMBRANO', 'EL GUAMO', 'CALAMAR', 'ARROYO HONDO'];
-    const bolivarNorteMunicipios = ['CARTAGENA', 'TURBACO', 'TURBANA', 'ARJONA', 'VILLANUEVA', 'SAN CRISTOBAL', 'SANTA ROSA', 'MAHATES', 'MARIA LA BAJA', 'SAN ESTANISLAO', 'SOPLAVIENTO'];
-
-    if (bolivarSurMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![2], color: `bg-${bolivar!.color}-500`, name: 'Bolívar Sur' };
-    if (bolivarCentroMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![1], color: `bg-${bolivar!.color}-500`, name: 'Bolívar Centro' };
-    if (bolivarNorteMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![0], color: `bg-${bolivar!.color}-500`, name: 'Bolívar Norte' };
+    if (bolivarSurMunicipios.includes(municipioUpper)) return { ...regions[3].subRegions![2], color: `bg-${regions[3].color}-500`, name: 'Bolívar Sur' };
+    if (bolivarCentroMunicipios.includes(municipioUpper)) return { ...regions[3].subRegions![1], color: `bg-${regions[3].color}-500`, name: 'Bolívar Centro' };
+    if (bolivarNorteMunicipios.includes(municipioUpper)) return { ...regions[3].subRegions![0], color: `bg-${regions[3].color}-500`, name: 'Bolívar Norte' };
 
     // Check inside subregions for Cordoba
-    const cordoba = regions.find(r => r.slug === 'cordoba');
-    const cordobaBajoSinu = ['MONTERIA', 'CERETE', 'SAN PELAYO', 'COTORRA', 'LORICA', 'SAN ANTERO', 'SAN BERNARDO', 'MOÑITOS', 'PURISIMA', 'MOMIL', 'TUCHIN', 'SAN ANDRES DE SOTAVENTO', 'CHINU', 'SAHAGUN'];
-    const cordobaAltoSinu = ['PLANETA RICA', 'CANALETE', 'PUERTO ESCONDIDO', 'BUENAVISTA', 'LA APARTADA', 'AYAPEL', 'MONTELIBANO', 'SAN JOSE DE URE', 'PUERTO LIBERTADOR', 'TIERRALTA', 'VALENCIA', 'SAN CARLOS', 'PUEBLO NUEVO', 'CIENAGA DE ORO'];
+    if (cordobaBajoSinuMunicipios.includes(municipioUpper)) return { ...regions[4].subRegions![0], color: `bg-${regions[4].color}-500`, name: 'Córdoba Bajo Sinú' };
+    if (cordobaAltoSinuMunicipios.includes(municipioUpper)) return { ...regions[4].subRegions![1], color: `bg-${regions[4].color}-500`, name: 'Córdoba Alto Sinú' };
     
-    if (cordobaBajoSinu.includes(municipioUpper)) return { ...cordoba!.subRegions![0], color: `bg-${cordoba!.color}-500`, name: 'Córdoba Bajo Sinú' };
-    if (cordobaAltoSinu.includes(municipioUpper)) return { ...cordoba!.subRegions![1], color: `bg-${cordoba!.color}-500`, name: 'Córdoba Alto Sinú' };
+    // Check main regions by municipality list
+    if (atlanticoMunicipios.includes(municipioUpper)) return { ...regions[1], color: `bg-${regions[1].color}-500`};
+    if (magdalenaMunicipios.includes(municipioUpper)) return { ...regions[2], color: `bg-${regions[2].color}-500`};
+    if (centralMunicipios.includes(municipioUpper)) return { ...regions[5], color: `bg-${regions[5].color}-500`};
+    if (sucreMunicipios.includes(municipioUpper)) return { ...regions[6], color: `bg-${regions[6].color}-500`};
 
     // Find regional by direct match
     const regional = regions.find(r => r.name === municipioUpper.toUpperCase() || r.slug.toUpperCase() === municipioUpper.toUpperCase());

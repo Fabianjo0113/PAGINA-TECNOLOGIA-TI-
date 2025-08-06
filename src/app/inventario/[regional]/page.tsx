@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
 import { useParams } from 'next/navigation';
-import { auxiliaresPorRegional } from '@/lib/viaticos-data';
+import { auxiliaresPorRegional, atlanticoMunicipios, sucreMunicipios, magdalenaMunicipios } from '@/lib/regional-data';
 
 const regionNameMapping: { [key: string]: string } = {
     'atlantico': 'ATLANTICO',
@@ -24,13 +24,6 @@ const regionNameMapping: { [key: string]: string } = {
     'concepcion': 'CONCEPCION',
     'sucre': 'SUCRE',
 };
-
-const sucreMunicipios = [
-  'SINCELEJO', 'BUENAVISTA', 'CHALAN', 'COLOSO', 'COROZAL', 
-  'GALERAS', 'LA UNION', 'LOS PALMITOS', 'MAJAGUAL',
-  'MORROA', 'OVEJAS', 'MUESTRAS', 'SAN JUAN DE BETULIA', 'SAN MARCOS',
-  'SAN ONOFRE', 'SAN PEDRO', 'DESDE', 'SUCRE', 'TOLU', 'TOLUVIEJO', 'BETULIA'
-].map(m => m.trim().toUpperCase());
 
 export default function RegionalInventoryPage() {
   const params = useParams<{ regional: string }>();
@@ -61,12 +54,17 @@ export default function RegionalInventoryPage() {
     if (lowerCaseRegionalName === 'atlantico') {
         regionalInventory = inventory.filter(item => 
             (item.regional?.trim().toLowerCase() === 'atlantico') || 
-            (item.ubicacion?.trim().toLowerCase() === 'barranquilla')
+            atlanticoMunicipios.includes(item.ubicacion?.trim().toUpperCase() || '')
+        );
+    } else if (lowerCaseRegionalName === 'magdalena') {
+        regionalInventory = inventory.filter(item => 
+            (item.regional?.trim().toLowerCase() === 'magdalena') || 
+            magdalenaMunicipios.includes(item.ubicacion?.trim().toUpperCase() || '')
         );
     } else if (lowerCaseRegionalName === 'sucre') {
         regionalInventory = inventory.filter(item => {
             const itemUbicacion = item.ubicacion?.trim().toUpperCase();
-            return itemUbicacion && sucreMunicipios.includes(itemUbicacion);
+            return (item.regional?.trim().toLowerCase() === 'sucre') || (itemUbicacion && sucreMunicipios.includes(itemUbicacion));
         });
     } else if (lowerCaseRegionalName === 'concepcion') {
         regionalInventory = inventory.filter(item =>
