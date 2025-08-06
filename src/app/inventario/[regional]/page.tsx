@@ -29,7 +29,7 @@ const sucreMunicipios = [
   'SINCELEJO', 'BUENAVISTA', 'CHALAN', 'COLOSO', 'COROZAL', 
   'GALERAS', 'LA UNION', 'LOS PALMITOS', 'MAJAGUAL',
   'MORROA', 'OVEJAS', 'MUESTRAS', 'SAN JUAN DE BETULIA', 'SAN MARCOS',
-  'SAN ONOFRE', 'SAN PEDRO', 'DESDE', 'SUCRE', 'TOLU', 'TOLUVIEJO'
+  'SAN ONOFRE', 'SAN PEDRO', 'DESDE', 'SUCRE', 'TOLU', 'TOLUVIEJO', 'BETULIA'
 ].map(m => m.trim().toUpperCase());
 
 export default function RegionalInventoryPage() {
