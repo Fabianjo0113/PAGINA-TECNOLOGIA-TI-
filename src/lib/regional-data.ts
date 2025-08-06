@@ -28,7 +28,7 @@ export const regions = [
   { slug: 'sucre', name: 'SUCRE', color: 'orange', auxiliar: 'Jose Gregorio Dominguez Madera', initials: 'JD' },
 ];
 
-export const bolivarSurMunicipios = ['MAGANGUE', 'BARRANCO DE LOBA', 'ALTO DEL ROSARIO', 'MOMPOS', 'HATILLO DE LOBA', 'RIO VIEJO', 'TALAIGUA NUEVO', 'CICUCO', 'EL PEÑON', 'PINILLOS', 'MONTECRISTO', 'TIQUISIO', 'NOROSI', 'SIMITI', 'REGIDOR', 'ACHI', 'SAN JACINTO DEL CAUCA', 'MARGARITA'].map(m => m.trim().toUpperCase());
+export const bolivarSurMunicipios = ['MAGANGUE', 'BARRANCO DE LOBA', 'ALTOS DEL ROSARIO', 'MOMPOS', 'HATILLO DE LOBA', 'RIO VIEJO', 'TALAIGUA NUEVO', 'CICUCO', 'EL PEÑON', 'PINILLOS', 'MONTECRISTO', 'TIQUISIO', 'NOROSI', 'SIMITI', 'REGIDOR', 'ACHI', 'SAN JACINTO DEL CAUCA', 'MARGARITA'].map(m => m.trim().toUpperCase());
 export const bolivarCentroMunicipios = ['EL CARMEN DE BOLIVAR', 'SAN JUAN NEPOMUCENO', 'SAN JACINTO', 'CORDOBA', 'ZAMBRANO', 'EL GUAMO', 'CALAMAR', 'ARROYO HONDO'].map(m => m.trim().toUpperCase());
 export const bolivarNorteMunicipios = ['CARTAGENA', 'TURBACO', 'TURBANA', 'ARJONA', 'VILLANUEVA', 'SAN CRISTOBAL', 'SANTA ROSA', 'MAHATES', 'MARIA LA BAJA', 'SAN ESTANISLAO', 'SOPLAVIENTO'].map(m => m.trim().toUpperCase());
 export const cordobaBajoSinuMunicipios = ['MONTERIA', 'CERETE', 'SAN PELAYO', 'COTORRA', 'LORICA', 'SAN ANTERO', 'SAN BERNARDO', 'MOÑITOS', 'PURISIMA', 'MOMIL', 'TUCHIN', 'SAN ANDRES DE SOTAVENTO', 'CHINU', 'SAHAGUN'].map(m => m.trim().toUpperCase());
