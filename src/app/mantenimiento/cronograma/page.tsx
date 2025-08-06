@@ -67,6 +67,13 @@ const statusColors: Record<MantenimientoProgramadoData['status'], string> = {
   Reprogramado: 'bg-blue-100 text-blue-800',
 };
 
+const rowStatusColors: Record<MantenimientoProgramadoData['status'], string> = {
+  Pendiente: 'bg-yellow-50 hover:bg-yellow-100/80',
+  Realizado: 'bg-green-50 hover:bg-green-100/80',
+  Cancelado: 'bg-red-50 hover:bg-red-100/80',
+  Reprogramado: 'bg-blue-50 hover:bg-blue-100/80',
+};
+
 
 export default function MantenimientoCronogramaPage() {
   const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
@@ -309,7 +316,7 @@ export default function MantenimientoCronogramaPage() {
                                         {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio, index) => {
                                             const taskGroup = tasksByMonthAndMunicipio[mes][municipio];
                                             return (
-                                                <TableRow key={municipio}>
+                                                <TableRow key={municipio} className={cn(rowStatusColors[taskGroup.status])}>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold text-center">{index + 1}</TableCell>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
                                                     {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), taskGroup.days || [])}
