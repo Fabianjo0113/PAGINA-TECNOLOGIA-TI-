@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Save, CalendarIcon, Loader2, Search } from 'lucide-react';
+import { Save, CalendarIcon, Loader2, Search, PlusCircle, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -64,11 +64,7 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
       nombreEquipo: '', numeroSerie: '', activoFijo: '', modelo: '', marca: '', tipoEquipo: '',
       estado: '', enServicio: false, responsable: '', cedula: '', cargo: '', dependencia: '',
       regional: '', ubicacion: '', auxiliarTI: '', precioCompra: 0,
-      monitor: { marcaModelo: '', placa: '', serial: '', estado: '' },
-      impresora: { marcaModelo: '', placa: '', serial: '', estado: '' },
-      escaner: { marcaModelo: '', placa: '', serial: '', estado: '' },
-      telefonoIp: { marcaModelo: '', placa: '', serial: '', estado: '' },
-      otroDispositivo: { marcaModelo: '', placa: '', serial: '', estado: '' },
+      dispositivosAsociados: [],
       ...initialData,
       fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
       fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
@@ -79,6 +75,11 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
   const router = useRouter();
   const [isSearching, setIsSearching] = useState(false);
   const regional = useWatch({ control: form.control, name: 'regional' });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "dispositivosAsociados",
+  });
 
   useEffect(() => {
     if (regional) {
@@ -252,32 +253,49 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
 
         <Card>
             <CardHeader><CardTitle>Dispositivos Asociados</CardTitle><CardDescription>Información de periféricos vinculados al equipo principal.</CardDescription></CardHeader>
-            <CardContent className="space-y-6">
-              {[ "monitor", "impresora", "escaner", "telefonoIp", "otroDispositivo"].map(device => (
-                 <div className="space-y-4 p-4 border rounded-lg" key={device}>
-                   <h3 className="font-semibold capitalize">{device.replace(/([A-Z])/g, ' $1').replace('Ip', ' IP')}</h3>
+            <CardContent className="space-y-4">
+              {fields.map((field, index) => (
+                 <div className="space-y-4 p-4 border rounded-lg relative" key={field.id}>
+                    <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => remove(index)}>
+                      <Trash2 className="h-4 w-4 text-destructive"/>
+                    </Button>
                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                     <FormField control={form.control} name={`${device}.marcaModelo` as any} render={({ field }) => (
+                     <FormField control={form.control} name={`dispositivosAsociados.${index}.tipo`} render={({ field }) => (
+                        <FormItem><FormLabel>Tipo</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Tipo de dispositivo" /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    <SelectItem value="monitor">Monitor</SelectItem>
+                                    <SelectItem value="impresora">Impresora</SelectItem>
+                                    <SelectItem value="escaner">Escáner</SelectItem>
+                                    <SelectItem value="telefono_ip">Teléfono IP</SelectItem>
+                                    <SelectItem value="otro">Otro</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        <FormMessage /></FormItem>
+                     )} />
+                     <FormField control={form.control} name={`dispositivosAsociados.${index}.marcaModelo`} render={({ field }) => (
                        <FormItem><FormLabel>Marca/Modelo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                      )} />
-                      <FormField control={form.control} name={`${device}.placa` as any} render={({ field }) => (
+                      <FormField control={form.control} name={`dispositivosAsociados.${index}.placa`} render={({ field }) => (
                        <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                      )} />
-                     <FormField control={form.control} name={`${device}.serial` as any} render={({ field }) => (
+                     <FormField control={form.control} name={`dispositivosAsociados.${index}.serial`} render={({ field }) => (
                        <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                     )} />
-                     <FormField control={form.control} name={`${device}.estado` as any} render={({ field }) => (
-                       <FormItem><FormLabel>Estado</FormLabel>
-                         <Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Estado" /></SelectTrigger></FormControl>
-                           <SelectContent>
-                             <SelectItem value="n/a">N/A</SelectItem><SelectItem value="bueno">Bueno</SelectItem><SelectItem value="regular">Regular</SelectItem><SelectItem value="malo">Malo</SelectItem>
-                           </SelectContent>
-                         </Select><FormMessage />
-                       </FormItem>
                      )} />
                    </div>
                  </div>
               ))}
+               <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => append({ tipo: 'monitor', marcaModelo: '', placa: '', serial: '', estado: 'n/a' })}
+                >
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Agregar Dispositivo Asociado
+              </Button>
             </CardContent>
         </Card>
         
