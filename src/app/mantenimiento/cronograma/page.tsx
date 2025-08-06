@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados, updateMantenimientoStatus } from '@/app/actions';
+import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados, updateMantenimientoStatus, updateMantenimientoObservaciones } from '@/app/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -22,6 +22,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Input } from '@/components/ui/input';
+
 
 const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
@@ -86,6 +88,11 @@ export default function MantenimientoCronogramaPage() {
   const [startDate, setStartDate] = useState<Date | undefined>(new Date());
   const [endDate, setEndDate] = useState<Date | undefined>(new Date());
   const [activeMonth, setActiveMonth] = useState(meses[new Date().getMonth()]);
+  
+  // State for observation editing
+  const [observationChanges, setObservationChanges] = useState<Record<string, string>>({});
+  const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
+
 
   const { toast } = useToast();
   
@@ -138,6 +145,27 @@ export default function MantenimientoCronogramaPage() {
         variant: "destructive",
       });
     }
+  };
+
+  const handleObservationChange = (taskId: string, value: string) => {
+    setObservationChanges(prev => ({ ...prev, [taskId]: value }));
+
+    if (debounceTimeout) {
+      clearTimeout(debounceTimeout);
+    }
+    
+    const newTimeout = setTimeout(async () => {
+        const result = await updateMantenimientoObservaciones(taskId, value);
+        if (result.success) {
+            toast({ title: "Observación guardada" });
+            // Optionally re-fetch data to be perfectly in sync
+            // fetchData(); 
+        } else {
+            toast({ title: "Error al guardar", description: result.error, variant: 'destructive' });
+        }
+    }, 1500); // 1.5-second debounce
+
+    setDebounceTimeout(newTimeout);
   };
 
   const handleAddTask = async () => {
@@ -334,7 +362,15 @@ export default function MantenimientoCronogramaPage() {
                                                             </SelectContent>
                                                         </Select>
                                                     </TableCell>
-                                                    <TableCell className="border border-slate-300 text-center text-xs p-1 min-w-[150px]">{taskGroup.observaciones}</TableCell>
+                                                    <TableCell className="border border-slate-300 text-xs p-1 min-w-[200px]">
+                                                      <Input
+                                                          type="text"
+                                                          defaultValue={taskGroup.observaciones}
+                                                          onChange={(e) => handleObservationChange(taskGroup.firstTaskId, e.target.value)}
+                                                          className="h-7 text-xs bg-transparent border-input focus-visible:ring-1 focus-visible:ring-ring"
+                                                          placeholder="Añadir observación..."
+                                                      />
+                                                  </TableCell>
                                                 </TableRow>
                                             )
                                         })}

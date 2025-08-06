@@ -1792,6 +1792,21 @@ export async function updateMantenimientoStatus(
   }
 }
 
+export async function updateMantenimientoObservaciones(
+  taskId: string,
+  observaciones: string
+): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'mantenimientosProgramados', taskId);
+  try {
+    await updateDoc(docRef, { observaciones });
+    revalidatePath('/mantenimiento/cronograma');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error updating maintenance observations:', error);
+    return { success: false, error: error.message };
+  }
+}
+
 
 // --- Informe Tecnico Actions ---
 export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {

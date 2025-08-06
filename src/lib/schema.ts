@@ -427,7 +427,7 @@ export const MantenimientoProgramadoSchema = z.object({
   date: z.date(),
   municipio: z.string().optional(),
   status: z.enum(MantenimientoStatusEnum).default('Pendiente'),
-  observaciones: z.string().optional().default(''),
+  observaciones: z.string().optional(),
   createdAt: z.date().optional(),
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
