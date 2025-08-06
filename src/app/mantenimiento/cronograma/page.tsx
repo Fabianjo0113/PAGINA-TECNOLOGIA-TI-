@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados, updateMantenimientoStatus, updateMantenimientoObservaciones } from '@/app/actions';
+import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados, updateMantenimientoProgramado } from '@/app/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -23,7 +23,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Input } from '@/components/ui/input';
-
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { useForm, Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "react-hook-form";
+import { zodResolver } from '@hookform/resolvers/zod';
+import { MantenimientoProgramadoSchema } from '@/lib/schema';
 
 const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
@@ -33,32 +36,6 @@ const renderDaysHeader = (daysInMonth: number) => {
         headers.push(<TableHead key={i} className="border border-slate-300 text-center text-xs p-1">{i}</TableHead>);
     }
     return headers;
-};
-
-const renderDaysCells = (daysInMonth: number, scheduledDays: { day: number; info: { color: string; initials: string; name: string } }[]) => {
-    const cells = [];
-    for (let i = 1; i <= daysInMonth; i++) {
-        const scheduledInfo = scheduledDays.find(s => s.day === i)?.info;
-        cells.push(
-            <TableCell key={i} className="border border-slate-300 text-center text-xs p-0.5">
-                {scheduledInfo ? (
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <div className={cn("w-full h-full rounded-sm flex items-center justify-center text-white font-bold text-[10px]", scheduledInfo.color)}>
-                                    {scheduledInfo.initials}
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{scheduledInfo.name}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                ) : null}
-            </TableCell>
-        );
-    }
-    return cells;
 };
 
 const statusOptions: MantenimientoProgramadoData['status'][] = ["Pendiente", "Realizado", "Cancelado", "Reprogramado"];
@@ -76,12 +53,13 @@ const rowStatusColors: Record<MantenimientoProgramadoData['status'], string> = {
   Reprogramado: 'bg-blue-50 hover:bg-blue-100/80',
 };
 
-
 export default function MantenimientoCronogramaPage() {
   const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
   const [allScheduledTasks, setAllScheduledTasks] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
 
   const [selectedRegional, setSelectedRegional] = useState<string>('');
   const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
@@ -89,13 +67,14 @@ export default function MantenimientoCronogramaPage() {
   const [endDate, setEndDate] = useState<Date | undefined>(new Date());
   const [activeMonth, setActiveMonth] = useState(meses[new Date().getMonth()]);
   
-  // State for observation editing
-  const [observationChanges, setObservationChanges] = useState<Record<string, string>>({});
-  const [debounceTimeout, setDebounceTimeout] = useState<NodeJS.Timeout | null>(null);
-
-
   const { toast } = useToast();
   
+  const form = useForm<MantenimientoProgramadoData>({
+    resolver: zodResolver(MantenimientoProgramadoSchema),
+  });
+
+  const { reset } = form;
+
   const currentMonthName = useMemo(() => meses[new Date().getMonth()], []);
 
   const fetchData = async () => {
@@ -114,58 +93,26 @@ export default function MantenimientoCronogramaPage() {
     fetchData();
   }, []);
   
-  const handleStatusUpdate = async (taskId: string, newStatus: MantenimientoProgramadoData['status']) => {
-    const originalTask = allScheduledTasks.find(t => t.id === taskId);
-    if (!originalTask || originalTask.status === newStatus) return;
-
-    // Optimistically update UI
-    setAllScheduledTasks(prevTasks =>
-      prevTasks.map(task =>
-        task.id === taskId ? { ...task, status: newStatus } : task
-      )
-    );
-
-    const result = await updateMantenimientoStatus(taskId, newStatus);
-
-    if (result.success) {
-      toast({
-        title: "Estado Actualizado",
-        description: `La tarea ha sido marcada como ${newStatus}.`
-      });
-    } else {
-      // Revert optimistic update on failure
-      setAllScheduledTasks(prevTasks =>
-        prevTasks.map(task =>
-          task.id === taskId ? { ...task, status: originalTask.status } : task
-        )
-      );
-      toast({
-        title: "Error al Actualizar",
-        description: result.error || "No se pudo actualizar el estado de la tarea.",
-        variant: "destructive",
-      });
-    }
+  const handleOpenEditModal = (task: MantenimientoProgramadoData & { id: string }) => {
+    setEditingTask(task);
+    reset({ ...task, date: new Date(task.date) });
+    setIsModalOpen(true);
   };
 
-  const handleObservationChange = (taskId: string, value: string) => {
-    setObservationChanges(prev => ({ ...prev, [taskId]: value }));
-
-    if (debounceTimeout) {
-      clearTimeout(debounceTimeout);
-    }
+  const handleUpdateTask = async (data: MantenimientoProgramadoData) => {
+    if (!editingTask) return;
+    setIsSaving(true);
+    const result = await updateMantenimientoProgramado(editingTask.id, data);
+    setIsSaving(false);
     
-    const newTimeout = setTimeout(async () => {
-        const result = await updateMantenimientoObservaciones(taskId, value);
-        if (result.success) {
-            toast({ title: "Observación guardada" });
-            // Optionally re-fetch data to be perfectly in sync
-            // fetchData(); 
-        } else {
-            toast({ title: "Error al guardar", description: result.error, variant: 'destructive' });
-        }
-    }, 1500); // 1.5-second debounce
-
-    setDebounceTimeout(newTimeout);
+    if (result.success) {
+      toast({ title: "Tarea Actualizada", description: "El mantenimiento ha sido actualizado." });
+      setIsModalOpen(false);
+      setEditingTask(null);
+      await fetchData();
+    } else {
+      toast({ title: "Error", description: result.error || "No se pudo actualizar la tarea.", variant: "destructive" });
+    }
   };
 
   const handleAddTask = async () => {
@@ -222,21 +169,23 @@ export default function MantenimientoCronogramaPage() {
   };
   
   const tasksByMonthAndMunicipio = useMemo(() => {
-    const data: Record<string, Record<string, { days: { day: number; info: { color: string; initials: string; name: string }; id: string }[]; status: MantenimientoProgramadoData['status']; observaciones: string; firstTaskId: string }>> = {};
-    
+    const data: Record<string, Record<string, { days: { day: number; info: { color: string; initials: string; name: string }; id: string }[]; task: MantenimientoProgramadoData & { id: string } }>> = {};
+
     allScheduledTasks.forEach(task => {
-        const monthName = meses[new Date(task.date).getMonth()];
+        const date = new Date(task.date);
+        const monthName = meses[date.getMonth()];
         const municipioName = task.municipio || 'Sin Municipio';
-        const dayOfMonth = new Date(task.date).getDate();
+        const dayOfMonth = date.getDate();
         const regionalInfo = getRegionalInfoByMunicipio(municipioName);
 
         if (!data[monthName]) {
             data[monthName] = {};
         }
+
         if (!data[monthName][municipioName]) {
-            data[monthName][municipioName] = { days: [], status: task.status, observaciones: task.observaciones || '', firstTaskId: task.id || '' };
+            data[monthName][municipioName] = { days: [], task: task };
         }
-        
+
         data[monthName][municipioName].days.push({ day: dayOfMonth, info: regionalInfo, id: task.id || 'N/A' });
     });
 
@@ -265,8 +214,35 @@ export default function MantenimientoCronogramaPage() {
     // Reset municipio when regional changes
     setSelectedMunicipio('');
   }, [selectedRegional]);
+  
+  const renderDaysCells = (daysInMonth: number, taskGroup: (typeof tasksByMonthAndMunicipio)[string][string]) => {
+    const cells = [];
+    for (let i = 1; i <= daysInMonth; i++) {
+        const scheduledInfo = taskGroup.days.find(s => s.day === i)?.info;
+        cells.push(
+            <TableCell key={i} className={cn("border border-slate-300 text-center text-xs p-0.5", scheduledInfo && "cursor-pointer")} onClick={() => scheduledInfo && handleOpenEditModal(taskGroup.task)}>
+                {scheduledInfo ? (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <div className={cn("w-full h-full rounded-sm flex items-center justify-center text-white font-bold text-[10px]", scheduledInfo.color)}>
+                                    {scheduledInfo.initials}
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{scheduledInfo.name}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                ) : null}
+            </TableCell>
+        );
+    }
+    return cells;
+  };
 
   return (
+    <>
     <div className="w-full space-y-4">
         <Card>
             <CardHeader>
@@ -337,40 +313,21 @@ export default function MantenimientoCronogramaPage() {
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">MUNICIPIO</TableHead>
                                             {renderDaysHeader(new Date(2024, mesIndex + 1, 0).getDate())}
                                             <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">ESTADO</TableHead>
-                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">OBSERVACIONES</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio, index) => {
                                             const taskGroup = tasksByMonthAndMunicipio[mes][municipio];
                                             return (
-                                                <TableRow key={municipio} className={cn(rowStatusColors[taskGroup.status])}>
+                                                <TableRow key={municipio} className={cn(rowStatusColors[taskGroup.task.status])}>
                                                     <TableCell className="border border-slate-300 text-xs p-1 font-semibold text-center">{index + 1}</TableCell>
-                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold">{municipio}</TableCell>
-                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), taskGroup.days || [])}
+                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold cursor-pointer hover:underline" onClick={() => handleOpenEditModal(taskGroup.task)}>{municipio}</TableCell>
+                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), taskGroup)}
                                                     <TableCell className="border border-slate-300 text-center text-xs p-1 min-w-[150px]">
-                                                        <Select value={taskGroup.status} onValueChange={(newStatus) => handleStatusUpdate(taskGroup.firstTaskId, newStatus as MantenimientoProgramadoData['status'])}>
-                                                            <SelectTrigger className={cn("h-7 text-xs", statusColors[taskGroup.status])}>
-                                                                <SelectValue placeholder="Estado" />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                {statusOptions.map(option => (
-                                                                    <SelectItem key={option} value={option}>
-                                                                        {option}
-                                                                    </SelectItem>
-                                                                ))}
-                                                            </SelectContent>
-                                                        </Select>
+                                                        <Badge variant="outline" className={cn(statusColors[taskGroup.task.status])}>
+                                                            {taskGroup.task.status}
+                                                        </Badge>
                                                     </TableCell>
-                                                    <TableCell className="border border-slate-300 text-xs p-1 min-w-[200px]">
-                                                      <Input
-                                                          type="text"
-                                                          defaultValue={taskGroup.observaciones}
-                                                          onChange={(e) => handleObservationChange(taskGroup.firstTaskId, e.target.value)}
-                                                          className="h-7 text-xs bg-transparent border-input focus-visible:ring-1 focus-visible:ring-ring"
-                                                          placeholder="Añadir observación..."
-                                                      />
-                                                  </TableCell>
                                                 </TableRow>
                                             )
                                         })}
@@ -390,5 +347,47 @@ export default function MantenimientoCronogramaPage() {
             </CardContent>
         </Card>
     </div>
+
+    <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Editar Mantenimiento Programado</DialogTitle>
+                <DialogDescription>
+                    Realiza cambios en la tarea seleccionada.
+                </DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleUpdateTask)} className="space-y-4 py-4">
+                    <FormField control={form.control} name="title" render={({ field }) => (
+                       <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <FormField control={form.control} name="municipio" render={({ field }) => (
+                       <FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                     <FormField control={form.control} name="date" render={({ field }) => (
+                       <FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="status" render={({ field }) => (
+                       <FormItem><FormLabel>Estado</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
+                            <SelectContent>{statusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                        </Select>
+                       <FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="observaciones" render={({ field }) => (
+                       <FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
+                        <Button type="submit" disabled={isSaving}>
+                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Guardar Cambios
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </Form>
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }

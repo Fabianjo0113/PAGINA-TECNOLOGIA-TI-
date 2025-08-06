@@ -424,10 +424,10 @@ const MantenimientoStatusEnum = ["Pendiente", "Realizado", "Cancelado", "Reprogr
 export const MantenimientoProgramadoSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(1, "El título es requerido."),
-  date: z.date(),
+  date: z.date({ required_error: "La fecha es requerida." }),
   municipio: z.string().optional(),
   status: z.enum(MantenimientoStatusEnum).default('Pendiente'),
-  observaciones: z.string().optional(),
+  observaciones: z.string().optional().default(''),
   createdAt: z.date().optional(),
 });
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;

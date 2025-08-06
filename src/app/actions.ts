@@ -1707,6 +1707,26 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
 
 // --- Mantenimiento Programado Actions ---
 
+export async function getMantenimiento(id: string): Promise<(MantenimientoProgramadoData & { id: string }) | null> {
+    try {
+        const docRef = doc(db, 'mantenimientosProgramados', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                date: (data.date as Timestamp).toDate(),
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as MantenimientoProgramadoData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching mantenimiento: ", error);
+        return null;
+    }
+}
+
 export async function saveMantenimientoProgramado(data: MantenimientoProgramadoData): Promise<{ success: boolean; id?: string; error?: string }> {
     const validation = MantenimientoProgramadoSchema.safeParse(data);
     if (!validation.success) {
@@ -1775,6 +1795,28 @@ export async function getMantenimientosProgramados(): Promise<(MantenimientoProg
     console.error("Error fetching mantenimientos programados: ", error);
     return [];
   }
+}
+
+export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean; error?: string, issues?: ZodIssue[] }> {
+    const validation = MantenimientoProgramadoSchema.partial().safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed", issues: validation.error.issues };
+    }
+
+    const docRef = doc(db, 'mantenimientosProgramados', id);
+    try {
+        const payload = { ...validation.data };
+        if (payload.date) {
+            payload.date = Timestamp.fromDate(new Date(payload.date)) as any;
+        }
+
+        await updateDoc(docRef, payload);
+        revalidatePath('/mantenimiento/cronograma');
+        return { success: true };
+    } catch (error: any) {
+        console.error('Error updating maintenance task:', error);
+        return { success: false, error: error.message };
+    }
 }
 
 export async function updateMantenimientoStatus(
