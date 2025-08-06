@@ -284,7 +284,6 @@ export type OrderData = z.infer<typeof OrderSchema>;
 
 // --- Schema para Inventario ---
 export const DispositivoAsociadoSchema = z.object({
-  tipo: z.enum(['monitor', 'impresora', 'escaner', 'telefono_ip', 'otro']).default('monitor'),
   marcaModelo: z.string().optional().default(''),
   placa: z.string().optional().default(''),
   serial: z.string().optional().default(''),
@@ -319,7 +318,11 @@ export const InventarioEquipoSchema = z.object({
   fechaGarantia: z.date().optional(),
   
   // Associated Devices
-  dispositivosAsociados: z.array(DispositivoAsociadoSchema).optional().default([]),
+  monitor: DispositivoAsociadoSchema.optional(),
+  impresora: DispositivoAsociadoSchema.optional(),
+  escaner: DispositivoAsociadoSchema.optional(),
+  telefonoIp: DispositivoAsociadoSchema.optional(),
+  otroDispositivo: DispositivoAsociadoSchema.optional(),
 
   createdAt: z.date().optional(),
 });
