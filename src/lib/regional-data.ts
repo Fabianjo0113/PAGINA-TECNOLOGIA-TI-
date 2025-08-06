@@ -2,14 +2,13 @@
 "use client";
 
 export const regions = [
-  { slug: 'general', name: 'General', color: 'bg-sky-500', hoverColor: 'hover:bg-sky-500/90' },
-  { slug: 'atlantico', name: 'ATLANTICO', color: 'bg-emerald-500', hoverColor: 'hover:bg-emerald-500/90', auxiliar: 'Rafael Ricardo Buelvas Canoles', initials: 'RB' },
-  { slug: 'magdalena', name: 'MAGDALENA', color: 'bg-amber-500', hoverColor: 'hover:bg-amber-500/90', auxiliar: 'Elkin Damian Gomez Fuentes', initials: 'EG' },
+  { slug: 'general', name: 'General', color: 'sky' },
+  { slug: 'atlantico', name: 'ATLANTICO', color: 'emerald', auxiliar: 'Rafael Ricardo Buelvas Canoles', initials: 'RB' },
+  { slug: 'magdalena', name: 'MAGDALENA', color: 'amber', auxiliar: 'Elkin Damian Gomez Fuentes', initials: 'EG' },
   {
     slug: 'bolivar',
     name: 'BOLÍVAR',
-    color: 'bg-rose-500',
-    hoverColor: 'hover:bg-rose-500/90',
+    color: 'rose',
     subRegions: [
       { slug: 'bolivar/norte', name: 'Bolívar Norte', auxiliar: 'Luis Angel Chiquillo Ruiz', initials: 'LC' },
       { slug: 'bolivar/centro', name: 'Bolívar Centro', auxiliar: 'Kevin Andres Julio Ramos', initials: 'KJ' },
@@ -19,15 +18,14 @@ export const regions = [
   {
     slug: 'cordoba',
     name: 'CÓRDOBA',
-    color: 'bg-indigo-500',
-    hoverColor: 'hover:bg-indigo-500/90',
+    color: 'indigo',
     subRegions: [
       { slug: 'cordoba/bajo-sinu', name: 'Córdoba Bajo Sinú', auxiliar: 'Jairo David Ayala Parra', initials: 'JA' },
       { slug: 'cordoba/alto-sinu', name: 'Córdoba Alto Sinú', auxiliar: 'Jose David Velasquez Anaya', initials: 'JV' },
     ]
   },
-  { slug: 'central', name: 'CENTRAL', color: 'bg-fuchsia-500', hoverColor: 'hover:bg-fuchsia-500/90', auxiliar: 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz', initials: 'IB/DT' },
-  { slug: 'sucre', name: 'SUCRE', color: 'bg-orange-500', hoverColor: 'hover:bg-orange-500/90', auxiliar: 'Jose Gregorio Dominguez Madera', initials: 'JD' },
+  { slug: 'central', name: 'CENTRAL', color: 'fuchsia', auxiliar: 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz', initials: 'IB/DT' },
+  { slug: 'sucre', name: 'SUCRE', color: 'orange', auxiliar: 'Jose Gregorio Dominguez Madera', initials: 'JD' },
 ];
 
 export const getRegionalInfoByMunicipio = (municipio?: string): { color: string; initials: string; name: string } => {
@@ -38,7 +36,7 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
     // Find in main regions first
     const mainRegion = regions.find(r => r.name === municipioUpper || (r.slug.toUpperCase() === municipioUpper && !r.subRegions));
     if (mainRegion && mainRegion.initials) {
-        return { color: mainRegion.color, initials: mainRegion.initials, name: mainRegion.name };
+        return { color: `bg-${mainRegion.color}-500`, initials: mainRegion.initials, name: mainRegion.name };
     }
     
     // Check inside subregions for Bolivar
@@ -47,22 +45,22 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
     const bolivarCentroMunicipios = ['EL CARMEN DE BOLIVAR', 'SAN JUAN NEPOMUCENO', 'SAN JACINTO', 'CORDOBA', 'ZAMBRANO', 'EL GUAMO', 'CALAMAR', 'ARROYO HONDO'];
     const bolivarNorteMunicipios = ['CARTAGENA', 'TURBACO', 'TURBANA', 'ARJONA', 'VILLANUEVA', 'SAN CRISTOBAL', 'SANTA ROSA', 'MAHATES', 'MARIA LA BAJA', 'SAN ESTANISLAO', 'SOPLAVIENTO'];
 
-    if (bolivarSurMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![2], color: bolivar!.color, name: 'Bolívar Sur' };
-    if (bolivarCentroMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![1], color: bolivar!.color, name: 'Bolívar Centro' };
-    if (bolivarNorteMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![0], color: bolivar!.color, name: 'Bolívar Norte' };
+    if (bolivarSurMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![2], color: `bg-${bolivar!.color}-500`, name: 'Bolívar Sur' };
+    if (bolivarCentroMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![1], color: `bg-${bolivar!.color}-500`, name: 'Bolívar Centro' };
+    if (bolivarNorteMunicipios.includes(municipioUpper)) return { ...bolivar!.subRegions![0], color: `bg-${bolivar!.color}-500`, name: 'Bolívar Norte' };
 
     // Check inside subregions for Cordoba
     const cordoba = regions.find(r => r.slug === 'cordoba');
     const cordobaBajoSinu = ['MONTERIA', 'CERETE', 'SAN PELAYO', 'COTORRA', 'LORICA', 'SAN ANTERO', 'SAN BERNARDO', 'MOÑITOS', 'PURISIMA', 'MOMIL', 'TUCHIN', 'SAN ANDRES DE SOTAVENTO', 'CHINU', 'SAHAGUN'];
     const cordobaAltoSinu = ['PLANETA RICA', 'CANALETE', 'PUERTO ESCONDIDO', 'BUENAVISTA', 'LA APARTADA', 'AYAPEL', 'MONTELIBANO', 'SAN JOSE DE URE', 'PUERTO LIBERTADOR', 'TIERRALTA', 'VALENCIA', 'SAN CARLOS', 'PUEBLO NUEVO', 'CIENAGA DE ORO'];
     
-    if (cordobaBajoSinu.includes(municipioUpper)) return { ...cordoba!.subRegions![0], color: cordoba!.color, name: 'Córdoba Bajo Sinú' };
-    if (cordobaAltoSinu.includes(municipioUpper)) return { ...cordoba!.subRegions![1], color: cordoba!.color, name: 'Córdoba Alto Sinú' };
+    if (cordobaBajoSinu.includes(municipioUpper)) return { ...cordoba!.subRegions![0], color: `bg-${cordoba!.color}-500`, name: 'Córdoba Bajo Sinú' };
+    if (cordobaAltoSinu.includes(municipioUpper)) return { ...cordoba!.subRegions![1], color: `bg-${cordoba!.color}-500`, name: 'Córdoba Alto Sinú' };
 
     // Find regional by direct match
     const regional = regions.find(r => r.name === municipioUpper.toUpperCase() || r.slug.toUpperCase() === municipioUpper.toUpperCase());
     if (regional && regional.initials) {
-        return { color: regional.color, initials: regional.initials, name: regional.name };
+        return { color: `bg-${regional.color}-500`, initials: regional.initials, name: regional.name };
     }
     
     // Default fallback

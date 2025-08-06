@@ -7,6 +7,15 @@ export default {
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  safelist: [
+    'bg-sky-500', 'hover:bg-sky-500/90',
+    'bg-emerald-500', 'hover:bg-emerald-500/90',
+    'bg-amber-500', 'hover:bg-amber-500/90',
+    'bg-rose-500', 'hover:bg-rose-500/90',
+    'bg-indigo-500', 'hover:bg-indigo-500/90',
+    'bg-fuchsia-500', 'hover:bg-fuchsia-500/90',
+    'bg-orange-500', 'hover:bg-orange-500/90',
+  ],
   theme: {
     extend: {
       fontFamily: {
