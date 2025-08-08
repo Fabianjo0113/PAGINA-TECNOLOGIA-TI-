@@ -70,6 +70,13 @@ const createTasksSchema = (tasks: string[]) => z.object(
     tasks.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
 ));
 
+const SatisfaccionSchema = z.object({
+  resuelto: z.enum(['si', 'no', 'sin_respuesta']).optional().default('sin_respuesta'),
+  calidad: z.number().min(1).max(5).optional(),
+  tiempoRespuesta: z.enum(['si', 'no', 'sin_respuesta']).optional().default('sin_respuesta'),
+  comentarios: z.string().optional().default(''),
+}).optional();
+
 
 export const ActaDataSchema = z.object({
   id: z.string().optional(),
@@ -103,6 +110,8 @@ export const ActaDataSchema = z.object({
   firmaRecibiFirma: z.string().trim().optional().default(''), 
   firmaEntregaNombre: z.string().trim().optional().default(''),
   firmaEntregaFirma: z.string().trim().optional().default(''),
+  
+  satisfaccion: SatisfaccionSchema,
 });
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
