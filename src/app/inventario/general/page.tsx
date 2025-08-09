@@ -1,7 +1,7 @@
 
 "use client";
 
-import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
+import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -123,107 +123,112 @@ export default function GeneralInventoryPage() {
   };
 
   const handleImportClick = () => {
-    fileInputRef.current?.click();
+    // fileInputRef.current?.click();
+    toast({
+      title: "Función no disponible",
+      description: "La importación de inventario está temporalmente desactivada.",
+      variant: "default",
+    });
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setImportFileName(file.name);
-    setIsImporting(true);
-    setImportProgress(0);
-
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: async (results) => {
-        const data = results.data as any[];
-
-        if (results.errors.length) {
-          console.error("CSV parsing errors:", results.errors);
-          toast({
-            title: "Error de Importación",
-            description: `Error al leer el archivo CSV: ${results.errors[0].message}`,
-            variant: "destructive",
-          });
-          setIsImporting(false);
-          return;
-        }
-
-        try {
-          setImportProgress(25);
-          const booleanFromString = (str: string | undefined): boolean => str?.toLowerCase() === 'true' || str === '1';
-          const parseDate = (dateStr: string | undefined): Date | undefined => {
-            if (!dateStr) return undefined;
-            let parsedDate = parseDateFns(dateStr, 'dd/MM/yyyy', new Date());
-            if (isValid(parsedDate)) return parsedDate;
-            parsedDate = new Date(dateStr); 
-            return isValid(parsedDate) ? parsedDate : undefined;
-          };
-
-          const inventoryItems: InventarioEquipoData[] = data.map(row => ({
-            nombreEquipo: row["Nombre Equipo"] || '',
-            activoFijo: row["Activo Fijo"] || '',
-            numeroSerie: row["Número de Serie"] || '',
-            modelo: row["Modelo"] || '',
-            marca: row["Marca"] || '',
-            tipoEquipo: row["Tipo de Equipo"] || '',
-            estado: row["Estado"] || '',
-            enServicio: booleanFromString(row["En Servicio"]),
-            responsable: row["Responsable"] || '',
-            cedula: row["Cédula"] || '',
-            cargo: row["Cargo"] || '',
-            dependencia: row["Dependencia o Área"] || '',
-            regional: row["Regional"] || '',
-            ubicacion: row["Ubicación"] || '',
-            auxiliarTI: row["Auxiliar TI"] || '',
-            precioCompra: parseFloat(row["Precio de Compra"]) || 0,
-            fechaCompra: parseDate(row["Fecha de Compra"]),
-            fechaGarantia: parseDate(row["Fecha de Garantía"]),
-            monitor: { marcaModelo: row["Monitor Marca/Modelo"], placa: row["Monitor Placa"], serial: row["Monitor Serial"], estado: row["Monitor Estado"] },
-            impresora: { marcaModelo: row["Impresora Marca/Modelo"], placa: row["Impresora Placa"], serial: row["Impresora Serial"], estado: row["Impresora Estado"] },
-            escaner: { marcaModelo: row["Escáner Marca/Modelo"], placa: row["Escáner Placa"], serial: row["Escáner Serial"], estado: row["Escáner Estado"] },
-            telefonoIp: { marcaModelo: row["Teléfono IP Marca/Modelo"], placa: row["Teléfono IP Placa"], serial: row["Teléfono IP Serial"], estado: row["Teléfono IP Estado"] },
-            otroDispositivo: { marcaModelo: row["Otro Dispositivo Marca/Modelo"], placa: row["Otro Dispositivo Placa"], serial: row["Otro Dispositivo Serial"], estado: row["Otro Dispositivo Estado"] },
-          }));
-          
-          setImportProgress(50);
-          const result = await importInventarioEquipos(inventoryItems);
-          setImportProgress(100);
-
-          if (result.success) {
-            const { importCount = 0, updateCount = 0 } = result;
-            let description = '';
-            if (importCount > 0 && updateCount > 0) {
-                description = `${importCount} equipos nuevos importados y ${updateCount} equipos actualizados.`;
-            } else if (importCount > 0) {
-                description = `${importCount} equipos nuevos han sido importados exitosamente.`;
-            } else if (updateCount > 0) {
-                description = `${updateCount} equipos existentes han sido actualizados.`;
-            } else {
-                description = 'No se realizaron cambios.';
-            }
-
-            toast({ title: "Importación Completa", description, });
-            await fetchInventory();
-          } else {
-            throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
-          }
-
-        } catch (error: any) {
-          toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
-        } finally {
-          setTimeout(() => setIsImporting(false), 1000);
-        }
-      },
-      error: (error: Error) => {
-        console.error("PapaParse error:", error);
-        toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
-        setIsImporting(false);
-      }
-    });
-
+    // const file = event.target.files?.[0];
+    // if (!file) return;
+    //
+    // setImportFileName(file.name);
+    // setIsImporting(true);
+    // setImportProgress(0);
+    //
+    // Papa.parse(file, {
+    //   header: true,
+    //   skipEmptyLines: true,
+    //   complete: async (results) => {
+    //     const data = results.data as any[];
+    //
+    //     if (results.errors.length) {
+    //       console.error("CSV parsing errors:", results.errors);
+    //       toast({
+    //         title: "Error de Importación",
+    //         description: `Error al leer el archivo CSV: ${results.errors[0].message}`,
+    //         variant: "destructive",
+    //       });
+    //       setIsImporting(false);
+    //       return;
+    //     }
+    //
+    //     try {
+    //       setImportProgress(25);
+    //       const booleanFromString = (str: string | undefined): boolean => str?.toLowerCase() === 'true' || str === '1';
+    //       const parseDate = (dateStr: string | undefined): Date | undefined => {
+    //         if (!dateStr) return undefined;
+    //         let parsedDate = parseDateFns(dateStr, 'dd/MM/yyyy', new Date());
+    //         if (isValid(parsedDate)) return parsedDate;
+    //         parsedDate = new Date(dateStr); 
+    //         return isValid(parsedDate) ? parsedDate : undefined;
+    //       };
+    //
+    //       const inventoryItems: InventarioEquipoData[] = data.map(row => ({
+    //         nombreEquipo: row["Nombre Equipo"] || '',
+    //         activoFijo: row["Activo Fijo"] || '',
+    //         numeroSerie: row["Número de Serie"] || '',
+    //         modelo: row["Modelo"] || '',
+    //         marca: row["Marca"] || '',
+    //         tipoEquipo: row["Tipo de Equipo"] || '',
+    //         estado: row["Estado"] || '',
+    //         enServicio: booleanFromString(row["En Servicio"]),
+    //         responsable: row["Responsable"] || '',
+    //         cedula: row["Cédula"] || '',
+    //         cargo: row["Cargo"] || '',
+    //         dependencia: row["Dependencia o Área"] || '',
+    //         regional: row["Regional"] || '',
+    //         ubicacion: row["Ubicación"] || '',
+    //         auxiliarTI: row["Auxiliar TI"] || '',
+    //         precioCompra: parseFloat(row["Precio de Compra"]) || 0,
+    //         fechaCompra: parseDate(row["Fecha de Compra"]),
+    //         fechaGarantia: parseDate(row["Fecha de Garantía"]),
+    //         monitor: { marcaModelo: row["Monitor Marca/Modelo"], placa: row["Monitor Placa"], serial: row["Monitor Serial"], estado: row["Monitor Estado"] },
+    //         impresora: { marcaModelo: row["Impresora Marca/Modelo"], placa: row["Impresora Placa"], serial: row["Impresora Serial"], estado: row["Impresora Estado"] },
+    //         escaner: { marcaModelo: row["Escáner Marca/Modelo"], placa: row["Escáner Placa"], serial: row["Escáner Serial"], estado: row["Escáner Estado"] },
+    //         telefonoIp: { marcaModelo: row["Teléfono IP Marca/Modelo"], placa: row["Teléfono IP Placa"], serial: row["Teléfono IP Serial"], estado: row["Teléfono IP Estado"] },
+    //         otroDispositivo: { marcaModelo: row["Otro Dispositivo Marca/Modelo"], placa: row["Otro Dispositivo Placa"], serial: row["Otro Dispositivo Serial"], estado: row["Otro Dispositivo Estado"] },
+    //       }));
+    //       
+    //       setImportProgress(50);
+    //       // const result = await importInventarioEquipos(inventoryItems);
+    //       setImportProgress(100);
+    //
+    //       // if (result.success) {
+    //       //   const { importCount = 0, updateCount = 0 } = result;
+    //       //   let description = '';
+    //       //   if (importCount > 0 && updateCount > 0) {
+    //       //       description = `${importCount} equipos nuevos importados y ${updateCount} equipos actualizados.`;
+    //       //   } else if (importCount > 0) {
+    //       //       description = `${importCount} equipos nuevos han sido importados exitosamente.`;
+    //       //   } else if (updateCount > 0) {
+    //       //       description = `${updateCount} equipos existentes han sido actualizados.`;
+    //       //   } else {
+    //       //       description = 'No se realizaron cambios.';
+    //       //   }
+    //       //
+    //       //   toast({ title: "Importación Completa", description, });
+    //       //   await fetchInventory();
+    //       // } else {
+    //       //   throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
+    //       // }
+    //
+    //     } catch (error: any) {
+    //       toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+    //     } finally {
+    //       setTimeout(() => setIsImporting(false), 1000);
+    //     }
+    //   },
+    //   error: (error: Error) => {
+    //     console.error("PapaParse error:", error);
+    //     toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
+    //     setIsImporting(false);
+    //   }
+    // });
+    //
     if (event.target) event.target.value = '';
   };
 

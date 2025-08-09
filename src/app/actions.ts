@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoSchema, type InformeTecnicoData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -465,7 +465,7 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
     const docRef = doc(db, 'products', id);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-      const data = docSnap.data();
+      const data = doc.data();
       return {
         id: docSnap.id,
         ...data,
@@ -807,7 +807,38 @@ export async function getInventarioEquipo(id: string): Promise<(InventarioEquipo
   }
 }
 
+export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+  if (!serial || serial.trim() === '') {
+    return null;
+  }
+  try {
+    const inventarioCollection = collection(db, 'inventario');
+    const q = query(
+      inventarioCollection,
+      where('numeroSerie', '==', serial.trim()),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
 
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const doc = querySnapshot.docs[0];
+    const data = doc.data();
+    return {
+      id: doc.id,
+      ...data,
+      createdAt: (data.createdAt as Timestamp)?.toDate(),
+      fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+    } as InventarioEquipoData & { id: string };
+
+  } catch (error) {
+    console.error("Error fetching inventory by serial: ", error);
+    return null;
+  }
+}
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
