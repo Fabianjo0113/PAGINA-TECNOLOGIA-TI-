@@ -465,7 +465,7 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
     const docRef = doc(db, 'products', id);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-      const data = doc.data();
+      const data = docSnap.data();
       return {
         id: docSnap.id,
         ...data,
@@ -840,6 +840,32 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
   }
 }
 
+export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success: boolean; error?: string; issues?: ZodIssue[] }> {
+  const validation = InventarioEquipoSchema.safeParse(data);
+  if (!validation.success) {
+    return { success: false, error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const docRef = doc(db, 'inventario', id);
+  
+  try {
+    const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
+    const finalPayload = {
+      ...payloadToUpdate,
+      fechaCompra: payloadToUpdate.fechaCompra ? Timestamp.fromDate(new Date(payloadToUpdate.fechaCompra)) : null,
+      fechaGarantia: payloadToUpdate.fechaGarantia ? Timestamp.fromDate(new Date(payloadToUpdate.fechaGarantia)) : null,
+    };
+    
+    await updateDoc(docRef, finalPayload as any);
+    revalidatePath('/inventario', 'layout');
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating inventory item: ", error);
+    return { success: false, error: `Failed to update item. Details: ${error.message}` };
+  }
+}
+
+
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
     try {
@@ -986,18 +1012,20 @@ export async function getMantenimientosProgramados(): Promise<(MantenimientoProg
 
 export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean; error?: string }> {
     const docRef = doc(db, "mantenimientosProgramados", id);
-    const validation = MantenimientoProgramadoSchema.safeParse(data);
+    const validation = MantenimientoProgramadoSchema.partial().safeParse(data);
 
     if (!validation.success) {
         console.error("Validation failed for updating task:", validation.error.issues);
         return { success: false, error: "Datos de actualización inválidos." };
     }
+    
+    const payload = { ...validation.data };
+    if (payload.date) {
+        payload.date = Timestamp.fromDate(payload.date);
+    }
 
     try {
-        await updateDoc(docRef, {
-            ...validation.data,
-            date: Timestamp.fromDate(validation.data.date)
-        });
+        await updateDoc(docRef, payload);
         revalidatePath('/mantenimiento/cronograma');
         return { success: true };
     } catch (error: any) {
