@@ -58,12 +58,12 @@ export default function EncuestaPage() {
         const result = await saveSatisfaccionMantenimiento(data);
         setIsSubmitting(false);
 
-        if (result.success) {
+        if (result.success && result.id) {
             toast({
                 title: "¡Gracias por tu opinión!",
                 description: "Tu encuesta ha sido enviada exitosamente.",
             });
-            router.push(`/actas/${params.actaId}`);
+            router.push(`/encuesta/mantenimiento/${params.actaId}/gracias`);
         } else {
             toast({
                 title: "Error al enviar",

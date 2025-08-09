@@ -925,7 +925,7 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
 }
 
 // Satisfaction Survey Actions
-export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success: boolean; error?: string, issues?: ZodIssue[] }> {
+export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success: boolean; error?: string, issues?: ZodIssue[], id?: string }> {
   const validation = SatisfaccionMantenimientoSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
@@ -940,11 +940,13 @@ export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimie
   };
 
   try {
+    let surveyId = '';
     // Start a transaction to ensure both operations succeed or fail together
     await runTransaction(db, async (transaction) => {
       // 1. Save the new survey document
       const newSurveyRef = doc(collection(db, 'satisfaccionMantenimiento'));
       transaction.set(newSurveyRef, surveyPayload);
+      surveyId = newSurveyRef.id;
 
       // 2. Update the original acta to mark the survey as completed
       const actaRef = doc(db, 'actas', actaId);
@@ -952,12 +954,37 @@ export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimie
     });
 
     revalidatePath(`/actas/${actaId}`);
-    return { success: true };
+    return { success: true, id: surveyId };
   } catch (error: any) {
     console.error("Error saving satisfaction survey:", error);
     return { success: false, error: `Failed to save survey. Details: ${error.message}` };
   }
 }
+
+export async function getSatisfaccionMantenimiento(actaId: string): Promise<(SatisfaccionMantenimientoData & { id: string }) | null> {
+    try {
+        const surveysCollection = collection(db, 'satisfaccionMantenimiento');
+        const q = query(surveysCollection, where('actaId', '==', actaId), limit(1));
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            return null;
+        }
+
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        } as SatisfaccionMantenimientoData & { id: string };
+
+    } catch (error) {
+        console.error("Error fetching satisfaction survey by actaId: ", error);
+        return null;
+    }
+}
+
 
 // Cronograma Mantenimiento Actions
 export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramadoData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number }> {
