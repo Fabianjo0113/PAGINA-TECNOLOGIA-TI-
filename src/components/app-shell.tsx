@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -92,6 +91,7 @@ const navConfig = [
     adminOnly: true, // Only for admin
     subItems: [
         { href: '/dashboard', label: 'Reportes y Estadísticas', icon: LayoutDashboard, adminOnly: true },
+        { href: '/admin/reportes/encuestas-satisfaccion', label: 'Informe de Satisfacción', icon: FileText, adminOnly: true },
         { href: '/utilidades/nomenclatura', label: 'Nomenclatura de Equipos', icon: FileSignature, adminOnly: true },
         { href: '/utilidades/generador-nomenclatura', label: 'Generador de Nomenclatura', icon: Wand2, adminOnly: true },
         { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Calendar, adminOnly: true },
@@ -578,4 +578,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-

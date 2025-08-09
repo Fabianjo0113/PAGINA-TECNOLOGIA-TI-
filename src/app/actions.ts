@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -983,6 +982,25 @@ export async function getSatisfaccionMantenimiento(actaId: string): Promise<(Sat
         console.error("Error fetching satisfaction survey by actaId: ", error);
         return null;
     }
+}
+
+export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimientoData & { id: string })[]> {
+  try {
+    const surveysCollection = collection(db, 'satisfaccionMantenimiento');
+    const q = query(surveysCollection, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as SatisfaccionMantenimientoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching satisfaction surveys: ", error);
+    return [];
+  }
 }
 
 
