@@ -70,14 +70,6 @@ const createTasksSchema = (tasks: string[]) => z.object(
     tasks.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
 ));
 
-const SatisfaccionSchema = z.object({
-  resuelto: z.enum(['si', 'no', 'sin_respuesta']).optional().default('sin_respuesta'),
-  calidad: z.number().min(1).max(5).optional(),
-  tiempoRespuesta: z.enum(['si', 'no', 'sin_respuesta']).optional().default('sin_respuesta'),
-  comentarios: z.string().optional().default(''),
-}).optional();
-
-
 export const ActaDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(), // Added by the server during saveActa
@@ -111,7 +103,7 @@ export const ActaDataSchema = z.object({
   firmaEntregaNombre: z.string().trim().optional().default(''),
   firmaEntregaFirma: z.string().trim().optional().default(''),
   
-  satisfaccion: SatisfaccionSchema,
+  encuestaCompletada: z.boolean().optional().default(false),
 });
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
@@ -486,3 +478,15 @@ export const InformeTecnicoDataSchema = z.object({
 });
 
 export type InformeTecnicoData = z.infer<typeof InformeTecnicoDataSchema>;
+
+// --- Schema para Encuesta de Satisfacción ---
+export const SatisfaccionMantenimientoSchema = z.object({
+  actaId: z.string(),
+  actaConsecutivo: z.string(),
+  fechaCreacion: z.date().optional(),
+  resuelto: z.enum(['si', 'no', 'sin_respuesta']).optional().default('sin_respuesta'),
+  tiempoRespuesta: z.enum(['si', 'no', 'sin_respuesta']).optional().default('sin_respuesta'),
+  calidad: z.number().min(0).max(5).optional().default(0),
+  comentarios: z.string().optional().default(''),
+});
+export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;

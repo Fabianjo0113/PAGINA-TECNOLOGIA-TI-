@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload, Star } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -28,7 +28,6 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { findLatestActaBySerial } from '@/app/actions';
 import type { SignatureCanvasRef } from '@/components/signature-canvas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 
 interface ActaFormProps {
@@ -586,57 +585,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   )} />
                 </div>
                 
-                 {/* Satisfaction Survey Section */}
-                <section className={cn("border border-black prevent-split", readOnly ? "bg-transparent" : "bg-white")}>
-                  <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>ENCUESTA DE SATISFACCIÓN</h2>
-                  <div className="p-2 space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField control={form.control} name="satisfaccion.resuelto" render={({ field }) => (
-                        <FormItem><FormLabel>¿El servicio de mantenimiento resolvió su problema o solicitud?</FormLabel>
-                          <FormControl><RadioGroup onValueChange={field.onChange} value={field.value} className="flex gap-4 pt-2" disabled={readOnly}>
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="si" /></FormControl><FormLabel className="font-normal">Sí</FormLabel></FormItem>
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="no" /></FormControl><FormLabel className="font-normal">No</FormLabel></FormItem>
-                          </RadioGroup></FormControl><FormMessage /></FormItem>
-                      )} />
-                      <FormField control={form.control} name="satisfaccion.tiempoRespuesta" render={({ field }) => (
-                        <FormItem><FormLabel>¿El tiempo de respuesta fue adecuado?</FormLabel>
-                          <FormControl><RadioGroup onValueChange={field.onChange} value={field.value} className="flex gap-4 pt-2" disabled={readOnly}>
-                             <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="si" /></FormControl><FormLabel className="font-normal">Sí</FormLabel></FormItem>
-                            <FormItem className="flex items-center space-x-2"><FormControl><RadioGroupItem value="no" /></FormControl><FormLabel className="font-normal">No</FormLabel></FormItem>
-                          </RadioGroup></FormControl><FormMessage /></FormItem>
-                      )} />
-                    </div>
-
-                    <FormField control={form.control} name="satisfaccion.calidad" render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>¿Cómo calificaría la calidad del servicio recibido?</FormLabel>
-                        <FormControl>
-                          <div className="flex items-center gap-2">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <Star
-                                key={star}
-                                className={cn(
-                                  "h-6 w-6 cursor-pointer",
-                                  (field.value || 0) >= star ? "text-yellow-400 fill-yellow-400" : "text-gray-300",
-                                  readOnly && "cursor-default"
-                                )}
-                                onClick={() => !readOnly && field.onChange(star)}
-                              />
-                            ))}
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-
-                    <FormField control={form.control} name="satisfaccion.comentarios" render={({ field }) => (
-                      <FormItem><FormLabel>Comentarios adicionales</FormLabel><FormControl>
-                        {readOnly ? <p className="text-sm p-2 border rounded-md min-h-[40px]">{field.value || 'N/A'}</p> : <Textarea placeholder="Sus comentarios nos ayudan a mejorar..." {...field} />}
-                      </FormControl><FormMessage /></FormItem>
-                    )} />
-                  </div>
-                </section>
-
                 <section className={cn("border border-black prevent-split", readOnly ? "bg-transparent" : "bg-white")}>
                   <div className="space-y-2 p-2">
                     <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">

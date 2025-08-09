@@ -1,10 +1,11 @@
 
+
 "use client";
 
 import type { ActaData } from '@/lib/schema';
 import { ActaForm } from '@/components/acta-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -472,7 +473,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
               <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
             </Link>
           </Button>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 justify-center">
+            {acta.encuestaCompletada ? (
+                <Button variant="outline" disabled>
+                    <FileText className="mr-2 h-4 w-4" /> Encuesta Completada
+                </Button>
+            ) : (
+                <Button asChild>
+                    <Link href={`/encuesta/mantenimiento/${acta.id}`}>
+                        <FileText className="mr-2 h-4 w-4" /> Llenar Encuesta de Satisfacción
+                    </Link>
+                </Button>
+            )}
             <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
               {isDownloadingPdf ? (
                 <>

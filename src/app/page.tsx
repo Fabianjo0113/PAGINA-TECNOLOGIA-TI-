@@ -1,10 +1,10 @@
+
 "use client";
 
 import React, { useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { LucideIcon, BookOpenText, FileText, Settings, Truck, Wrench, Presentation, Users, Landmark, ShoppingCart } from 'lucide-react';
-import { unifyScannerNames } from './actions';
 
 interface MenuItem {
     href: string;
@@ -30,21 +30,7 @@ const menuItems: MenuItem[] = [
 
 export default function MainMenuPage() {
     useEffect(() => {
-        // This will run only once when the component mounts on the client-side.
-        const runUpdate = async () => {
-            console.log('Running scanner name unification...');
-            const result = await unifyScannerNames();
-            if (result.success) {
-                console.log(`Unification successful! ${result.updatedCount} items were updated.`);
-            } else {
-                console.error('Unification failed:', result.error);
-            }
-        };
-        
-        // Uncomment the line below to run the update.
-        // After running it once, you should comment it out again or remove it.
-        // runUpdate();
-
+        // This space can be used for client-side effects on page load.
     }, []);
 
     return (
