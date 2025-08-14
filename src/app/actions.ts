@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -785,85 +786,6 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
-export async function getInventarioEquipo(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-  try {
-    const docRef = doc(db, 'inventario', id);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      const data = docSnap.data();
-      return {
-        id: docSnap.id,
-        ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate(),
-        fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
-        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
-      } as InventarioEquipoData & { id: string };
-    }
-    return null;
-  } catch (error) {
-    console.error("Error fetching inventory item:", error);
-    return null;
-  }
-}
-
-export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-  if (!serial || serial.trim() === '') {
-    return null;
-  }
-  try {
-    const inventarioCollection = collection(db, 'inventario');
-    const q = query(
-      inventarioCollection,
-      where('numeroSerie', '==', serial.trim()),
-      limit(1)
-    );
-    const querySnapshot = await getDocs(q);
-
-    if (querySnapshot.empty) {
-      return null;
-    }
-
-    const doc = querySnapshot.docs[0];
-    const data = doc.data();
-    return {
-      id: doc.id,
-      ...data,
-      createdAt: (data.createdAt as Timestamp)?.toDate(),
-      fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
-      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
-    } as InventarioEquipoData & { id: string };
-
-  } catch (error) {
-    console.error("Error fetching inventory by serial: ", error);
-    return null;
-  }
-}
-
-export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success: boolean; error?: string; issues?: ZodIssue[] }> {
-  const validation = InventarioEquipoSchema.safeParse(data);
-  if (!validation.success) {
-    return { success: false, error: "Validation failed", issues: validation.error.issues };
-  }
-
-  const docRef = doc(db, 'inventario', id);
-  
-  try {
-    const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
-    const finalPayload = {
-      ...payloadToUpdate,
-      fechaCompra: payloadToUpdate.fechaCompra ? Timestamp.fromDate(new Date(payloadToUpdate.fechaCompra)) : null,
-      fechaGarantia: payloadToUpdate.fechaGarantia ? Timestamp.fromDate(new Date(payloadToUpdate.fechaGarantia)) : null,
-    };
-    
-    await updateDoc(docRef, finalPayload as any);
-    revalidatePath('/inventario', 'layout');
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error updating inventory item: ", error);
-    return { success: false, error: `Failed to update item. Details: ${error.message}` };
-  }
-}
-
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
@@ -922,194 +844,52 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
     return { success: true, message: 'Si existe una cuenta con este correo, se ha enviado un enlace para restablecer la contraseña.' };
   }
 }
-
-// Satisfaction Survey Actions
-export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success: boolean; error?: string, issues?: ZodIssue[], id?: string }> {
-  const validation = SatisfaccionMantenimientoSchema.safeParse(data);
-  if (!validation.success) {
-    return { success: false, error: "Validation failed", issues: validation.error.issues };
-  }
-
-  const { actaId, ...payload } = validation.data;
-
-  const surveyPayload = {
-    ...payload,
-    actaId,
-    fechaCreacion: Timestamp.now(),
-  };
-
+// Informes Tecnicos Actions
+export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id: string })[]> {
   try {
-    let surveyId = '';
-    // Start a transaction to ensure both operations succeed or fail together
-    await runTransaction(db, async (transaction) => {
-      // 1. Save the new survey document
-      const newSurveyRef = doc(collection(db, 'satisfaccionMantenimiento'));
-      transaction.set(newSurveyRef, surveyPayload);
-      surveyId = newSurveyRef.id;
-
-      // 2. Update the original acta to mark the survey as completed
-      const actaRef = doc(db, 'actas', actaId);
-      transaction.update(actaRef, { encuestaCompletada: true });
-    });
-
-    revalidatePath(`/actas/${actaId}`);
-    return { success: true, id: surveyId };
-  } catch (error: any) {
-    console.error("Error saving satisfaction survey:", error);
-    return { success: false, error: `Failed to save survey. Details: ${error.message}` };
-  }
-}
-
-export async function getSatisfaccionMantenimiento(actaId: string): Promise<(SatisfaccionMantenimientoData & { id: string }) | null> {
-    try {
-        const surveysCollection = collection(db, 'satisfaccionMantenimiento');
-        const q = query(surveysCollection, where('actaId', '==', actaId), limit(1));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            return null;
-        }
-
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        } as SatisfaccionMantenimientoData & { id: string };
-
-    } catch (error) {
-        console.error("Error fetching satisfaction survey by actaId: ", error);
-        return null;
-    }
-}
-
-export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimientoData & { id: string })[]> {
-  try {
-    const surveysCollection = collection(db, 'satisfaccionMantenimiento');
-    const q = query(surveysCollection, orderBy('fechaCreacion', 'desc'));
+    const informesCollection = collection(db, 'informesTecnicos');
+    const q = query(informesCollection, orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
+    const informes = querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
         ...data,
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-      } as SatisfaccionMantenimientoData & { id: string };
+        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
+        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
+      } as InformeTecnicoData & { id: string };
     });
+    return informes;
   } catch (error) {
-    console.error("Error fetching satisfaction surveys: ", error);
+    console.error("Error fetching informes tecnicos: ", error);
     return [];
   }
 }
 
-
-// Cronograma Mantenimiento Actions
-export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramadoData, 'id'>[]): Promise<{ success: boolean; error?: string; count?: number }> {
-    const batch = writeBatch(db);
-    let count = 0;
-    
-    for (const task of tasks) {
-        const validation = MantenimientoProgramadoSchema.safeParse(task);
-        if (!validation.success) {
-            console.error("Validation failed for a task:", validation.error.issues);
-            return { success: false, error: "Uno o más objetos de tarea tienen un formato inválido." };
-        }
-        
-        const docRef = doc(collection(db, "mantenimientosProgramados"));
-        const payload = {
-            ...validation.data,
-            createdAt: Timestamp.now(),
-        };
-        batch.set(docRef, payload);
-        count++;
-    }
-
-    try {
-        await batch.commit();
-        revalidatePath('/mantenimiento/cronograma');
-        return { success: true, count };
-    } catch (error: any) {
-        console.error("Error saving batch maintenance tasks:", error);
-        return { success: false, error: "No se pudo guardar el lote de tareas." };
-    }
-}
-
-export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
-    try {
-        const collectionRef = collection(db, "mantenimientosProgramados");
-        const q = query(collectionRef, orderBy('date', 'asc'));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                date: (data.date as Timestamp).toDate(),
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-            } as MantenimientoProgramadoData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching scheduled maintenances:", error);
-        return [];
-    }
-}
-
-export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean; error?: string }> {
-    const docRef = doc(db, "mantenimientosProgramados", id);
-    const validation = MantenimientoProgramadoSchema.partial().safeParse(data);
-
-    if (!validation.success) {
-        console.error("Validation failed for updating task:", validation.error.issues);
-        return { success: false, error: "Datos de actualización inválidos." };
-    }
-    
-    const payload = { ...validation.data };
-    if (payload.date) {
-        payload.date = Timestamp.fromDate(payload.date);
-    }
-
-    try {
-        await updateDoc(docRef, payload);
-        revalidatePath('/mantenimiento/cronograma');
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating scheduled maintenance:", error);
-        return { success: false, error: "No se pudo actualizar la tarea." };
-    }
-}
-
-export async function updateMantenimientoObservaciones(id: string, observaciones: string): Promise<{ success: boolean; error?: string }> {
-  if (!id) {
-    return { success: false, error: "ID de tarea no proporcionado." };
-  }
-  const docRef = doc(db, "mantenimientosProgramados", id);
+export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData & { id: string }) | null> {
   try {
-    await updateDoc(docRef, { observaciones });
-    revalidatePath('/mantenimiento/cronograma');
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error updating observations:", error);
-    return { success: false, error: "No se pudieron guardar las observaciones." };
+    const docRef = doc(db, 'informesTecnicos', id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
+        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
+      } as InformeTecnicoData & { id: string };
+    } else {
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching informe tecnico: ", error);
+    return null;
   }
 }
 
-export async function updateMantenimientoStatus(id: string, status: MantenimientoProgramadoData['status']): Promise<{ success: boolean; error?: string }> {
-  if (!id) {
-    return { success: false, error: "ID de tarea no proporcionado." };
-  }
-  const validation = MantenimientoProgramadoSchema.shape.status.safeParse(status);
-  if (!validation.success) {
-    return { success: false, error: `Estado inválido: ${status}` };
-  }
-
-  const docRef = doc(db, "mantenimientosProgramados", id);
-  try {
-    await updateDoc(docRef, { status });
-    revalidatePath('/mantenimiento/cronograma');
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error updating status:", error);
-    return { success: false, error: "No se pudo actualizar el estado." };
-  }
-}
+    
