@@ -1,7 +1,8 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -785,6 +786,46 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
+export async function getInventarioEquipo(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    try {
+        const docRef = doc(db, 'inventario', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+                fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+            } as InventarioEquipoData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching inventory item: ", error);
+        return null;
+    }
+}
+
+export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+    const validation = InventarioEquipoSchema.safeParse(data);
+    if (!validation.success) {
+        return { error: "Validation failed", issues: validation.error.issues };
+    }
+
+    const docRef = doc(db, 'inventario', id);
+    try {
+        const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
+        await updateDoc(docRef, payloadToUpdate as any);
+
+        revalidatePath('/inventario');
+        revalidatePath(`/inventario/general`); // Revalidate all possible paths
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating inventory item: ", error);
+        return { error: `Failed to update item. Details: ${error.message}` };
+    }
+}
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
@@ -804,6 +845,43 @@ export async function getUsers(): Promise<UserProfileData[]> {
     } catch (error) {
         console.error("Error fetching users: ", error);
         return [];
+    }
+}
+
+export async function getUserProfile(userId: string): Promise<(UserProfileData & { id: string }) | null> {
+    if (!userId) return null;
+    try {
+        const userDocRef = doc(db, 'users', userId);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (userDocSnap.exists()) {
+            const data = userDocSnap.data();
+            return {
+                id: userDocSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as UserProfileData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching user profile: ", error);
+        return null;
+    }
+}
+
+export async function updateUserProfileByAdmin(userId: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
+    if (!userId) {
+        return { success: false, error: 'User ID is required.' };
+    }
+    try {
+        const userDocRef = doc(db, 'users', userId);
+        await updateDoc(userDocRef, data);
+        revalidatePath(`/admin/users`);
+        revalidatePath(`/admin/users/${userId}`);
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating user profile by admin: ", error);
+        return { success: false, error: `Failed to update profile. Details: ${error.message}` };
     }
 }
 
@@ -844,6 +922,56 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
   }
 }
 // Informes Tecnicos Actions
+export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = InformeTecnicoDataSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'informesTecnicosConsecutivo');
+  let consecutivoFormattedForToast = 'N/A';
+
+  try {
+    const newInformeId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextConsecutivoValue = 1;
+      if (counterSnap.exists()) {
+        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+
+      const consecutivoFormatted = `IT-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      consecutivoFormattedForToast = consecutivoFormatted;
+
+      const payload = {
+        ...validation.data,
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+        fechaInforme: validation.data.fechaInforme ? Timestamp.fromDate(validation.data.fechaInforme) : null,
+        fechaEntregaEquipo: validation.data.fechaEntregaEquipo ? Timestamp.fromDate(validation.data.fechaEntregaEquipo) : null,
+        fechaHoraEvento: validation.data.fechaHoraEvento ? Timestamp.fromDate(validation.data.fechaHoraEvento) : null,
+      };
+
+      const newInformeRef = doc(collection(db, 'informesTecnicos'));
+      transaction.set(newInformeRef, payload);
+
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      return newInformeRef.id;
+    });
+
+    revalidatePath('/gestion-actas/informe-tecnico/historial');
+    revalidatePath(`/gestion-actas/informe-tecnico/${newInformeId}`);
+    return { id: newInformeId, consecutivoPlaceholder: consecutivoFormattedForToast };
+  } catch (error: any) {
+    console.error("Error saving informe tecnico: ", error);
+    return { error: `Failed to save informe. Details: ${error.message}` };
+  }
+}
+
 export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id: string })[]> {
   try {
     const informesCollection = collection(db, 'informesTecnicos');
@@ -995,3 +1123,38 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
     return { success: false, error: error.message };
   }
 }
+
+export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+  if (!cedula || cedula.trim() === '') {
+    return null;
+  }
+  try {
+    const collectionRef = collection(db, 'inventario');
+    const q = query(
+      collectionRef,
+      where('cedula', '==', cedula.trim()),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const doc = querySnapshot.docs[0];
+    const data = doc.data();
+    return {
+      id: doc.id,
+      ...data,
+      createdAt: (data.createdAt as Timestamp)?.toDate(),
+      fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+    } as InventarioEquipoData & { id: string };
+
+  } catch (error) {
+    console.error("Error fetching inventory item by cedula: ", error);
+    return null;
+  }
+}
+
+    
