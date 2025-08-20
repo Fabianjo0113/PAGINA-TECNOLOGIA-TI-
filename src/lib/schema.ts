@@ -490,3 +490,10 @@ export const SatisfaccionMantenimientoSchema = z.object({
   comentarios: z.string().optional().default(''),
 });
 export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
+
+// --- Schema para Progreso del Curso ---
+export const UserCourseProgressSchema = z.object({
+  userId: z.string(),
+  completedLessons: z.array(z.string()),
+});
+export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;

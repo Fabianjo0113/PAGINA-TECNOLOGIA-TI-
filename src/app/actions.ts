@@ -1,9 +1,8 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch } from 'firebase/firestore';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
@@ -892,4 +891,107 @@ export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData
   }
 }
 
+// Course Progress Actions
+export async function getUserCourseProgress(userId: string): Promise<string[]> {
+  try {
+    const docRef = doc(db, 'userCourseProgress', userId);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      return docSnap.data().completedLessons || [];
+    }
+    return [];
+  } catch (error) {
+    console.error("Error fetching user course progress: ", error);
+    return [];
+  }
+}
+
+export async function markLessonAsCompleted(userId: string, lessonId: string): Promise<{ success: boolean; error?: string }> {
+  if (!userId || !lessonId) {
+    return { success: false, error: 'User ID and Lesson ID are required.' };
+  }
+  try {
+    const docRef = doc(db, 'userCourseProgress', userId);
+    await setDoc(docRef, {
+      userId: userId,
+      completedLessons: arrayUnion(lessonId)
+    }, { merge: true });
     
+    revalidatePath('/curso-induccion'); // Revalidate the main course page to update progress
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error marking lesson as completed: ", error);
+    return { success: false, error: `Failed to update progress. Details: ${error.message}` };
+  }
+}
+
+// Scheduled Maintenance Actions
+export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
+  try {
+    const collectionRef = collection(db, 'mantenimientosProgramados');
+    const q = query(collectionRef, orderBy('date', 'asc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        date: (data.date as Timestamp).toDate(),
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as MantenimientoProgramadoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching scheduled maintenances: ", error);
+    return [];
+  }
+}
+
+export async function saveMantenimientosBatch(tasks: MantenimientoProgramadoData[]): Promise<{ success: boolean; count: number; error?: string }> {
+  const batch = writeBatch(db);
+  let count = 0;
+
+  for (const task of tasks) {
+    const validation = MantenimientoProgramadoSchema.safeParse(task);
+    if (!validation.success) {
+      console.error("Validation failed for task:", validation.error);
+      return { success: false, count: 0, error: `Validation failed for a task: ${validation.error.issues.map(i => i.message).join(', ')}` };
+    }
+    
+    const docRef = doc(collection(db, 'mantenimientosProgramados'));
+    const payload = {
+      ...validation.data,
+      date: Timestamp.fromDate(validation.data.date),
+      createdAt: Timestamp.now(),
+    };
+    batch.set(docRef, payload);
+    count++;
+  }
+
+  try {
+    await batch.commit();
+    revalidatePath('/mantenimiento/cronograma');
+    revalidatePath('/mantenimiento/listado');
+    return { success: true, count };
+  } catch (error: any) {
+    console.error("Error saving maintenance batch: ", error);
+    return { success: false, count: 0, error: `Failed to save batch. Details: ${error.message}` };
+  }
+}
+
+export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'mantenimientosProgramados', id);
+  try {
+    const payload: any = { ...data };
+    if (data.date) {
+      payload.date = Timestamp.fromDate(data.date);
+    }
+    await updateDoc(docRef, payload);
+    revalidatePath('/mantenimiento/cronograma');
+    revalidatePath('/mantenimiento/listado');
+    return { success: true };
+  } catch (error: any) {
+    console.error(`Error updating maintenance ${id}:`, error);
+    return { success: false, error: error.message };
+  }
+}
