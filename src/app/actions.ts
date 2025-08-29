@@ -859,6 +859,39 @@ export async function getInventarioEquipo(id: string): Promise<(InventarioEquipo
     }
 }
 
+export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+  if (!serial || serial.trim() === '') {
+    return null;
+  }
+  try {
+    const inventarioCollection = collection(db, 'inventario');
+    const q = query(
+      inventarioCollection,
+      where('numeroSerie', '==', serial.trim()),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const doc = querySnapshot.docs[0];
+    const data = doc.data();
+    return {
+      id: doc.id,
+      ...data,
+      createdAt: (data.createdAt as Timestamp)?.toDate(),
+      fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+    } as InventarioEquipoData & { id: string };
+
+  } catch (error) {
+    console.error("Error fetching inventory item by serial: ", error);
+    return null;
+  }
+}
+
 export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
     const validation = InventarioEquipoSchema.safeParse(data);
     if (!validation.success) {
@@ -1375,7 +1408,7 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
       } as ViaticosData & { id: string };
     });
   } catch (error) {
-    console.error("Error fetching viaticos:", error);
+    console.error("Error fetching viaticos: ", error);
     return [];
   }
 }
@@ -1432,4 +1465,81 @@ export async function updateViaticoStatus(
     return { success: false, error: `Failed to update viatico status. Details: ${error.message}` };
   }
 }
+    
+// --- Satisfaction Survey Actions ---
+export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = SatisfaccionMantenimientoSchema.safeParse(data);
+  if (!validation.success) {
+    return { success: false, error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const actaRef = doc(db, 'actas', data.actaId);
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const actaDoc = await transaction.get(actaRef);
+      if (!actaDoc.exists() || actaDoc.data().encuestaCompletada) {
+        throw new Error("Acta no encontrada o la encuesta ya fue completada.");
+      }
+      
+      const encuestaPayload = {
+        ...validation.data,
+        fechaCreacion: Timestamp.now(),
+      };
+      
+      const newEncuestaRef = doc(collection(db, 'encuestasSatisfaccion'));
+      transaction.set(newEncuestaRef, encuestaPayload);
+
+      // Marcar la encuesta como completada en el acta original
+      transaction.update(actaRef, { encuestaCompletada: true });
+    });
+    
+    revalidatePath(`/actas/${data.actaId}`);
+    revalidatePath('/admin/reportes/encuestas-satisfaccion');
+    return { success: true, id: data.actaId };
+
+  } catch (error: any) {
+    console.error("Error saving satisfaction survey:", error);
+    return { success: false, error: `Failed to save survey. Details: ${error.message}` };
+  }
+}
+
+export async function getSatisfaccionMantenimiento(actaId: string): Promise<(SatisfaccionMantenimientoData & { id: string }) | null> {
+  try {
+    const q = query(collection(db, 'encuestasSatisfaccion'), where('actaId', '==', actaId), limit(1));
+    const querySnapshot = await getDocs(q);
+    if (querySnapshot.empty) {
+      return null;
+    }
+    const docSnap = querySnapshot.docs[0];
+    const data = docSnap.data();
+    return {
+      id: docSnap.id,
+      ...data,
+      fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+    } as SatisfaccionMantenimientoData & { id: string };
+  } catch (error) {
+    console.error("Error fetching satisfaction survey:", error);
+    return null;
+  }
+}
+
+export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimientoData & { id: string })[]> {
+  try {
+    const q = query(collection(db, 'encuestasSatisfaccion'), orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as SatisfaccionMantenimientoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching all satisfaction surveys:", error);
+    return [];
+  }
+}
+
     
