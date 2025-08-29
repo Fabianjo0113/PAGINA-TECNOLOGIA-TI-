@@ -2,14 +2,15 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch, serverTimestamp, collectionGroup } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import { createEvents } from 'ics';
 
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -662,29 +663,85 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
   }
 }
 
-export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success?: boolean; error?: string }> {
+export async function updateOrderStatus(
+  orderId: string, 
+  status: OrderData['status'], 
+  dispatcherProfile: { name: string; cedula: string },
+  reason?: string
+): Promise<{ success: boolean; error?: string; remisionId?: string }> {
   const validation = OrderSchema.shape.status.safeParse(status);
   if (!validation.success) {
-    return { error: `Invalid status: ${status}` };
+    return { success: false, error: `Invalid status: ${status}` };
   }
 
-  const docRef = doc(db, 'orders', id);
+  const orderDocRef = doc(db, 'orders', orderId);
+  const remisionCounterRef = doc(db, 'counters', 'remisionesConsecutivo');
+
   try {
-    const updatePayload: { status: OrderData['status'], cancellationReason?: string } = { status };
+    await runTransaction(db, async (transaction) => {
+      const orderDoc = await transaction.get(orderDocRef);
+      if (!orderDoc.exists()) {
+        throw new Error("Order not found.");
+      }
+      
+      const orderData = orderDoc.data() as OrderData;
+      
+      const updatePayload: Partial<OrderData> = { status };
 
-    if (status === 'cancelled') {
+      if (status === 'cancelled') {
         updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
-    }
+      }
 
-    await updateDoc(docRef, updatePayload as any);
+      transaction.update(orderDocRef, updatePayload);
+
+      // If status is 'shipped', create a remision
+      if (status === 'shipped') {
+        const counterSnap = await transaction.get(remisionCounterRef);
+        let nextConsecutivoValue = 1;
+        if (counterSnap.exists()) {
+          nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+        }
+        const consecutivoFormatted = `REM-${String(nextConsecutivoValue).padStart(5, '0')}`;
+        
+        const remisionPayload: RemisionData = {
+          consecutivo: consecutivoFormatted,
+          fechaSolicitud: orderData.createdAt,
+          origen: 'Bodega Principal',
+          destino: `${orderData.shippingAddress.city}, ${orderData.shippingAddress.department}`,
+          tiposItems: { equipos: true, facturas: false, otros: false },
+          elementos: orderData.items.map(item => ({
+            serial: item.id,
+            cantidad: item.quantity,
+            descripcion: item.name,
+          })),
+          observaciones: `Remisión generada automáticamente para pedido #${orderData.orderNumber}.`,
+          entregaNombre: dispatcherProfile.name,
+          entregaCC: dispatcherProfile.cedula,
+          recibeNombre: orderData.shippingAddress.fullName,
+          recibeCC: orderData.shippingAddress.cedula,
+        };
+
+        const newRemisionRef = doc(collection(db, 'remisiones'));
+        transaction.set(newRemisionRef, remisionPayload);
+
+        if (counterSnap.exists()) {
+          transaction.update(remisionCounterRef, { currentValue: nextConsecutivoValue });
+        } else {
+          transaction.set(remisionCounterRef, { currentValue: nextConsecutivoValue });
+        }
+      }
+    });
 
     revalidatePath('/admin/elab/orders');
-    revalidatePath(`/admin/elab/orders/${id}`);
-    
+    revalidatePath(`/admin/elab/orders/${orderId}`);
+    if (status === 'shipped') {
+      revalidatePath('/remisiones/historial');
+    }
+
     return { success: true };
   } catch (error: any) {
-    console.error("Error updating order status: ", error);
-    return { error: `Failed to update order status. Details: ${error.message}` };
+    console.error("Error updating order status:", error);
+    return { success: false, error: `Failed to update order status. Details: ${error.message}` };
   }
 }
 
@@ -1120,7 +1177,7 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
     return { success: true };
   } catch (error: any) {
     console.error(`Error updating maintenance ${id}:`, error);
-    return { success: false, error: error.message };
+    return { success: false, error: 'message' in error ? String(error.message) : 'Unknown error' };
   }
 }
 
@@ -1156,5 +1213,110 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
     return null;
   }
 }
+
+// Telepresencia Actions
+const telepresenciaCollection = collection(db, 'telepresenciaEvents');
+
+export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; error?: string; conflictError?: boolean; conflictingEvent?: any }> {
+    const validation = TelepresenciaEventSchema.safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: 'Validation failed', conflictError: false };
+    }
+    
+    try {
+        const { start, end, rooms } = validation.data;
+        const q = query(
+            telepresenciaCollection,
+            where('rooms', 'array-contains-any', rooms),
+            where('end', '>', Timestamp.fromDate(start)),
+            where('start', '<', Timestamp.fromDate(end))
+        );
+        
+        const conflictingDocs = await getDocs(q);
+        if (!conflictingDocs.empty) {
+            const conflictingEvent = conflictingDocs.docs[0].data();
+            return {
+                success: false,
+                error: `La sala ya está reservada de ${new Date(conflictingEvent.start.seconds * 1000).toLocaleTimeString()} a ${new Date(conflictingEvent.end.seconds * 1000).toLocaleTimeString()}.`,
+                conflictError: true,
+                conflictingEvent: { ...conflictingEvent, start: conflictingEvent.start.toDate().toISOString(), end: conflictingEvent.end.toDate().toISOString() },
+            };
+        }
+        
+        const payload = { ...validation.data, start: Timestamp.fromDate(start), end: Timestamp.fromDate(end) };
+        await addDoc(telepresenciaCollection, payload);
+        revalidatePath('/utilidades/telepresencia');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function getTelepresenciaEvents(): Promise<(TelepresenciaEventData & { id: string })[]> {
+    try {
+        const q = query(telepresenciaCollection, orderBy('start', 'asc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                ...data,
+                id: doc.id,
+                start: (data.start as Timestamp).toDate(),
+                end: (data.end as Timestamp).toDate(),
+            } as TelepresenciaEventData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching telepresencia events:", error);
+        return [];
+    }
+}
+
+export async function updateTelepresenciaEvent(id: string, data: TelepresenciaEventData): Promise<{ success: boolean; error?: string }> {
+  try {
+    const docRef = doc(db, 'telepresenciaEvents', id);
+    const payload = { ...data, start: Timestamp.fromDate(data.start), end: Timestamp.fromDate(data.end) };
+    await updateDoc(docRef, payload as any);
+    revalidatePath('/utilidades/telepresencia');
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function deleteTelepresenciaEvent(id: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    await deleteDoc(doc(db, 'telepresenciaEvents', id));
+    revalidatePath('/utilidades/telepresencia');
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ value?: string, error?: string }> {
+    try {
+      const startArray = [event.start.getFullYear(), event.start.getMonth() + 1, event.start.getDate(), event.start.getHours(), event.start.getMinutes()] as [number, number, number, number, number];
+      const endArray = [event.end.getFullYear(), event.end.getMonth() + 1, event.end.getDate(), event.end.getHours(), event.end.getMinutes()] as [number, number, number, number, number];
+      
+      const { error, value } = createEvents([{
+        title: event.title,
+        description: event.observation,
+        start: startArray,
+        end: endArray,
+        location: Array.isArray(event.rooms) ? event.rooms.join(', ') : '',
+        organizer: { name: 'Soporte TI', email: 'soporteti.mutualser@gmail.com' },
+        attendees: [{ name: event.user, email: event.user, rsvp: true }],
+      }]);
+  
+      if (error) {
+        throw error;
+      }
+      return { value };
+    } catch (e: any) {
+      console.error("Error generating ICS file:", e);
+      return { error: e.message };
+    }
+}
+    
 
     
