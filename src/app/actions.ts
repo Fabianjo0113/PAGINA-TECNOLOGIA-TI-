@@ -3,7 +3,7 @@
 
 import { db, auth } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch, serverTimestamp, collectionGroup } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
@@ -663,12 +663,7 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
   }
 }
 
-export async function updateOrderStatus(
-  orderId: string, 
-  status: OrderData['status'], 
-  dispatcherProfile: { name: string; cedula: string },
-  reason?: string
-): Promise<{ success: boolean; error?: string; remisionId?: string }> {
+export async function updateOrderStatus(orderId: string, status: OrderData['status'], dispatcherProfile: { name: string; cedula: string }, reason?: string): Promise<{ success: boolean; error?: string; remisionId?: string }> {
   const validation = OrderSchema.shape.status.safeParse(status);
   if (!validation.success) {
     return { success: false, error: `Invalid status: ${status}` };
@@ -694,7 +689,6 @@ export async function updateOrderStatus(
 
       transaction.update(orderDocRef, updatePayload);
 
-      // If status is 'shipped', create a remision
       if (status === 'shipped') {
         const counterSnap = await transaction.get(remisionCounterRef);
         let nextConsecutivoValue = 1;
@@ -789,7 +783,8 @@ export async function getTotalRemisionesCount(): Promise<number> {
 export async function getTotalEntregaRetiroCount(): Promise<number> {
   try {
     const actasCollection = collection(db, 'actasEntregaRetiro');
-    const querySnapshot = await getDocs(actasCollection);
+    const q = query(actasCollection);
+    const querySnapshot = await getDocs(q);
     return querySnapshot.size;
   } catch (error) {
     console.error("Error fetching entrega/retiro actas count: ", error);
@@ -905,25 +900,22 @@ export async function getUsers(): Promise<UserProfileData[]> {
     }
 }
 
-export async function getUserProfile(userId: string): Promise<(UserProfileData & { id: string }) | null> {
-    if (!userId) return null;
-    try {
-        const userDocRef = doc(db, 'users', userId);
-        const userDocSnap = await getDoc(userDocRef);
-
-        if (userDocSnap.exists()) {
-            const data = userDocSnap.data();
-            return {
-                id: userDocSnap.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-            } as UserProfileData & { id: string };
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching user profile: ", error);
-        return null;
+export async function getUserProfile(userId: string): Promise<UserProfileData | null> {
+  if (!userId) return null;
+  try {
+    const userDocRef = doc(db, 'users', userId);
+    const userDocSnap = await getDoc(userDocRef);
+    if (userDocSnap.exists()) {
+      return {
+        id: userDocSnap.id,
+        ...userDocSnap.data(),
+      } as UserProfileData;
     }
+    return null;
+  } catch (error) {
+    console.error("Error fetching user profile:", error);
+    return null;
+  }
 }
 
 export async function updateUserProfileByAdmin(userId: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
@@ -941,6 +933,7 @@ export async function updateUserProfileByAdmin(userId: string, data: Partial<Use
         return { success: false, error: `Failed to update profile. Details: ${error.message}` };
     }
 }
+
 
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
@@ -1317,6 +1310,126 @@ export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ 
       return { error: e.message };
     }
 }
-    
 
+// Viáticos Actions
+export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = ViaticosDataSchema.safeParse(data);
+  if (!validation.success) {
+    console.error("Validation failed for Viaticos:", validation.error.issues);
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'viaticosConsecutivo');
+  let consecutivoFormatted = 'N/A';
+
+  try {
+    const newViaticoId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextValue = 1;
+      if (counterSnap.exists()) {
+        nextValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+      
+      consecutivoFormatted = `VIA-${String(nextValue).padStart(5, '0')}`;
+      
+      const payload = {
+        ...validation.data,
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+        fecha: validation.data.fecha ? Timestamp.fromDate(validation.data.fecha) : null,
+      };
+
+      const newViaticoRef = doc(collection(db, 'viaticos'));
+      transaction.set(newViaticoRef, payload);
+      
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextValue });
+      }
+      
+      return newViaticoRef.id;
+    });
+
+    revalidatePath('/financiera/viaticos/historial');
+    revalidatePath(`/financiera/viaticos/${newViaticoId}`);
+    return { id: newViaticoId, consecutivoPlaceholder: consecutivoFormatted };
+  } catch (error: any) {
+    console.error("Error saving viatico:", error);
+    return { error: `Failed to save viatico. Details: ${error.message}` };
+  }
+}
+
+export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> {
+  try {
+    const viaticosCollection = collection(db, 'viaticos');
+    const q = query(viaticosCollection, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: (data.fecha as Timestamp)?.toDate(),
+      } as ViaticosData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching viaticos:", error);
+    return [];
+  }
+}
+
+export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'viaticos', id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: (data.fecha as Timestamp)?.toDate(),
+      } as ViaticosData & { id: string };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching viatico:", error);
+    return null;
+  }
+}
+
+export async function updateViaticoStatus(
+  viaticoId: string, 
+  status: NonNullable<ViaticosData['status']>,
+  autorizaNombre: string,
+  autorizaFirma: string,
+  rejectionReason?: string
+): Promise<{ success: boolean; error?: string }> {
+  
+  const docRef = doc(db, 'viaticos', viaticoId);
+  try {
+    const updatePayload: Partial<ViaticosData> = { status };
+
+    if (status === 'Aprobado') {
+      updatePayload.firmaAutorizaNombre = autorizaNombre;
+      updatePayload.firmaAutorizaFirma = autorizaFirma;
+    }
+
+    if (status === 'Rechazado') {
+        updatePayload.rejectionReason = rejectionReason || 'No se especificó un motivo.';
+    }
+
+    await updateDoc(docRef, updatePayload as any);
+
+    revalidatePath('/financiera/viaticos/historial');
+    revalidatePath(`/financiera/viaticos/${viaticoId}`);
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating viatico status:", error);
+    return { success: false, error: `Failed to update viatico status. Details: ${error.message}` };
+  }
+}
     

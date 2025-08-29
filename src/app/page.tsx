@@ -1,10 +1,15 @@
 
 "use client";
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { LucideIcon, BookOpenText, FileText, Settings, Truck, Wrench, Presentation, Users, Landmark, ShoppingCart } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { LucideIcon, BookOpenText, FileText, Settings, Truck, Wrench, Presentation, Users, Landmark, ShoppingCart, Loader2 } from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { getUserProfile } from '@/lib/actions';
+import type { UserProfileData } from '@/lib/schema';
 
 interface MenuItem {
     href: string;
@@ -27,11 +32,35 @@ const menuItems: MenuItem[] = [
   { href: '/admin/users', label: 'Administración', icon: Settings, description: 'Gestiona usuarios y líderes de proceso.', adminOnly: true },
 ];
 
-
 export default function MainMenuPage() {
+    const router = useRouter();
+    const [loading, setLoading] = useState(true);
+
     useEffect(() => {
-        // This space can be used for client-side effects on page load.
-    }, []);
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const profile = await getUserProfile(user.uid);
+                if (profile && profile.cargo === 'AUXILIAR DE SERVICIO TI') {
+                    router.replace('/crear-acta');
+                } else {
+                    setLoading(false);
+                }
+            } else {
+                // If there's no user, stay on the page (app-shell will redirect to login)
+                setLoading(false);
+            }
+        });
+
+        return () => unsubscribe();
+    }, [router]);
+    
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            </div>
+        );
+    }
 
     return (
         <div
