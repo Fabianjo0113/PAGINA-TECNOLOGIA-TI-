@@ -197,7 +197,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             sections: [{
                 properties: {
                     type: SectionType.NEXT_PAGE,
-                    pageSize: { width: 12240, height: 20160 },
+                    pageSize: { width: 12240, height: 15840 }, // Letter size
                 },
                 footers: {
                      default: new Footer({
@@ -296,7 +296,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pdf = new jsPDF({
             orientation: 'p',
             unit: 'mm',
-            format: 'legal'
+            format: 'letter'
         });
 
         const margin = 10;
