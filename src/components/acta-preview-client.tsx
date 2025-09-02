@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { ActaData } from '@/lib/schema';
@@ -61,7 +60,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
             fetchImageAsBuffer(actaData.firmaRecibiFirma || ''),
             fetchImageAsBuffer(actaData.firmaEntregaFirma || ''),
-            fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
+            fetchImageAsBuffer("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
         ]);
 
         if (!headerImageBuffer) {
@@ -289,7 +288,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
             fetchImageAsBuffer(acta.firmaRecibiFirma || ''),
             fetchImageAsBuffer(acta.firmaEntregaFirma || ''),
-            fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
+            fetchImageAsBuffer("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
         ]);
 
         if (!headerImageBuffer) throw new Error("No se pudo cargar la imagen del encabezado.");
