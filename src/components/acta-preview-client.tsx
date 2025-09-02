@@ -184,6 +184,59 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 new TableRow({ children: [new TableCell({ children: [new Paragraph(`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`)], columnSpan: ComponentesEnum.length, borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" } } })]})
             ]
         });
+        
+        const observacionesYFirmasTable = new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+                new TableRow({
+                    children: [new TableCell({ 
+                        children: [new Paragraph({ text: "OBSERVACIONES", style: "tableHeader", alignment: AlignmentType.LEFT })],
+                        borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        columnSpan: 3 
+                    })],
+                }),
+                new TableRow({
+                    children: [new TableCell({ 
+                        children: [new Paragraph(actaData.observaciones || 'N/A')],
+                        borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        columnSpan: 3,
+                    })],
+                }),
+                new TableRow({
+                    children: [
+                        new TableCell({ 
+                            children: [new Paragraph({ text: "Recibí a conformidad:", style: "tableHeader", alignment: AlignmentType.LEFT })],
+                            borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        }),
+                        new TableCell({ 
+                            children: [new Paragraph(actaData.firmaRecibiNombre || '')],
+                             borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        }),
+                         new TableCell({ 
+                            children: firmaRecibiBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph("No hay firma.")],
+                             borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        }),
+                    ]
+                }),
+                 new TableRow({
+                    children: [
+                        new TableCell({ 
+                            children: [new Paragraph({ text: "Entrega a conformidad:", style: "tableHeader", alignment: AlignmentType.LEFT })],
+                            borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        }),
+                        new TableCell({ 
+                            children: [new Paragraph(actaData.firmaEntregaNombre || '')],
+                            borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        }),
+                         new TableCell({ 
+                            children: firmaEntregaBuffer ? [new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] })] : [new Paragraph("No hay firma.")],
+                            borders: { top: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, left: { style: BorderStyle.SINGLE, size: 1, color: "000000" }, right: { style: BorderStyle.SINGLE, size: 1, color: "000000" }},
+                        }),
+                    ]
+                })
+            ],
+        });
+
 
         const doc = new Document({
             styles: {
@@ -199,6 +252,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     type: SectionType.NEXT_PAGE,
                     pageSize: { width: 12240, height: 15840 }, // Letter size
                 },
+                headers: {
+                    default: new Header({
+                        children: [
+                           new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 90 } })]
+                           }),
+                           new Paragraph({ children: [new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 })], alignment: AlignmentType.CENTER }),
+                           new Paragraph({ text: '' }),
+                        ],
+                    }),
+                },
                 footers: {
                      default: new Footer({
                         children: [
@@ -211,12 +276,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     }),
                 },
                 children: [
-                    new Paragraph({
-                        alignment: AlignmentType.CENTER,
-                        children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 90 } })]
-                    }),
-                    new Paragraph({ children: [new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 })], alignment: AlignmentType.CENTER }),
-                    new Paragraph({ text: '' }),
                     mainInfoTable,
                     new Paragraph({ text: '' }),
                     equiposTable,
@@ -230,19 +289,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     createSectionTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, actaData.capacitacionTasks || {}),
                     new Paragraph({ text: '' }),
                     createSectionTable("EVIDENCIAS", evidenciasTasksList, actaData.evidenciasTasks || {}),
-                    new Paragraph({ text: '' }),
-                    new Table({
-                        width: { size: 100, type: WidthType.PERCENTAGE },
-                        rows: [new TableRow({ children: [new TableCell({ children: [new Paragraph({ text: `OBSERVACIONES: ${actaData.observaciones || ''}`})] })] })]
-                    }),
-                    new Paragraph({ text: '' }),
-                    new Table({
-                        width: { size: 100, type: WidthType.PERCENTAGE },
-                        rows: [
-                            new TableRow({ children: [ new TableCell({ children: [new Paragraph({ text: "Recibí a conformidad:" })] }), new TableCell({ children: [new Paragraph({ text: "Entrega a conformidad:" })] }), ] }),
-                            new TableRow({ children: [ new TableCell({ children: [ new Paragraph({text: actaData.firmaRecibiNombre || ''}), firmaRecibiBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaRecibiBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''}) ] }), new TableCell({ children: [ new Paragraph({text: actaData.firmaEntregaNombre || ''}), firmaEntregaBuffer ? new Paragraph({ children: [new ImageRun({ data: firmaEntregaBuffer, transformation: { width: 150, height: 75 } })] }) : new Paragraph({text: ''}) ] }), ] })
-                        ]
-                    })
+                    new Paragraph({ text: '', pageBreakBefore: true }), // Force observations and signatures to next page if needed
+                    observacionesYFirmasTable,
                 ],
             }],
         });
@@ -299,26 +347,41 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             format: 'letter'
         });
 
+        const addHeader = () => {
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const margin = 10;
+            const headerImgProps = pdf.getImageProperties(headerImageBuffer as any);
+            const headerAspectRatio = headerImgProps.height / headerImgProps.width;
+            const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
+            pdf.addImage(headerImageBuffer as any, 'PNG', margin, margin, pageWidth - margin * 2, headerPdfHeight);
+            pdf.setFontSize(8).setFont("helvetica", "bold");
+            pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, margin + headerPdfHeight + 2, { align: 'center' });
+        };
+        
+        const addFooter = (pageNumber: number, pageCount: number) => {
+             const pageWidth = pdf.internal.pageSize.getWidth();
+             const pageHeight = pdf.internal.pageSize.getHeight();
+             const margin = 10;
+             if (pieDePaginaBuffer) {
+                const footerImgProps = pdf.getImageProperties(pieDePaginaBuffer as any);
+                const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                const footerPdfHeight = (pageWidth - margin * 2) * footerAspectRatio;
+                pdf.addImage(pieDePaginaBuffer as any, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
+            }
+        };
+
         const margin = 10;
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
         const contentWidth = pageWidth - margin * 2;
-        let currentY = margin;
+        let currentY = 35; // Start after header
 
-        const headerImgProps = pdf.getImageProperties(headerImageBuffer as any);
-        const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-        const headerPdfHeight = contentWidth * headerAspectRatio;
-        pdf.addImage(headerImageBuffer as any, 'PNG', margin, currentY, contentWidth, headerPdfHeight);
-        currentY += headerPdfHeight + 2;
-        
-        pdf.setFontSize(8).setFont("helvetica", "bold");
-        pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, currentY, { align: 'center' });
-        currentY += 5;
-        
+        addHeader();
+
         pdf.setFontSize(10).setFont("helvetica", "bold");
         pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, currentY, { align: 'right' });
         currentY += 5;
-
+        
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         const year = format(date, 'yyyy');
         const month = format(date, 'MM');
@@ -419,36 +482,42 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         drawTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks || {});
         drawTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks || {});
         
-        pdf.setFontSize(8).setFont("helvetica", "normal");
-        const obsLines = pdf.splitTextToSize(`Observaciones: ${acta.observaciones || 'N/A'}`, contentWidth);
-        pdf.text(obsLines, margin, currentY);
-        currentY += obsLines.length * 3.5 + 5;
+        // This logic ensures that if the observations and signatures section doesn't fit, it moves to a new page.
+        const signatureSectionHeight = 60; // Estimated height in mm
+        if (currentY + signatureSectionHeight > pageHeight - margin - 20) { // 20 for footer
+             pdf.addPage();
+             currentY = 35; // Reset Y after header
+        }
 
-        // Signatures
-        const signatureY = currentY;
-        pdf.text("Recibí a conformidad:", margin, signatureY);
-        pdf.text("Entrega a conformidad:", pageWidth / 2 + margin / 2, signatureY);
-        currentY += 5;
+        (pdf as any).autoTable({
+            startY: currentY,
+            head: [[{ content: 'OBSERVACIONES', styles: { fontStyle: 'bold', fillColor: [220,220,220] }}]],
+            body: [[{ content: acta.observaciones || 'N/A', styles: { minCellHeight: 20 } }]],
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
+        });
+        currentY = (pdf as any).lastAutoTable.finalY;
+
+        const signatureBody = [
+            [{ content: 'Recibí a conformidad:', styles: { fontStyle: 'bold' } }, acta.firmaRecibiNombre || '', { content: firmaRecibiBuffer ? { image: firmaRecibiBuffer as any, width: 40, height: 15 } : 'No hay firma.', styles: { minCellHeight: 20 } }],
+            [{ content: 'Entrega a conformidad:', styles: { fontStyle: 'bold' } }, acta.firmaEntregaNombre || '', { content: firmaEntregaBuffer ? { image: firmaEntregaBuffer as any, width: 40, height: 15 } : 'No hay firma.', styles: { minCellHeight: 20 } }]
+        ];
         
-        if (firmaRecibiBuffer) {
-            const f1Props = pdf.getImageProperties(firmaRecibiBuffer as any);
-            pdf.addImage(firmaRecibiBuffer as any, 'PNG', margin, currentY, 50, 50 * f1Props.height / f1Props.width);
-        }
-        if (firmaEntregaBuffer) {
-            const f2Props = pdf.getImageProperties(firmaEntregaBuffer as any);
-            pdf.addImage(firmaEntregaBuffer as any, 'PNG', pageWidth / 2 + margin / 2, currentY, 50, 50 * f2Props.height / f2Props.width);
-        }
-        currentY += 25;
-        pdf.text(acta.firmaRecibiNombre || '', margin, currentY);
-        pdf.text(acta.firmaEntregaNombre || '', pageWidth / 2 + margin / 2, currentY);
+        (pdf as any).autoTable({
+            startY: currentY,
+            body: signatureBody,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
+            columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 50, halign: 'center' } },
+            margin: { left: margin, right: margin }
+        });
 
 
-        // Footer
-        if (pieDePaginaBuffer) {
-            const footerImgProps = pdf.getImageProperties(pieDePaginaBuffer as any);
-            const footerAspectRatio = footerImgProps.height / footerImgProps.width;
-            const footerPdfHeight = contentWidth * footerAspectRatio;
-            pdf.addImage(pieDePaginaBuffer as any, 'PNG', margin, pageHeight - margin - footerPdfHeight, contentWidth, footerPdfHeight);
+        // --- Add Footer to All Pages ---
+        const pageCount = pdf.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+            pdf.setPage(i);
+            if (i > 1) addHeader(); // Add header to subsequent pages
+            addFooter(i, pageCount);
         }
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
