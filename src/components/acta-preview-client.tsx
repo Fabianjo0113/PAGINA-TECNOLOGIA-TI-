@@ -261,6 +261,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                            }),
                            new Paragraph({ children: [new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 })], alignment: AlignmentType.CENTER }),
                            new Paragraph({ text: '' }), // Spacer
+                           new Paragraph({ text: '' }), // Spacer
                         ],
                     }),
                 },
@@ -347,23 +348,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             format: 'letter'
         });
 
-        const headerHeight = 32; // Estimated height for header including image and text
-
+        const margin = 10;
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        
+        let headerHeight = 0;
+        
         const addHeader = () => {
-            const pageWidth = pdf.internal.pageSize.getWidth();
-            const margin = 10;
             const headerImgProps = pdf.getImageProperties(headerImageBuffer as any);
             const headerAspectRatio = headerImgProps.height / headerImgProps.width;
             const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
+            
             pdf.addImage(headerImageBuffer as any, 'PNG', margin, margin, pageWidth - margin * 2, headerPdfHeight);
+            
             pdf.setFontSize(8).setFont("helvetica", "bold");
             pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, margin + headerPdfHeight + 2, { align: 'center' });
+            
+            headerHeight = margin + headerPdfHeight + 5; // Calculate actual header height
         };
         
         const addFooter = (pageNumber: number, pageCount: number) => {
-             const pageWidth = pdf.internal.pageSize.getWidth();
-             const pageHeight = pdf.internal.pageSize.getHeight();
-             const margin = 10;
              if (pieDePaginaBuffer) {
                 const footerImgProps = pdf.getImageProperties(pieDePaginaBuffer as any);
                 const footerAspectRatio = footerImgProps.height / footerImgProps.width;
@@ -371,14 +375,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 pdf.addImage(pieDePaginaBuffer as any, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
             }
         };
-
-        const margin = 10;
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const contentWidth = pageWidth - margin * 2;
-        let currentY = headerHeight; // Start after header
-
+        
         addHeader();
+        let currentY = headerHeight;
 
         pdf.setFontSize(10).setFont("helvetica", "bold");
         pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, currentY - 5, { align: 'right' });
@@ -398,7 +397,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
-            tableWidth: contentWidth * 0.4 - 1,
+            tableWidth: (pageWidth - (margin * 2)) * 0.4 - 1,
             margin: { left: margin }
         });
 
@@ -411,8 +410,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            tableWidth: contentWidth * 0.6,
-            margin: { left: margin + contentWidth * 0.4 }
+            tableWidth: (pageWidth - (margin * 2)) * 0.6,
+            margin: { left: margin + (pageWidth - (margin * 2)) * 0.4 }
         });
 
         currentY = (pdf as any).lastAutoTable.finalY + 3;
@@ -472,7 +471,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 }),
                 theme: 'grid',
                 styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0,0,0] },
-                columnStyles: { 0: { cellWidth: contentWidth * 0.7 }, 1: { cellWidth: contentWidth * 0.15, halign: 'center' }, 2: { cellWidth: contentWidth * 0.15, halign: 'center' } },
+                columnStyles: { 0: { cellWidth: (pageWidth - margin*2) * 0.7 }, 1: { cellWidth: (pageWidth - margin*2) * 0.15, halign: 'center' }, 2: { cellWidth: (pageWidth - margin*2) * 0.15, halign: 'center' } },
                 margin: { left: margin, right: margin }
             });
             currentY = (pdf as any).lastAutoTable.finalY + 3;
@@ -483,11 +482,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         drawTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks || {});
         drawTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks || {});
         
-        // This logic ensures that if the observations and signatures section doesn't fit, it moves to a new page.
-        const signatureSectionHeight = 60; // Estimated height in mm
-        if (currentY + signatureSectionHeight > pageHeight - margin - 20) { // 20 for footer
+        const signatureSectionHeight = 60; 
+        if (currentY + signatureSectionHeight > pageHeight - margin - 20) { 
              pdf.addPage();
-             currentY = headerHeight; // Reset Y after header
+             currentY = headerHeight; 
         }
 
         (pdf as any).autoTable({
@@ -512,12 +510,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             margin: { left: margin, right: margin }
         });
 
-
-        // --- Add Footer to All Pages ---
         const pageCount = pdf.internal.getNumberOfPages();
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
-            if (i > 1) addHeader(); // Add header to subsequent pages
+            if (i > 1) addHeader(); 
             addFooter(i, pageCount);
         }
 
