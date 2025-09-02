@@ -676,11 +676,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               </div>
               
                {readOnly && (
-                  <footer className="w-full mt-4 relative">
+                  <footer className="w-full mt-4">
                       <Image src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" layout="responsive" width={1200} height={60} className="w-full object-contain" />
-                       <div className="absolute bottom-1 left-0 right-0 text-center text-xs font-bold text-white bg-black/30 p-1">
-                          FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva
-                      </div>
                   </footer>
               )}
 
