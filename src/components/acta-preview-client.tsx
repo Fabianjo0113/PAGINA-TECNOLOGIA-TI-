@@ -260,7 +260,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                 children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 90 } })]
                            }),
                            new Paragraph({ children: [new TextRun({ text: "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", bold: true, size: 18 })], alignment: AlignmentType.CENTER }),
-                           new Paragraph({ text: '' }),
+                           new Paragraph({ text: '' }), // Spacer
                         ],
                     }),
                 },
@@ -347,6 +347,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             format: 'letter'
         });
 
+        const headerHeight = 32; // Estimated height for header including image and text
+
         const addHeader = () => {
             const pageWidth = pdf.internal.pageSize.getWidth();
             const margin = 10;
@@ -374,13 +376,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
         const contentWidth = pageWidth - margin * 2;
-        let currentY = 35; // Start after header
+        let currentY = headerHeight; // Start after header
 
         addHeader();
 
         pdf.setFontSize(10).setFont("helvetica", "bold");
-        pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, currentY, { align: 'right' });
-        currentY += 5;
+        pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, currentY - 5, { align: 'right' });
         
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         const year = format(date, 'yyyy');
@@ -486,7 +487,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const signatureSectionHeight = 60; // Estimated height in mm
         if (currentY + signatureSectionHeight > pageHeight - margin - 20) { // 20 for footer
              pdf.addPage();
-             currentY = 35; // Reset Y after header
+             currentY = headerHeight; // Reset Y after header
         }
 
         (pdf as any).autoTable({
