@@ -660,19 +660,28 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </section>
               </div>
               
-              <div className="flex justify-center items-center border-t border-gray-400 mt-4 pt-2">
-                <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full object-contain" />
+              <div className="flex justify-end mt-6 print-hide">
+                  {readOnly ? (
+                      <div className="w-full"></div>
+                  ) : (
+                    <div className="flex items-center gap-4">
+                        <Button type="button" variant="outline" onClick={() => router.push('/actas')} >
+                            <Eye className="mr-2 h-4 w-4" /> Consulta de Actas
+                        </Button>
+                        <Button type="submit" disabled={isLoading}>
+                            {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
+                        </Button>
+                    </div>
+                  )}
               </div>
               
-              {!readOnly && onSubmit && (
-                <div className="flex justify-center items-center gap-4 mt-6 print-hide">
-                  <Button type="button" variant="outline" onClick={() => router.push('/actas')} >
-                     <Eye className="mr-2 h-4 w-4" /> Consulta de Actas
-                  </Button>
-                  <Button type="submit" disabled={isLoading}>
-                    {isLoading ? 'Guardando...' : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
-                  </Button>
-                </div>
+               {readOnly && (
+                  <footer className="w-full mt-4 relative">
+                      <Image src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" layout="responsive" width={1200} height={60} className="w-full object-contain" />
+                       <div className="absolute bottom-1 left-0 right-0 text-center text-xs font-bold text-white bg-black/30 p-1">
+                          FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva
+                      </div>
+                  </footer>
               )}
 
             </CardContent>
