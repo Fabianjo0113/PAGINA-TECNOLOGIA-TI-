@@ -134,26 +134,27 @@ const Step3_Itinerario = () => {
         const nights = days > 0 ? days - 1 : 0;
 
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
-        const transporteUrbanoRate = 10000; // Asumido
-        const alimentacionRate = 30000; // Asumido
-
-        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
+        
+        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
         const esRegresoAOficinaPrincipal = oficinasPrincipales.includes(destino.toUpperCase());
 
         if (days === 1 && esRegresoAOficinaPrincipal) {
+            // Last leg of the trip returning to a main office
             setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         } else if (days > 1) {
-            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
+            // Multi-day trip with overnight stay
+            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate || 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * nights, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, alimentacionRate * nights, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
         } else {
-            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
+             // Single-day trip to a non-main-office location
+            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate || 0, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 30000, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -276,6 +277,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData || { items: [] },
     });
+    
+    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
+    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
 
     useEffect(() => {
         if (isEditing || initialData) return;
@@ -305,7 +309,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
 
     const handleFormSubmit = async (data: ViaticosData) => {
         if (onSubmit) {
-            await onSubmit(data);
+            const payload = {
+              ...data,
+              firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? '',
+              firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? '',
+            }
+            await onSubmit(payload);
         }
     };
     
@@ -338,7 +347,30 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
                     {currentStep === 0 && <Step1_Solicitante />}
                     {currentStep === 1 && <Step2_Descripcion />}
                     {currentStep === 2 && <Step3_Itinerario />}
-                    {currentStep === 3 && <Step4_Firmas />}
+                    {currentStep === 3 && (
+                         <CardContent className="grid md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <FormField control={form.control} name="firmaSolicitanteNombre" render={({ field }) => (
+                                    <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <div>
+                                    <FormLabel>Firma Solicitante</FormLabel>
+                                    <SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
+                                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                 <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => (
+                                    <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                 <div>
+                                    <FormLabel>Firma Superior que Autoriza</FormLabel>
+                                    <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
+                                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button>
+                                </div>
+                            </div>
+                        </CardContent>
+                    )}
 
                     <CardFooter className="justify-between">
                         <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
@@ -386,7 +418,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option) => (
-                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
+                                        <CommandItem value={option.label} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
