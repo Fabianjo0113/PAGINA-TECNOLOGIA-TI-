@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
@@ -118,49 +119,46 @@ const Step3_Itinerario = () => {
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
     const calculateAndSetValues = useCallback((index: number) => {
-      const allItems = getValues('items');
-      if (!allItems || index >= allItems.length) return;
+        const allItems = getValues('items');
+        if (!allItems || index >= allItems.length) return;
 
-      const currentItem = allItems[index];
-      const { origen, destino, fechaSalida, fechaRetorno } = currentItem;
+        const currentItem = allItems[index];
+        const { origen, destino, fechaSalida, fechaRetorno } = currentItem;
 
-      if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
-          return;
-      }
-      
-      const rates = getViaticoRates(destino, origen);
-      const days = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
-      const nights = days > 0 ? days - 1 : 0;
+        if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
+            return;
+        }
 
-      const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
-      const transporteUrbanoRate = 10000;
-      const alimentacionRate = 30000;
+        const rates = getViaticoRates(destino, origen);
+        const days = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
+        const nights = days > 0 ? days - 1 : 0;
 
-      const esRegresoAOficinaPrincipal = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'].includes(destino.toUpperCase());
+        const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
+        const transporteUrbanoRate = 10000; // Asumido
+        const alimentacionRate = 30000; // Asumido
 
-      if (days === 1 && esRegresoAOficinaPrincipal) {
-          // Lógica para el último tramo de regreso a una oficina principal
-          setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
-          setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
-          setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-          setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-          setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-      } else if (days > 1) {
-          // Viaje con pernoctada
-          setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
-          setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
-          setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * nights, { shouldDirty: true });
-          setValue(`items.${index}.alimentacion`, alimentacionRate * nights, { shouldDirty: true });
-          setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-      } else {
-          // Viaje de un solo día (no es regreso a principal, o la regla es diferente)
-          setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
-          setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 30000, { shouldDirty: true });
-          setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-          setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-          setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-      }
+        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
+        const esRegresoAOficinaPrincipal = oficinasPrincipales.includes(destino.toUpperCase());
 
+        if (days === 1 && esRegresoAOficinaPrincipal) {
+            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+        } else if (days > 1) {
+            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * nights, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, alimentacionRate * nights, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+        } else {
+            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 30000, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+        }
     }, [getValues, setValue]);
 
     const items = watch('items');
@@ -312,10 +310,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     };
     
     const steps = [
-        { title: "Solicitante", icon: User },
-        { title: "Descripción del Viaje", icon: FileText },
-        { title: "Itinerario y Costos", icon: MapPin },
-        { title: "Firmas y Revisión", icon: Handshake },
+        { title: "Solicitante", icon: User, fields: ["documentoIdentidad", "nombreTrabajador", "cargoTrabajador", "dependencia", "nombreSuperior"] },
+        { title: "Descripción del Viaje", icon: FileText, fields: ["fecha", "ciudadMunicipio", "descripcion"] },
+        { title: "Itinerario y Costos", icon: MapPin, fields: ["items"] },
+        { title: "Firmas y Revisión", icon: Handshake, fields: ["firmaSolicitanteNombre", "firmaAutorizaNombre"] },
     ];
     
     const nextStep = () => {
@@ -388,7 +386,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option) => (
-                                        <CommandItem value={option.label} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
+                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
@@ -421,4 +419,3 @@ const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onC
         </Popover>
     );
 };
-

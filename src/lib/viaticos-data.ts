@@ -332,12 +332,11 @@ export const viaticosData = [
   // BOLIVAR SUR
   { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
   { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "ALTOS DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "MOMPOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 70000] },
   { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "RIO VIEJO", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
   { municipio: "TALAIGUA NUEVO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
-  { municipio: "CICUCO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
+  { municipio: "CICUCO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000], elCarmen: [undefined, undefined, 10000] }, // Added Cicuco-El Carmen
   { municipio: "EL PEÑON", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "PINILLOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 80000] },
   { municipio: "MONTECRISTO", section: "BOLIVAR SUR", magangue: [100000, 30000, 160000] },
@@ -402,39 +401,35 @@ const cityMap: { [key: string]: CityKey } = {
     MAGANGUE: 'magangue',
 };
 
-export function getViaticoRates(municipioDestino: string, municipioOrigen: string): RateTuple | null {
-    const destinoUpper = municipioDestino?.trim().toUpperCase();
-    const origenUpper = municipioOrigen?.trim().toUpperCase();
+export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
+    const aUpper = municipioA?.trim().toUpperCase();
+    const bUpper = municipioB?.trim().toUpperCase();
 
-    if (!destinoUpper || !origenUpper) return null;
+    if (!aUpper || !bUpper) return null;
 
-    // Check if origin is a hub city, and destination is a regular municipality
-    const origenHubKey = cityMap[origenUpper];
-    if (origenHubKey) {
-        const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
-        if (entry && entry[origenHubKey]) {
-            const rates = entry[origenHubKey] as unknown;
+    // First try: A is origin hub, B is destination
+    const aHubKey = cityMap[aUpper];
+    if (aHubKey) {
+        const entry = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+        if (entry && entry[aHubKey]) {
+            const rates = entry[aHubKey] as unknown;
             if (Array.isArray(rates) && rates.length > 0) {
-                const [pernoctado, sinPernoctar, transporte] = rates;
-                return [pernoctado, sinPernoctar, transporte];
+                return rates as RateTuple;
             }
         }
     }
 
-    // Check if destination is a hub city, and origin is a regular municipality (for return trips)
-    const destinoHubKey = cityMap[destinoUpper];
-    if (destinoHubKey) {
-        const entry = viaticosData.find(item => item.municipio.toUpperCase() === origenUpper);
-        if (entry && entry[destinoHubKey]) {
-            const rates = entry[destinoHubKey] as unknown;
+    // Second try: B is origin hub, A is destination
+    const bHubKey = cityMap[bUpper];
+    if (bHubKey) {
+        const entry = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+        if (entry && entry[bHubKey]) {
+            const rates = entry[bHubKey] as unknown;
             if (Array.isArray(rates) && rates.length > 0) {
-                const [pernoctado, sinPernoctar, transporte] = rates;
-                return [pernoctado, sinPernoctar, transporte];
+                return rates as RateTuple;
             }
         }
     }
     
-    // If neither combination works (e.g., municipio to municipio), return null
     return null;
 }
-
