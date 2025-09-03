@@ -252,7 +252,16 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: ViaticosFormProps) {
+interface ViaticosFormProps {
+  initialData?: Partial<ViaticosData>;
+  readOnly?: boolean;
+  onSubmit?: (data: ViaticosData) => Promise<void>;
+  isLoading?: boolean;
+  isEditing?: boolean;
+}
+
+
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false, readOnly = false }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
     
@@ -414,5 +423,3 @@ const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onC
         </Popover>
     );
 };
-
-    
