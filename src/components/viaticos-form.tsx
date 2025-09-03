@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
@@ -118,9 +117,9 @@ const Step3_Itinerario = () => {
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-    const calculateAndSetValues = useCallback((index: number) => {
+     const calculateAndSetValues = useCallback((index: number) => {
         const allItems = getValues('items');
-        if (!allItems || allItems.length === 0) return;
+        if (!allItems || index >= allItems.length) return;
 
         const mainTripOrigin = allItems[0]?.origen || getValues('ciudadMunicipio');
         const currentItem = allItems[index];
@@ -133,21 +132,31 @@ const Step3_Itinerario = () => {
         const rates = getViaticoRates(destino, mainTripOrigin);
         const transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
         
-        setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate, { shouldDirty: true });
+        // Transporte Intermunicipal siempre es la mitad
+        setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate / 2, { shouldDirty: true });
 
-        const isSameDayTrip = isSameDay(new Date(fechaSalida), new Date(fechaRetorno));
-        if (isSameDayTrip) {
-            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-            const viaticosSinPernoctarRate = rates && rates[1] ? rates[1] : 0;
-            setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctarRate, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-        } else {
-            const noches = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida));
+        const days = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
+        const nights = days - 1;
+
+        if (days > 1) { // Viaje con pernoctada
             const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
-            setValue(`items.${index}.viaticoPernoctado`, noches * pernoctadoRate, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, nights * pernoctadoRate, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+            
+            // Transporte urbano y alimentación se calculan por (días - 1)
+            setValue(`items.${index}.transporteUrbano`, nights * 10000, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, nights * 30000, { shouldDirty: true });
+
+        } else { // Viaje de un solo día
+            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+            
+            // Viático sin pernoctar solo para viajes de 1 día
+            const sinPernoctarRate = rates && rates[1] ? rates[1] : 0;
+            setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate, { shouldDirty: true });
         }
+
     }, [getValues, setValue]);
 
     const items = watch('items');
@@ -252,13 +261,6 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-interface ViaticosFormProps {
-  initialData?: Partial<ViaticosData>;
-  onSubmit: (data: ViaticosData) => Promise<void>;
-  isLoading?: boolean;
-  isEditing?: boolean;
-}
-
 export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
@@ -351,14 +353,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
         </FormProvider>
     );
 }
-
-const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
-    return (
-        <div className="bg-white rounded-xl shadow-md relative overflow-hidden" id="viaticos-form-container">
-          {/* Content from viaticos-preview will be rendered here via readOnly prop */}
-        </div>
-    );
-};
 
 const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
     const { control, setValue } = useFormContext<ViaticosData>();
