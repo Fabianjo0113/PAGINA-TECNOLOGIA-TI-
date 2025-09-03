@@ -24,6 +24,8 @@ import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Progress } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
+
 
 const Step1_Solicitante = () => {
     const { control, getValues, setValue, formState: { errors } } = useFormContext<ViaticosData>();
@@ -157,9 +159,28 @@ const Step3_Itinerario = () => {
     const items = watch('items');
     const totals = React.useMemo(() => {
         return items.reduce((acc, item) => {
-            acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+            const transporteIntermunicipal = Number(item.transporteIntermunicipal) || 0;
+            const transporteUrbano = Number(item.transporteUrbano) || 0;
+            const viaticoPernoctado = Number(item.viaticoPernoctado) || 0;
+            const viaticosSinPernoctar = Number(item.viaticosSinPernoctar) || 0;
+            const alimentacion = Number(item.alimentacion) || 0;
+
+            acc.transporteIntermunicipal += transporteIntermunicipal;
+            acc.transporteUrbano += transporteUrbano;
+            acc.viaticoPernoctado += viaticoPernoctado;
+            acc.viaticosSinPernoctar += viaticosSinPernoctar;
+            acc.alimentacion += alimentacion;
+            acc.total += transporteIntermunicipal + transporteUrbano + viaticoPernoctado + viaticosSinPernoctar + alimentacion;
+
             return acc;
-        }, { total: 0 });
+        }, {
+            transporteIntermunicipal: 0,
+            transporteUrbano: 0,
+            viaticoPernoctado: 0,
+            viaticosSinPernoctar: 0,
+            alimentacion: 0,
+            total: 0
+        });
     }, [items]);
 
     useEffect(() => {
@@ -204,12 +225,36 @@ const Step3_Itinerario = () => {
             <Button type="button" variant="outline" onClick={() => append({ fechaSalida: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 1), fechaRetorno: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 2), origen: getValues(`items.${fields.length - 1}.destino`), destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 })}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
             </Button>
-            <Card className="mt-4 p-4">
-                <CardTitle className="text-lg">Resumen de Costos</CardTitle>
-                <p className="font-bold text-2xl text-primary">{formatCurrency(totals.total)}</p>
-                <FormField control={control} name="valorEnLetras" render={({ field }) => (
-                    <FormItem className="mt-2"><FormLabel>Valor en Letras</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl></FormItem>
-                )} />
+            <Card className="mt-4">
+                <CardHeader>
+                    <CardTitle className="text-lg">Resumen de Costos</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Concepto</TableHead>
+                                <TableHead className="text-right">Total</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow><TableCell>Transporte Intermunicipal</TableCell><TableCell className="text-right">{formatCurrency(totals.transporteIntermunicipal)}</TableCell></TableRow>
+                            <TableRow><TableCell>Transporte Urbano</TableCell><TableCell className="text-right">{formatCurrency(totals.transporteUrbano)}</TableCell></TableRow>
+                            <TableRow><TableCell>Viático Pernoctado</TableCell><TableCell className="text-right">{formatCurrency(totals.viaticoPernoctado)}</TableCell></TableRow>
+                            <TableRow><TableCell>Viáticos sin Pernoctar</TableCell><TableCell className="text-right">{formatCurrency(totals.viaticosSinPernoctar)}</TableCell></TableRow>
+                            <TableRow><TableCell>Alimentación</TableCell><TableCell className="text-right">{formatCurrency(totals.alimentacion)}</TableCell></TableRow>
+                        </TableBody>
+                    </Table>
+                    <div className="mt-4 pt-4 border-t">
+                        <div className="flex justify-between items-center">
+                            <p className="font-bold text-lg">Gran Total</p>
+                            <p className="font-bold text-2xl text-primary">{formatCurrency(totals.total)}</p>
+                        </div>
+                         <FormField control={control} name="valorEnLetras" render={({ field }) => (
+                            <FormItem className="mt-2"><FormLabel>Valor en Letras</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl></FormItem>
+                        )} />
+                    </div>
+                </CardContent>
             </Card>
         </CardContent>
     );
@@ -261,6 +306,7 @@ const defaultFormValues: ViaticosData = {
     cargoTrabajador: '',
     dependencia: '',
     nombreSuperior: '',
+    regional: '',
     ciudadMunicipio: '',
     descripcion: '',
     items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
