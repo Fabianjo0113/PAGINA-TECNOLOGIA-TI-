@@ -336,7 +336,7 @@ export const viaticosData = [
   { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "RIO VIEJO", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
   { municipio: "TALAIGUA NUEVO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
-  { municipio: "CICUCO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000], elCarmen: [undefined, undefined, 10000] }, // Added Cicuco-El Carmen
+  { municipio: "CICUCO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
   { municipio: "EL PEÑON", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "PINILLOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 80000] },
   { municipio: "MONTECRISTO", section: "BOLIVAR SUR", magangue: [100000, 30000, 160000] },
@@ -406,6 +406,11 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
     const bUpper = municipioB?.trim().toUpperCase();
 
     if (!aUpper || !bUpper) return null;
+
+    // Handle specific case for Cicuco - Talaigua Nuevo
+    if ((aUpper === 'CICUCO' && bUpper === 'TALAIGUA NUEVO') || (aUpper === 'TALAIGUA NUEVO' && bUpper === 'CICUCO')) {
+        return [undefined, undefined, 60000]; // Base de 60,000 para que la mitad sea 30,000
+    }
 
     // First try: A is origin hub, B is destination
     const aHubKey = cityMap[aUpper];
