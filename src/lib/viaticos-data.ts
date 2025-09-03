@@ -407,11 +407,10 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
 
     if (!aUpper || !bUpper) return null;
 
-    // Handle specific case for Cicuco - Talaigua Nuevo
     if ((aUpper === 'CICUCO' && bUpper === 'TALAIGUA NUEVO') || (aUpper === 'TALAIGUA NUEVO' && bUpper === 'CICUCO')) {
-        return [undefined, undefined, 60000]; // Base de 60,000 para que la mitad sea 30,000
+        return [undefined, undefined, 60000];
     }
-
+    
     // First try: A is origin hub, B is destination
     const aHubKey = cityMap[aUpper];
     if (aHubKey) {

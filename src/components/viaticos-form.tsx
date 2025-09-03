@@ -135,26 +135,25 @@ const Step3_Itinerario = () => {
 
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
         
-        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
+        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
         const esRegresoAOficinaPrincipal = oficinasPrincipales.includes(destino.toUpperCase());
+
+        setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
         if (days === 1 && esRegresoAOficinaPrincipal) {
             // Last leg of the trip returning to a main office
-            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         } else if (days > 1) {
             // Multi-day trip with overnight stay
-            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate || 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
         } else {
              // Single-day trip to a non-main-office location
-            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate || 0, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 30000, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -326,7 +325,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     ];
     
     const nextStep = () => {
-      setCurrentStep(s => Math.min(s + 1, steps.length - 1));
+        setCurrentStep(s => Math.min(s + 1, steps.length - 1));
     };
     const prevStep = () => setCurrentStep(s => Math.max(s - 1, 0));
     
@@ -418,7 +417,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option) => (
-                                        <CommandItem value={option.label} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
+                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
