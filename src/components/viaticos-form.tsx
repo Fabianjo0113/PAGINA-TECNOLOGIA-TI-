@@ -25,7 +25,7 @@ import { findInventarioByCedula, getUserProfile } from '@/app/actions';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Progress } from "@/components/ui/progress";
 
 const Step1_Solicitante = () => {
@@ -115,7 +115,7 @@ const Step2_Descripcion = () => {
 
 const Step3_Itinerario = () => {
     const form = useFormContext<ViaticosData>();
-    const { control, getValues, setValue } = form;
+    const { control, getValues, setValue, watch } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
@@ -358,5 +358,63 @@ const ViaticosFormContent = ({ readOnly = false }: { readOnly?: boolean }) => {
         <div className="bg-white rounded-xl shadow-md relative overflow-hidden" id="viaticos-form-container">
           {/* Content from viaticos-preview will be rendered here via readOnly prop */}
         </div>
+    );
+};
+
+const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
+    const { control, setValue } = useFormContext<ViaticosData>();
+    const [open, setOpen] = useState(false);
+
+    return (
+        <FormField
+            control={control}
+            name={name as any}
+            render={({ field }) => (
+                <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}>
+                                {field.value ? options.find(o => o.value === field.value)?.label : placeholder}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput placeholder="Buscar..." />
+                            <CommandList>
+                                <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+                                <CommandGroup>
+                                    {options.map((option) => (
+                                        <CommandItem value={option.label} key={option.value} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
+                                            <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
+                                            {option.label}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
+            )}
+        />
+    );
+};
+
+const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onChange: (date: Date | undefined) => void }) => {
+    return (
+        <Popover>
+            <PopoverTrigger asChild>
+                <FormControl>
+                    <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !value && "text-muted-foreground")}>
+                        {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                </FormControl>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={value} onSelect={onChange} initialFocus />
+            </PopoverContent>
+        </Popover>
     );
 };
