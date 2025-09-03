@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, Upload, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, differenceInCalendarDays, isSameDay, addDays, isValid } from 'date-fns';
+import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -23,7 +22,6 @@ import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/app/actions';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Progress } from "@/components/ui/progress";
 
@@ -31,8 +29,6 @@ const Step1_Solicitante = () => {
     const { control, getValues, setValue, formState: { errors } } = useFormContext<ViaticosData>();
     const [isSearching, setIsSearching] = useState(false);
     const { toast } = useToast();
-    const descriptionRef = useRef<HTMLTextAreaElement>(null);
-    const [open, setOpen] = useState(false);
     
     const handleSearchByCedula = async () => {
         const cedula = getValues('documentoIdentidad');
@@ -132,7 +128,7 @@ const Step3_Itinerario = () => {
         const rates = getViaticoRates(destino, origen);
         const days = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
         const nights = days > 0 ? days - 1 : 0;
-
+        
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
         
         const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
@@ -140,24 +136,21 @@ const Step3_Itinerario = () => {
 
         setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
-        if (days === 1 && esRegresoAOficinaPrincipal) {
-            // Last leg of the trip returning to a main office
+        if (days === 1) { // Same day trip
             setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-        } else if (days > 1) {
-            // Multi-day trip with overnight stay
+        } else if (days > 1) { // Overnight trip
             setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-        } else {
-             // Single-day trip to a non-main-office location
-            setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 30000, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+        } else { // Should not happen with validation
+             setValue(`items.${index}.viaticosSinPernoctar`, 0);
+             setValue(`items.${index}.transporteUrbano`, 0);
+             setValue(`items.${index}.viaticoPernoctado`, 0);
+             setValue(`items.${index}.alimentacion`, 0);
         }
     }, [getValues, setValue]);
 
@@ -222,10 +215,8 @@ const Step3_Itinerario = () => {
     );
 };
 
-const Step4_Firmas = () => {
+const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solicitanteSignatureRef: React.RefObject<SignatureCanvasRef>, autorizaSignatureRef: React.RefObject<SignatureCanvasRef> }) => {
     const { control } = useFormContext<ViaticosData>();
-    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
-    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
 
     return (
         <CardContent className="grid md:grid-cols-2 gap-6">
@@ -275,6 +266,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData || { items: [] },
+        mode: 'onChange',
     });
     
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
@@ -318,15 +310,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     };
     
     const steps = [
-        { title: "Solicitante", icon: User, fields: ["documentoIdentidad", "nombreTrabajador", "cargoTrabajador", "dependencia", "nombreSuperior"] },
-        { title: "Descripción del Viaje", icon: FileText, fields: ["fecha", "ciudadMunicipio", "descripcion"] },
-        { title: "Itinerario y Costos", icon: MapPin, fields: ["items"] },
-        { title: "Firmas y Revisión", icon: Handshake, fields: ["firmaSolicitanteNombre", "firmaAutorizaNombre"] },
+        { title: "Solicitante", icon: User },
+        { title: "Descripción del Viaje", icon: FileText },
+        { title: "Itinerario y Costos", icon: MapPin },
+        { title: "Firmas y Revisión", icon: Handshake },
     ];
     
-    const nextStep = () => {
-        setCurrentStep(s => Math.min(s + 1, steps.length - 1));
-    };
+    const nextStep = () => setCurrentStep(s => Math.min(s + 1, steps.length - 1));
     const prevStep = () => setCurrentStep(s => Math.max(s - 1, 0));
     
     if (loadingProfile) {
@@ -346,30 +336,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
                     {currentStep === 0 && <Step1_Solicitante />}
                     {currentStep === 1 && <Step2_Descripcion />}
                     {currentStep === 2 && <Step3_Itinerario />}
-                    {currentStep === 3 && (
-                         <CardContent className="grid md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <FormField control={form.control} name="firmaSolicitanteNombre" render={({ field }) => (
-                                    <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                <div>
-                                    <FormLabel>Firma Solicitante</FormLabel>
-                                    <SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
-                                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button>
-                                </div>
-                            </div>
-                            <div className="space-y-2">
-                                 <FormField control={form.control} name="firmaAutorizaNombre" render={({ field }) => (
-                                    <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )} />
-                                 <div>
-                                    <FormLabel>Firma Superior que Autoriza</FormLabel>
-                                    <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
-                                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button>
-                                </div>
-                            </div>
-                        </CardContent>
-                    )}
+                    {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
 
                     <CardFooter className="justify-between">
                         <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
