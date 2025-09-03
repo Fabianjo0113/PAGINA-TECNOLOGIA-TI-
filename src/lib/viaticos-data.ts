@@ -402,32 +402,39 @@ const cityMap: { [key: string]: CityKey } = {
     MAGANGUE: 'magangue',
 };
 
-export function getViaticoRates(municipioDestino: string, ciudadOrigen: string): RateTuple | null {
+export function getViaticoRates(municipioDestino: string, municipioOrigen: string): RateTuple | null {
     const destinoUpper = municipioDestino?.trim().toUpperCase();
-    const origenUpper = ciudadOrigen?.trim().toUpperCase();
+    const origenUpper = municipioOrigen?.trim().toUpperCase();
 
     if (!destinoUpper || !origenUpper) return null;
 
-    // Find the key for the origin city (it must be a hub)
-    const cityKey = cityMap[origenUpper];
-    if (!cityKey) {
-        // If the provided origin is not a hub, we cannot find a rate.
-        return null;
+    // Check if origin is a hub city, and destination is a regular municipality
+    const origenHubKey = cityMap[origenUpper];
+    if (origenHubKey) {
+        const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
+        if (entry && entry[origenHubKey]) {
+            const rates = entry[origenHubKey] as unknown;
+            if (Array.isArray(rates) && rates.length > 0) {
+                const [pernoctado, sinPernoctar, transporte] = rates;
+                return [pernoctado, sinPernoctar, transporte];
+            }
+        }
     }
 
-    // Find the row for the destination municipality in the data
-    const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
-    if (!entry) {
-        // Destination not found
-        return null;
+    // Check if destination is a hub city, and origin is a regular municipality (for return trips)
+    const destinoHubKey = cityMap[destinoUpper];
+    if (destinoHubKey) {
+        const entry = viaticosData.find(item => item.municipio.toUpperCase() === origenUpper);
+        if (entry && entry[destinoHubKey]) {
+            const rates = entry[destinoHubKey] as unknown;
+            if (Array.isArray(rates) && rates.length > 0) {
+                const [pernoctado, sinPernoctar, transporte] = rates;
+                return [pernoctado, sinPernoctar, transporte];
+            }
+        }
     }
     
-    // Get the rates from the correct column (origin hub) in the destination's row
-    const rates = entry[cityKey as keyof typeof entry] as unknown;
-    if (Array.isArray(rates) && rates.length > 0) {
-        const [pernoctado, sinPernoctar, transporte] = rates;
-        return [pernoctado, sinPernoctar, transporte];
-    }
-
+    // If neither combination works (e.g., municipio to municipio), return null
     return null;
 }
+
