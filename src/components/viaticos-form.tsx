@@ -252,16 +252,8 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-interface ViaticosFormProps {
-  initialData?: Partial<ViaticosData>;
-  readOnly?: boolean;
-  onSubmit?: (data: ViaticosData) => Promise<void>;
-  isLoading?: boolean;
-  isEditing?: boolean;
-}
 
-
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false, readOnly = false }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
     
@@ -314,10 +306,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     };
     const prevStep = () => setCurrentStep(s => Math.max(s - 1, 0));
     
-    if (readOnly) {
-       return <ViaticosFormContent readOnly={true} />;
-    }
-
     if (loadingProfile) {
         return <Card><CardContent className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></CardContent></Card>;
     }
@@ -407,8 +395,9 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
 };
 
 const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onChange: (date: Date | undefined) => void }) => {
+    const [open, setOpen] = useState(false);
     return (
-        <Popover>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <FormControl>
                     <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !value && "text-muted-foreground")}>
@@ -418,7 +407,7 @@ const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onC
                 </FormControl>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
-                <Calendar mode="single" selected={value} onSelect={onChange} initialFocus />
+                <Calendar mode="single" selected={value} onSelect={(date) => { onChange(date); setOpen(false); }} initialFocus />
             </PopoverContent>
         </Popover>
     );
