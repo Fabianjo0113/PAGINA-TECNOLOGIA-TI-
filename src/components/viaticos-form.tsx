@@ -131,12 +131,12 @@ const Step3_Itinerario = () => {
         
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
         
-        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
+        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
         const esRegresoAOficinaPrincipal = oficinasPrincipales.includes(destino.toUpperCase());
 
         setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
-        if (days === 1) { // Same day trip
+        if (days === 1 && esRegresoAOficinaPrincipal) { // Same day trip to a main office (final leg)
             setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -146,11 +146,11 @@ const Step3_Itinerario = () => {
             setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-        } else { // Should not happen with validation
-             setValue(`items.${index}.viaticosSinPernoctar`, 0);
-             setValue(`items.${index}.transporteUrbano`, 0);
-             setValue(`items.${index}.viaticoPernoctado`, 0);
-             setValue(`items.${index}.alimentacion`, 0);
+        } else { // Single day trip not to a main office, or error
+             setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
+             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
     }, [getValues, setValue]);
 
@@ -254,6 +254,24 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
+const defaultFormValues: ViaticosData = {
+    fecha: new Date(),
+    nombreTrabajador: '',
+    documentoIdentidad: '',
+    cargoTrabajador: '',
+    dependencia: '',
+    nombreSuperior: '',
+    ciudadMunicipio: '',
+    descripcion: '',
+    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+    valorEnLetras: '',
+    status: 'Pendiente',
+    firmaSolicitanteNombre: '',
+    firmaSolicitanteFirma: '',
+    firmaAutorizaNombre: '',
+    firmaAutorizaFirma: '',
+};
+
 export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: {
     initialData?: Partial<ViaticosData>;
     onSubmit: (data: ViaticosData) => Promise<void>;
@@ -265,7 +283,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: initialData || { items: [] },
+        defaultValues: { ...defaultFormValues, ...initialData },
         mode: 'onChange',
     });
     
@@ -279,6 +297,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
                 const userProfile = await getUserProfile(user.uid);
                 if (userProfile) {
                     form.reset({
+                        ...defaultFormValues,
                         regional: userProfile.regional || '',
                         ciudadMunicipio: userProfile.location || 'EL CARMEN DE BOLIVAR',
                         fecha: new Date(),
@@ -287,9 +306,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
                         cargoTrabajador: userProfile.cargo || '',
                         dependencia: userProfile.dependencia || '',
                         nombreSuperior: userProfile.nombreSuperior || '',
-                        descripcion: '',
-                        items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: userProfile.location || 'EL CARMEN DE BOLIVAR', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
-                        valorEnLetras: '', status: 'Pendiente', firmaSolicitanteNombre: userProfile.displayName || '',
+                        firmaSolicitanteNombre: userProfile.displayName || '',
                     });
                 }
             }
