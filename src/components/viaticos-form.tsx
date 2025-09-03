@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
@@ -117,43 +118,37 @@ const Step3_Itinerario = () => {
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-     const calculateAndSetValues = useCallback((index: number) => {
+    const calculateAndSetValues = useCallback((index: number) => {
         const allItems = getValues('items');
         if (!allItems || index >= allItems.length) return;
 
-        const mainTripOrigin = allItems[0]?.origen || getValues('ciudadMunicipio');
         const currentItem = allItems[index];
-        const { destino, fechaSalida, fechaRetorno } = currentItem;
+        const { origen, destino, fechaSalida, fechaRetorno } = currentItem;
 
-        if (!destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
+        if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
             return;
         }
 
-        const rates = getViaticoRates(destino, mainTripOrigin);
-        const transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
+        const rates = getViaticoRates(destino, origen);
         
-        // Transporte Intermunicipal siempre es la mitad
+        const transporteIntermunicipalRate = (rates && rates[2]) ? rates[2] : 0;
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipalRate / 2, { shouldDirty: true });
 
         const days = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
-        const nights = days - 1;
-
+        
         if (days > 1) { // Viaje con pernoctada
+            const nights = days - 1;
             const pernoctadoRate = rates && rates[0] ? rates[0] : 0;
-            setValue(`items.${index}.viaticoPernoctado`, nights * pernoctadoRate, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-            
-            // Transporte urbano y alimentación se calculan por (días - 1)
+            setValue(`items.${index}.viaticoPernoctado`, nights * 100000, { shouldDirty: true }); // Asumiendo 100k como tarifa estándar de pernoctar
             setValue(`items.${index}.transporteUrbano`, nights * 10000, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, nights * 30000, { shouldDirty: true });
-
+            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
         } else { // Viaje de un solo día
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
             
-            // Viático sin pernoctar solo para viajes de 1 día
-            const sinPernoctarRate = rates && rates[1] ? rates[1] : 0;
+            const sinPernoctarRate = 30000;
             setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate, { shouldDirty: true });
         }
 
@@ -261,7 +256,12 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: {
+    initialData?: Partial<ViaticosData>;
+    onSubmit: (data: ViaticosData) => Promise<void>;
+    isLoading?: boolean;
+    isEditing?: boolean;
+}) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
     
@@ -412,3 +412,4 @@ const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onC
         </Popover>
     );
 };
+
