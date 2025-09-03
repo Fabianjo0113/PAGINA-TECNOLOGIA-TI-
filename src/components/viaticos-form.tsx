@@ -252,6 +252,12 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
+interface ViaticosFormProps {
+  initialData?: Partial<ViaticosData>;
+  onSubmit: (data: ViaticosData) => Promise<void>;
+  isLoading?: boolean;
+  isEditing?: boolean;
+}
 
 export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
@@ -379,7 +385,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option) => (
-                                        <CommandItem value={option.label} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
+                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
