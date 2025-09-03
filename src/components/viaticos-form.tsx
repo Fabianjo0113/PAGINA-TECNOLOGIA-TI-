@@ -19,7 +19,7 @@ import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
-import { findInventarioByCedula, getUserProfile } from '@/app/actions';
+import { findInventarioByCedula, getUserProfile } from '@/lib/actions';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -136,17 +136,17 @@ const Step3_Itinerario = () => {
 
         setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
-        if (days === 1 && esRegresoAOficinaPrincipal) { // Same day trip to a main office (final leg)
+        if (days === 1 && esRegresoAOficinaPrincipal) {
             setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-        } else if (days > 1) { // Overnight trip
+        } else if (days > 1) {
             setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-        } else { // Single day trip not to a main office, or error
+        } else {
              setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
              setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
              setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
