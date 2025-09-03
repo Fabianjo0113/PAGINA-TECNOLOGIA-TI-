@@ -5,20 +5,16 @@ import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Printer } from 'lucide-react';
+import { ViaticosPreview } from '@/components/viaticos-preview';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 interface ViaticoDetailPageProps {
   params: {
     id: string;
   };
 }
-
-const statusTranslations: Record<NonNullable<ViaticosData['status']>, string> = {
-  Pendiente: 'Pendiente',
-  Aprobado: 'Aprobado',
-  Rechazado: 'Rechazado',
-  Pagado: 'Pagado',
-};
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -63,6 +59,7 @@ export default async function ViaticoDetailPage({ params }: ViaticoDetailPagePro
                 Solicitado por: {viatico.nombreTrabajador}
               </CardDescription>
             </div>
+            <Button onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" /> Imprimir</Button>
           </div>
         </CardHeader>
         <CardContent>
@@ -90,7 +87,12 @@ export default async function ViaticoDetailPage({ params }: ViaticoDetailPagePro
         </CardContent>
       </Card>
       
-      <ViaticosForm initialData={serializableViatico} readOnly />
+      <div className="print-only">
+        <ViaticosPreview data={serializableViatico} />
+      </div>
+      <div className="no-print">
+         <ViaticosForm initialData={serializableViatico} readOnly />
+      </div>
     </div>
   );
 }

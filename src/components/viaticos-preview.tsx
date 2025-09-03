@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -148,14 +147,22 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
                 <div className="border border-gray-400 rounded-md p-2 space-y-2">
-                    <div className="h-[100px] w-full bg-gray-100 rounded-md"></div>
+                    {data.firmaSolicitanteFirma ? (
+                         <div className="flex items-center justify-center h-[100px] w-full bg-gray-100 rounded-md">
+                            <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={200} height={100} className="object-contain" />
+                         </div>
+                    ) : <div className="h-[100px] w-full bg-gray-100 rounded-md"></div>}
                     <div className="border-t border-gray-400 pt-1">
                       <p className="font-semibold">Nombre y Firma Solicitante:</p>
                       <p>{data.firmaSolicitanteNombre}</p>
                     </div>
                 </div>
                 <div className="border border-gray-400 rounded-md p-2 space-y-2">
-                    <div className="h-[100px] w-full bg-gray-100 rounded-md"></div>
+                    {data.firmaAutorizaFirma ? (
+                         <div className="flex items-center justify-center h-[100px] w-full bg-gray-100 rounded-md">
+                           <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={200} height={100} className="object-contain" />
+                         </div>
+                    ) : <div className="h-[100px] w-full bg-gray-100 rounded-md"></div>}
                     <div className="border-t border-gray-400 pt-1">
                       <p className="font-semibold">Nombre y Firma de quien autoriza:</p>
                       <p>{data.firmaAutorizaNombre}</p>
