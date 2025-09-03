@@ -138,11 +138,11 @@ const Step3_Itinerario = () => {
 
         setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
-        if (days === 1 && esRegresoAOficinaPrincipal) {
-            setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+        if (days === 1) {
+             setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
+             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         } else if (days > 1) {
             setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
@@ -158,7 +158,7 @@ const Step3_Itinerario = () => {
 
     const items = watch('items');
     const totals = React.useMemo(() => {
-        return items.reduce((acc, item) => {
+        return (items || []).reduce((acc, item) => {
             const transporteIntermunicipal = Number(item.transporteIntermunicipal) || 0;
             const transporteUrbano = Number(item.transporteUrbano) || 0;
             const viaticoPernoctado = Number(item.viaticoPernoctado) || 0;
