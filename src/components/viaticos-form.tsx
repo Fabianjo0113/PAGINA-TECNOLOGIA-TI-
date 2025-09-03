@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
@@ -253,9 +252,9 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly = false }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
-    const [loadingProfile, setLoadingProfile] = useState(!readOnly && !initialData);
+    const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
     
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
@@ -263,7 +262,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     });
 
     useEffect(() => {
-        if (readOnly || initialData) return;
+        if (isEditing || initialData) return;
         const unsubscribe = auth.onAuthStateChanged(async (user) => {
             if (user) {
                 const userProfile = await getUserProfile(user.uid);
@@ -286,7 +285,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             setLoadingProfile(false);
         });
         return () => unsubscribe();
-    }, [form, initialData, readOnly]);
+    }, [form, initialData, isEditing]);
 
     const handleFormSubmit = async (data: ViaticosData) => {
         if (onSubmit) {
@@ -301,11 +300,8 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         { title: "Firmas y Revisión", icon: Handshake },
     ];
     
-    const nextStep = async () => {
-        const result = await form.trigger();
-        if (result) {
-            setCurrentStep(s => Math.min(s + 1, steps.length - 1));
-        }
+    const nextStep = () => {
+      setCurrentStep(s => Math.min(s + 1, steps.length - 1));
     };
     const prevStep = () => setCurrentStep(s => Math.max(s - 1, 0));
     
@@ -418,3 +414,5 @@ const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onC
         </Popover>
     );
 };
+
+    
