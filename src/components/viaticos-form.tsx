@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
-import { useForm, useFieldArray, Controller, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -152,9 +152,15 @@ const calculateAndSetValues = (
 
 
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
-    const { control, getValues, setValue } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = [...new Map(viaticosData.map(item => [item.municipio, { label: item.municipio, value: item.municipio }])).values()];
     
+    const itemValues = watch(`items.${index}`);
+
+    useEffect(() => {
+        calculateAndSetValues(getValues, setValue, index);
+    }, [itemValues.origen, itemValues.destino, itemValues.fechaSalida, itemValues.fechaRetorno, getValues, setValue, index]);
+
     return (
       <Card className="p-4 relative">
           <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
@@ -184,12 +190,6 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
                   )} />
               ))}
           </div>
-           <div className="mt-4 flex justify-end">
-                <Button type="button" size="sm" onClick={() => calculateAndSetValues(getValues, setValue, index)}>
-                    <Calculator className="mr-2 h-4 w-4" />
-                    Calcular Tramo
-                </Button>
-            </div>
       </Card>
     );
 };
