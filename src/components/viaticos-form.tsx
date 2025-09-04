@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,7 @@ import { format, differenceInCalendarDays, addDays, isEqual } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { findInventarioByCedula, getUserProfile } from '@/lib/actions';
-import { auth } from '@/lib/firebase';
+import { findInventarioByCedula } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Combobox } from './ui/combobox';
 
@@ -158,13 +157,27 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: {
-            ...ViaticosDataSchema.parse({}), // Ensure all defaults are set
+            fecha: new Date(),
+            nombreTrabajador: '',
+            documentoIdentidad: '',
+            cargo: '',
+            dependencia: '',
+            nombreSuperior: '',
+            regional: '',
+            ciudadMunicipio: '',
+            descripcion: '',
+            items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+            valorEnLetras: '',
+            status: 'Pendiente',
+            firmaSolicitanteNombre: '',
+            firmaSolicitanteFirma: '',
+            firmaAutorizaNombre: '',
+            firmaAutorizaFirma: '',
             ...initialData,
-            fecha: initialData?.fecha ? new Date(initialData.fecha) : new Date(),
         },
     });
 
-    const { control, getValues, setValue, watch } = form;
+    const { control, getValues, setValue, watch, handleSubmit } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -245,7 +258,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
                 <Card>
                     <CardHeader><CardTitle>Información del Solicitante</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
@@ -253,7 +266,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                             <FormItem>
                                 <FormLabel>Documento de Identidad del Solicitante</FormLabel>
                                 <div className="flex gap-2">
-                                    <FormControl><Input placeholder="Buscar por documento..." {...field} onKeyDown={(e) => e.key === 'Enter' && handleSearchByCedula()} /></FormControl>
+                                    <FormControl><Input placeholder="Buscar por documento..." {...field} /></FormControl>
                                     <Button type="button" onClick={handleSearchByCedula} disabled={isSearching}><Search className="h-4 w-4" /></Button>
                                 </div>
                                 <FormMessage />
@@ -261,16 +274,16 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                         )} />
                          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FormField control={control} name="nombreTrabajador" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={control} name="cargoTrabajador" render={({ field }) => (
-                                <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                              <FormField control={control} name="dependencia" render={({ field }) => (
-                                <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={control} name="nombreSuperior" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre del Superior Inmediato</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Nombre del Superior Inmediato</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
                     </CardContent>
@@ -287,11 +300,11 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                                 </FormItem>
                             )} />
                              <FormField control={control} name="ciudadMunicipio" render={({ field }) => (
-                                <FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
                         <FormField control={control} name="descripcion" render={({ field }) => (
-                            <FormItem><FormLabel>Descripción del Viaje</FormLabel><FormControl><Textarea placeholder="Describe el motivo y propósito del viaje..." rows={5} {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel>Descripción del Viaje</FormLabel><FormControl><Textarea placeholder="Describe el motivo y propósito del viaje..." rows={5} {...field} /></FormControl><FormMessage /></FormItem>
                         )} />
                     </CardContent>
                 </Card>
@@ -330,7 +343,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                     <CardContent className="grid md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                             <FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <div>
                                 <FormLabel>Firma Solicitante</FormLabel>
@@ -340,7 +353,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                         </div>
                         <div className="space-y-2">
                              <FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                              <div>
                                 <FormLabel>Firma Superior que Autoriza</FormLabel>
