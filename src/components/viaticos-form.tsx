@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
@@ -14,13 +14,13 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, differenceInCalendarDays, addDays, isEqual } from 'date-fns';
+import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Combobox } from './ui/combobox';
+import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
@@ -40,14 +40,10 @@ const formatCurrency = (value: number | undefined | null) => {
   }).format(value);
 };
 
-const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
+const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; remove: (index: number) => void; allLocationsOptions: ComboboxOption[] }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
-    const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map((item) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()].sort((a,b) => a.label.localeCompare(b.label)),
-        []
-    );
     
-    const calculateValues = useCallback(() => {
+    const calculateValues = () => {
         const origen = getValues(`items.${index}.origen`);
         const destino = getValues(`items.${index}.destino`);
         const fechaSalida = getValues(`items.${index}.fechaSalida`);
@@ -75,7 +71,6 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         let newViaticoPernoctado = 0;
         let newAlimentacion = 0;
 
-        // Custom logic for Magangue-Tiquisio
         const isMagangueTiquisio = (origen.toUpperCase() === 'MAGANGUE' && destino.toUpperCase() === 'TIQUISIO') || (origen.toUpperCase() === 'TIQUISIO' && destino.toUpperCase() === 'MAGANGUE');
 
         if (isMagangueTiquisio) {
@@ -95,19 +90,18 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
             }
         }
 
-
         setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
         setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
         setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
         setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
-    }, [getValues, setValue, index]);
+    };
     
     // Watch for changes and auto-calculate
     const watchedFields = watch([`items.${index}.origen`, `items.${index}.destino`, `items.${index}.fechaSalida`, `items.${index}.fechaRetorno`]);
     useEffect(() => {
         calculateValues();
-    }, [watchedFields, calculateValues]);
+    }, [watchedFields]);
 
     const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
@@ -193,9 +187,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
 
+    const allLocationsOptions = useMemo(() => 
+        [...new Map(viaticosData.map((item) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()].sort((a,b) => a.label.localeCompare(b.label)),
+        []
+    );
+
     useEffect(() => {
       const unsubscribe = onAuthStateChanged(auth, async (user) => {
-        if (user && !initialData) { // Only autofill for new forms
+        if (user && !initialData) {
           const profile = await getUserProfile(user.uid);
           if (profile) {
             setValue('nombreTrabajador', profile.displayName || user.displayName || '', { shouldValidate: true });
@@ -337,7 +336,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                     <CardHeader><CardTitle>Itinerario y Costos</CardTitle></CardHeader>
                     <CardContent className="space-y-4">
                         {fields.map((field, index) => (
-                            <ItineraryItem key={field.id} index={index} remove={remove} />
+                            <ItineraryItem key={field.id} index={index} remove={remove} allLocationsOptions={allLocationsOptions} />
                         ))}
                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
                             <Button type="button" variant="outline" onClick={handleAddTramo}>
@@ -397,3 +396,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
         </FormProvider>
     );
 }
+
+    
