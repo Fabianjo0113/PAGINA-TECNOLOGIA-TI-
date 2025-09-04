@@ -154,7 +154,7 @@ const calculateAndSetValues = (
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio, key: `${item.municipio}-${i}` }])).values()],
+        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
         []
     );
     
@@ -430,7 +430,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     );
 }
 
-const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string, key: string }[], placeholder: string }) => {
+const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
     const { control } = useFormContext<ViaticosData>();
     const [open, setOpen] = useState(false);
 
@@ -455,7 +455,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option) => (
-                                        <CommandItem value={option.value} key={option.key} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
+                                        <CommandItem value={option.value} key={option.value} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
@@ -488,5 +488,3 @@ const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onC
         </Popover>
     );
 };
-
-    
