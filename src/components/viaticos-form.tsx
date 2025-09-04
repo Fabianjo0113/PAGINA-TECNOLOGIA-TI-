@@ -14,7 +14,7 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, differenceInCalendarDays, addDays } from 'date-fns';
+import { format, differenceInCalendarDays, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -116,7 +116,7 @@ const Step3_Itinerario = () => {
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-    const calculateAndSetValues = useCallback(async (index: number) => {
+    const calculateAndSetValues = useCallback((index: number) => {
         const allItems = getValues('items');
         if (!allItems || index >= allItems.length) return;
 
@@ -134,8 +134,7 @@ const Step3_Itinerario = () => {
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
         
         const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
-        const esRegresoAOficinaPrincipal = oficinasPrincipales.includes(destino.toUpperCase());
-
+        
         setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
         if (days === 1) {
@@ -154,21 +153,36 @@ const Step3_Itinerario = () => {
              setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
              setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
-        await trigger('items'); // Force re-validation and re-render which updates the totals
-    }, [getValues, setValue, trigger]);
+    }, [getValues, setValue]);
 
     const items = watch('items');
-    
-    // Effect to auto-calculate when dependencies change for a specific item
-    items.forEach((item, index) => {
-        // eslint-disable-next-line react-hooks/rules-of-hooks
-        useEffect(() => {
-            if (item.origen && item.destino && item.fechaSalida && item.fechaRetorno) {
-                calculateAndSetValues(index);
-            }
-        }, [item.origen, item.destino, item.fechaSalida, item.fechaRetorno, index, calculateAndSetValues]);
-    });
+    const prevItemsRef = useRef(items);
 
+    useEffect(() => {
+        const prevItems = prevItemsRef.current;
+        if (items.length !== prevItems.length) {
+            prevItemsRef.current = items;
+            return;
+        }
+
+        items.forEach((item, index) => {
+            const prevItem = prevItems[index];
+            if (
+                item.origen !== prevItem.origen ||
+                item.destino !== prevItem.destino ||
+                !isSameDay(new Date(item.fechaSalida || 0), new Date(prevItem.fechaSalida || 0)) ||
+                !isSameDay(new Date(item.fechaRetorno || 0), new Date(prevItem.fechaRetorno || 0))
+            ) {
+                 if (item.origen && item.destino && item.fechaSalida && item.fechaRetorno) {
+                    calculateAndSetValues(index);
+                }
+            }
+        });
+        
+        prevItemsRef.current = items;
+
+    }, [items, calculateAndSetValues]);
+    
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
