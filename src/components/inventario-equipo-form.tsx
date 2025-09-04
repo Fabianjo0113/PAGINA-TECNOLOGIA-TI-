@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { regions as allRegions } from '@/lib/regional-data';
+import { Combobox } from './ui/combobox';
 
 interface InventarioEquipoFormProps {
   initialData?: Partial<InventarioEquipoData>;
@@ -34,7 +35,7 @@ const dependenciaOptions = [
   "Gerencia General", "Gerencia Mercadeo", "Gerencia Gestion del Riesgo",
   "Gerencia de Redes Integrales", "Interoperabilidad", "Dirección de acceso a los servicios",
   "Gerencia TI",
-];
+].map(d => ({ value: d, label: d }));
 
 const auxiliaresPorRegional: Record<string, string> = {
     'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
@@ -240,26 +241,23 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
               )} />
                <FormField control={form.control} name="dependencia" render={({ field }) => (
                 <FormItem><FormLabel>Dependencia o Área</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar dependencia" /></SelectTrigger></FormControl>
-                    <SelectContent>
-                      {dependenciaOptions.map(option => (
-                        <SelectItem key={option} value={option}>{option}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select><FormMessage />
+                   <Combobox
+                      options={dependenciaOptions}
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Seleccionar dependencia"
+                   />
+                  <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="regional" render={({ field }) => (
                 <FormItem><FormLabel>Regional</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar regional" /></SelectTrigger></FormControl>
-                    <SelectContent>
-                      {regionOptions.map(option => (
-                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                   <Combobox
+                      options={regionOptions}
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Seleccionar regional"
+                   />
                   <FormMessage />
                 </FormItem>
               )} />
