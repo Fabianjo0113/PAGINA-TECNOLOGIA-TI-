@@ -53,6 +53,11 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
 
         const rates = getViaticoRates(destino, origen);
         if (!rates) {
+            setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
             return;
         }
         
@@ -148,7 +153,7 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
                   <FormField key={costField} control={control} name={`items.${index}.${costField}`} render={({ field }) => (
                       <FormItem>
                           <FormLabel className="capitalize text-xxs sm:text-xs">{costField.replace(/([A-Z])/g, ' $1').replace('Intermunicipal', 'Interm.')}</FormLabel>
-                          <FormControl><Input type="number" {...field} className="h-8 text-xs bg-muted/50" /></FormControl>
+                          <FormControl><Input type="number" {...field} className="h-8 text-xs bg-muted/50" readOnly /></FormControl>
                       </FormItem>
                   )} />
               ))}
