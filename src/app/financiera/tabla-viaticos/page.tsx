@@ -187,19 +187,20 @@ export default function TablaViaticosPage() {
 
   return (
     <div className="w-full space-y-8">
-      <div>
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8">
-            <div className="flex w-full sm:w-auto items-center gap-2">
-                 <div className="relative flex-grow sm:flex-grow-0">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        type="search"
-                        placeholder="Buscar municipio..."
-                        className="pl-8"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
+        <div className="flex justify-between items-center gap-4 mb-8">
+            <div className="relative flex-grow-0">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Buscar municipio..."
+                    className="pl-8"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+
+            <div className="flex flex-grow justify-center items-center gap-4">
+                <h1 className="text-3xl font-bold text-center">Tabla de Viáticos</h1>
                 <Dialog open={isManageRatesOpen} onOpenChange={(open) => {
                     setIsManageRatesOpen(open);
                     if (!open) setFormData(initialFormData);
@@ -218,16 +219,16 @@ export default function TablaViaticosPage() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
-                       <div className="space-y-2">
-                          <Label htmlFor="municipio-select">Editar Municipio Existente</Label>
-                           <Combobox
+                        <div className="space-y-2">
+                            <Label>Editar Municipio Existente</Label>
+                            <Combobox
                                 options={allMunicipios}
                                 value={formData.municipio}
                                 onChange={(value) => setFormData(prev => ({...prev, municipio: value, newMunicipio: ''}))}
                                 placeholder='Seleccionar municipio...'
                             />
-                       </div>
-                       <div className="relative">
+                        </div>
+                        <div className="relative">
                           <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
                           <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground">O</span></div>
                        </div>
@@ -289,8 +290,8 @@ export default function TablaViaticosPage() {
                   </DialogContent>
                 </Dialog>
             </div>
-            <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
         </div>
+      <div>
         <Card>
             <CardContent>
             <div className="overflow-auto relative">
