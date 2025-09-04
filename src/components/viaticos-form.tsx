@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake, Download } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -293,51 +293,42 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 interface ViaticosFormProps {
-  initialData?: Partial<ViaticosData>;
   onSubmit: (data: ViaticosData) => Promise<void>;
   isLoading?: boolean;
+  solicitanteSignatureRef: React.RefObject<SignatureCanvasRef>;
+  autorizaSignatureRef: React.RefObject<SignatureCanvasRef>;
 }
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) {
+export function ViaticosForm({ onSubmit, isLoading = false, solicitanteSignatureRef, autorizaSignatureRef }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
-    const [loadingProfile, setLoadingProfile] = useState(!initialData);
+    const [loadingProfile, setLoadingProfile] = useState(true);
     
     const form = useFormContext<ViaticosData>();
-    const { control, trigger, handleSubmit, getValues, setValue } = form;
-    
-    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
-    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
+    const { trigger, handleSubmit } = form;
     const { toast } = useToast();
 
     useEffect(() => {
-        if (initialData) return;
         const unsubscribe = auth.onAuthStateChanged(async (user) => {
             if (user) {
                 const userProfile = await getUserProfile(user.uid);
                 if (userProfile) {
-                    setValue("regional", userProfile.regional || '');
-                    setValue("ciudadMunicipio", userProfile.location || 'EL CARMEN DE BOLIVAR');
-                    setValue("nombreTrabajador", userProfile.displayName || '');
-                    setValue("documentoIdentidad", userProfile.documentoIdentidad || '');
-                    setValue("cargoTrabajador", userProfile.cargo || '');
-                    setValue("dependencia", userProfile.dependencia || '');
-                    setValue("nombreSuperior", userProfile.nombreSuperior || '');
-                    setValue("firmaSolicitanteNombre", userProfile.displayName || '');
+                    form.reset({
+                        ...form.getValues(),
+                        regional: userProfile.regional || '',
+                        ciudadMunicipio: userProfile.location || 'EL CARMEN DE BOLIVAR',
+                        nombreTrabajador: userProfile.displayName || '',
+                        documentoIdentidad: userProfile.documentoIdentidad || '',
+                        cargoTrabajador: userProfile.cargo || '',
+                        dependencia: userProfile.dependencia || '',
+                        nombreSuperior: userProfile.nombreSuperior || '',
+                        firmaSolicitanteNombre: userProfile.displayName || '',
+                    });
                 }
             }
             setLoadingProfile(false);
         });
         return () => unsubscribe();
-    }, [setValue, initialData]);
-
-    const handleFinalSubmit = (data: ViaticosData) => {
-        const payload = {
-            ...data,
-            firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '',
-            firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '',
-        };
-        onSubmit(payload);
-    };
+    }, [form]);
 
     const steps = [
         { title: "Solicitante", icon: User, fields: ['documentoIdentidad', 'nombreTrabajador', 'cargoTrabajador', 'dependencia', 'nombreSuperior'] },
@@ -348,7 +339,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
     
     const nextStep = async () => {
         const fieldsToValidate = steps[currentStep].fields;
-        const result = await trigger(fieldsToValidate as any);
+        const result = await trigger(fieldsToValidate as any, { shouldFocus: true });
         if (result) {
             setCurrentStep(s => Math.min(s + 1, steps.length - 1));
         } else {
@@ -367,38 +358,36 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
     }
     
     return (
-        <form onSubmit={handleSubmit(handleFinalSubmit)}>
-            <Card>
-                <CardHeader>
-                    <CardTitle>{steps[currentStep].title}</CardTitle>
-                    <CardDescription>Paso {currentStep + 1} de {steps.length}</CardDescription>
-                    <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
-                </CardHeader>
-                
-                <div className="min-h-[300px]">
-                    {currentStep === 0 && <Step1_Solicitante />}
-                    {currentStep === 1 && <Step2_Descripcion />}
-                    {currentStep === 2 && <Step3_Itinerario />}
-                    {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
-                </div>
+        <Card>
+            <CardHeader>
+                <CardTitle>{steps[currentStep].title}</CardTitle>
+                <CardDescription>Paso {currentStep + 1} de {steps.length}</CardDescription>
+                <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
+            </CardHeader>
+            
+            <div className="min-h-[300px]">
+                {currentStep === 0 && <Step1_Solicitante />}
+                {currentStep === 1 && <Step2_Descripcion />}
+                {currentStep === 2 && <Step3_Itinerario />}
+                {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
+            </div>
 
-                <CardFooter className="justify-between">
-                    <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
+            <CardFooter className="justify-between">
+                <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
+                </Button>
+                {currentStep < steps.length - 1 ? (
+                    <Button type="button" onClick={nextStep}>
+                        Siguiente <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
-                    {currentStep < steps.length - 1 ? (
-                        <Button type="button" onClick={nextStep}>
-                            Siguiente <ArrowRight className="ml-2 h-4 w-4" />
-                        </Button>
-                    ) : (
-                         <Button type="submit" disabled={isLoading}>
-                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                             Guardar Formato de Viáticos
-                         </Button>
-                     )}
-                </CardFooter>
-            </Card>
-      </form>
+                ) : (
+                     <Button type="submit" disabled={isLoading}>
+                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                         Guardar Formato de Viáticos
+                     </Button>
+                 )}
+            </CardFooter>
+        </Card>
     );
 }
 

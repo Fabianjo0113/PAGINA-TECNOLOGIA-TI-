@@ -14,6 +14,7 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema } from '@/lib/schema';
 import { addDays } from 'date-fns';
+import type { SignatureCanvasRef } from '@/components/signature-canvas';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return '$ 0';
@@ -68,6 +69,8 @@ export default function ViaticosPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
+  const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
   
   const form = useForm<ViaticosData>({
     resolver: zodResolver(ViaticosDataSchema),
@@ -92,7 +95,7 @@ export default function ViaticosPage() {
 
       (pdf as any).autoTable({
         startY: y,
-        html: '#viaticos-info-table', // Assuming we add an ID to the table in the form
+        html: '#viaticos-info-table', 
         theme: 'grid',
         styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
         margin: { left: margin, right: margin }
@@ -133,34 +136,37 @@ export default function ViaticosPage() {
           body: body,
           foot: [[
               { content: 'Total', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
-              { content: formatCurrency(totals.transporteIntermunicipal), styles: { fontStyle: 'bold' } },
-              { content: formatCurrency(totals.transporteUrbano), styles: { fontStyle: 'bold' } },
-              { content: formatCurrency(totals.viaticoPernoctado), styles: { fontStyle: 'bold' } },
-              { content: formatCurrency(totals.viaticosSinPernoctar), styles: { fontStyle: 'bold' } },
-              { content: formatCurrency(totals.alimentacion), styles: { fontStyle: 'bold' } },
-              { content: formatCurrency(totals.total), styles: { fontStyle: 'bold' } },
+              { content: formatCurrency(totals.transporteIntermunicipal), styles: { fontStyle: 'bold', halign: 'right' } },
+              { content: formatCurrency(totals.transporteUrbano), styles: { fontStyle: 'bold', halign: 'right' } },
+              { content: formatCurrency(totals.viaticoPernoctado), styles: { fontStyle: 'bold', halign: 'right' } },
+              { content: formatCurrency(totals.viaticosSinPernoctar), styles: { fontStyle: 'bold', halign: 'right' } },
+              { content: formatCurrency(totals.alimentacion), styles: { fontStyle: 'bold', halign: 'right' } },
+              { content: formatCurrency(totals.total), styles: { fontStyle: 'bold', halign: 'right' } },
           ]],
           theme: 'grid',
           styles: { fontSize: 6, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
           headStyles: { fontStyle: 'bold', fillColor: [230, 230, 230] },
-          footStyles: { fontStyle: 'bold', fillColor: [230, 230, 230], halign: 'right' },
-          columnStyles: { 9: { halign: 'right' } },
+          footStyles: { fontStyle: 'bold', fillColor: [230, 230, 230] },
+          columnStyles: { 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' } },
           margin: { left: margin, right: margin }
       });
 
       y = (pdf as any).lastAutoTable.finalY + 5;
+      
+      const firmaSolicitante = solicitanteSignatureRef.current?.toDataURL() ?? '';
+      const firmaAutoriza = autorizaSignatureRef.current?.toDataURL() ?? '';
 
-      const [firmaSolicitante, firmaAutoriza] = await Promise.all([
-          fetchImageAsBase64(data.firmaSolicitanteFirma || ''),
-          fetchImageAsBase64(data.firmaAutorizaFirma || '')
+      const [firmaSolicitanteBuffer, firmaAutorizaBuffer] = await Promise.all([
+          fetchImageAsBase64(firmaSolicitante),
+          fetchImageAsBase64(firmaAutoriza)
       ]);
 
       (pdf as any).autoTable({
           startY: y,
           body: [
               [
-                  { content: firmaSolicitante ? { image: firmaSolicitante, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } },
-                  { content: firmaAutoriza ? { image: firmaAutoriza, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
+                  { content: firmaSolicitanteBuffer ? { image: firmaSolicitanteBuffer, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } },
+                  { content: firmaAutorizaBuffer ? { image: firmaAutorizaBuffer, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
               ],
               [
                   { content: `${data.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center' } },
@@ -178,7 +184,14 @@ export default function ViaticosPage() {
 
   const handleFinalSubmit = async (data: ViaticosData) => {
     setIsLoading(true);
-    const result = await saveViatico(data);
+    
+     const payload = {
+        ...data,
+        firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? '',
+        firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? '',
+    };
+    
+    const result = await saveViatico(payload);
     
     if (result.id && result.consecutivoPlaceholder) {
       toast({
@@ -186,31 +199,32 @@ export default function ViaticosPage() {
         description: `El viático ha sido guardado con consecutivo: ${result.consecutivoPlaceholder}.`,
       });
       
-      await generatePdf({ ...data, consecutivo: result.consecutivoPlaceholder });
+      await generatePdf({ ...payload, consecutivo: result.consecutivoPlaceholder });
       
-      setIsLoading(false);
       router.push(`/financiera/viaticos/historial`);
     } else {
-      setIsLoading(false);
       toast({
         title: "Error al Guardar",
         description: result.error || "No se pudo guardar el viático.",
         variant: "destructive",
       });
     }
+     setIsLoading(false);
   };
 
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold tracking-tight">Nueva Solicitud de Viáticos</h1>
       <p className="text-muted-foreground">
-        Sigue los pasos para completar tu solicitud. Los campos se irán validando a medida que avanzas.
+        Sigue los pasos para completar tu solicitud. El formulario validará los campos antes de guardar.
       </p>
       <FormProvider {...form}>
-        <ViaticosForm
-          isLoading={isLoading}
-          onSubmit={handleFinalSubmit}
-        />
+         <ViaticosForm 
+            isLoading={isLoading} 
+            onSubmit={handleFinalSubmit} 
+            solicitanteSignatureRef={solicitanteSignatureRef}
+            autorizaSignatureRef={autorizaSignatureRef}
+          />
       </FormProvider>
     </div>
   );
