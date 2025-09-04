@@ -107,44 +107,46 @@ const Step2_Descripcion = () => {
     );
 };
 
-const calculateAndSetValues = (
-    index: number,
-    getValues: Function,
-    setValue: Function
-) => {
-    const item = getValues(`items.${index}`);
-    if (!item.origen || !item.destino || !item.fechaSalida || !item.fechaRetorno) return;
-    if (new Date(item.fechaRetorno) < new Date(item.fechaSalida)) return;
-
-    const rates = getViaticoRates(item.destino, item.origen);
-    const days = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
-    const nights = days > 0 ? days - 1 : 0;
-
-    const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
-
-    setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
-
-    if (days === 1) {
-        setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-        setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-    } else if (days > 1) {
-        setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-    } else {
-        setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-        setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-    }
-};
-
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
+    
+    const watchedFields = useWatch({
+      control,
+      name: `items.${index}`,
+    });
+
+    useEffect(() => {
+        const item = watchedFields;
+        if (!item?.origen || !item?.destino || !item?.fechaSalida || !item?.fechaRetorno) return;
+        if (new Date(item.fechaRetorno) < new Date(item.fechaSalida)) return;
+
+        const rates = getViaticoRates(item.destino, item.origen);
+        const days = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
+        const nights = days > 0 ? days - 1 : 0;
+
+        const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
+
+        setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0), { shouldDirty: true });
+
+        if (days === 1 && isEqual(new Date(item.fechaSalida), new Date(item.fechaRetorno))) {
+            setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+        } else if (days > 1) {
+            setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * nights, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+        } else {
+             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+             setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
+        }
+
+    }, [watchedFields?.origen, watchedFields?.destino, watchedFields?.fechaSalida, watchedFields?.fechaRetorno, index, setValue]);
     
     return (
       <Card className="p-4 relative">
@@ -174,11 +176,6 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
                       </FormItem>
                   )} />
               ))}
-          </div>
-          <div className="mt-4">
-            <Button type="button" onClick={() => calculateAndSetValues(index, getValues, setValue)} size="sm" className="bg-blue-600 hover:bg-blue-700">
-                <Calculator className="mr-2 h-4 w-4" /> Calcular Viáticos
-            </Button>
           </div>
       </Card>
     );
