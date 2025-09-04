@@ -153,7 +153,10 @@ const calculateAndSetValues = (
 
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
-    const allLocationsOptions = [...new Map(viaticosData.map(item => [item.municipio, { label: item.municipio, value: item.municipio }])).values()];
+    const allLocationsOptions = useMemo(() => 
+        [...new Map(viaticosData.map(item => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
+        []
+    );
     
     const itemValues = watch(`items.${index}`);
 
@@ -379,7 +382,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+            <form onSubmit={form.handleSubmit(handleFormSubmit)} id="viaticos-form">
                 <Card>
                     <CardHeader>
                         <CardTitle>{steps[currentStep].title}</CardTitle>
@@ -401,7 +404,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
                                 Siguiente <ArrowRight className="ml-2 h-4 w-4" />
                             </Button>
                         ) : (
-                            <Button type="submit" disabled={isLoading}>
+                             <Button type="submit" form="viaticos-form" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                 Guardar Formato de Viáticos
                             </Button>
