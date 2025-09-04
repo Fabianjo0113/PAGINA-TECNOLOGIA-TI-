@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -60,50 +61,45 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
             />
         </div>
         <div className="p-4 space-y-2">
-            <div className="border border-gray-400 rounded-md text-xs">
-                <div className="grid grid-cols-12">
-                    <div className="col-span-3 border-r border-gray-400 p-1"><span className="font-semibold">REGIONAL:</span><p className="min-h-[24px]">{data.regional}</p></div>
-                    <div className="col-span-5 border-r border-gray-400 p-1"><span className="font-semibold">CIUDAD/MUNICIPIO:</span><p className="min-h-[24px]">{data.ciudadMunicipio}</p></div>
-                    <div className="col-span-4 p-1"><span className="font-semibold">FECHA:</span><p className="min-h-[24px]">{data.fecha ? format(new Date(data.fecha), 'P', { locale: es }) : ''}</p></div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400">
-                    <div className="col-span-3 border-r border-gray-400 p-1 font-semibold capitalize">Nombre Trabajador:</div>
-                    <div className="col-span-9 p-1 min-h-[24px]">{data.nombreTrabajador}</div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400">
-                    <div className="col-span-3 border-r border-gray-400 p-1 font-semibold capitalize">Documento de Identidad:</div>
-                    <div className="col-span-9 p-1 min-h-[24px]">{data.documentoIdentidad}</div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400">
-                    <div className="col-span-3 border-r border-gray-400 p-1 font-semibold capitalize">Cargo:</div>
-                    <div className="col-span-9 p-1 min-h-[24px]">{data.cargo}</div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400">
-                    <div className="col-span-3 border-r border-gray-400 p-1 font-semibold capitalize">Dependencia:</div>
-                    <div className="col-span-9 p-1 min-h-[24px]">{data.dependencia}</div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400">
-                    <div className="col-span-3 border-r border-gray-400 p-1 font-semibold capitalize">Nombre Superior:</div>
-                    <div className="col-span-9 p-1 min-h-[24px]">{data.nombreSuperior}</div>
-                </div>
-                <div className="grid grid-cols-12 border-t border-gray-400 min-h-[60px]">
-                    <div className="col-span-3 border-r border-gray-400 p-1 font-semibold">Descripcion</div>
-                    <div className="col-span-9 p-1 min-h-[24px] whitespace-pre-wrap">{data.descripcion}</div>
-                </div>
-            </div>
-
+            <Table className="w-full border border-gray-400">
+              <TableHeader>
+                <TableRow>
+                  <TableHead colSpan={4} className="text-center font-bold text-base p-1 bg-gray-100">FORMATO DE VIATICOS Y TRANSPORTE</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="text-xs">
+                <TableRow>
+                  <TableCell className="font-semibold p-1 border border-gray-400">REGIONAL:</TableCell>
+                  <TableCell className="p-1 border border-gray-400">{data.regional}</TableCell>
+                  <TableCell className="font-semibold p-1 border border-gray-400">CIUDAD/MUNICIPIO:</TableCell>
+                  <TableCell className="p-1 border border-gray-400">{data.ciudadMunicipio}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="font-semibold p-1 border border-gray-400">FECHA:</TableCell>
+                  <TableCell colSpan={3} className="p-1 border border-gray-400">{data.fecha ? format(new Date(data.fecha), 'PPP', { locale: es }) : ''}</TableCell>
+                </TableRow>
+                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Nombre del Trabajador:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.nombreTrabajador}</TableCell></TableRow>
+                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Documento de Identidad:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.documentoIdentidad}</TableCell></TableRow>
+                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Cargo:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.cargo}</TableCell></TableRow>
+                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Dependencia/área:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.dependencia}</TableCell></TableRow>
+                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Nombre superior inmediato:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.nombreSuperior}</TableCell></TableRow>
+                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Cargo del Superior:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.cargoSuperior}</TableCell></TableRow>
+                 <TableRow><TableCell className="font-semibold align-top p-1 border border-gray-400">Descripcion</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400 min-h-[50px] whitespace-pre-wrap">{data.descripcion}</TableCell></TableRow>
+              </TableBody>
+            </Table>
+            
             <div className="border border-gray-400 rounded-md overflow-hidden text-xs">
                 <Table>
                     <TableHeader>
-                        <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-gray-400 [&_th:last-child]:border-r-0">
+                        <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-gray-400 [&_th:last-child]:border-r-0 text-center font-semibold">
                             <TableHead>Fecha de salida</TableHead>
                             <TableHead>Fecha de retorno</TableHead>
-                            <TableHead>Ciudad/ Municipio Origen</TableHead>
-                            <TableHead>Ciudad/ Municipio Destino</TableHead>
-                            <TableHead>Transporte Intermunicipal</TableHead>
-                            <TableHead>Transporte Urbano</TableHead>
-                            <TableHead>Viatico Pernoctado</TableHead>
-                            <TableHead>Viaticos sin Pernoctar</TableHead>
+                            <TableHead>Origen</TableHead>
+                            <TableHead>Destino</TableHead>
+                            <TableHead>T. Interm.</TableHead>
+                            <TableHead>T. Urbano</TableHead>
+                            <TableHead>V. Pernoctado</TableHead>
+                            <TableHead>V. sin Pernoctar</TableHead>
                             <TableHead>Alimentación</TableHead>
                             <TableHead>Total</TableHead>
                         </TableRow>
@@ -112,7 +108,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                         {items.map((item, index) => {
                             const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
                             return (
-                                <TableRow key={index} className="[&_td]:p-1 [&_td]:border-r [&_td]:border-gray-400 [&_td:last-child]:border-r-0">
+                                <TableRow key={index} className="[&_td]:p-1 [&_td]:border-r [&_td]:border-gray-400 [&_td:last-child]:border-r-0 text-center">
                                     <TableCell>{item.fechaSalida ? format(new Date(item.fechaSalida), 'P', { locale: es }) : ''}</TableCell>
                                     <TableCell>{item.fechaRetorno ? format(new Date(item.fechaRetorno), 'P', { locale: es }) : ''}</TableCell>
                                     <TableCell>{item.origen}</TableCell>
@@ -146,23 +142,23 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
-                <div className="border border-gray-400 rounded-md p-2 space-y-2">
+                <div className="border border-gray-400 rounded-md p-2 space-y-2 min-h-[150px]">
                     {data.firmaSolicitanteFirma ? (
-                         <div className="flex items-center justify-center h-[100px] w-full bg-gray-100 rounded-md">
+                         <div className="flex items-center justify-center h-[100px] w-full rounded-md">
                             <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={200} height={100} className="object-contain" />
                          </div>
-                    ) : <div className="h-[100px] w-full bg-gray-100 rounded-md"></div>}
+                    ) : <div className="h-[100px] w-full rounded-md"></div>}
                     <div className="border-t border-gray-400 pt-1">
                       <p className="font-semibold">Nombre y Firma Solicitante:</p>
                       <p>{data.firmaSolicitanteNombre}</p>
                     </div>
                 </div>
-                <div className="border border-gray-400 rounded-md p-2 space-y-2">
+                <div className="border border-gray-400 rounded-md p-2 space-y-2 min-h-[150px]">
                     {data.firmaAutorizaFirma ? (
-                         <div className="flex items-center justify-center h-[100px] w-full bg-gray-100 rounded-md">
+                         <div className="flex items-center justify-center h-[100px] w-full rounded-md">
                            <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={200} height={100} className="object-contain" />
                          </div>
-                    ) : <div className="h-[100px] w-full bg-gray-100 rounded-md"></div>}
+                    ) : <div className="h-[100px] w-full rounded-md"></div>}
                     <div className="border-t border-gray-400 pt-1">
                       <p className="font-semibold">Nombre y Firma de quien autoriza:</p>
                       <p>{data.firmaAutorizaNombre}</p>
