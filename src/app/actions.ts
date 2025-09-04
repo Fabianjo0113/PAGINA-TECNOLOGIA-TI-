@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1399,12 +1400,17 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
     const q = query(viaticosCollection, orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
-      const data = doc.data();
+      const data = doc.data() as ViaticosData;
       return {
         id: doc.id,
         ...data,
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
         fecha: (data.fecha as Timestamp)?.toDate(),
+        items: (data.items || []).map(item => ({
+            ...item,
+            fechaSalida: (item.fechaSalida as any)?.toDate(),
+            fechaRetorno: (item.fechaRetorno as any)?.toDate(),
+        }))
       } as ViaticosData & { id: string };
     });
   } catch (error) {
@@ -1418,12 +1424,17 @@ export async function getViatico(id: string): Promise<(ViaticosData & { id: stri
     const docRef = doc(db, 'viaticos', id);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-      const data = docSnap.data();
+      const data = docSnap.data() as ViaticosData;
       return {
         id: docSnap.id,
         ...data,
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
         fecha: (data.fecha as Timestamp)?.toDate(),
+        items: (data.items || []).map(item => ({
+            ...item,
+            fechaSalida: (item.fechaSalida as any)?.toDate(),
+            fechaRetorno: (item.fechaRetorno as any)?.toDate(),
+        }))
       } as ViaticosData & { id: string };
     }
     return null;
