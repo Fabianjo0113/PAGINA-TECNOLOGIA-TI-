@@ -2,14 +2,14 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -20,12 +20,14 @@ import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/lib/actions';
 import { auth } from '@/lib/firebase';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Combobox } from './ui/combobox';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
-import { ScrollArea } from './ui/scroll-area';
+
+interface ViaticosFormProps {
+  initialData?: Partial<ViaticosData>;
+  onSubmit: (data: ViaticosData) => Promise<void>;
+  isLoading?: boolean;
+}
 
 const dependenciaOptions = [
   "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera",
@@ -34,83 +36,14 @@ const dependenciaOptions = [
   "Gerencia TI",
 ].map(d => ({ value: d, label: d }));
 
-const Step1_Solicitante = () => {
-    const { control, getValues, setValue } = useFormContext<ViaticosData>();
-    const [isSearching, setIsSearching] = useState(false);
-    const { toast } = useToast();
-    
-    const handleSearchByCedula = async () => {
-        const cedula = getValues('documentoIdentidad');
-        if (!cedula?.trim()) {
-            toast({ title: "Documento Vacío", description: "Por favor, ingrese un número de documento.", variant: "destructive" });
-            return;
-        }
-        setIsSearching(true);
-        const result = await findInventarioByCedula(cedula);
-        setIsSearching(false);
-        if (result) {
-            setValue("nombreTrabajador", result.responsable || '', { shouldValidate: true });
-            setValue("cargoTrabajador", result.cargo || '', { shouldValidate: true });
-            setValue("dependencia", result.dependencia || '', { shouldValidate: true });
-            setValue("regional", result.regional || '', { shouldValidate: true });
-            setValue("ciudadMunicipio", result.ubicacion || '', { shouldValidate: true });
-            toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
-        } else {
-            toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento en el inventario." });
-        }
-    };
-
-    return (
-        <CardContent className="space-y-4">
-            <FormField control={control} name="documentoIdentidad" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Documento de Identidad del Solicitante</FormLabel>
-                    <div className="flex gap-2">
-                        <FormControl><Input placeholder="Buscar por documento..." {...field} onKeyDown={(e) => e.key === 'Enter' && handleSearchByCedula()} /></FormControl>
-                        <Button type="button" onClick={handleSearchByCedula} disabled={isSearching}><Search className="h-4 w-4" /></Button>
-                    </div>
-                    <FormMessage />
-                </FormItem>
-            )} />
-             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <FormField control={control} name="nombreTrabajador" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                )} />
-                <FormField control={control} name="cargoTrabajador" render={({ field }) => (
-                    <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                )} />
-                 <FormField control={control} name="dependencia" render={({ field }) => (
-                    <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                )} />
-                <FormField control={control} name="nombreSuperior" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre del Superior Inmediato</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                )} />
-            </div>
-        </CardContent>
-    );
-};
-
-const Step2_Descripcion = () => {
-    const { control } = useFormContext<ViaticosData>();
-    
-    return (
-        <CardContent className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-4">
-                <FormField control={control} name="fecha" render={({ field }) => (
-                    <FormItem><FormLabel>Fecha de Solicitud</FormLabel>
-                        <DatePicker value={field.value} onChange={field.onChange} />
-                        <FormMessage />
-                    </FormItem>
-                )} />
-                 <FormField control={control} name="ciudadMunicipio" render={({ field }) => (
-                    <FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                )} />
-            </div>
-            <FormField control={control} name="descripcion" render={({ field }) => (
-                <FormItem><FormLabel>Descripción del Viaje</FormLabel><FormControl><Textarea placeholder="Describe el motivo y propósito del viaje..." rows={5} {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-            )} />
-        </CardContent>
-    );
+const formatCurrency = (value: number | undefined | null) => {
+    if (value === undefined || value === null) return '$ 0';
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(value);
 };
 
 const calculateAndSetValues = (
@@ -157,11 +90,11 @@ const calculateAndSetValues = (
     setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
 };
 
-
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
-    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
+    const form = useFormContext<ViaticosData>();
+    const { control, getValues, setValue, watch } = form;
     const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
+        [...new Map(viaticosData.map((item) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()].sort((a,b) => a.label.localeCompare(b.label)),
         []
     );
     
@@ -170,6 +103,23 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     useEffect(() => {
         calculateAndSetValues(getValues, setValue, index);
     }, [itemValues?.origen, itemValues?.destino, itemValues?.fechaSalida, itemValues?.fechaRetorno, getValues, setValue, index]);
+    
+    const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
+      const [open, setOpen] = useState(false);
+      return (
+          <Popover open={open} onOpenChange={setOpen}>
+              <PopoverTrigger asChild>
+                  <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {value ? format(value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                  </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/>
+              </PopoverContent>
+          </Popover>
+      );
+    };
 
     return (
       <Card className="p-4 relative">
@@ -204,19 +154,63 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     );
 };
 
+export function ViaticosForm({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) {
+    const form = useForm<ViaticosData>({
+        resolver: zodResolver(ViaticosDataSchema),
+        defaultValues: {
+            ...ViaticosDataSchema.parse({}), // Ensure all defaults are set
+            ...initialData,
+            fecha: initialData?.fecha ? new Date(initialData.fecha) : new Date(),
+        },
+    });
 
-const Step3_Itinerario = () => {
-    const { control, getValues } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue, watch } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
-    const items = useFormContext<ViaticosData>().watch('items');
+    
+    const { toast } = useToast();
+    const [isSearching, setIsSearching] = useState(false);
+    
+    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
+    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
 
-    const totals = React.useMemo(() => {
+    const handleSearchByCedula = async () => {
+        const cedula = getValues('documentoIdentidad');
+        if (!cedula?.trim()) {
+            toast({ title: "Documento Vacío", description: "Por favor, ingrese un número de documento.", variant: "destructive" });
+            return;
+        }
+        setIsSearching(true);
+        const result = await findInventarioByCedula(cedula);
+        setIsSearching(false);
+        if (result) {
+            setValue("nombreTrabajador", result.responsable || '', { shouldValidate: true });
+            setValue("cargoTrabajador", result.cargo || '', { shouldValidate: true });
+            setValue("dependencia", result.dependencia || '', { shouldValidate: true });
+            setValue("regional", result.regional || '', { shouldValidate: true });
+            setValue("ciudadMunicipio", result.ubicacion || '', { shouldValidate: true });
+            toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
+        } else {
+            toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento en el inventario." });
+        }
+    };
+    
+    const handleFormSubmit = (data: ViaticosData) => {
+        const finalData = {
+            ...data,
+            firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '',
+            firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '',
+        };
+        onSubmit(finalData);
+    };
+
+    const items = watch('items');
+    const totals = useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
             return acc;
         }, { total: 0 });
     }, [items]);
-    
+
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
         append({ 
@@ -231,216 +225,138 @@ const Step3_Itinerario = () => {
             alimentacion: 0 
         });
     };
-
-    return (
-        <CardContent className="space-y-4">
-            {fields.map((field, index) => (
-                <ItineraryItem key={field.id} index={index} remove={remove} />
-            ))}
-             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
-                <Button type="button" variant="outline" onClick={handleAddTramo}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
-                </Button>
-                <div className="w-full sm:w-auto">
-                    <FormField control={control} name="valorEnLetras" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="sr-only">Valor en Letras</FormLabel>
-                            <FormControl>
-                                <Input 
-                                    {...field} 
-                                    readOnly 
-                                    className="bg-muted font-bold text-lg text-primary text-right h-12"
-                                    value={`GRAN TOTAL: ${formatCurrency(totals.total)}`}
-                                />
-                            </FormControl>
-                        </FormItem>
-                    )} />
-                </div>
-            </div>
-        </CardContent>
-    );
-};
-
-const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solicitanteSignatureRef: React.RefObject<SignatureCanvasRef>, autorizaSignatureRef: React.RefObject<SignatureCanvasRef> }) => {
-    const { control } = useFormContext<ViaticosData>();
-
-    return (
-        <CardContent className="grid md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-                <FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>
-                )} />
-                <div>
-                    <FormLabel>Firma Solicitante</FormLabel>
-                    <SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
-                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button>
-                </div>
-            </div>
-            <div className="space-y-2">
-                 <FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
-                )} />
-                 <div>
-                    <FormLabel>Firma Superior que Autoriza</FormLabel>
-                    <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
-                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button>
-                </div>
-            </div>
-        </CardContent>
-    );
-};
-
-const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
-    const [open, setOpen] = useState(false);
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {value ? format(value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-                <Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/>
-            </PopoverContent>
-        </Popover>
-    );
-};
-
-const ViaticosFormContent = ({ isLoading }: { isLoading?: boolean; }) => {
-    const [currentStep, setCurrentStep] = useState(0);
-    const [loadingProfile, setLoadingProfile] = useState(true);
-    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
-    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
-    const form = useFormContext<ViaticosData>();
-    const { trigger } = form;
-    const { toast } = useToast();
-
-    useEffect(() => {
-        const unsubscribe = auth.onAuthStateChanged(async (user) => {
-            if (user) {
-                const userProfile = await getUserProfile(user.uid);
-                if (userProfile) {
-                    form.reset({
-                        ...form.getValues(),
-                        regional: userProfile.regional || '',
-                        ciudadMunicipio: userProfile.location || 'EL CARMEN DE BOLIVAR',
-                        nombreTrabajador: userProfile.displayName || '',
-                        documentoIdentidad: userProfile.documentoIdentidad || '',
-                        cargoTrabajador: userProfile.cargo || '',
-                        dependencia: userProfile.dependencia || '',
-                        nombreSuperior: userProfile.nombreSuperior || '',
-                        firmaSolicitanteNombre: userProfile.displayName || '',
-                    });
-                }
-            }
-            setLoadingProfile(false);
-        });
-        return () => unsubscribe();
-    }, [form]);
-
-    const steps = [
-        { title: "Solicitante", icon: User, fields: ['documentoIdentidad', 'nombreTrabajador', 'cargoTrabajador', 'dependencia', 'nombreSuperior'] },
-        { title: "Descripción del Viaje", icon: FileText, fields: ['fecha', 'ciudadMunicipio', 'descripcion'] },
-        { title: "Itinerario y Costos", icon: MapPin, fields: ['items'] },
-        { title: "Firmas y Revisión", icon: Handshake, fields: ['firmaSolicitanteNombre', 'firmaAutorizaNombre'] },
-    ];
-    
-    const nextStep = async () => {
-        const fieldsToValidate = steps[currentStep].fields;
-        const result = await trigger(fieldsToValidate as any, { shouldFocus: true });
-        if (result) {
-            setCurrentStep(s => Math.min(s + 1, steps.length - 1));
-        } else {
-            toast({
-              title: "Campos Incompletos",
-              description: "Por favor, completa todos los campos requeridos en este paso antes de continuar.",
-              variant: "destructive"
-            });
-        }
+    const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
+        const [open, setOpen] = useState(false);
+        return (
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {value ? format(value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/>
+                </PopoverContent>
+            </Popover>
+        );
     };
     
-    const prevStep = () => setCurrentStep(s => Math.max(s - 1, 0));
-    
-    if (loadingProfile) {
-        return <Card><CardContent className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></CardContent></Card>;
-    }
-    
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>{steps[currentStep].title}</CardTitle>
-                <CardDescription>Paso {currentStep + 1} de {steps.length}</CardDescription>
-                <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
-            </CardHeader>
-            
-            <div className="min-h-[300px]">
-                {currentStep === 0 && <Step1_Solicitante />}
-                {currentStep === 1 && <Step2_Descripcion />}
-                {currentStep === 2 && <Step3_Itinerario />}
-                {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
-            </div>
+        <FormProvider {...form}>
+            <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+                <Card>
+                    <CardHeader><CardTitle>Información del Solicitante</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                        <FormField control={control} name="documentoIdentidad" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Documento de Identidad del Solicitante</FormLabel>
+                                <div className="flex gap-2">
+                                    <FormControl><Input placeholder="Buscar por documento..." {...field} onKeyDown={(e) => e.key === 'Enter' && handleSearchByCedula()} /></FormControl>
+                                    <Button type="button" onClick={handleSearchByCedula} disabled={isSearching}><Search className="h-4 w-4" /></Button>
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={control} name="cargoTrabajador" render={({ field }) => (
+                                <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                             <FormField control={control} name="dependencia" render={({ field }) => (
+                                <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={control} name="nombreSuperior" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre del Superior Inmediato</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </div>
+                    </CardContent>
+                </Card>
 
-            <CardFooter className="justify-between">
-                <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
-                </Button>
-                {currentStep < steps.length - 1 ? (
-                    <Button type="button" onClick={nextStep}>
-                        Siguiente <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                ) : (
-                     <Button type="submit" form="viaticos-form-id" disabled={isLoading}>
+                <Card>
+                    <CardHeader><CardTitle>Descripción del Viaje</CardTitle></CardHeader>
+                     <CardContent className="space-y-4">
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <FormField control={control} name="fecha" render={({ field }) => (
+                                <FormItem><FormLabel>Fecha de Solicitud</FormLabel>
+                                    <DatePicker value={field.value} onChange={field.onChange} />
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (
+                                <FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </div>
+                        <FormField control={control} name="descripcion" render={({ field }) => (
+                            <FormItem><FormLabel>Descripción del Viaje</FormLabel><FormControl><Textarea placeholder="Describe el motivo y propósito del viaje..." rows={5} {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                        )} />
+                    </CardContent>
+                </Card>
+
+                 <Card>
+                    <CardHeader><CardTitle>Itinerario y Costos</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                        {fields.map((field, index) => (
+                            <ItineraryItem key={field.id} index={index} remove={remove} />
+                        ))}
+                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
+                            <Button type="button" variant="outline" onClick={handleAddTramo}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
+                            </Button>
+                            <div className="w-full sm:w-auto">
+                                <FormField control={control} name="valorEnLetras" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="sr-only">Valor en Letras</FormLabel>
+                                        <FormControl>
+                                            <Input 
+                                                {...field} 
+                                                readOnly 
+                                                className="bg-muted font-bold text-lg text-primary text-right h-12"
+                                                value={`GRAN TOTAL: ${formatCurrency(totals.total)}`}
+                                            />
+                                        </FormControl>
+                                    </FormItem>
+                                )} />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                
+                 <Card>
+                    <CardHeader><CardTitle>Firmas y Revisión</CardTitle></CardHeader>
+                    <CardContent className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <div>
+                                <FormLabel>Firma Solicitante</FormLabel>
+                                <SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
+                                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                             <FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                             <div>
+                                <FormLabel>Firma Superior que Autoriza</FormLabel>
+                                <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
+                                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                <div className="flex justify-end">
+                    <Button size="lg" type="submit" disabled={isLoading}>
                          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                          Guardar Formato de Viáticos
                      </Button>
-                 )}
-            </CardFooter>
-        </Card>
+                </div>
+            </form>
+        </FormProvider>
     );
 }
-
-const defaultFormValues: ViaticosData = {
-    fecha: new Date(),
-    nombreTrabajador: '',
-    documentoIdentidad: '',
-    cargoTrabajador: '',
-    dependencia: '',
-    nombreSuperior: '',
-    regional: '',
-    ciudadMunicipio: '',
-    descripcion: '',
-    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
-    valorEnLetras: '',
-    status: 'Pendiente',
-    firmaSolicitanteNombre: '',
-    firmaSolicitanteFirma: '',
-    firmaAutorizaNombre: '',
-    firmaAutorizaFirma: '',
-};
-
-export function ViaticosForm({ initialData, onSubmit, isLoading = false }: { initialData?: Partial<ViaticosData>, onSubmit: (data: ViaticosData) => Promise<void>, isLoading?: boolean }) {
-  const formMethods = useForm<ViaticosData>({
-    resolver: zodResolver(ViaticosDataSchema),
-    defaultValues: initialData || defaultFormValues,
-  });
-
-  return (
-    <FormProvider {...formMethods}>
-        <form onSubmit={formMethods.handleSubmit(onSubmit)} id="viaticos-form-id">
-          <ViaticosFormContent isLoading={isLoading} />
-        </form>
-    </FormProvider>
-  );
-}
-
-const formatCurrency = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return '$ 0';
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-};
