@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
@@ -285,23 +286,23 @@ const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solic
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return '$ 0';
     return new Intl.NumberFormat('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     }).format(value);
 };
 
 interface ViaticosFormProps {
   onSubmit: (data: ViaticosData) => Promise<void>;
   isLoading?: boolean;
-  solicitanteSignatureRef: React.RefObject<SignatureCanvasRef>;
-  autorizaSignatureRef: React.RefObject<SignatureCanvasRef>;
 }
 
-export function ViaticosForm({ onSubmit, isLoading = false, solicitanteSignatureRef, autorizaSignatureRef }: ViaticosFormProps) {
+const ViaticosFormContent = ({ onSubmit, isLoading }: ViaticosFormProps) => {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(true);
+    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
+    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const form = useFormContext<ViaticosData>();
     const { trigger, handleSubmit } = form;
@@ -352,6 +353,15 @@ export function ViaticosForm({ onSubmit, isLoading = false, solicitanteSignature
     };
     
     const prevStep = () => setCurrentStep(s => Math.max(s - 1, 0));
+
+    const handleFinalSubmit = (data: ViaticosData) => {
+        const payload = {
+            ...data,
+            firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? '',
+            firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? '',
+        };
+        onSubmit(payload);
+    };
     
     if (loadingProfile) {
         return <Card><CardContent className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" /></CardContent></Card>;
@@ -365,30 +375,40 @@ export function ViaticosForm({ onSubmit, isLoading = false, solicitanteSignature
                 <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
             </CardHeader>
             
-            <div className="min-h-[300px]">
-                {currentStep === 0 && <Step1_Solicitante />}
-                {currentStep === 1 && <Step2_Descripcion />}
-                {currentStep === 2 && <Step3_Itinerario />}
-                {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
-            </div>
+            <form onSubmit={handleSubmit(handleFinalSubmit)}>
+                 <div className="min-h-[300px]">
+                    {currentStep === 0 && <Step1_Solicitante />}
+                    {currentStep === 1 && <Step2_Descripcion />}
+                    {currentStep === 2 && <Step3_Itinerario />}
+                    {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
+                </div>
 
-            <CardFooter className="justify-between">
-                <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
-                </Button>
-                {currentStep < steps.length - 1 ? (
-                    <Button type="button" onClick={nextStep}>
-                        Siguiente <ArrowRight className="ml-2 h-4 w-4" />
+                <CardFooter className="justify-between">
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
                     </Button>
-                ) : (
-                     <Button type="submit" disabled={isLoading}>
-                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                         Guardar Formato de Viáticos
-                     </Button>
-                 )}
-            </CardFooter>
+                    {currentStep < steps.length - 1 ? (
+                        <Button type="button" onClick={nextStep}>
+                            Siguiente <ArrowRight className="ml-2 h-4 w-4" />
+                        </Button>
+                    ) : (
+                         <Button type="submit" disabled={isLoading}>
+                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                             Guardar Formato de Viáticos
+                         </Button>
+                     )}
+                </CardFooter>
+            </form>
         </Card>
     );
+};
+
+export function ViaticosForm(props: ViaticosFormProps) {
+    const form = useForm<ViaticosData>({
+        resolver: zodResolver(ViaticosDataSchema),
+        defaultValues: { fecha: new Date(), items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1) }] }
+    });
+    return (<FormProvider {...form}><ViaticosFormContent {...props} /></FormProvider>);
 }
 
 const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
