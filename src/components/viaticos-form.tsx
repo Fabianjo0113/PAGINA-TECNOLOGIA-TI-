@@ -17,73 +17,20 @@ import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isEqual } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/lib/actions';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Combobox } from './ui/combobox';
 
-const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
-    const { control } = useFormContext<ViaticosData>();
-    const [open, setOpen] = useState(false);
-
-    return (
-        <FormField
-            control={control}
-            name={name as any}
-            render={({ field }) => (
-                <Popover open={open} onOpenChange={setOpen}>
-                    <PopoverTrigger asChild>
-                        <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}>
-                                {field.value ? options.find(o => o.value === field.value)?.label : placeholder}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                        </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                            <CommandInput placeholder="Buscar..." />
-                            <CommandList>
-                                <CommandEmpty>No se encontraron resultados.</CommandEmpty>
-                                <CommandGroup>
-                                    {options.map((option, index) => (
-                                        <CommandItem value={option.value} key={`${option.value}-${index}`} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
-                                            <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
-                                            {option.label}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-            )}
-        />
-    );
-};
-
-const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onChange: (date: Date | undefined) => void }) => {
-    const [open, setOpen] = useState(false);
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <FormControl>
-                    <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !value && "text-muted-foreground")}>
-                        {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                </FormControl>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-                <Calendar mode="single" selected={value} onSelect={(date) => { onChange(date); setOpen(false); }} initialFocus />
-            </PopoverContent>
-        </Popover>
-    );
-};
-
+const dependenciaOptions = [
+  "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera",
+  "Gerencia General", "Gerencia Mercadeo", "Gerencia Gestion del Riesgo",
+  "Gerencia de Redes Integrales", "Interoperabilidad", "Dirección de acceso a los servicios",
+  "Gerencia TI",
+].map(d => ({ value: d, label: d }));
 
 const Step1_Solicitante = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
@@ -148,7 +95,7 @@ const Step2_Descripcion = () => {
             <div className="grid md:grid-cols-2 gap-4">
                 <FormField control={control} name="fecha" render={({ field }) => (
                     <FormItem><FormLabel>Fecha de Solicitud</FormLabel>
-                    <DatePickerInPopover value={field.value} onChange={field.onChange} />
+                    <DatePicker value={field.value} onChange={field.onChange} />
                     <FormMessage /></FormItem>
                 )} />
                  <FormField control={control} name="ciudadMunicipio" render={({ field }) => (
@@ -227,16 +174,16 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
           </Button>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <FormField control={control} name={`items.${index}.origen`} render={({ field }) => (
-                   <FormItem><FormLabel>Origen</FormLabel><ComboboxField name={field.name} options={allLocationsOptions} placeholder="Seleccionar origen" /><FormMessage /></FormItem>
+                   <FormItem><FormLabel>Origen</FormLabel><Combobox options={allLocationsOptions} placeholder="Seleccionar origen" {...field}/><FormMessage /></FormItem>
               )} />
               <FormField control={control} name={`items.${index}.destino`} render={({ field }) => (
-                  <FormItem><FormLabel>Destino</FormLabel><ComboboxField name={field.name} options={allLocationsOptions} placeholder="Seleccionar destino" /><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Destino</FormLabel><Combobox options={allLocationsOptions} placeholder="Seleccionar destino" {...field} /><FormMessage /></FormItem>
               )} />
               <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field }) => (
-                  <FormItem><FormLabel>Fecha Salida</FormLabel><DatePickerInPopover value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Fecha Salida</FormLabel><DatePicker value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
               )} />
               <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field }) => (
-                  <FormItem><FormLabel>Fecha Retorno</FormLabel><DatePickerInPopover value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Fecha Retorno</FormLabel><DatePicker value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
               )} />
           </div>
           <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
@@ -339,13 +286,58 @@ const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solic
     );
 };
 
+interface DatePickerProps {
+    value: Date | undefined;
+    onChange: (date: Date | undefined) => void;
+}
+
+const DatePicker: React.FC<DatePickerProps> = ({ value, onChange }) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button
+                    variant={"outline"}
+                    className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !value && "text-muted-foreground"
+                    )}
+                >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {value ? format(value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                    mode="single"
+                    selected={value}
+                    onSelect={(date) => {
+                        onChange(date);
+                        setOpen(false);
+                    }}
+                    initialFocus
+                    locale={es}
+                />
+            </PopoverContent>
+        </Popover>
+    );
+};
+
+
 interface ViaticosFormProps {
     onSubmit: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
-    initialData?: Partial<ViaticosData>;
 }
 
-const ViaticosFormContent = ({ onSubmit, isLoading }: ViaticosFormProps) => {
+export function ViaticosForm(props: ViaticosFormProps) {
+    const form = useForm<ViaticosData>({
+        resolver: zodResolver(ViaticosDataSchema),
+        defaultValues: { fecha: new Date(), items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1) }] }
+    });
+    return (<FormProvider {...form}><ViaticosFormContent {...props} /></FormProvider>);
+}
+
+function ViaticosFormContent({ onSubmit, isLoading }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
@@ -448,14 +440,6 @@ const ViaticosFormContent = ({ onSubmit, isLoading }: ViaticosFormProps) => {
             </form>
         </Card>
     );
-};
-
-export function ViaticosForm(props: ViaticosFormProps) {
-    const form = useForm<ViaticosData>({
-        resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: { fecha: new Date(), items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1) }] }
-    });
-    return (<FormProvider {...form}><ViaticosFormContent {...props} /></FormProvider>);
 }
 
 const formatCurrency = (value: number | undefined | null) => {
