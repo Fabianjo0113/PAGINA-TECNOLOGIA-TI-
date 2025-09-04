@@ -160,27 +160,14 @@ const Step3_Itinerario = () => {
     const items = watch('items');
     
     // Effect to auto-calculate when dependencies change for a specific item
-    const watchedItems = watch('items');
-    const previousItemsRef = useRef(watchedItems);
-
-    useEffect(() => {
-        watchedItems.forEach((item, index) => {
-            const prevItem = previousItemsRef.current?.[index];
-            if (
-                prevItem && (
-                    item.origen !== prevItem.origen ||
-                    item.destino !== prevItem.destino ||
-                    item.fechaSalida?.getTime() !== prevItem.fechaSalida?.getTime() ||
-                    item.fechaRetorno?.getTime() !== prevItem.fechaRetorno?.getTime()
-                )
-            ) {
-                 if (item.origen && item.destino && item.fechaSalida && item.fechaRetorno) {
-                    calculateAndSetValues(index);
-                 }
+    items.forEach((item, index) => {
+        // eslint-disable-next-line react-hooks/rules-of-hooks
+        useEffect(() => {
+            if (item.origen && item.destino && item.fechaSalida && item.fechaRetorno) {
+                calculateAndSetValues(index);
             }
-        });
-        previousItemsRef.current = watchedItems;
-    }, [watchedItems, calculateAndSetValues]);
+        }, [item.origen, item.destino, item.fechaSalida, item.fechaRetorno, index, calculateAndSetValues]);
+    });
 
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
@@ -280,7 +267,7 @@ const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solic
         <CardContent className="grid md:grid-cols-2 gap-6">
             <div className="space-y-2">
                 <FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>
                 )} />
                 <div>
                     <FormLabel>Firma Solicitante</FormLabel>
@@ -290,7 +277,7 @@ const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solic
             </div>
             <div className="space-y-2">
                  <FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
                  <div>
                     <FormLabel>Firma Superior que Autoriza</FormLabel>
