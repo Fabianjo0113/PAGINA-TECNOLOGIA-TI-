@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake, Calculator } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -129,7 +129,7 @@ const calculateAndSetValues = (
     const nights = days > 0 ? days - 1 : 0;
     const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
 
-    let newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) / 2;
+    let newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) * 2; // Ida y vuelta
     let newViaticosSinPernoctar = 0;
     let newTransporteUrbano = 0;
     let newViaticoPernoctado = 0;
@@ -162,7 +162,7 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
 
     useEffect(() => {
         calculateAndSetValues(getValues, setValue, index);
-    }, [itemValues.origen, itemValues.destino, itemValues.fechaSalida, itemValues.fechaRetorno, getValues, setValue, index]);
+    }, [itemValues?.origen, itemValues?.destino, itemValues?.fechaSalida, itemValues?.fechaRetorno, getValues, setValue, index]);
 
     return (
       <Card className="p-4 relative">
@@ -329,6 +329,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
+    const { toast } = useToast();
 
     useEffect(() => {
         if (isEditing || initialData) return;
@@ -367,13 +368,26 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     };
     
     const steps = [
-        { title: "Solicitante", icon: User },
-        { title: "Descripción del Viaje", icon: FileText },
-        { title: "Itinerario y Costos", icon: MapPin },
-        { title: "Firmas y Revisión", icon: Handshake },
+        { title: "Solicitante", icon: User, fields: ['documentoIdentidad', 'nombreTrabajador', 'cargoTrabajador', 'dependencia', 'nombreSuperior'] },
+        { title: "Descripción del Viaje", icon: FileText, fields: ['fecha', 'ciudadMunicipio', 'descripcion'] },
+        { title: "Itinerario y Costos", icon: MapPin, fields: ['items'] },
+        { title: "Firmas y Revisión", icon: Handshake, fields: ['firmaSolicitanteNombre', 'firmaAutorizaNombre'] },
     ];
     
-    const nextStep = () => setCurrentStep(s => Math.min(s + 1, steps.length - 1));
+    const nextStep = async () => {
+        const fieldsToValidate = steps[currentStep].fields;
+        const result = await form.trigger(fieldsToValidate as any);
+        if (result) {
+            setCurrentStep(s => Math.min(s + 1, steps.length - 1));
+        } else {
+            toast({
+              title: "Campos Incompletos",
+              description: "Por favor, completa todos los campos requeridos en este paso antes de continuar.",
+              variant: "destructive"
+            });
+        }
+    };
+    
     const prevStep = () => setCurrentStep(s => Math.max(s - 1, 0));
     
     if (loadingProfile) {
@@ -382,7 +396,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+             <form onSubmit={form.handleSubmit(handleFormSubmit)}>
                 <Card>
                     <CardHeader>
                         <CardTitle>{steps[currentStep].title}</CardTitle>
