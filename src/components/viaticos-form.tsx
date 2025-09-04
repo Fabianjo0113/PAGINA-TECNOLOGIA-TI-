@@ -23,12 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-
-interface ViaticosFormProps {
-  initialData?: Partial<ViaticosData>;
-  onSubmit: (data: ViaticosData) => Promise<void>;
-  isLoading?: boolean;
-}
+import { regions } from '@/lib/regional-data';
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -43,64 +38,63 @@ const formatCurrency = (value: number | undefined | null) => {
 const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; remove: (index: number) => void; allLocationsOptions: ComboboxOption[] }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     
-    const calculateValues = () => {
-        const origen = getValues(`items.${index}.origen`);
-        const destino = getValues(`items.${index}.destino`);
-        const fechaSalida = getValues(`items.${index}.fechaSalida`);
-        const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
-        
-        if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
-        
-        const startDate = new Date(fechaSalida);
-        const endDate = new Date(fechaRetorno);
-        if (endDate < startDate) return;
-
-        const rates = getViaticoRates(destino, origen);
-        if (!rates) {
-            console.warn(`No rates found for origin: ${origen}, destination: ${destino}`);
-            return;
-        }
-        
-        const days = differenceInCalendarDays(endDate, startDate) + 1;
-        const nights = days > 0 ? days - 1 : 0;
-        const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
-
-        let newTransporteIntermunicipal = transporteIntermunicipalRate || 0;
-        let newViaticosSinPernoctar = 0;
-        let newTransporteUrbano = 0;
-        let newViaticoPernoctado = 0;
-        let newAlimentacion = 0;
-
-        const isMagangueTiquisio = (origen.toUpperCase() === 'MAGANGUE' && destino.toUpperCase() === 'TIQUISIO') || (origen.toUpperCase() === 'TIQUISIO' && destino.toUpperCase() === 'MAGANGUE');
-
-        if (isMagangueTiquisio) {
-            newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) / 2;
-            if (days === 1) {
-                newViaticosSinPernoctar = 30000;
-            } else {
-                 newTransporteUrbano = 10000 * (days - 1);
-                 newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-                 newAlimentacion = 30000 * (days - 1);
-            }
-        } else {
-            if (days === 1) { // Same day trip
-                newViaticosSinPernoctar = sinPernoctarRate || 0;
-            } else if (days > 1) { // Overnight trip
-                newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-            }
-        }
-
-        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
-        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
-    };
-    
-    const watchedFields = watch([`items.${index}.origen`, `items.${index}.destino`, `items.${index}.fechaSalida`, `items.${index}.fechaRetorno`]);
     useEffect(() => {
+        const calculateValues = () => {
+            const origen = getValues(`items.${index}.origen`);
+            const destino = getValues(`items.${index}.destino`);
+            const fechaSalida = getValues(`items.${index}.fechaSalida`);
+            const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
+            
+            if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
+            
+            const startDate = new Date(fechaSalida);
+            const endDate = new Date(fechaRetorno);
+            if (endDate < startDate) return;
+
+            const rates = getViaticoRates(destino, origen);
+            if (!rates) {
+                return;
+            }
+            
+            const days = differenceInCalendarDays(endDate, startDate) + 1;
+            const nights = days > 0 ? days - 1 : 0;
+            const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
+
+            let newTransporteIntermunicipal = transporteIntermunicipalRate || 0;
+            let newViaticosSinPernoctar = 0;
+            let newTransporteUrbano = 0;
+            let newViaticoPernoctado = 0;
+            let newAlimentacion = 0;
+
+            const isMagangueTiquisio = (origen.toUpperCase() === 'MAGANGUE' && destino.toUpperCase() === 'TIQUISIO') || (origen.toUpperCase() === 'TIQUISIO' && destino.toUpperCase() === 'MAGANGUE');
+
+            if (isMagangueTiquisio) {
+                newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) / 2;
+                if (days === 1) {
+                    newViaticosSinPernoctar = 30000;
+                } else {
+                    newTransporteUrbano = 10000 * (days - 1);
+                    newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+                    newAlimentacion = 30000 * (days - 1);
+                }
+            } else {
+                if (days === 1) {
+                    newViaticosSinPernoctar = sinPernoctarRate || 0;
+                } else if (days > 1) {
+                    newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+                }
+            }
+
+            setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
+        };
+        
         calculateValues();
-    }, [watchedFields]);
+
+    }, [watch(`items.${index}.origen`), watch(`items.${index}.destino`), watch(`items.${index}.fechaSalida`), watch(`items.${index}.fechaRetorno`), getValues, setValue, index]);
 
     const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
@@ -194,6 +188,27 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
 
     const allLocationsOptions = useMemo(() => 
         [...new Map(viaticosData.map((item) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()].sort((a,b) => a.label.localeCompare(b.label)),
+        []
+    );
+
+    const dependenciaOptions = useMemo(() => 
+        [
+            "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera",
+            "Gerencia General", "Gerencia Mercadeo", "Gerencia Gestion del Riesgo",
+            "Gerencia de Redes Integrales", "Interoperabilidad", "Dirección de acceso a los servicios",
+            "Gerencia TI",
+        ].map(d => ({ value: d, label: d })),
+        []
+    );
+    
+    const regionOptions = useMemo(() => 
+        regions
+          .filter(r => r.slug !== 'general')
+          .flatMap(region =>
+            region.subRegions
+              ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
+              : [{ value: region.name.toUpperCase(), label: region.name }]
+          ),
         []
     );
 
@@ -312,7 +327,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                                 <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                              <FormField control={control} name="dependencia" render={({ field }) => (
-                                <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Dependencia</FormLabel>
+                                   <Combobox
+                                      options={dependenciaOptions}
+                                      placeholder="Seleccionar dependencia"
+                                      {...field}
+                                   />
+                                  <FormMessage />
+                                </FormItem>
                             )} />
                         </div>
                     </CardContent>
