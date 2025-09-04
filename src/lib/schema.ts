@@ -108,6 +108,14 @@ export const ActaDataSchema = z.object({
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
 
+// Copy of ActaDataSchema for Acta de Mantenimiento 2
+export const ActaData2Schema = ActaDataSchema.deepPartial().extend({
+    // You can add specific fields for Acta 2 here if they differ
+}).omit({ id: true }); // Example if you want to make all fields optional and add new ones
+
+export type ActaData2 = z.infer<typeof ActaData2Schema>;
+
+
 export { 
   ComponentesEnum,
 };

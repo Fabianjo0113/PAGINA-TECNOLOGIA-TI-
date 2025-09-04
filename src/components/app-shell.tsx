@@ -29,6 +29,7 @@ const navConfig = [
   { label: 'Mantenimiento', icon: Wrench, adminOnly: false, subItems: [
       { href: '/inventario/general', label: 'Inventario', icon: Archive, adminOnly: false },
       { href: '/crear-acta', label: 'Acta de Mantenimiento', icon: FilePlus, adminOnly: false },
+      { href: '/crear-acta-2', label: 'Acta de Mantenimiento 2', icon: FilePlus, adminOnly: false },
       { href: '/actas', label: 'Actas y Programación', icon: List, adminOnly: true },
       { href: '/mantenimiento/cronograma', label: 'Cronograma', icon: Calendar, adminOnly: true },
       { href: '/mantenimiento/listado', label: 'Listado de Mantenimientos', icon: List, adminOnly: true },
