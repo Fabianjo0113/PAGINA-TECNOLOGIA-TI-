@@ -9,6 +9,18 @@ import { viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viat
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -24,6 +36,15 @@ export default function TablaViaticosPage() {
   const cities = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRow, setSelectedRow] = useState<string | null>(null);
+  const [isManageRatesOpen, setIsManageRatesOpen] = useState(false);
+  const [formData, setFormData] = useState({
+      municipio: '',
+      origen: '',
+      pernoctado: '',
+      sinPernoctar: '',
+      transporte: ''
+  });
+
 
   const filteredGroupedData = useMemo(() => {
     const grouped = viaticosData.reduce((acc, item) => {
@@ -90,10 +111,54 @@ export default function TablaViaticosPage() {
                   <Plane />
                   <span>Tabla Principal de Viáticos</span>
               </CardTitle>
-              <Button disabled>
-                <Edit className="mr-2 h-4 w-4" />
-                Gestionar Tarifas
-              </Button>
+                <Dialog open={isManageRatesOpen} onOpenChange={setIsManageRatesOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Edit className="mr-2 h-4 w-4" />
+                      Gestionar Tarifas
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Gestionar Tarifas de Viáticos</DialogTitle>
+                      <DialogDescription>
+                        Añada o actualice las tarifas para un municipio y origen específicos.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="municipio" className="text-right">Municipio</Label>
+                        <Input id="municipio" value={formData.municipio} onChange={(e) => setFormData({...formData, municipio: e.target.value})} className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="origen" className="text-right">Origen (Hub)</Label>
+                        <Select onValueChange={(value) => setFormData({...formData, origen: value})}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Seleccionar Origen" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {cities.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="pernoctado" className="text-right">V. Pernoctado</Label>
+                        <Input id="pernoctado" type="number" value={formData.pernoctado} onChange={(e) => setFormData({...formData, pernoctado: e.target.value})} className="col-span-3" />
+                      </div>
+                       <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="sinPernoctar" className="text-right">V. sin Pernoctar</Label>
+                        <Input id="sinPernoctar" type="number" value={formData.sinPernoctar} onChange={(e) => setFormData({...formData, sinPernoctar: e.target.value})} className="col-span-3" />
+                      </div>
+                       <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="transporte" className="text-right">Transporte</Label>
+                        <Input id="transporte" type="number" value={formData.transporte} onChange={(e) => setFormData({...formData, transporte: e.target.value})} className="col-span-3" />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button type="button" onClick={() => { /* TODO: Implement save logic */ setIsManageRatesOpen(false); }}>Guardar Cambios</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
             </CardHeader>
             <CardContent>
             <div className="overflow-auto relative">
@@ -222,4 +287,3 @@ export default function TablaViaticosPage() {
     </div>
   );
 }
-
