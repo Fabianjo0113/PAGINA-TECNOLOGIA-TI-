@@ -401,7 +401,26 @@ const ViaticosFormContent = ({ isLoading }: { isLoading?: boolean; }) => {
     );
 }
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly }: { initialData?: Partial<ViaticosData>, onSubmit: (data: ViaticosData) => Promise<void>, isLoading?: boolean, readOnly?: boolean }) {
+const defaultFormValues: Partial<ViaticosData> = {
+    fecha: new Date(),
+    nombreTrabajador: '',
+    documentoIdentidad: '',
+    cargoTrabajador: '',
+    dependencia: '',
+    nombreSuperior: '',
+    regional: '',
+    ciudadMunicipio: '',
+    descripcion: '',
+    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+    valorEnLetras: '',
+    status: 'Pendiente',
+    firmaSolicitanteNombre: '',
+    firmaSolicitanteFirma: '',
+    firmaAutorizaNombre: '',
+    firmaAutorizaFirma: '',
+};
+
+export function ViaticosForm({ initialData, onSubmit, isLoading = false }: { initialData?: Partial<ViaticosData>, onSubmit: (data: ViaticosData) => Promise<void>, isLoading?: boolean }) {
   const formMethods = useForm<ViaticosData>({
     resolver: zodResolver(ViaticosDataSchema),
     defaultValues: initialData || defaultFormValues,
