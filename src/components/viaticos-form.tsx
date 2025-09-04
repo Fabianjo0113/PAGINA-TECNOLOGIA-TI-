@@ -293,15 +293,11 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-export function ViaticosForm({ initialData, isLoading = false, isEditing = false }: {
-    initialData?: Partial<ViaticosData>;
-    isLoading?: boolean;
-    isEditing?: boolean;
-}) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: InventarioEquipoFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
     
-    const { control, trigger, getValues, setValue } = useFormContext<ViaticosData>();
+    const { control, trigger, getValues, setValue, handleSubmit } = useFormContext<ViaticosData>();
     
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
@@ -327,7 +323,17 @@ export function ViaticosForm({ initialData, isLoading = false, isEditing = false
         });
         return () => unsubscribe();
     }, [setValue, initialData, isEditing]);
-    
+
+    const handleFormSubmit = (data: ViaticosData) => {
+        if (!onSubmit) return;
+        
+        const entregaFirma = solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '';
+        const recibeFirma = autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '';
+        
+        const payload = { ...data, firmaSolicitanteFirma: entregaFirma, firmaAutorizaFirma: recibeFirma };
+        onSubmit(payload);
+    };
+
     const steps = [
         { title: "Solicitante", icon: User, fields: ['documentoIdentidad', 'nombreTrabajador', 'cargoTrabajador', 'dependencia', 'nombreSuperior'] },
         { title: "Descripción del Viaje", icon: FileText, fields: ['fecha', 'ciudadMunicipio', 'descripcion'] },
@@ -356,31 +362,39 @@ export function ViaticosForm({ initialData, isLoading = false, isEditing = false
     }
     
     return (
-      <Card>
-          <CardHeader>
-              <CardTitle>{steps[currentStep].title}</CardTitle>
-              <CardDescription>Paso {currentStep + 1} de {steps.length}</CardDescription>
-              <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
-          </CardHeader>
-          
-          <div className="min-h-[300px]">
-            {currentStep === 0 && <Step1_Solicitante />}
-            {currentStep === 1 && <Step2_Descripcion />}
-            {currentStep === 2 && <Step3_Itinerario />}
-            {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
-          </div>
+        <form onSubmit={handleSubmit(handleFormSubmit)}>
+            <Card>
+                <CardHeader>
+                    <CardTitle>{steps[currentStep].title}</CardTitle>
+                    <CardDescription>Paso {currentStep + 1} de {steps.length}</CardDescription>
+                    <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
+                </CardHeader>
+                
+                <div className="min-h-[300px]">
+                    {currentStep === 0 && <Step1_Solicitante />}
+                    {currentStep === 1 && <Step2_Descripcion />}
+                    {currentStep === 2 && <Step3_Itinerario />}
+                    {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
+                </div>
 
-          <CardFooter className="justify-between">
-              <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
-                  <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
-              </Button>
-              {currentStep < steps.length - 1 && (
-                  <Button type="button" onClick={nextStep}>
-                      Siguiente <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-              )}
-          </CardFooter>
-      </Card>
+                <CardFooter className="justify-between">
+                    <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
+                    </Button>
+                    {currentStep < steps.length - 1 && (
+                        <Button type="button" onClick={nextStep}>
+                            Siguiente <ArrowRight className="ml-2 h-4 w-4" />
+                        </Button>
+                    )}
+                     {currentStep === steps.length - 1 && (
+                         <Button type="submit" disabled={isLoading}>
+                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                             Guardar Formato de Viáticos
+                         </Button>
+                     )}
+                </CardFooter>
+            </Card>
+      </form>
     );
 }
 

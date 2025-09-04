@@ -75,7 +75,7 @@ export default function ViaticosPage() {
   const form = useForm<ViaticosData>({
     resolver: zodResolver(ViaticosDataSchema),
     defaultValues: defaultFormValues,
-    mode: 'onChange',
+    mode: 'onBlur',
   });
 
   const generatePdf = async (data: ViaticosData) => {
@@ -204,14 +204,18 @@ export default function ViaticosPage() {
   };
 
   return (
-    <FormProvider {...form}>
-      <div className="space-y-6">
-          <h1 className="text-3xl font-bold tracking-tight">Nueva Solicitud de Viáticos</h1>
-          <p className="text-muted-foreground">
-            Sigue los pasos para completar tu solicitud. Los campos se irán validando a medida que avanzas.
-          </p>
-          <ViaticosForm initialData={defaultFormValues} isLoading={isLoading} />
-      </div>
-    </FormProvider>
+    <div className="space-y-6">
+      <h1 className="text-3xl font-bold tracking-tight">Nueva Solicitud de Viáticos</h1>
+      <p className="text-muted-foreground">
+        Sigue los pasos para completar tu solicitud. Los campos se irán validando a medida que avanzas.
+      </p>
+      <FormProvider {...form}>
+        <ViaticosForm
+          initialData={defaultFormValues}
+          isLoading={isLoading}
+          onSubmit={handleSubmit}
+        />
+      </FormProvider>
+    </div>
   );
 }
