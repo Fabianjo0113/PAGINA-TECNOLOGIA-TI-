@@ -152,28 +152,34 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
     );
 };
 
+const defaultFormValues: ViaticosData = {
+    fecha: new Date(),
+    nombreTrabajador: '',
+    documentoIdentidad: '',
+    cargo: '',
+    dependencia: '',
+    nombreSuperior: '',
+    regional: '',
+    ciudadMunicipio: '',
+    descripcion: '',
+    items: [],
+    valorEnLetras: '',
+    status: 'Pendiente',
+    firmaSolicitanteNombre: '',
+    firmaSolicitanteFirma: '',
+    firmaAutorizaNombre: '',
+    firmaAutorizaFirma: '',
+};
+
 export function ViaticosForm({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: {
-            fecha: new Date(),
-            nombreTrabajador: '',
-            documentoIdentidad: '',
-            cargo: '',
-            dependencia: '',
-            nombreSuperior: '',
-            regional: '',
-            ciudadMunicipio: '',
-            descripcion: '',
-            items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
-            valorEnLetras: '',
-            status: 'Pendiente',
-            firmaSolicitanteNombre: '',
-            firmaSolicitanteFirma: '',
-            firmaAutorizaNombre: '',
-            firmaAutorizaFirma: '',
+        defaultValues: initialData ? {
             ...initialData,
             fecha: initialData?.fecha ? new Date(initialData.fecha) : new Date(),
+        } : {
+            ...defaultFormValues,
+            items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
         },
     });
 
