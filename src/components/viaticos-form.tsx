@@ -154,7 +154,7 @@ const calculateAndSetValues = (
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map(item => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
+        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
         []
     );
     
