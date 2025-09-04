@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, Settings, Bell, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Users, Search, User as UserIcon, Bot, KeyRound, ChevronsLeft, Wand2, BookOpenText, Globe, Palette, Cloud, Mail, Trash2, Calendar, Workflow } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, FileSignature, Presentation, Search, Bot, Globe, Palette, Cloud, Mail, Trash2, Calendar, Workflow, Wand2, BookOpenText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -29,7 +29,7 @@ const navConfig = [
   { label: 'Mantenimiento', icon: Wrench, adminOnly: false, subItems: [
       { href: '/inventario/general', label: 'Inventario', icon: Archive, adminOnly: false },
       { href: '/crear-acta', label: 'Acta de Mantenimiento', icon: FilePlus, adminOnly: false },
-      { href: '/crear-acta-2', label: 'Acta de Mantenimiento 2', icon: FilePlus, adminOnly: false },
+      { href: '/crear-acta-2', label: 'Mantenimiento', icon: FilePlus, adminOnly: false },
       { href: '/actas', label: 'Actas y Programación', icon: List, adminOnly: true },
       { href: '/mantenimiento/cronograma', label: 'Cronograma', icon: Calendar, adminOnly: true },
       { href: '/mantenimiento/listado', label: 'Listado de Mantenimientos', icon: List, adminOnly: true },
