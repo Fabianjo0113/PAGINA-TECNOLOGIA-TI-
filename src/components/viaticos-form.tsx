@@ -18,7 +18,7 @@ import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData, lideresDeProceso } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { findInventarioByCedula, getUserProfile } from '@/app/actions';
+import { getUserProfile } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -39,11 +39,16 @@ const formatCurrency = (value: number | undefined | null) => {
 const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; remove: (index: number) => void; allLocationsOptions: ComboboxOption[] }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     
+    // Watch specific fields for this item
+    const watchedFields = watch([
+      `items.${index}.origen`,
+      `items.${index}.destino`,
+      `items.${index}.fechaSalida`,
+      `items.${index}.fechaRetorno`
+    ]);
+
     const calculateValues = useCallback(() => {
-        const origen = getValues(`items.${index}.origen`);
-        const destino = getValues(`items.${index}.destino`);
-        const fechaSalida = getValues(`items.${index}.fechaSalida`);
-        const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
+        const [origen, destino, fechaSalida, fechaRetorno] = watchedFields;
         
         if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
         
@@ -95,22 +100,12 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
         setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
         setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
-    }, [index, getValues, setValue]);
+    }, [watchedFields, index, setValue]);
 
     useEffect(() => {
-        const subscription = watch((value, { name }) => {
-            const changedFieldName = name as string;
-            if (
-                changedFieldName === `items.${index}.origen` ||
-                changedFieldName === `items.${index}.destino` ||
-                changedFieldName === `items.${index}.fechaSalida` ||
-                changedFieldName === `items.${index}.fechaRetorno`
-            ) {
-                calculateValues();
-            }
-        });
-        return () => subscription.unsubscribe();
-    }, [watch, index, calculateValues]);
+        calculateValues();
+    }, [calculateValues]);
+
 
     const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
@@ -269,7 +264,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         const finalData = {
             ...data,
             firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '',
-            // We don't handle autoriza signature here, it will be done in the status update action
         };
         onSubmit(finalData);
     };
@@ -277,7 +271,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     const items = watch('items');
     const totals = useMemo(() => {
         return (items || []).reduce((acc, item) => {
-            acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+            const itemTotal = (Number(item.transporteIntermunicipal) || 0) + 
+                              (Number(item.transporteUrbano) || 0) + 
+                              (Number(item.viaticoPernoctado) || 0) + 
+                              (Number(item.viaticosSinPernoctar) || 0) + 
+                              (Number(item.alimentacion) || 0);
+            acc.total += itemTotal;
             return acc;
         }, { total: 0 });
     }, [items]);
@@ -446,4 +445,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         </FormProvider>
     );
 }
-
