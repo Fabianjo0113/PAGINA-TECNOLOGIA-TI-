@@ -1,11 +1,11 @@
 
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils, Search, Edit } from 'lucide-react';
-import { viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { Plane, Bus, Utensils, Search, Edit, Loader2 } from 'lucide-react';
+import { viaticosData as staticViaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-
+import { useToast } from '@/hooks/use-toast';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -44,6 +44,60 @@ export default function TablaViaticosPage() {
       sinPernoctar: '',
       transporte: ''
   });
+  const [viaticosData, setViaticosData] = useState<typeof staticViaticosData>(staticViaticosData);
+  const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
+
+  // No longer fetching from DB as it wasn't implemented. We'll manipulate the static data.
+  const fetchRates = useCallback(() => {
+    // In a real scenario, this would fetch from a database.
+    // For now, it just resets to the static data.
+    setViaticosData(staticViaticosData);
+  }, []);
+
+  useEffect(() => {
+    fetchRates();
+  }, [fetchRates]);
+
+  const handleSaveRate = async () => {
+    setIsSaving(true);
+    // This is a simulation. In a real app, this would be an API call.
+    // The change won't persist on page reload as the data is static.
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    // Logic to add/update the static data in the component's state
+    const newViaticosData = [...viaticosData];
+    const { municipio, origen, pernoctado, sinPernoctar, transporte } = formData;
+    const existingIndex = newViaticosData.findIndex(item => item.municipio.toUpperCase() === municipio.toUpperCase());
+    const originKey = origen.toLowerCase().replace(/ /g, '') as keyof typeof newViaticosData[0];
+
+    const rates: [number, number, number] = [
+        parseInt(pernoctado, 10) || 0,
+        parseInt(sinPernoctar, 10) || 0,
+        parseInt(transporte, 10) || 0,
+    ];
+
+    if (existingIndex > -1) {
+        // Update existing municipality
+        const existingItem = { ...newViaticosData[existingIndex] };
+        (existingItem as any)[originKey] = rates;
+        newViaticosData[existingIndex] = existingItem;
+    } else {
+        // Add new municipality
+        const newItem: any = {
+            municipio: municipio.toUpperCase(),
+            section: 'INDEFINIDO', // Or determine based on origin
+        };
+        newItem[originKey] = rates;
+        newViaticosData.push(newItem);
+    }
+    
+    setViaticosData(newViaticosData);
+    setIsSaving(false);
+    toast({ title: "Tarifa Guardada", description: `La tarifa para ${municipio} desde ${origen} ha sido guardada.`});
+    setIsManageRatesOpen(false);
+    setFormData({ municipio: '', origen: '', pernoctado: '', sinPernoctar: '', transporte: '' });
+  };
 
 
   const filteredGroupedData = useMemo(() => {
@@ -73,7 +127,7 @@ export default function TablaViaticosPage() {
     }
     return filtered;
 
-  }, [searchTerm]);
+  }, [searchTerm, viaticosData]);
   
   useEffect(() => {
     if (searchTerm) {
@@ -155,7 +209,10 @@ export default function TablaViaticosPage() {
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button type="button" onClick={() => { /* TODO: Implement save logic */ setIsManageRatesOpen(false); }}>Guardar Cambios</Button>
+                      <Button type="button" onClick={handleSaveRate} disabled={isSaving}>
+                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Guardar Cambios
+                      </Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
@@ -195,18 +252,18 @@ export default function TablaViaticosPage() {
                                   className={cn("cursor-pointer", selectedRow === item.municipio && 'bg-primary/10')}
                                 >
                                     <TableCell className="border p-2 font-medium">{item.municipio}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[0])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[1])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.cartagena?.[2])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[0])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[1])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.barranquilla?.[2])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[0])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[1])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.santaMarta?.[2])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[0])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[1])}</TableCell>
-                                    <TableCell className="border p-2 text-right">{formatCurrency(item.monteria?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).cartagena?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).cartagena?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).cartagena?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).barranquilla?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).barranquilla?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).barranquilla?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).santaMarta?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).santaMarta?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).santaMarta?.[2])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).monteria?.[0])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).monteria?.[1])}</TableCell>
+                                    <TableCell className="border p-2 text-right">{formatCurrency((item as any).monteria?.[2])}</TableCell>
                                     <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[0])}</TableCell>
                                     <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[1])}</TableCell>
                                     <TableCell className="border p-2 text-right">{formatCurrency((item as any).sincelejo?.[2])}</TableCell>
