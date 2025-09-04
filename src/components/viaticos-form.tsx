@@ -1,5 +1,5 @@
 
-"use client";
+      "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
@@ -22,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/lib/actions';
 import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
 const Step1_Solicitante = () => {
@@ -154,7 +154,7 @@ const calculateAndSetValues = (
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
+        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio, key: `${item.municipio}-${i}` }])).values()],
         []
     );
     
@@ -199,7 +199,7 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
 
 
 const Step3_Itinerario = () => {
-    const { control, getValues, setValue } = useFormContext<ViaticosData>();
+    const { control, getValues } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const items = useFormContext<ViaticosData>().watch('items');
 
@@ -430,7 +430,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     );
 }
 
-const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
+const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string, key: string }[], placeholder: string }) => {
     const { control } = useFormContext<ViaticosData>();
     const [open, setOpen] = useState(false);
 
@@ -454,8 +454,8 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                             <CommandList>
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
-                                    {options.map((option, index) => (
-                                        <CommandItem value={option.value} key={option.value + index} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
+                                    {options.map((option) => (
+                                        <CommandItem value={option.value} key={option.key} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
@@ -488,3 +488,5 @@ const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onC
         </Popover>
     );
 };
+
+    
