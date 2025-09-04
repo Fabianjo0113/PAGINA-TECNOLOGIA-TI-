@@ -180,7 +180,6 @@ export default function TablaViaticosPage() {
     <div className="w-full space-y-8">
       <div>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8">
-            <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
             <div className="flex w-full sm:w-auto items-center gap-2">
                  <div className="relative flex-grow">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -281,6 +280,7 @@ export default function TablaViaticosPage() {
                   </DialogContent>
                 </Dialog>
             </div>
+            <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
         </div>
         <Card>
             <CardHeader>
@@ -416,5 +416,3 @@ export default function TablaViaticosPage() {
     </div>
   );
 }
-
-    
