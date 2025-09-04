@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
+import React, { useRef, useEffect, useCallback, useState } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
@@ -24,6 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Combobox } from './ui/combobox';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { ScrollArea } from './ui/scroll-area';
 
 const dependenciaOptions = [
   "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera",
@@ -286,58 +288,24 @@ const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solic
     );
 };
 
-interface DatePickerProps {
-    value: Date | undefined;
-    onChange: (date: Date | undefined) => void;
-}
-
-const DatePicker: React.FC<DatePickerProps> = ({ value, onChange }) => {
+const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
     const [open, setOpen] = useState(false);
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
-                    variant={"outline"}
-                    className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !value && "text-muted-foreground"
-                    )}
-                >
+                <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {value ? format(value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                    mode="single"
-                    selected={value}
-                    onSelect={(date) => {
-                        onChange(date);
-                        setOpen(false);
-                    }}
-                    initialFocus
-                    locale={es}
-                />
+                <Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/>
             </PopoverContent>
         </Popover>
     );
 };
 
-
-interface ViaticosFormProps {
-    onSubmit: (data: ViaticosData) => Promise<void>;
-    isLoading?: boolean;
-}
-
-export function ViaticosForm(props: ViaticosFormProps) {
-    const form = useForm<ViaticosData>({
-        resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: { fecha: new Date(), items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1) }] }
-    });
-    return (<FormProvider {...form}><ViaticosFormContent {...props} /></FormProvider>);
-}
-
-function ViaticosFormContent({ onSubmit, isLoading }: ViaticosFormProps) {
+function ViaticosFormContent({ onSubmit, isLoading }: { onSubmit: (data: ViaticosData) => Promise<void>; isLoading?: boolean; }) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(true);
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
