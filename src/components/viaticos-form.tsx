@@ -114,11 +114,12 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     const { control, setValue } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-    const itemData = useWatch({ control, name: `items.${index}` });
+    const origen = useWatch({ control, name: `items.${index}.origen` });
+    const destino = useWatch({ control, name: `items.${index}.destino` });
+    const fechaSalida = useWatch({ control, name: `items.${index}.fechaSalida` });
+    const fechaRetorno = useWatch({ control, name: `items.${index}.fechaRetorno` });
 
     const calculateAndSetValues = useCallback(() => {
-        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
-
         if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
             return;
         }
@@ -147,13 +148,11 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
              setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
              setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
-    }, [index, itemData, setValue]);
+    }, [index, setValue, origen, destino, fechaSalida, fechaRetorno]);
 
     useEffect(() => {
-        if (itemData.origen && itemData.destino && itemData.fechaSalida && itemData.fechaRetorno) {
-            calculateAndSetValues();
-        }
-    }, [itemData.origen, itemData.destino, itemData.fechaSalida, itemData.fechaRetorno, calculateAndSetValues]);
+        calculateAndSetValues();
+    }, [calculateAndSetValues]);
 
     return (
       <Card className="p-4 relative">
