@@ -1,14 +1,15 @@
+
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
-import { useForm, useFieldArray, Controller, FormProvider, useWatch, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake, Calculator } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -25,7 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Progress } from "@/components/ui/progress";
 
 const Step1_Solicitante = () => {
-    const { control, getValues, setValue, formState: { errors } } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const [isSearching, setIsSearching] = useState(false);
     const { toast } = useToast();
     
@@ -105,64 +106,57 @@ const Step2_Descripcion = () => {
     );
 };
 
+const calculateAndSetValues = (
+    getValues: Function, 
+    setValue: Function, 
+    index: number
+) => {
+    const origen = getValues(`items.${index}.origen`);
+    const destino = getValues(`items.${index}.destino`);
+    const fechaSalida = getValues(`items.${index}.fechaSalida`);
+    const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
+    
+    if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
+    
+    const startDate = new Date(fechaSalida);
+    const endDate = new Date(fechaRetorno);
+    if (endDate < startDate) return;
 
-const ItineraryItemWatcher = ({ index }: { index: number }) => {
-    const { getValues, setValue, watch } = useFormContext<ViaticosData>();
+    const rates = getViaticoRates(destino, origen);
+    if (!rates) return;
+    
+    const days = differenceInCalendarDays(endDate, startDate) + 1;
+    const nights = days > 0 ? days - 1 : 0;
+    const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
 
-    const itemValues = watch([
-        `items.${index}.origen`,
-        `items.${index}.destino`,
-        `items.${index}.fechaSalida`,
-        `items.${index}.fechaRetorno`,
-    ]);
+    let newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) / 2;
+    let newViaticosSinPernoctar = 0;
+    let newTransporteUrbano = 0;
+    let newViaticoPernoctado = 0;
+    let newAlimentacion = 0;
 
-    useEffect(() => {
-        const [origen, destino, fechaSalida, fechaRetorno] = itemValues;
-        
-        if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
-        
-        const startDate = new Date(fechaSalida);
-        const endDate = new Date(fechaRetorno);
-        if (endDate < startDate) return;
+    if (isEqual(startDate, endDate)) {
+        newViaticosSinPernoctar = sinPernoctarRate || 0;
+    } else if (days > 1) {
+        newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+        newTransporteUrbano = 10000 * nights;
+        newAlimentacion = 30000 * nights;
+    }
 
-        const rates = getViaticoRates(destino, origen);
-        if (!rates) return;
-        
-        const days = differenceInCalendarDays(endDate, startDate) + 1;
-        const nights = days > 0 ? days - 1 : 0;
-        const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
-
-        let newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) / 2;
-        let newViaticosSinPernoctar = 0;
-        let newTransporteUrbano = 0;
-        let newViaticoPernoctado = 0;
-        let newAlimentacion = 0;
-
-        if (isEqual(startDate, endDate)) {
-            newViaticosSinPernoctar = sinPernoctarRate || 0;
-        } else if (days > 1) {
-            newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-            newTransporteUrbano = 10000 * nights;
-            newAlimentacion = 30000 * nights;
-        }
-
-        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
-        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
-    }, [itemValues, index, setValue]);
-
-    return null;
+    setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
+    setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
+    setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
+    setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
+    setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
 };
 
+
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
-    const { control } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
     return (
       <Card className="p-4 relative">
-          <ItineraryItemWatcher index={index} />
           <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
               <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
@@ -184,12 +178,18 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
               {(['transporteIntermunicipal', 'transporteUrbano', 'viaticoPernoctado', 'viaticosSinPernoctar', 'alimentacion'] as const).map(costField => (
                   <FormField key={costField} control={control} name={`items.${index}.${costField}`} render={({ field }) => (
                       <FormItem>
-                          <FormLabel className="capitalize">{costField.replace(/([A-Z])/g, ' $1').replace('Intermunicipal', 'Interm.')}</FormLabel>
+                          <FormLabel className="capitalize text-xxs sm:text-xs">{costField.replace(/([A-Z])/g, ' $1').replace('Intermunicipal', 'Interm.')}</FormLabel>
                           <FormControl><Input type="number" {...field} className="h-8 text-xs" /></FormControl>
                       </FormItem>
                   )} />
               ))}
           </div>
+           <div className="mt-4 flex justify-end">
+                <Button type="button" size="sm" onClick={() => calculateAndSetValues(getValues, setValue, index)}>
+                    <Calculator className="mr-2 h-4 w-4" />
+                    Calcular Tramo
+                </Button>
+            </div>
       </Card>
     );
 };
@@ -198,7 +198,7 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
 const Step3_Itinerario = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
-    const items = useWatch({ control, name: 'items' });
+    const items = useFormContext<ViaticosData>().watch('items');
 
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
@@ -206,11 +206,21 @@ const Step3_Itinerario = () => {
             return acc;
         }, { total: 0 });
     }, [items]);
-
-    useEffect(() => {
-        setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
-    }, [totals, setValue]);
-
+    
+    const handleAddTramo = () => {
+        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
+        append({ 
+            fechaSalida: lastItem ? addDays(lastItem.fechaRetorno || new Date(), 1) : new Date(), 
+            fechaRetorno: lastItem ? addDays(lastItem.fechaRetorno || new Date(), 2) : addDays(new Date(), 1), 
+            origen: lastItem ? lastItem.destino : '', 
+            destino: '', 
+            transporteIntermunicipal: 0, 
+            transporteUrbano: 0, 
+            viaticoPernoctado: 0, 
+            viaticosSinPernoctar: 0, 
+            alimentacion: 0 
+        });
+    };
 
     return (
         <CardContent className="space-y-4">
@@ -218,10 +228,9 @@ const Step3_Itinerario = () => {
                 <ItineraryItem key={field.id} index={index} remove={remove} />
             ))}
              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
-                <Button type="button" variant="outline" onClick={() => append({ fechaSalida: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 1), fechaRetorno: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 2), origen: getValues(`items.${fields.length - 1}.destino`), destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 })}>
+                <Button type="button" variant="outline" onClick={handleAddTramo}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
                 </Button>
-
                 <div className="w-full sm:w-auto">
                     <FormField control={control} name="valorEnLetras" render={({ field }) => (
                         <FormItem>
