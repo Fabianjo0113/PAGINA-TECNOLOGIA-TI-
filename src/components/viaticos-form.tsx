@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
-import { useForm, useFieldArray, Controller, useFormContext, FormProvider } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, useFormContext, FormProvider, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -67,18 +67,18 @@ const Step1_Solicitante = () => {
             )} />
             <div className="grid md:grid-cols-2 gap-4">
                 <FormField control={control} name="nombreTrabajador" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={control} name="cargoTrabajador" render={({ field }) => (
-                    <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
             <div className="grid md:grid-cols-2 gap-4">
                 <FormField control={control} name="dependencia" render={({ field }) => (
-                    <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={control} name="nombreSuperior" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre del Superior Inmediato</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Nombre del Superior Inmediato</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
         </CardContent>
@@ -100,28 +100,24 @@ const Step2_Descripcion = () => {
                     <FormMessage /></FormItem>
                 )} />
                  <FormField control={control} name="ciudadMunicipio" render={({ field }) => (
-                    <FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
             <FormField control={control} name="descripcion" render={({ field }) => (
-                <FormItem><FormLabel>Descripción del Viaje</FormLabel><FormControl><Textarea placeholder="Describe el motivo y propósito del viaje..." rows={5} {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Descripción del Viaje</FormLabel><FormControl><Textarea placeholder="Describe el motivo y propósito del viaje..." rows={5} {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
             )} />
         </CardContent>
     );
 };
 
-const Step3_Itinerario = () => {
-    const form = useFormContext<ViaticosData>();
-    const { control, getValues, setValue, watch, trigger } = form;
-    const { fields, append, remove } = useFieldArray({ control, name: "items" });
+const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
+    const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-    const calculateAndSetValues = useCallback((index: number) => {
-        const allItems = getValues('items');
-        if (!allItems || index >= allItems.length) return;
+    const itemData = useWatch({ control, name: `items.${index}` });
 
-        const currentItem = allItems[index];
-        const { origen, destino, fechaSalida, fechaRetorno } = currentItem;
+    const calculateAndSetValues = useCallback(() => {
+        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
 
         if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
             return;
@@ -132,8 +128,6 @@ const Step3_Itinerario = () => {
         const nights = days > 0 ? days - 1 : 0;
         
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
-        
-        const oficinasPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'EL CARMEN DE BOLIVAR', 'MAGANGUE'];
         
         setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
@@ -153,36 +147,51 @@ const Step3_Itinerario = () => {
              setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
              setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
-    }, [getValues, setValue]);
-
-    const items = watch('items');
-    const prevItemsRef = useRef(items);
+    }, [index, itemData, setValue]);
 
     useEffect(() => {
-        const prevItems = prevItemsRef.current;
-        if (items.length !== prevItems.length) {
-            prevItemsRef.current = items;
-            return;
-        }
+        calculateAndSetValues();
+    }, [itemData.origen, itemData.destino, itemData.fechaSalida, itemData.fechaRetorno, calculateAndSetValues]);
 
-        items.forEach((item, index) => {
-            const prevItem = prevItems[index];
-            if (
-                item.origen !== prevItem.origen ||
-                item.destino !== prevItem.destino ||
-                !isSameDay(new Date(item.fechaSalida || 0), new Date(prevItem.fechaSalida || 0)) ||
-                !isSameDay(new Date(item.fechaRetorno || 0), new Date(prevItem.fechaRetorno || 0))
-            ) {
-                 if (item.origen && item.destino && item.fechaSalida && item.fechaRetorno) {
-                    calculateAndSetValues(index);
-                }
-            }
-        });
-        
-        prevItemsRef.current = items;
+    return (
+      <Card className="p-4 relative">
+          <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
+              <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+          <div className="grid md:grid-cols-2 gap-4">
+              <FormField control={control} name={`items.${index}.origen`} render={({ field }) => (
+                   <FormItem><FormLabel>Origen</FormLabel><ComboboxField name={field.name} options={allLocationsOptions} placeholder="Seleccionar origen" /><FormMessage /></FormItem>
+              )} />
+              <FormField control={control} name={`items.${index}.destino`} render={({ field }) => (
+                  <FormItem><FormLabel>Destino</FormLabel><ComboboxField name={field.name} options={allLocationsOptions} placeholder="Seleccionar destino" /><FormMessage /></FormItem>
+              )} />
+              <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field }) => (
+                  <FormItem><FormLabel>Fecha Salida</FormLabel><DatePickerInPopover value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
+              )} />
+              <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field }) => (
+                  <FormItem><FormLabel>Fecha Retorno</FormLabel><DatePickerInPopover value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
+              )} />
+          </div>
+          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
+              {(['transporteIntermunicipal', 'transporteUrbano', 'viaticoPernoctado', 'viaticosSinPernoctar', 'alimentacion'] as const).map(costField => (
+                  <FormField key={costField} control={control} name={`items.${index}.${costField}`} render={({ field }) => (
+                      <FormItem>
+                          <FormLabel className="capitalize">{costField.replace(/([A-Z])/g, ' $1').replace('Intermunicipal', 'Interm.')}</FormLabel>
+                          <FormControl><Input type="number" {...field} className="h-8 text-xs" /></FormControl>
+                      </FormItem>
+                  )} />
+              ))}
+          </div>
+      </Card>
+    );
+};
 
-    }, [items, calculateAndSetValues]);
-    
+
+const Step3_Itinerario = () => {
+    const { control, getValues, setValue } = useFormContext<ViaticosData>();
+    const { fields, append, remove } = useFieldArray({ control, name: "items" });
+    const items = useWatch({ control, name: 'items' });
+
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
@@ -206,35 +215,7 @@ const Step3_Itinerario = () => {
     return (
         <CardContent className="space-y-4">
             {fields.map((field, index) => (
-                <Card key={field.id} className="p-4 relative">
-                    <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                    <div className="grid md:grid-cols-2 gap-4">
-                        <FormField control={control} name={`items.${index}.origen`} render={({ field }) => (
-                             <FormItem><FormLabel>Origen</FormLabel><ComboboxField name={field.name} options={allLocationsOptions} placeholder="Seleccionar origen" /><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={control} name={`items.${index}.destino`} render={({ field }) => (
-                            <FormItem><FormLabel>Destino</FormLabel><ComboboxField name={field.name} options={allLocationsOptions} placeholder="Seleccionar destino" /><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={control} name={`items.${index}.fechaSalida`} render={({ field }) => (
-                            <FormItem><FormLabel>Fecha Salida</FormLabel><DatePickerInPopover value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
-                        )} />
-                        <FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field }) => (
-                            <FormItem><FormLabel>Fecha Retorno</FormLabel><DatePickerInPopover value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
-                        )} />
-                    </div>
-                    <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
-                        {(['transporteIntermunicipal', 'transporteUrbano', 'viaticoPernoctado', 'viaticosSinPernoctar', 'alimentacion'] as const).map(costField => (
-                            <FormField key={costField} control={control} name={`items.${index}.${costField}`} render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="capitalize">{costField.replace(/([A-Z])/g, ' $1').replace('Intermunicipal', 'Interm.')}</FormLabel>
-                                    <FormControl><Input type="number" {...field} className="h-8 text-xs" /></FormControl>
-                                </FormItem>
-                            )} />
-                        ))}
-                    </div>
-                </Card>
+                <ItineraryItem key={field.id} index={index} remove={remove} />
             ))}
             <Button type="button" variant="outline" onClick={() => append({ fechaSalida: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 1), fechaRetorno: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 2), origen: getValues(`items.${fields.length - 1}.destino`), destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 })}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
@@ -376,14 +357,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     }, [form, initialData, isEditing]);
 
     const handleFormSubmit = async (data: ViaticosData) => {
-        if (onSubmit) {
-            const payload = {
-              ...data,
-              firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? '',
-              firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? '',
-            }
-            await onSubmit(payload);
+        if (!onSubmit) return;
+        
+        const payload = {
+          ...data,
+          firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '',
+          firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '',
         }
+        await onSubmit(payload);
     };
     
     const steps = [
