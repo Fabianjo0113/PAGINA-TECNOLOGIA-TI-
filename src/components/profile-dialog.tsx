@@ -25,15 +25,9 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { lideresDeProceso } from '@/lib/viaticos-data';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
-
-const lideresDeProceso = [
-  { nombre: 'DIANA CAROLINA GIRALDO ROSERO', cargo: 'COORDINADOR DE SOPORTE', area: 'GERENCIA DE TI' },
-  { nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ', cargo: 'ASISTENTE ADMINISTRATIVO', area: 'ADMINISTRATIVA' },
-  { nombre: 'NARVAEZ SAENZ ANGELA ESTHER', cargo: 'COORDINADORA REGIONAL BSUR', area: 'SERVICIOS' },
-  { nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES', cargo: 'ANALISTA DE OPERACIONES', area: 'OPERACIONES' },
-];
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -55,10 +49,11 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
     const [documentoIdentidad, setDocumentoIdentidad] = useState('');
     const [dependencia, setDependencia] = useState('');
     const [nombreSuperior, setNombreSuperior] = useState('');
+    const [cargoSuperior, setCargoSuperior] = useState('');
     
     const [initialData, setInitialData] = useState({
         firstName: '', lastName: '', cargo: '', phoneNumber: '', location: '', photoURL: null as string | null,
-        documentoIdentidad: '', dependencia: '', nombreSuperior: '',
+        documentoIdentidad: '', dependencia: '', nombreSuperior: '', cargoSuperior: '',
     });
 
     const [imageFile, setImageFile] = useState<File | null>(null);
@@ -81,7 +76,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
                     const userDocSnap = await getDoc(userDocRef);
                     let profileData = {
                         phoneNumber: currentUser.phoneNumber || '', cargo: '', location: '', firstName: '',
-                        lastName: '', documentoIdentidad: '', dependencia: '', nombreSuperior: '',
+                        lastName: '', documentoIdentidad: '', dependencia: '', nombreSuperior: '', cargoSuperior: '',
                     };
                     if (userDocSnap.exists()) {
                         const userData = userDocSnap.data();
@@ -99,6 +94,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
                     setDocumentoIdentidad(profileData.documentoIdentidad);
                     setDependencia(profileData.dependencia);
                     setNombreSuperior(profileData.nombreSuperior);
+                    setCargoSuperior(profileData.cargoSuperior);
                     setInitialData({ ...profileData, photoURL: currentUser.photoURL });
                 } catch (error) {
                     console.error("Error fetching user profile data:", error);
@@ -108,6 +104,15 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
         });
         return () => unsubscribe();
     }, []);
+
+    useEffect(() => {
+        if (nombreSuperior) {
+            const lider = lideresDeProceso.find(l => l.nombre === nombreSuperior);
+            setCargoSuperior(lider ? lider.cargo : '');
+        } else {
+            setCargoSuperior('');
+        }
+    }, [nombreSuperior]);
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -134,7 +139,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
             const userDocRef = doc(db, "users", user.uid);
             const dataToSave = {
                 firstName, lastName, displayName: newDisplayName, photoURL: photoURL || '', phoneNumber, location,
-                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', documentoIdentidad, dependencia, nombreSuperior,
+                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', documentoIdentidad, dependencia, nombreSuperior, cargoSuperior,
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
             toast({ title: "Perfil Actualizado", description: "Tus datos han sido actualizados." });
@@ -160,6 +165,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
         setDocumentoIdentidad(initialData.documentoIdentidad);
         setDependencia(initialData.dependencia);
         setNombreSuperior(initialData.nombreSuperior);
+        setCargoSuperior(initialData.cargoSuperior);
         setImageFile(null);
         setIsEditing(false);
     };
@@ -196,7 +202,19 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
                    <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} /></div><div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} /></div></div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/></div><div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div></div>
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="cargo">Cargo</Label><Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/></div><div className="space-y-2"><Label htmlFor="dependencia">Dependencia</Label><Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/></div></div>
-                    <div className="space-y-2"><Label htmlFor="nombreSuperior">Nombre Superior</Label><Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}><SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar superior" /></SelectTrigger><SelectContent>{lideresDeProceso.map(lider => (<SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre} - ({lider.area})</SelectItem>))}</SelectContent></Select></div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="nombreSuperior">Nombre Superior</Label>
+                            <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
+                                <SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar superior" /></SelectTrigger>
+                                <SelectContent>{lideresDeProceso.map(lider => (<SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre}</SelectItem>))}</SelectContent>
+                            </Select>
+                        </div>
+                         <div className="space-y-2">
+                           <Label htmlFor="cargoSuperior">Cargo Superior</Label>
+                           <Input id="cargoSuperior" value={cargoSuperior} readOnly disabled className="bg-muted" />
+                        </div>
+                    </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/></div><div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/></div></div>
                 </div>
             </div>

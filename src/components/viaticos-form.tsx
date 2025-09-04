@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, viaticosData, lideresDeProceso } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { findInventarioByCedula, getUserProfile } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -162,33 +162,18 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
     );
 };
 
-const defaultFormValues: ViaticosData = {
-    fecha: new Date(),
-    nombreTrabajador: '',
-    documentoIdentidad: '',
-    cargo: '',
-    dependencia: '',
-    nombreSuperior: '',
-    regional: '',
-    ciudadMunicipio: '',
-    descripcion: '',
-    items: [],
-    valorEnLetras: '',
-    status: 'Pendiente',
-    firmaSolicitanteNombre: '',
-    firmaSolicitanteFirma: '',
-    firmaAutorizaNombre: '',
-    firmaAutorizaFirma: '',
-};
-
-export function ViaticosForm({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
+    initialData?: Partial<ViaticosData>;
+    onSubmit?: (data: ViaticosData) => Promise<void>;
+    isLoading?: boolean;
+}) {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData ? {
             ...initialData,
             fecha: initialData?.fecha ? new Date(initialData.fecha) : new Date(),
         } : {
-            ...defaultFormValues,
+            fecha: new Date(),
             items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
         },
     });
@@ -200,8 +185,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
     const [isSearching, setIsSearching] = useState(false);
     
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
-    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
-
+    
     const allLocationsOptions = useMemo(() => 
         [...new Map(viaticosData.map((item) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()].sort((a,b) => a.label.localeCompare(b.label)),
         []
@@ -227,6 +211,18 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
           ),
         []
     );
+
+    const liderOptions = useMemo(() => lideresDeProceso.map(l => ({ value: l.nombre, label: l.nombre })), []);
+    const superiorSeleccionado = watch('nombreSuperior');
+
+    useEffect(() => {
+        if (superiorSeleccionado) {
+            const lider = lideresDeProceso.find(l => l.nombre === superiorSeleccionado);
+            if (lider) {
+                setValue('cargoSuperior', lider.cargo);
+            }
+        }
+    }, [superiorSeleccionado, setValue]);
 
     useEffect(() => {
       const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -273,7 +269,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
         const finalData = {
             ...data,
             firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '',
-            firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '',
+            // We don't handle autoriza signature here, it will be done in the status update action
         };
         onSubmit(finalData);
     };
@@ -355,6 +351,24 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                                 </FormItem>
                             )} />
                         </div>
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <FormField control={control} name="nombreSuperior" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre Superior</FormLabel>
+                                     <Combobox
+                                        options={liderOptions}
+                                        placeholder="Seleccionar líder de proceso"
+                                        {...field}
+                                     />
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                             <FormField control={control} name="cargoSuperior" render={({ field }) => (
+                                <FormItem><FormLabel>Cargo del Superior</FormLabel>
+                                    <FormControl><Input {...field} readOnly className="bg-muted" /></FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        </div>
                     </CardContent>
                 </Card>
 
@@ -408,9 +422,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                 </Card>
                 
                  <Card>
-                    <CardHeader><CardTitle>Firmas y Revisión</CardTitle></CardHeader>
-                    <CardContent className="grid md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
+                    <CardHeader><CardTitle>Firma del Solicitante</CardTitle></CardHeader>
+                    <CardContent>
+                       <div className="space-y-2">
                             <FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (
                                 <FormItem><FormLabel>Nombre Solicitante</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
@@ -418,16 +432,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                                 <FormLabel>Firma Solicitante</FormLabel>
                                 <SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
                                 <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button>
-                            </div>
-                        </div>
-                        <div className="space-y-2">
-                             <FormField control={control} name="nombreSuperior" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                             <div>
-                                <FormLabel>Firma Superior que Autoriza</FormLabel>
-                                <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
-                                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button>
                             </div>
                         </div>
                     </CardContent>
@@ -442,3 +446,4 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
         </FormProvider>
     );
 }
+

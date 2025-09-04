@@ -1,4 +1,5 @@
 
+
 export const nomenclatureData = [
     { item: 1, cargo: "ANALISTA DE TI", nom: "ANA-DTI" },
     { item: 2, cargo: "ANALISTA DE CONTABILIDAD", nom: "ANA-CON" },
@@ -304,6 +305,13 @@ export const auxiliaresPorRegional: Record<string, string> = {
     'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
     'MAGDALENA': 'Elkin Damian Gomez Fuentes',
 };
+
+export const lideresDeProceso = [
+  { nombre: 'DIANA CAROLINA GIRALDO ROSERO', cargo: 'COORDINADOR DE SOPORTE', area: 'GERENCIA DE TI' },
+  { nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ', cargo: 'ASISTENTE ADMINISTRATIVO', area: 'ADMINISTRATIVA' },
+  { nombre: 'NARVAEZ SAENZ ANGELA ESTHER', cargo: 'COORDINADORA REGIONAL BSUR', area: 'SERVICIOS' },
+  { nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES', cargo: 'ANALISTA DE OPERACIONES', area: 'OPERACIONES' },
+];
 
 export const viaticosData = [
   // BOLIVAR NORTE

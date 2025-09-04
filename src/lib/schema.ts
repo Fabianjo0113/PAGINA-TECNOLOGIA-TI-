@@ -350,6 +350,7 @@ export const UserProfileSchema = z.object({
   documentoIdentidad: z.string().optional(),
   dependencia: z.string().optional(),
   nombreSuperior: z.string().optional(),
+  cargoSuperior: z.string().optional(),
   cargo: z.string().optional(),
   phoneNumber: z.string().optional(),
   location: z.string().optional(),
@@ -387,6 +388,7 @@ export const ViaticosDataSchema = z.object({
   cargo: z.string().min(1, 'Cargo es requerido.'),
   dependencia: z.string().optional().default(''),
   nombreSuperior: z.string().min(1, 'Nombre del superior es requerido.'),
+  cargoSuperior: z.string().optional().default(''),
   descripcion: z.string().min(1, 'La descripción es requerida.'),
   
   items: z.array(ViaticoItemSchema).min(1, 'Debe agregar al menos un item de viático.'),
