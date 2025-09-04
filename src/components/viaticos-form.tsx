@@ -97,7 +97,6 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
         setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
     };
     
-    // Watch for changes and auto-calculate
     const watchedFields = watch([`items.${index}.origen`, `items.${index}.destino`, `items.${index}.fechaSalida`, `items.${index}.fechaRetorno`]);
     useEffect(() => {
         calculateValues();
@@ -203,6 +202,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
             setValue('dependencia', profile.dependencia || '', { shouldValidate: true });
             setValue('nombreSuperior', profile.nombreSuperior || '', { shouldValidate: true });
             setValue('firmaSolicitanteNombre', profile.displayName || user.displayName || '', { shouldValidate: true });
+            setValue('ciudadMunicipio', profile.location || '', { shouldValidate: true });
           }
         }
       });
@@ -396,5 +396,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
         </FormProvider>
     );
 }
-
-    
