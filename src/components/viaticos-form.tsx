@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect, useCallback, useState } from 'react';
+import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
@@ -401,7 +401,7 @@ const ViaticosFormContent = ({ isLoading }: { isLoading?: boolean; }) => {
     );
 }
 
-const defaultFormValues: Partial<ViaticosData> = {
+const defaultFormValues: ViaticosData = {
     fecha: new Date(),
     nombreTrabajador: '',
     documentoIdentidad: '',
