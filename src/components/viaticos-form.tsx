@@ -25,6 +25,66 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
+const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
+    const { control } = useFormContext<ViaticosData>();
+    const [open, setOpen] = useState(false);
+
+    return (
+        <FormField
+            control={control}
+            name={name as any}
+            render={({ field }) => (
+                <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}>
+                                {field.value ? options.find(o => o.value === field.value)?.label : placeholder}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput placeholder="Buscar..." />
+                            <CommandList>
+                                <CommandEmpty>No se encontraron resultados.</CommandEmpty>
+                                <CommandGroup>
+                                    {options.map((option, index) => (
+                                        <CommandItem value={option.value} key={`${option.value}-${index}`} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
+                                            <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
+                                            {option.label}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
+            )}
+        />
+    );
+};
+
+const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onChange: (date: Date | undefined) => void }) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <FormControl>
+                    <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !value && "text-muted-foreground")}>
+                        {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                </FormControl>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={value} onSelect={(date) => { onChange(date); setOpen(false); }} initialFocus />
+            </PopoverContent>
+        </Popover>
+    );
+};
+
+
 const Step1_Solicitante = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const [isSearching, setIsSearching] = useState(false);
@@ -63,7 +123,7 @@ const Step1_Solicitante = () => {
                     <FormMessage />
                 </FormItem>
             )} />
-             <div className="grid md:grid-cols-4 gap-4">
+             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <FormField control={control} name="nombreTrabajador" render={({ field }) => (
                     <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>
                 )} />
@@ -88,11 +148,7 @@ const Step2_Descripcion = () => {
             <div className="grid md:grid-cols-2 gap-4">
                 <FormField control={control} name="fecha" render={({ field }) => (
                     <FormItem><FormLabel>Fecha de Solicitud</FormLabel>
-                    <Popover><PopoverTrigger asChild>
-                        <FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                            {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Selecciona una fecha</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button></FormControl>
-                    </PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover>
+                    <DatePickerInPopover value={field.value} onChange={field.onChange} />
                     <FormMessage /></FormItem>
                 )} />
                  <FormField control={control} name="ciudadMunicipio" render={({ field }) => (
@@ -283,19 +339,10 @@ const Step4_Firmas = ({ solicitanteSignatureRef, autorizaSignatureRef }: { solic
     );
 };
 
-const formatCurrency = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return '$ 0';
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-};
-
 interface ViaticosFormProps {
-  onSubmit: (data: ViaticosData) => Promise<void>;
-  isLoading?: boolean;
+    onSubmit: (data: ViaticosData) => Promise<void>;
+    isLoading?: boolean;
+    initialData?: Partial<ViaticosData>;
 }
 
 const ViaticosFormContent = ({ onSubmit, isLoading }: ViaticosFormProps) => {
@@ -375,7 +422,7 @@ const ViaticosFormContent = ({ onSubmit, isLoading }: ViaticosFormProps) => {
                 <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
             </CardHeader>
             
-            <form onSubmit={handleSubmit(handleFinalSubmit)}>
+            <form onSubmit={handleSubmit(handleFinalSubmit)} id="viaticos-form-id">
                  <div className="min-h-[300px]">
                     {currentStep === 0 && <Step1_Solicitante />}
                     {currentStep === 1 && <Step2_Descripcion />}
@@ -392,7 +439,7 @@ const ViaticosFormContent = ({ onSubmit, isLoading }: ViaticosFormProps) => {
                             Siguiente <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     ) : (
-                         <Button type="submit" disabled={isLoading}>
+                         <Button type="submit" form="viaticos-form-id" disabled={isLoading}>
                              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                              Guardar Formato de Viáticos
                          </Button>
@@ -411,61 +458,12 @@ export function ViaticosForm(props: ViaticosFormProps) {
     return (<FormProvider {...form}><ViaticosFormContent {...props} /></FormProvider>);
 }
 
-const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
-    const { control } = useFormContext<ViaticosData>();
-    const [open, setOpen] = useState(false);
-
-    return (
-        <FormField
-            control={control}
-            name={name as any}
-            render={({ field }) => (
-                <Popover open={open} onOpenChange={setOpen}>
-                    <PopoverTrigger asChild>
-                        <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}>
-                                {field.value ? options.find(o => o.value === field.value)?.label : placeholder}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                        </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                            <CommandInput placeholder="Buscar..." />
-                            <CommandList>
-                                <CommandEmpty>No se encontraron resultados.</CommandEmpty>
-                                <CommandGroup>
-                                    {options.map((option, index) => (
-                                        <CommandItem value={option.value} key={`${option.value}-${index}`} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
-                                            <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
-                                            {option.label}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-            )}
-        />
-    );
-};
-
-const DatePickerInPopover = ({ value, onChange }: { value: Date | undefined, onChange: (date: Date | undefined) => void }) => {
-    const [open, setOpen] = useState(false);
-    return (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-                <FormControl>
-                    <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !value && "text-muted-foreground")}>
-                        {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                </FormControl>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-                <Calendar mode="single" selected={value} onSelect={(date) => { onChange(date); setOpen(false); }} initialFocus />
-            </PopoverContent>
-        </Popover>
-    );
+const formatCurrency = (value: number | undefined | null) => {
+    if (value === undefined || value === null) return '$ 0';
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(value);
 };
