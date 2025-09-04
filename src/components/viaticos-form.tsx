@@ -151,8 +151,8 @@ const Step3_Itinerario = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const items = useWatch({ control, name: 'items' });
-    const prevItemsRef = useRef<ViaticosData['items']>();
-
+    const prevItemsRef = useRef<string | undefined>();
+    
     const calculateAndSetValues = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
         if (!item || !item.origen || !item.destino || !item.fechaSalida || !item.fechaRetorno || new Date(item.fechaRetorno) < new Date(item.fechaSalida)) {
@@ -165,7 +165,8 @@ const Step3_Itinerario = () => {
         
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
         
-        setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0), { shouldDirty: true });
+        // This is a one-way trip, so we take half of the round trip value.
+        setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
         if (days === 1) {
              setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
@@ -186,26 +187,15 @@ const Step3_Itinerario = () => {
     }, [getValues, setValue]);
 
     useEffect(() => {
-        if (!items || !prevItemsRef.current) {
-            prevItemsRef.current = items;
-            return;
-        }
-
-        items.forEach((item, index) => {
-            const prevItem = prevItemsRef.current?.[index];
-            if (!prevItem) return;
-
-            const hasChanged = item.origen !== prevItem.origen ||
-                               item.destino !== prevItem.destino ||
-                               !isEqual(new Date(item.fechaSalida || 0), new Date(prevItem.fechaSalida || 0)) ||
-                               !isEqual(new Date(item.fechaRetorno || 0), new Date(prevItem.fechaRetorno || 0));
-
-            if (hasChanged) {
+        const currentItemsString = JSON.stringify(items?.map(i => ({origen: i.origen, destino: i.destino, fechaSalida: i.fechaSalida, fechaRetorno: i.fechaRetorno})));
+        
+        if(currentItemsString !== prevItemsRef.current) {
+            items?.forEach((_, index) => {
                 calculateAndSetValues(index);
-            }
-        });
-
-        prevItemsRef.current = items;
+            });
+        }
+        
+        prevItemsRef.current = currentItemsString;
     }, [items, calculateAndSetValues]);
 
     const totals = React.useMemo(() => {
