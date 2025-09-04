@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
@@ -16,7 +15,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, viaticosData, lideresDeProceso } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findInventarioByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -183,7 +182,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map((item) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()].sort((a,b) => a.label.localeCompare(b.label)),
+        viaticosData.map((item) => ({ label: item.municipio, value: item.municipio })).sort((a,b) => a.label.localeCompare(b.label)),
         []
     );
 
@@ -279,61 +278,77 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-                <Table className="w-full border">
-                  <TableHeader><TableRow><TableHead colSpan={4} className="text-center font-bold text-lg bg-muted">FORMATO DE VIATICOS Y TRANSPORTE</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    <TableRow><TableCell className="font-semibold">REGIONAL:</TableCell><TableCell><FormField control={control} name="regional" render={({ field }) => (<Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} />)} /></TableCell>
-                      <TableCell className="font-semibold">CIUDAD/MUNICIPIO:</TableCell><TableCell><FormField control={control} name="ciudadMunicipio" render={({ field }) => (<Input {...field} />)} /></TableCell>
-                    </TableRow>
-                    <TableRow><TableCell className="font-semibold">FECHA:</TableCell><TableCell colSpan={3}><FormField control={control} name="fecha" render={({ field }) => (<DatePicker {...field} />)} /></TableCell></TableRow>
-                    <TableRow><TableCell className="font-semibold">Nombre del trabajador:</TableCell><TableCell colSpan={3}><FormField control={control} name="nombreTrabajador" render={({ field }) => (<Input {...field} />)} /></TableCell></TableRow>
-                    <TableRow><TableCell className="font-semibold">Documento de Identidad:</TableCell><TableCell colSpan={3}><FormField control={control} name="documentoIdentidad" render={({ field }) => (
-                      <div className="flex gap-2"><FormControl><Input {...field} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div>
-                    )} /></TableCell></TableRow>
-                    <TableRow><TableCell className="font-semibold">Cargo:</TableCell><TableCell colSpan={3}><FormField control={control} name="cargo" render={({ field }) => (<Input {...field} />)} /></TableCell></TableRow>
-                    <TableRow><TableCell className="font-semibold">Dependencia/área:</TableCell><TableCell colSpan={3}><FormField control={control} name="dependencia" render={({ field }) => (<Combobox options={dependenciaOptions} placeholder="Seleccionar dependencia" {...field} />)} /></TableCell></TableRow>
-                    <TableRow><TableCell className="font-semibold">Nombre superior inmediato:</TableCell><TableCell colSpan={3}><FormField control={control} name="nombreSuperior" render={({ field }) => (<Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} />)} /></TableCell></TableRow>
-                    <TableRow><TableCell className="font-semibold">Cargo del Superior:</TableCell><TableCell colSpan={3}><FormField control={control} name="cargoSuperior" render={({ field }) => (<Input {...field} readOnly className="bg-muted"/>)} /></TableCell></TableRow>
-                    <TableRow><TableCell className="font-semibold align-top">Descripción</TableCell><TableCell colSpan={3}><FormField control={control} name="descripcion" render={({ field }) => (<Textarea {...field} rows={3} />)} /></TableCell></TableRow>
-                  </TableBody>
-                </Table>
-
-                 <div className="overflow-x-auto">
-                    <Table className="w-full border">
-                        <TableHeader>
-                            <TableRow className="[&_th]:p-1 [&_th]:text-center">
-                                <TableHead>Fecha de salida</TableHead><TableHead>Fecha de retorno</TableHead><TableHead>Origen</TableHead><TableHead>Destino</TableHead><TableHead>T. Interm.</TableHead>
-                                <TableHead>T. Urbano</TableHead><TableHead>V. Pernoctado</TableHead><TableHead>V. sin Pernoctar</TableHead><TableHead>Alimentación</TableHead><TableHead>Total</TableHead><TableHead></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={false} allLocationsOptions={allLocationsOptions}/>)}
-                        </TableBody>
-                        <TableFooter>
-                            <TableRow className="bg-muted/50 font-bold [&>td]:p-1 [&>td]:text-right"><TableCell colSpan={4} className="text-center">Total</TableCell>
-                                <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell><TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
-                                <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell><TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
-                                <TableCell>{formatCurrency(totals.alimentacion)}</TableCell><TableCell>{formatCurrency(totals.total)}</TableCell><TableCell></TableCell>
-                            </TableRow>
-                        </TableFooter>
-                    </Table>
-                </div>
-                <Button type="button" variant="outline" onClick={handleAddTramo} className="w-full"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
-                <FormField control={control} name="valorEnLetras" render={({ field }) => (<FormItem><FormLabel>Valor en letras:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
                 
-                <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma Solicitante:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
-                        <Button type="button" variant="ghost" size="sm" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button>
-                    </div>
-                     <div className="space-y-2">
-                        <FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma de quien autoriza:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" />
-                        <Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button>
-                    </div>
-                </div>
+                <Card><CardHeader><CardTitle>Información General</CardTitle><CardDescription>Detalles del solicitante y la solicitud.</CardDescription></CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
+                            <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker {...field} /></FormItem>)} />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card><CardHeader><CardTitle>Información del Solicitante</CardTitle></CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="grid md:grid-cols-2 gap-4">
+                           <FormField control={control} name="documentoIdentidad" render={({ field }) => (
+                            <FormItem><FormLabel>Documento de Identidad</FormLabel><div className="flex gap-2"><FormControl><Input {...field} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
+                           )} />
+                           <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><Combobox options={dependenciaOptions} placeholder="Seleccionar dependencia" {...field} /><FormMessage /></FormItem>)} />
+                        </div>
+                         <div className="grid md:grid-cols-2 gap-4">
+                           <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
+                           <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                        </div>
+                        <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormMessage /></FormItem>)} />
+                    </CardContent>
+                </Card>
+                
+                <Card>
+                    <CardHeader><CardTitle>Itinerario y Costos</CardTitle><CardDescription>Detalla los tramos del viaje. Los costos se calcularán automáticamente.</CardDescription></CardHeader>
+                    <CardContent className="overflow-x-auto">
+                        <Table className="w-full border">
+                            <TableHeader><TableRow className="[&_th]:p-1 [&_th]:text-center bg-muted">
+                                <TableHead className="min-w-[180px]">Fecha de salida</TableHead><TableHead className="min-w-[180px]">Fecha de retorno</TableHead>
+                                <TableHead className="min-w-[200px]">Origen</TableHead><TableHead className="min-w-[200px]">Destino</TableHead>
+                                <TableHead className="min-w-[120px]">T. Interm.</TableHead><TableHead className="min-w-[120px]">T. Urbano</TableHead>
+                                <TableHead className="min-w-[120px]">V. Pernoctado</TableHead><TableHead className="min-w-[120px]">V. sin Pernoctar</TableHead>
+                                <TableHead className="min-w-[120px]">Alimentación</TableHead><TableHead className="min-w-[120px]">Total</TableHead><TableHead></TableHead>
+                            </TableRow></TableHeader>
+                            <TableBody>{fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={false} allLocationsOptions={allLocationsOptions}/>)}</TableBody>
+                            <TableFooter>
+                                <TableRow className="bg-muted/80 font-bold [&>td]:p-1 [&>td]:text-right">
+                                    <TableCell colSpan={4} className="text-center">Total</TableCell>
+                                    <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell><TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
+                                    <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell><TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
+                                    <TableCell>{formatCurrency(totals.alimentacion)}</TableCell><TableCell>{formatCurrency(totals.total)}</TableCell><TableCell></TableCell>
+                                </TableRow>
+                            </TableFooter>
+                        </Table>
+                         <Button type="button" variant="outline" onClick={handleAddTramo} className="w-full mt-4"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader><CardTitle>Valor Total</CardTitle></CardHeader>
+                    <CardContent>
+                        <FormField control={control} name="valorEnLetras" render={({ field }) => (<FormItem><FormLabel>Valor en letras:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader><CardTitle>Firmas de Aprobación</CardTitle></CardHeader>
+                    <CardContent className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2"><FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma Solicitante:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button></div>
+                        <div className="space-y-2"><FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma de quien autoriza:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button></div>
+                    </CardContent>
+                </Card>
 
                  <div className="flex justify-end pt-4">
                     <Button size="lg" type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Formato</Button>
