@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { useForm, useFieldArray, Controller, FormProvider } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -153,7 +153,7 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     );
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) {
+export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) => {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: {
@@ -197,7 +197,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
         setIsSearching(false);
         if (result) {
             setValue("nombreTrabajador", result.responsable || '', { shouldValidate: true });
-            setValue("cargoTrabajador", result.cargo || '', { shouldValidate: true });
+            setValue("cargo", result.cargo || '', { shouldValidate: true });
             setValue("dependencia", result.dependencia || '', { shouldValidate: true });
             setValue("regional", result.regional || '', { shouldValidate: true });
             setValue("ciudadMunicipio", result.ubicacion || '', { shouldValidate: true });
@@ -276,7 +276,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
                             <FormField control={control} name="nombreTrabajador" render={({ field }) => (
                                 <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
-                            <FormField control={control} name="cargoTrabajador" render={({ field }) => (
+                            <FormField control={control} name="cargo" render={({ field }) => (
                                 <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                              <FormField control={control} name="dependencia" render={({ field }) => (
