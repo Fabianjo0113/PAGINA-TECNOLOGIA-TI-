@@ -1,12 +1,14 @@
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils, Search } from 'lucide-react';
+import { Plane, Bus, Utensils, Search, Edit } from 'lucide-react';
 import { viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -83,11 +85,15 @@ export default function TablaViaticosPage() {
             </div>
         </div>
         <Card>
-            <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-                <Plane />
-                <span>Tarifas de Viáticos y Transporte</span>
-            </CardTitle>
+            <CardHeader className="flex flex-row justify-between items-center">
+              <CardTitle className="flex items-center gap-2">
+                  <Plane />
+                  <span>Tabla Principal de Viáticos</span>
+              </CardTitle>
+              <Button disabled>
+                <Edit className="mr-2 h-4 w-4" />
+                Gestionar Tarifas
+              </Button>
             </CardHeader>
             <CardContent>
             <div className="overflow-auto relative">
@@ -216,3 +222,4 @@ export default function TablaViaticosPage() {
     </div>
   );
 }
+
