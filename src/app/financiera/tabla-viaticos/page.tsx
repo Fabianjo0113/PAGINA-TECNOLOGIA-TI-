@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plane, Bus, Utensils, Search, Edit, Loader2, Check, ChevronsUpDown, PlusCircle } from 'lucide-react';
-import { viaticosData, transporteUrbanoData, alimentacionData, getViaticoRates, type RateTuple } from '@/lib/viaticos-data';
+import { viaticosData, transporteUrbanoData, alimentacionData, getViaticoRates } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { saveViaticoRate, getViaticoRates as getDbRates } from '@/lib/actions';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -52,33 +51,20 @@ export default function TablaViaticosPage() {
   };
   const [formData, setFormData] = useState(initialFormData);
 
-  const [viaticosDataState, setViaticosDataState] = useState<typeof viaticosData>([]);
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
-  const [loadingRates, setLoadingRates] = useState(true);
 
-  const fetchRates = async () => {
-    setLoadingRates(true);
-    const rates = await getDbRates();
-    setViaticosDataState(rates);
-    setLoadingRates(false);
-  }
-  
-  useEffect(() => {
-    fetchRates();
-  }, []);
-  
   const allMunicipios = useMemo(() => 
-    [...new Set(viaticosDataState.map(item => item.municipio))]
+    [...new Set(viaticosData.map(item => item.municipio))]
     .sort()
-    .map(m => ({ label: m, value: m })), [viaticosDataState]);
+    .map(m => ({ label: m, value: m })), []);
     
-  const uniqueSections = useMemo(() => [...new Set(viaticosDataState.map(item => (item as any).section || 'INDEFINIDO'))], [viaticosDataState]);
+  const uniqueSections = useMemo(() => [...new Set(viaticosData.map(item => (item as any).section || 'INDEFINIDO'))], []);
 
   // Effect to auto-fill form when selecting an existing municipality and origin
   useEffect(() => {
     if (formData.municipio && formData.origen) {
-      const existingEntry = viaticosDataState.find(item => item.municipio.toUpperCase() === formData.municipio.toUpperCase());
+      const existingEntry = viaticosData.find(item => item.municipio.toUpperCase() === formData.municipio.toUpperCase());
       if (existingEntry) {
           const rates = getViaticoRates(formData.municipio, formData.origen);
           setFormData(prev => ({
@@ -90,49 +76,35 @@ export default function TablaViaticosPage() {
           }));
       }
     }
-  }, [formData.municipio, formData.origen, viaticosDataState]);
+  }, [formData.municipio, formData.origen]);
 
   const handleSaveRate = async () => {
     setIsSaving(true);
-    
-    const rateData = {
-        municipio: formData.municipio.toUpperCase(),
-        origen: formData.origen.toLowerCase().replace(/ /g, '') as any,
-        pernoctado: formData.pernoctado ? parseInt(formData.pernoctado, 10) : undefined,
-        sinPernoctar: formData.sinPernoctar ? parseInt(formData.sinPernoctar, 10) : undefined,
-        transporte: formData.transporte ? parseInt(formData.transporte, 10) : undefined,
-        section: formData.section
-    };
-
-    const result = await saveViaticoRate(rateData);
-    
-    if (result.success) {
-        toast({ title: "Tarifa Guardada", description: `La tarifa para ${formData.municipio} desde ${formData.origen} ha sido guardada.`});
-        await fetchRates(); // Refresh data
+    // Placeholder for saving logic. In a real scenario, this would
+    // call a server action to update the data source.
+    setTimeout(() => {
+        toast({ title: "Función en Desarrollo", description: `La capacidad de guardar nuevas tarifas se está implementando.`});
         setIsManageRatesOpen(false);
-    } else {
-        toast({ title: "Error", description: result.error, variant: "destructive" });
-    }
-
-    setIsSaving(false);
+        setIsSaving(false);
+    }, 1000);
   };
 
   const filteredGroupedData = useMemo(() => {
-    const grouped = viaticosDataState.reduce((acc, item) => {
+    const grouped = viaticosData.reduce((acc, item) => {
       const section = (item as any).section || 'INDEFINIDO';
       if (!acc[section]) {
         acc[section] = [];
       }
       acc[section].push(item);
       return acc;
-    }, {} as Record<string, typeof viaticosDataState>);
+    }, {} as Record<string, typeof viaticosData>);
   
     if (!searchTerm) {
       return grouped;
     }
 
     const lowercasedFilter = searchTerm.toLowerCase();
-    const filtered: Record<string, typeof viaticosDataState> = {};
+    const filtered: Record<string, typeof viaticosData> = {};
 
     for (const section in grouped) {
       const matchingItems = grouped[section].filter(item =>
@@ -144,7 +116,7 @@ export default function TablaViaticosPage() {
     }
     return filtered;
 
-  }, [searchTerm, viaticosDataState]);
+  }, [searchTerm]);
 
   useEffect(() => {
     if (searchTerm) {
@@ -348,7 +320,7 @@ export default function TablaViaticosPage() {
                     ) : (
                         <TableRow>
                             <TableCell colSpan={cities.length * 3 + 1} className="text-center h-24 text-muted-foreground">
-                                {loadingRates ? 'Cargando tarifas...' : `No se encontraron municipios que coincidan con "${searchTerm}".`}
+                                {`No se encontraron municipios que coincidan con "${searchTerm}".`}
                             </TableCell>
                         </TableRow>
                     )}
