@@ -4,7 +4,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils, Search, Edit, Loader2, Check, ChevronsUpDown } from 'lucide-react';
+import { Plane, Bus, Utensils, Search, Edit, Loader2, Check, ChevronsUpDown, PlusCircle } from 'lucide-react';
 import { viaticosData as staticViaticosData, transporteUrbanoData, alimentacionData, getViaticoRates, type RateTuple } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -190,11 +190,17 @@ export default function TablaViaticosPage() {
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Gestionar Tarifas de Viáticos</DialogTitle>
-                      <DialogDescription>
-                        Añada o actualice las tarifas para un municipio y origen específicos.
-                      </DialogDescription>
+                    <DialogHeader className="flex-row justify-between items-center">
+                        <div>
+                            <DialogTitle>Gestionar Tarifas de Viáticos</DialogTitle>
+                            <DialogDescription>
+                                Añada o actualice las tarifas para un municipio y origen específicos.
+                            </DialogDescription>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={() => setFormData(initialFormData)}>
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          Nuevo Municipio
+                        </Button>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                        <div className="grid grid-cols-4 items-center gap-4">
