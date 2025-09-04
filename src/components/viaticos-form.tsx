@@ -111,11 +111,12 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-    const itemData = useWatch({ control, name: `items.${index}`});
+    const origen = useWatch({ control, name: `items.${index}.origen` });
+    const destino = useWatch({ control, name: `items.${index}.destino` });
+    const fechaSalida = useWatch({ control, name: `items.${index}.fechaSalida` });
+    const fechaRetorno = useWatch({ control, name: `items.${index}.fechaRetorno` });
 
-    const calculateAndSetValues = useCallback(() => {
-        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
-
+    const calculateAndSetValues = useCallback((origen: any, destino: any, fechaSalida: any, fechaRetorno: any) => {
         if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
             return;
         }
@@ -126,7 +127,6 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
         
-        // This is a one-way trip, so we take half of the round trip value.
         setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
 
         if (days === 1) {
@@ -145,11 +145,11 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
              setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
              setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
-    }, [itemData, index, setValue]);
+    }, [index, setValue]);
     
     useEffect(() => {
-        calculateAndSetValues();
-    }, [calculateAndSetValues]);
+        calculateAndSetValues(origen, destino, fechaSalida, fechaRetorno);
+    }, [origen, destino, fechaSalida, fechaRetorno, calculateAndSetValues]);
 
     
     return (
@@ -157,7 +157,7 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
           <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
               <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <FormField control={control} name={`items.${index}.origen`} render={({ field }) => (
                    <FormItem><FormLabel>Origen</FormLabel><ComboboxField name={field.name} options={allLocationsOptions} placeholder="Seleccionar origen" /><FormMessage /></FormItem>
               )} />
