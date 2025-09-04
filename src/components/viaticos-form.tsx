@@ -111,7 +111,7 @@ const Step2_Descripcion = () => {
 };
 
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
-    const { control, getValues, setValue } = useFormContext<ViaticosData>();
+    const { control, setValue } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
     const itemData = useWatch({ control, name: `items.${index}` });
@@ -150,7 +150,9 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     }, [index, itemData, setValue]);
 
     useEffect(() => {
-        calculateAndSetValues();
+        if (itemData.origen && itemData.destino && itemData.fechaSalida && itemData.fechaRetorno) {
+            calculateAndSetValues();
+        }
     }, [itemData.origen, itemData.destino, itemData.fechaSalida, itemData.fechaRetorno, calculateAndSetValues]);
 
     return (
