@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useState, useRef } from 'react';
 import { ViaticosForm } from '@/components/viaticos-form';
-import type { ViaticosData, ViaticoItem } from '@/lib/schema';
+import type { ViaticosData } from '@/lib/schema';
 import { saveViatico } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
@@ -14,8 +13,6 @@ import { es } from 'date-fns/locale';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema } from '@/lib/schema';
-import { Button } from '@/components/ui/button';
-import { Download, Loader2 } from 'lucide-react';
 import { addDays } from 'date-fns';
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -179,7 +176,7 @@ export default function ViaticosPage() {
       pdf.save(`viatico-${safeConsecutivo}.pdf`);
   };
 
-  const handleSubmit = async (data: ViaticosData) => {
+  const handleFinalSubmit = async (data: ViaticosData) => {
     setIsLoading(true);
     const result = await saveViatico(data);
     
@@ -211,9 +208,8 @@ export default function ViaticosPage() {
       </p>
       <FormProvider {...form}>
         <ViaticosForm
-          initialData={defaultFormValues}
           isLoading={isLoading}
-          onSubmit={handleSubmit}
+          onSubmit={handleFinalSubmit}
         />
       </FormProvider>
     </div>

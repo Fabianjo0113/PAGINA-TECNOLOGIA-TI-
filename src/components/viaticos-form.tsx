@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
@@ -154,7 +153,7 @@ const calculateAndSetValues = (
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio, key: `${item.municipio}-${i}` }])).values()],
+        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
         []
     );
     
@@ -293,18 +292,25 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: InventarioEquipoFormProps) {
+interface ViaticosFormProps {
+  initialData?: Partial<ViaticosData>;
+  onSubmit: (data: ViaticosData) => Promise<void>;
+  isLoading?: boolean;
+}
+
+export function ViaticosForm({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) {
     const [currentStep, setCurrentStep] = useState(0);
-    const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
+    const [loadingProfile, setLoadingProfile] = useState(!initialData);
     
-    const { control, trigger, getValues, setValue, handleSubmit } = useFormContext<ViaticosData>();
+    const form = useFormContext<ViaticosData>();
+    const { control, trigger, handleSubmit, getValues, setValue } = form;
     
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     const { toast } = useToast();
 
     useEffect(() => {
-        if (isEditing || initialData) return;
+        if (initialData) return;
         const unsubscribe = auth.onAuthStateChanged(async (user) => {
             if (user) {
                 const userProfile = await getUserProfile(user.uid);
@@ -322,15 +328,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
             setLoadingProfile(false);
         });
         return () => unsubscribe();
-    }, [setValue, initialData, isEditing]);
+    }, [setValue, initialData]);
 
-    const handleFormSubmit = (data: ViaticosData) => {
-        if (!onSubmit) return;
-        
-        const entregaFirma = solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '';
-        const recibeFirma = autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '';
-        
-        const payload = { ...data, firmaSolicitanteFirma: entregaFirma, firmaAutorizaFirma: recibeFirma };
+    const handleFinalSubmit = (data: ViaticosData) => {
+        const payload = {
+            ...data,
+            firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '',
+            firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '',
+        };
         onSubmit(payload);
     };
 
@@ -362,7 +367,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     }
     
     return (
-        <form onSubmit={handleSubmit(handleFormSubmit)}>
+        <form onSubmit={handleSubmit(handleFinalSubmit)}>
             <Card>
                 <CardHeader>
                     <CardTitle>{steps[currentStep].title}</CardTitle>
@@ -381,12 +386,11 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
                     <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
                         <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
                     </Button>
-                    {currentStep < steps.length - 1 && (
+                    {currentStep < steps.length - 1 ? (
                         <Button type="button" onClick={nextStep}>
                             Siguiente <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
-                    )}
-                     {currentStep === steps.length - 1 && (
+                    ) : (
                          <Button type="submit" disabled={isLoading}>
                              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                              Guardar Formato de Viáticos
@@ -422,8 +426,8 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                             <CommandList>
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
-                                    {options.map((option) => (
-                                        <CommandItem value={option.value} key={option.value} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
+                                    {options.map((option, index) => (
+                                        <CommandItem value={option.value} key={`${option.value}-${index}`} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
