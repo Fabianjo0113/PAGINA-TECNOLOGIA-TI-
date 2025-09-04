@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
@@ -28,6 +29,17 @@ interface ViaticosFormProps {
   onSubmit: (data: ViaticosData) => Promise<void>;
   isLoading?: boolean;
 }
+
+const formatCurrency = (value: number | undefined | null) => {
+  if (value === undefined || value === null) return '$ 0';
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+};
+
 
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
@@ -145,7 +157,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
             regional: '',
             ciudadMunicipio: '',
             descripcion: '',
-            items: initialData?.items && initialData.items.length > 0 ? initialData.items : [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+            items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
             valorEnLetras: '',
             status: 'Pendiente',
             firmaSolicitanteNombre: '',
@@ -153,6 +165,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: Viati
             firmaAutorizaNombre: '',
             firmaAutorizaFirma: '',
             ...initialData,
+            fecha: initialData?.fecha ? new Date(initialData.fecha) : new Date(),
         },
     });
 
