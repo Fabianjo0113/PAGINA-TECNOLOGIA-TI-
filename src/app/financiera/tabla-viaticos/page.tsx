@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plane, Bus, Utensils, Search, Edit, Loader2, Check, ChevronsUpDown, PlusCircle, Trash2 } from 'lucide-react';
-import { viaticosData, transporteUrbanoData, alimentacionData, getViaticoRates } from '@/lib/viaticos-data';
+import { viaticosData as initialViaticosData, transporteUrbanoData, alimentacionData, getViaticoRates } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Combobox } from '@/components/ui/combobox';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -36,6 +37,7 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 export default function TablaViaticosPage() {
+  const [localViaticosData, setLocalViaticosData] = useState(initialViaticosData);
   const cities = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN', 'MAGANGUE'];
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRow, setSelectedRow] = useState<string | null>(null);
@@ -56,16 +58,16 @@ export default function TablaViaticosPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const allMunicipios = useMemo(() => 
-    [...new Set(viaticosData.map(item => item.municipio))]
+    [...new Set(localViaticosData.map(item => item.municipio))]
     .sort()
-    .map(m => ({ label: m, value: m })), []);
+    .map(m => ({ label: m, value: m })), [localViaticosData]);
     
-  const uniqueSections = useMemo(() => [...new Set(viaticosData.map(item => (item as any).section || 'INDEFINIDO'))], []);
+  const uniqueSections = useMemo(() => [...new Set(localViaticosData.map(item => (item as any).section || 'INDEFINIDO'))], [localViaticosData]);
 
   // Effect to auto-fill form when selecting an existing municipality and origin
   useEffect(() => {
     if (formData.municipio && formData.origen) {
-      const existingEntry = viaticosData.find(item => item.municipio.toUpperCase() === formData.municipio.toUpperCase());
+      const existingEntry = localViaticosData.find(item => item.municipio.toUpperCase() === formData.municipio.toUpperCase());
       if (existingEntry) {
           const rates = getViaticoRates(formData.municipio, formData.origen);
           setFormData(prev => ({
@@ -78,14 +80,50 @@ export default function TablaViaticosPage() {
           }));
       }
     }
-  }, [formData.municipio, formData.origen]);
+  }, [formData.municipio, formData.origen, localViaticosData]);
 
   const handleSaveRate = async () => {
     setIsSaving(true);
-    // Placeholder for saving logic. In a real scenario, this would
-    // call a server action to update the data source.
+    
+    // Simulate saving logic
     setTimeout(() => {
-        toast({ title: "Función en Desarrollo", description: `La capacidad de guardar nuevas tarifas se está implementando.`});
+        const targetMunicipio = formData.municipio || formData.newMunicipio.toUpperCase();
+        if (!targetMunicipio) {
+            toast({ title: "Error", description: "El nombre del municipio no puede estar vacío.", variant: "destructive" });
+            setIsSaving(false);
+            return;
+        }
+
+        setLocalViaticosData(currentData => {
+            const entryIndex = currentData.findIndex(item => item.municipio.toUpperCase() === targetMunicipio);
+            const newRates: { [key: string]: any } = {};
+            const cityKey = formData.origen.toLowerCase().replace(' ', ''); // e.g., 'elCarmen'
+
+            newRates[cityKey] = [
+                parseFloat(formData.pernoctado) || undefined,
+                parseFloat(formData.sinPernoctar) || undefined,
+                parseFloat(formData.transporte) || undefined
+            ];
+
+            if (entryIndex > -1) {
+                // Update existing entry
+                const updatedEntry = { ...currentData[entryIndex], ...newRates, section: formData.section };
+                const newData = [...currentData];
+                newData[entryIndex] = updatedEntry;
+                return newData;
+            } else {
+                // Add new entry
+                const newEntry = {
+                    municipio: targetMunicipio,
+                    section: formData.section,
+                    cartagena: [], barranquilla: [], santaMarta: [], monteria: [], sincelejo: [], elCarmen: [], magangue: [],
+                    ...newRates
+                };
+                return [...currentData, newEntry];
+            }
+        });
+        
+        toast({ title: "Cambios Guardados", description: `Las tarifas para ${targetMunicipio} han sido actualizadas localmente.`});
         setIsManageRatesOpen(false);
         setIsSaving(false);
     }, 1000);
@@ -96,21 +134,21 @@ export default function TablaViaticosPage() {
   };
 
   const filteredGroupedData = useMemo(() => {
-    const grouped = viaticosData.reduce((acc, item) => {
+    const grouped = localViaticosData.reduce((acc, item) => {
       const section = (item as any).section || 'INDEFINIDO';
       if (!acc[section]) {
         acc[section] = [];
       }
       acc[section].push(item);
       return acc;
-    }, {} as Record<string, typeof viaticosData>);
+    }, {} as Record<string, typeof localViaticosData>);
   
     if (!searchTerm) {
       return grouped;
     }
 
     const lowercasedFilter = searchTerm.toLowerCase();
-    const filtered: Record<string, typeof viaticosData> = {};
+    const filtered: Record<string, typeof localViaticosData> = {};
 
     for (const section in grouped) {
       const matchingItems = grouped[section].filter(item =>
@@ -122,7 +160,7 @@ export default function TablaViaticosPage() {
     }
     return filtered;
 
-  }, [searchTerm]);
+  }, [searchTerm, localViaticosData]);
 
   useEffect(() => {
     if (searchTerm) {
@@ -180,14 +218,12 @@ export default function TablaViaticosPage() {
                     <div className="grid gap-4 py-4">
                        <div className="space-y-2">
                           <Label htmlFor="municipio-select">Editar Municipio Existente</Label>
-                          <Select value={formData.municipio} onValueChange={(value) => setFormData(prev => ({...prev, municipio: value, newMunicipio: ''}))}>
-                            <SelectTrigger id="municipio-select">
-                                <SelectValue placeholder="Seleccionar municipio para editar" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
+                          <Combobox
+                                options={allMunicipios}
+                                value={formData.municipio}
+                                onChange={(value) => setFormData(prev => ({...prev, municipio: value, newMunicipio: ''}))}
+                                placeholder='Seleccionar municipio...'
+                            />
                        </div>
                        <div className="relative">
                           <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
