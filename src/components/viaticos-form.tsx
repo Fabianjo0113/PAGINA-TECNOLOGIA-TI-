@@ -2,14 +2,14 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from 'react';
-import { useForm, useFieldArray, Controller, useFormContext, FormProvider, useWatch } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, FormProvider, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake, Calculator } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -24,7 +24,6 @@ import { auth } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Progress } from "@/components/ui/progress";
-import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 
 const Step1_Solicitante = () => {
     const { control, getValues, setValue, formState: { errors } } = useFormContext<ViaticosData>();
@@ -107,46 +106,59 @@ const Step2_Descripcion = () => {
     );
 };
 
-const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
+const useItineraryCalculations = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
-    const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
-    
-    const watchedFields = useWatch({
-      control,
-      name: `items.${index}`,
-    });
+    const items = useWatch({ control, name: 'items' });
+
+    const processedItems = React.useMemo(() => JSON.stringify(
+      (items || []).map(item => ({
+        origen: item.origen,
+        destino: item.destino,
+        fechaSalida: item.fechaSalida,
+        fechaRetorno: item.fechaRetorno,
+      }))
+    ), [items]);
 
     useEffect(() => {
-        const item = watchedFields;
-        if (!item?.origen || !item?.destino || !item?.fechaSalida || !item?.fechaRetorno) return;
-        if (new Date(item.fechaRetorno) < new Date(item.fechaSalida)) return;
+        const currentItems = getValues('items') || [];
+        JSON.parse(processedItems).forEach((itemData: any, index: number) => {
+            const currentItem = currentItems[index];
 
-        const rates = getViaticoRates(item.destino, item.origen);
-        const days = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
-        const nights = days > 0 ? days - 1 : 0;
+            if (!itemData.origen || !itemData.destino || !itemData.fechaSalida || !itemData.fechaRetorno) return;
+            if (new Date(itemData.fechaRetorno) < new Date(itemData.fechaSalida)) return;
 
-        const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
+            const rates = getViaticoRates(itemData.destino, itemData.origen);
+            const days = differenceInCalendarDays(new Date(itemData.fechaRetorno), new Date(itemData.fechaSalida)) + 1;
+            const nights = days > 0 ? days - 1 : 0;
+            const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
 
-        setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0), { shouldDirty: true });
+            let newTransporteIntermunicipal = transporteIntermunicipalRate || 0;
+            let newViaticosSinPernoctar = 0;
+            let newTransporteUrbano = 0;
+            let newViaticoPernoctado = 0;
+            let newAlimentacion = 0;
 
-        if (days === 1 && isEqual(new Date(item.fechaSalida), new Date(item.fechaRetorno))) {
-            setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-        } else if (days > 1) {
-            setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * nights, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-        } else {
-             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-             setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
-        }
+            if (isEqual(new Date(itemData.fechaSalida), new Date(itemData.fechaRetorno))) {
+                newViaticosSinPernoctar = sinPernoctarRate || 0;
+            } else if (days > 1) {
+                newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+                newTransporteUrbano = 10000 * nights;
+                newAlimentacion = 30000 * nights;
+            }
 
-    }, [watchedFields?.origen, watchedFields?.destino, watchedFields?.fechaSalida, watchedFields?.fechaRetorno, index, setValue]);
+            if (newTransporteIntermunicipal !== currentItem.transporteIntermunicipal) setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
+            if (newViaticosSinPernoctar !== currentItem.viaticosSinPernoctar) setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
+            if (newTransporteUrbano !== currentItem.transporteUrbano) setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
+            if (newViaticoPernoctado !== currentItem.viaticoPernoctado) setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
+            if (newAlimentacion !== currentItem.alimentacion) setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
+        });
+    }, [processedItems, getValues, setValue]);
+};
+
+
+const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
+    const { control } = useFormContext<ViaticosData>();
+    const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
     return (
       <Card className="p-4 relative">
@@ -187,6 +199,8 @@ const Step3_Itinerario = () => {
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const items = useWatch({ control, name: 'items' });
     
+    useItineraryCalculations();
+
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
