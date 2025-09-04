@@ -81,7 +81,7 @@ export default function TablaViaticosPage() {
       }
     }
   }, [formData.municipio, formData.origen, localViaticosData]);
-
+  
   const handleSaveRate = async () => {
     setIsSaving(true);
     
@@ -97,7 +97,7 @@ export default function TablaViaticosPage() {
         setLocalViaticosData(currentData => {
             const entryIndex = currentData.findIndex(item => item.municipio.toUpperCase() === targetMunicipio);
             const newRates: { [key: string]: any } = {};
-            const cityKey = formData.origen.toLowerCase().replace(' ', ''); // e.g., 'elCarmen'
+            const cityKey = formData.origen.toLowerCase().replace(/ /g, ''); // e.g., 'elCarmen'
 
             newRates[cityKey] = [
                 parseFloat(formData.pernoctado) || undefined,
@@ -130,10 +130,17 @@ export default function TablaViaticosPage() {
   };
   
   const handleDeleteRate = () => {
-      toast({ title: "Función en Desarrollo", description: "La capacidad de eliminar tarifas se está implementando.", variant: 'destructive' });
+    if (!formData.municipio) {
+        toast({ title: "Error", description: "Por favor, seleccione un municipio para eliminar.", variant: "destructive" });
+        return;
+    }
+    setLocalViaticosData(currentData => currentData.filter(item => item.municipio.toUpperCase() !== formData.municipio.toUpperCase()));
+    toast({ title: "Municipio Eliminado", description: `El municipio ${formData.municipio} ha sido eliminado localmente.`});
+    setIsManageRatesOpen(false);
   };
 
-  const filteredGroupedData = useMemo(() => {
+
+  const groupedData = useMemo(() => {
     const grouped = localViaticosData.reduce((acc, item) => {
       const section = (item as any).section || 'INDEFINIDO';
       if (!acc[section]) {
@@ -142,16 +149,19 @@ export default function TablaViaticosPage() {
       acc[section].push(item);
       return acc;
     }, {} as Record<string, typeof localViaticosData>);
-  
+    return grouped;
+  }, [localViaticosData]);
+
+  const filteredGroupedData = useMemo(() => {
     if (!searchTerm) {
-      return grouped;
+      return groupedData;
     }
 
     const lowercasedFilter = searchTerm.toLowerCase();
     const filtered: Record<string, typeof localViaticosData> = {};
 
-    for (const section in grouped) {
-      const matchingItems = grouped[section].filter(item =>
+    for (const section in groupedData) {
+      const matchingItems = groupedData[section].filter(item =>
         item.municipio.toLowerCase().includes(lowercasedFilter)
       );
       if (matchingItems.length > 0) {
@@ -159,8 +169,7 @@ export default function TablaViaticosPage() {
       }
     }
     return filtered;
-
-  }, [searchTerm, localViaticosData]);
+  }, [searchTerm, groupedData]);
 
   useEffect(() => {
     if (searchTerm) {
@@ -181,7 +190,7 @@ export default function TablaViaticosPage() {
       <div>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-8">
             <div className="flex w-full sm:w-auto items-center gap-2">
-                 <div className="relative flex-grow">
+                 <div className="relative flex-grow sm:flex-grow-0">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                         type="search"
@@ -211,7 +220,7 @@ export default function TablaViaticosPage() {
                     <div className="grid gap-4 py-4">
                        <div className="space-y-2">
                           <Label htmlFor="municipio-select">Editar Municipio Existente</Label>
-                          <Combobox
+                           <Combobox
                                 options={allMunicipios}
                                 value={formData.municipio}
                                 onChange={(value) => setFormData(prev => ({...prev, municipio: value, newMunicipio: ''}))}
@@ -223,7 +232,7 @@ export default function TablaViaticosPage() {
                           <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground">O</span></div>
                        </div>
                         <div className="space-y-2">
-                            <Label htmlFor="new-municipio">O Agregar Nuevo Municipio</Label>
+                            <Label htmlFor="new-municipio">Agregar Nuevo Municipio</Label>
                             <Input 
                                 id="new-municipio" 
                                 placeholder="Escribir nombre del nuevo municipio" 
@@ -270,7 +279,7 @@ export default function TablaViaticosPage() {
                             </Button>
                         </div>
                         <div className="flex gap-2">
-                           <Button type="button" variant="ghost" onClick={() => setFormData(initialFormData)}>Limpiar Formulario</Button>
+                           <Button type="button" variant="ghost" onClick={() => setFormData(initialFormData)}>Limpiar</Button>
                            <Button type="button" onClick={handleSaveRate} disabled={isSaving}>
                              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                              Guardar Cambios
@@ -283,12 +292,6 @@ export default function TablaViaticosPage() {
             <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
         </div>
         <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                  <Plane />
-                  <span>Tabla Principal de Viáticos</span>
-              </CardTitle>
-            </CardHeader>
             <CardContent>
             <div className="overflow-auto relative">
                 <Table className="border border-collapse min-w-full">
