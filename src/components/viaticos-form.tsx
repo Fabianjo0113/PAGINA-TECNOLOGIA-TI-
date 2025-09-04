@@ -26,7 +26,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableRow, TableHead, TableHeader } from '@/components/ui/table';
 
-
 const Step1_Solicitante = () => {
     const { control, getValues, setValue, formState: { errors } } = useFormContext<ViaticosData>();
     const [isSearching, setIsSearching] = useState(false);
@@ -110,19 +109,10 @@ const Step2_Descripcion = () => {
     );
 };
 
-const ItineraryItem = ({ index, remove, calculateAndSetValues }: { index: number; remove: (index: number) => void; calculateAndSetValues: (index: number) => void; }) => {
+const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-    const itemFields = useWatch({
-        control,
-        name: `items.${index}`
-    });
-
-    useEffect(() => {
-        calculateAndSetValues(index);
-    }, [itemFields.origen, itemFields.destino, itemFields.fechaSalida, itemFields.fechaRetorno, index, calculateAndSetValues]);
-
     return (
       <Card className="p-4 relative">
           <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
@@ -161,6 +151,7 @@ const Step3_Itinerario = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const items = useWatch({ control, name: 'items' });
+    const prevItemsRef = useRef<ViaticosData['items']>();
 
     const calculateAndSetValues = useCallback((index: number) => {
         const item = getValues(`items.${index}`);
@@ -194,6 +185,29 @@ const Step3_Itinerario = () => {
         }
     }, [getValues, setValue]);
 
+    useEffect(() => {
+        if (!items || !prevItemsRef.current) {
+            prevItemsRef.current = items;
+            return;
+        }
+
+        items.forEach((item, index) => {
+            const prevItem = prevItemsRef.current?.[index];
+            if (!prevItem) return;
+
+            const hasChanged = item.origen !== prevItem.origen ||
+                               item.destino !== prevItem.destino ||
+                               !isEqual(new Date(item.fechaSalida || 0), new Date(prevItem.fechaSalida || 0)) ||
+                               !isEqual(new Date(item.fechaRetorno || 0), new Date(prevItem.fechaRetorno || 0));
+
+            if (hasChanged) {
+                calculateAndSetValues(index);
+            }
+        });
+
+        prevItemsRef.current = items;
+    }, [items, calculateAndSetValues]);
+
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
@@ -217,7 +231,7 @@ const Step3_Itinerario = () => {
     return (
         <CardContent className="space-y-4">
             {fields.map((field, index) => (
-                <ItineraryItem key={field.id} index={index} remove={remove} calculateAndSetValues={calculateAndSetValues} />
+                <ItineraryItem key={field.id} index={index} remove={remove} />
             ))}
             <Button type="button" variant="outline" onClick={() => append({ fechaSalida: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 1), fechaRetorno: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 2), origen: getValues(`items.${fields.length - 1}.destino`), destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 })}>
                 <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
