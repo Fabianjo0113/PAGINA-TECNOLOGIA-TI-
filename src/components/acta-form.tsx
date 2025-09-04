@@ -43,77 +43,95 @@ const TaskTableComponent = ({
   form,
   fieldNamePrefix,
   readOnly,
+  className
 }: { 
   title: string, 
   tasks: string[], 
   form: UseFormReturn<ActaData>, 
   fieldNamePrefix: keyof ActaData,
   readOnly?: boolean,
+  className?: string
 }) => {
   return (
-    <div className="space-y-3">
-        <h4 className="font-semibold">{title}</h4>
-        <div className="border rounded-md">
-        <Table>
-            <TableHeader>
-                <TableRow>
-                <TableHead>Descripción</TableHead>
-                <TableHead className="w-[100px] text-center">Aplica</TableHead>
-                <TableHead className="w-[100px] text-center">No Aplica</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {tasks.map((task) => {
-                    const taskKey = sanitizeTaskKey(task) as any;
-                    const aplicaPath = `${fieldNamePrefix}.${taskKey}.aplica` as const;
-                    const noAplicaPath = `${fieldNamePrefix}.${taskKey}.noAplica` as const;
+    <section className={cn("border border-black prevent-split", readOnly ? "bg-transparent" : 'bg-white', className)}>
+      {title && <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>{title}</h2>}
+      <div className="overflow-x-auto">
+        <Table className="min-w-full border-collapse">
+          <TableHeader>
+            <TableRow className={cn("[&_th]:p-1 [&_th]:h-8", readOnly ? "bg-transparent" : "bg-gray-100")}>
+              <TableHead className="border-r border-black text-xs">Descripción</TableHead>
+              <TableHead className="w-[70px] border-r border-black text-center text-xs">APLICA</TableHead>
+              <TableHead className="w-[70px] text-center text-xs">NO APLICA</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {tasks.map((task) => {
+              const taskKey = sanitizeTaskKey(task) as any;
+              const aplicaPath = `${fieldNamePrefix}.${taskKey}.aplica` as const;
+              const noAplicaPath = `${fieldNamePrefix}.${taskKey}.noAplica` as const;
 
-                    return (
-                        <TableRow key={task}>
-                        <TableCell className="font-medium">{task}</TableCell>
-                        <TableCell className="text-center">
-                            <FormField
-                                control={form.control}
-                                name={aplicaPath}
-                                render={({ field }) => (
-                                    <FormControl>
-                                    <Checkbox
-                                        checked={field.value}
-                                        onCheckedChange={(checked) => {
-                                        field.onChange(checked);
-                                        if (checked) form.setValue(noAplicaPath, false);
-                                        }}
-                                        disabled={readOnly}
-                                    />
-                                    </FormControl>
-                                )}
-                                />
-                        </TableCell>
-                        <TableCell className="text-center">
-                             <FormField
-                                control={form.control}
-                                name={noAplicaPath}
-                                render={({ field }) => (
-                                    <FormControl>
-                                    <Checkbox
-                                        checked={field.value}
-                                        onCheckedChange={(checked) => {
-                                        field.onChange(checked);
-                                        if (checked) form.setValue(aplicaPath, false);
-                                        }}
-                                        disabled={readOnly}
-                                    />
-                                    </FormControl>
-                                )}
-                                />
-                        </TableCell>
-                        </TableRow>
-                    );
-                })}
-            </TableBody>
+              return (
+                <TableRow key={task} className="[&_td]:p-1 [&_td]:h-9 border-t border-black">
+                  <TableCell className="font-medium border-r border-black text-xs">{task}</TableCell>
+                  <TableCell className="border-r border-black text-center">
+                    <FormField
+                      control={form.control}
+                      name={aplicaPath}
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-center space-x-0">
+                          <FormControl>
+                            {readOnly ? (
+                              <div className="font-bold">{field.value && 'X'}</div>
+                            ) : (
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={(checked) => {
+                                  field.onChange(checked);
+                                  if (checked) {
+                                    form.setValue(noAplicaPath, false);
+                                  }
+                                }}
+                                aria-label={`Aplica ${task}`}
+                              />
+                            )}
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <FormField
+                      control={form.control}
+                      name={noAplicaPath}
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-center space-x-0">
+                          <FormControl>
+                             {readOnly ? (
+                               <div className="font-bold">{field.value && 'X'}</div>
+                            ) : (
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={(checked) => {
+                                  field.onChange(checked);
+                                  if (checked) {
+                                    form.setValue(aplicaPath, false);
+                                  }
+                                }}
+                                aria-label={`No aplica ${task}`}
+                              />
+                            )}
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
         </Table>
-        </div>
-    </div>
+      </div>
+    </section>
   );
 };
 
@@ -249,12 +267,32 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     }
   };
 
+  const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
+    if (element) {
+      element.style.height = 'auto'; 
+      element.style.height = `${element.scrollHeight}px`;
+    }
+  };
+
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
 
     if (!readOnly && userNameForSignature) {
       form.setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
     }
+
+    // Since readOnly mode now has a different layout, this might only be needed for non-readonly
+    if (!readOnly) {
+        const timer = setTimeout(() => {
+            const novedadTextarea = document.getElementById('novedadEncontradaTextarea') as HTMLTextAreaElement;
+            autoGrowTextarea(novedadTextarea);
+          
+            const observacionesTextarea = document.getElementById('observacionesTextarea') as HTMLTextAreaElement;
+            autoGrowTextarea(observacionesTextarea);
+        }, 0); 
+        return () => clearTimeout(timer);
+    }
+
   }, [initialData, form, readOnly, userNameForSignature]);
 
   const handleRecibiClear = () => {
@@ -265,6 +303,116 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     entregaSignatureCanvasRef.current?.clear();
   };
   
+  if (readOnly) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
+        <Card
+          id="acta-form-card"
+          className="w-full max-w-5xl shadow-2xl rounded-lg bg-white"
+        >
+          <div className="relative">
+            <div
+              className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
+              style={{ backgroundImage: `url('https://i.ibb.co/DZ4D1TL/ECABEZADO.png')` }}
+            >
+            </div>
+            <div className="p-1 text-center font-bold text-xs bg-gray-100 border-b border-t border-gray-300">
+                FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2
+            </div>
+          </div>
+          <CardContent className="p-3 md:p-6 space-y-3">
+             <section className="grid grid-cols-12 gap-x-2 text-xs">
+                {/* LEFT COLUMN */}
+                <div className="col-span-5">
+                    <div className="grid grid-cols-[1fr_2fr] border border-black">
+                        <div className="row-span-2 border-r border-black flex items-center justify-center font-semibold p-1 bg-gray-200">
+                            FECHA
+                        </div>
+                        <div className="grid grid-cols-3">
+                            <div className="border-r border-black text-center font-semibold p-1 bg-gray-200">AÑO</div>
+                            <div className="border-r border-black text-center font-semibold p-1 bg-gray-200">MES</div>
+                            <div className="text-center font-semibold p-1 bg-gray-200">DIA</div>
+                        </div>
+                        <div className="grid grid-cols-3 min-h-[28px] border-t border-black">
+                            <div className="border-r border-black text-center p-1 flex justify-center items-center">{initialData?.fechaMantenimiento ? format(new Date(initialData.fechaMantenimiento), "yyyy") : ''}</div>
+                            <div className="border-r border-black text-center p-1 flex justify-center items-center">{initialData?.fechaMantenimiento ? format(new Date(initialData.fechaMantenimiento), "MM") : ''}</div>
+                            <div className="text-center p-1 flex justify-center items-center">{initialData?.fechaMantenimiento ? format(new Date(initialData.fechaMantenimiento), "dd") : ''}</div>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-[1fr_2fr] border border-t-0 border-black min-h-[28px]">
+                        <div className="border-r border-black flex items-center justify-center font-semibold p-1 bg-gray-200">
+                            Semestre
+                        </div>
+                        <p className="p-1">{initialData?.semestre || ''}</p>
+                    </div>
+                </div>
+                {/* RIGHT COLUMN */}
+                <div className="col-span-7">
+                    <div className="grid grid-cols-12 border border-black min-h-[28px]">
+                        <div className="col-span-3 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Nombre de Usuario:</div>
+                        <div className="col-span-6 border-r border-black p-1">{initialData?.nombreUsuario}</div>
+                        <div className="col-span-1 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Cédula:</div>
+                        <div className="col-span-2 p-1">{initialData?.cedula}</div>
+                    </div>
+                    <div className="grid grid-cols-12 border border-t-0 border-black min-h-[28px]">
+                        <div className="col-span-3 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Cargo:</div>
+                        <div className="col-span-7 border-r border-black p-1">{initialData?.cargo}</div>
+                        <div className="col-span-1 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Nivel:</div>
+                        <div className="col-span-1 p-1">{initialData?.nivel}</div>
+                    </div>
+                    <div className="grid grid-cols-12 border border-t-0 border-black min-h-[28px]">
+                        <div className="col-span-3 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Sede:</div>
+                        <div className="col-span-4 border-r border-black p-1">{initialData?.sede}</div>
+                        <div className="col-span-1 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Piso:</div>
+                        <div className="col-span-1 border-r border-black p-1">{initialData?.piso}</div>
+                        <div className="col-span-1 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Tel:</div>
+                        <div className="col-span-2 p-1">{initialData?.tel}</div>
+                    </div>
+                </div>
+            </section>
+
+             <TaskTableComponent title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} />
+             <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} />
+             <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
+             <TaskTableComponent title="EVIDENCIAS" tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly} />
+            
+             <section className="border border-black prevent-split">
+                <h2 className="text-left font-semibold p-1.5 rounded-sm text-sm border-b border-black bg-gray-200">OBSERVACIONES</h2>
+                <div className="mt-1 text-xs min-h-[36px] p-2 whitespace-pre-wrap">{initialData?.observaciones || 'N/A'}</div>
+            </section>
+
+             <section className="border border-black prevent-split">
+                  <div className="space-y-2 p-2">
+                    <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                      <div className="p-2 rounded-md font-semibold text-sm flex items-center justify-center border border-black bg-gray-100">
+                        <span className="text-center">Recibí a conformidad:</span>
+                      </div>
+                      <div className="border border-black rounded-md p-1 flex items-center justify-center"><p className="text-xs">{initialData?.firmaRecibiNombre || 'N/A'}</p></div>
+                      <div className="border border-black rounded-md p-1 flex flex-col items-center justify-center min-h-[60px]">
+                        {initialData?.firmaRecibiFirma ? <Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={280} height={60} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-[150px_1fr_1fr] items-stretch gap-2">
+                        <div className="p-2 rounded-md font-semibold text-sm flex items-center justify-center border border-black bg-gray-100">
+                            <span className="text-center">Entrega a conformidad:</span>
+                        </div>
+                        <div className="border border-black rounded-md p-1 flex items-center justify-center"><p className="text-xs">{initialData?.firmaEntregaNombre || 'N/A'}</p></div>
+                        <div className="border border-black rounded-md p-1 flex flex-col items-center justify-center min-h-[60px]">
+                          {initialData?.firmaEntregaFirma ? <Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={280} height={60} className="object-contain bg-white max-h-full" /> : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>}
+                        </div>
+                    </div>
+                  </div>
+                </section>
+             <footer className="w-full mt-4">
+                <Image src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" layout="responsive" width={1200} height={60} className="w-full object-contain" />
+            </footer>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
@@ -378,7 +526,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
 
                 <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
-                    <FormItem><FormLabel>Novedad Encontrada</FormLabel><FormControl><Textarea placeholder="Describe cualquier novedad encontrada durante el mantenimiento..." {...field} value={field.value || ''} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Novedad Encontrada</FormLabel><FormControl><Textarea id="novedadEncontradaTextarea" placeholder="Describe cualquier novedad encontrada durante el mantenimiento..." {...field} value={field.value || ''} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
                 )} />
             </CardContent>
         </Card>
@@ -397,7 +545,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             <CardHeader><CardTitle>Finalización</CardTitle></CardHeader>
             <CardContent className="space-y-6">
                  <FormField control={form.control} name="observaciones" render={({ field }) => (
-                    <FormItem><FormLabel>Observaciones Generales</FormLabel><FormControl><Textarea placeholder="Añade cualquier observación o comentario final..." {...field} value={field.value || ''} disabled={readOnly} rows={4} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Observaciones Generales</FormLabel><FormControl><Textarea id="observacionesTextarea" placeholder="Añade cualquier observación o comentario final..." {...field} value={field.value || ''} disabled={readOnly} rows={4} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
@@ -447,3 +595,4 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 }
 
     
+
