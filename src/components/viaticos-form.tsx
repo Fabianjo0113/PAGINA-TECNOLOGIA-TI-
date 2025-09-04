@@ -18,7 +18,7 @@ import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData, lideresDeProceso } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile } from '@/app/actions';
+import { getUserProfile, findInventarioByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -37,9 +37,8 @@ const formatCurrency = (value: number | undefined | null) => {
 
 
 const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; remove: (index: number) => void; allLocationsOptions: ComboboxOption[] }) => {
-    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
+    const { control, setValue, watch } = useFormContext<ViaticosData>();
     
-    // Watch specific fields for this item
     const watchedFields = watch([
       `items.${index}.origen`,
       `items.${index}.destino`,
@@ -47,7 +46,7 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
       `items.${index}.fechaRetorno`
     ]);
 
-    const calculateValues = useCallback(() => {
+    useEffect(() => {
         const [origen, destino, fechaSalida, fechaRetorno] = watchedFields;
         
         if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
@@ -101,10 +100,6 @@ const ItineraryItem = ({ index, remove, allLocationsOptions }: { index: number; 
         setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
         setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
     }, [watchedFields, index, setValue]);
-
-    useEffect(() => {
-        calculateValues();
-    }, [calculateValues]);
 
 
     const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
@@ -164,12 +159,22 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
 }) {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: initialData ? {
+        defaultValues: {
+            fecha: new Date(),
+            nombreTrabajador: '',
+            documentoIdentidad: '',
+            cargo: '',
+            dependencia: '',
+            nombreSuperior: '',
+            cargoSuperior: '',
+            ciudadMunicipio: '',
+            regional: '',
+            descripcion: '',
+            items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+            valorEnLetras: '',
+            firmaSolicitanteNombre: '',
             ...initialData,
             fecha: initialData?.fecha ? new Date(initialData.fecha) : new Date(),
-        } : {
-            fecha: new Date(),
-            items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
         },
     });
 
