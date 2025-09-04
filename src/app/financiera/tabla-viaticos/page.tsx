@@ -4,7 +4,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils, Search, Edit, Loader2, Check, ChevronsUpDown, PlusCircle } from 'lucide-react';
+import { Plane, Bus, Utensils, Search, Edit, Loader2, Check, ChevronsUpDown, PlusCircle, Trash2 } from 'lucide-react';
 import { viaticosData, transporteUrbanoData, alimentacionData, getViaticoRates } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -43,6 +43,7 @@ export default function TablaViaticosPage() {
   
   const initialFormData = {
       municipio: '',
+      newMunicipio: '',
       origen: '',
       pernoctado: '',
       sinPernoctar: '',
@@ -69,6 +70,7 @@ export default function TablaViaticosPage() {
           const rates = getViaticoRates(formData.municipio, formData.origen);
           setFormData(prev => ({
               ...prev,
+              newMunicipio: '', // Clear new municipio field
               section: (existingEntry as any).section || prev.section,
               pernoctado: rates?.[0]?.toString() || '',
               sinPernoctar: rates?.[1]?.toString() || '',
@@ -87,6 +89,10 @@ export default function TablaViaticosPage() {
         setIsManageRatesOpen(false);
         setIsSaving(false);
     }, 1000);
+  };
+  
+  const handleDeleteRate = () => {
+      toast({ title: "Función en Desarrollo", description: "La capacidad de eliminar tarifas se está implementando.", variant: 'destructive' });
   };
 
   const filteredGroupedData = useMemo(() => {
@@ -165,94 +171,82 @@ export default function TablaViaticosPage() {
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
-                    <DialogHeader className="flex-row justify-between items-center">
-                        <div>
-                            <DialogTitle>Gestionar Tarifas de Viáticos</DialogTitle>
-                            <DialogDescription>
-                                Añada o actualice las tarifas para un municipio y origen específicos.
-                            </DialogDescription>
-                        </div>
-                        <Button variant="outline" size="sm" onClick={() => setFormData(initialFormData)}>
-                          <PlusCircle className="mr-2 h-4 w-4" />
-                          Nuevo Municipio
-                        </Button>
+                    <DialogHeader>
+                        <DialogTitle>Gestionar Tarifas de Viáticos</DialogTitle>
+                        <DialogDescription>
+                            Seleccione un municipio para editar o agregue uno nuevo.
+                        </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
-                       <div className="grid grid-cols-4 items-center gap-4">
-                          <Label htmlFor="municipio" className="text-right">Municipio</Label>
-                           <div className="col-span-3">
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <Button variant="outline" className="w-full justify-between font-normal">
-                                    {formData.municipio || "Seleccionar o crear..."}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                  <Command>
-                                    <CommandInput 
-                                      placeholder="Buscar o crear municipio..." 
-                                      value={formData.municipio}
-                                      onValueChange={(value) => setFormData({...formData, municipio: value})}
-                                    />
-                                    <CommandList>
-                                      <ScrollArea className="h-48">
-                                        <CommandEmpty>No se encontraron municipios. Puede crear uno nuevo.</CommandEmpty>
-                                        <CommandGroup>
-                                          {allMunicipios.map(m => (
-                                            <CommandItem key={m.value} value={m.value} onSelect={(currentValue) => setFormData(prev => ({...prev, municipio: currentValue.toUpperCase()}))}>
-                                              <Check className={cn("mr-2 h-4 w-4", formData.municipio === m.value ? "opacity-100" : "opacity-0")} />
-                                              {m.label}
-                                            </CommandItem>
-                                          ))}
-                                        </CommandGroup>
-                                      </ScrollArea>
-                                    </CommandList>
-                                  </Command>
-                                </PopoverContent>
-                              </Popover>
-                           </div>
+                       <div className="space-y-2">
+                          <Label htmlFor="municipio-select">Editar Municipio Existente</Label>
+                          <Select value={formData.municipio} onValueChange={(value) => setFormData(prev => ({...prev, municipio: value, newMunicipio: ''}))}>
+                            <SelectTrigger id="municipio-select">
+                                <SelectValue placeholder="Seleccionar municipio para editar" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {allMunicipios.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                       </div>
+                       <div className="relative">
+                          <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+                          <div className="relative flex justify-center text-xs uppercase"><span className="bg-background px-2 text-muted-foreground">O</span></div>
+                       </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="new-municipio">O Agregar Nuevo Municipio</Label>
+                            <Input 
+                                id="new-municipio" 
+                                placeholder="Escribir nombre del nuevo municipio" 
+                                value={formData.newMunicipio} 
+                                onChange={(e) => setFormData(prev => ({...prev, newMunicipio: e.target.value, municipio: ''}))} 
+                            />
                         </div>
-                       <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="section" className="text-right">Regional</Label>
-                        <Select value={formData.section} onValueChange={(value) => setFormData({...formData, section: value})}>
-                            <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Seleccionar Regional" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {uniqueSections.map(section => <SelectItem key={section} value={section}>{section}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="origen" className="text-right">Origen (Hub)</Label>
-                        <Select value={formData.origen} onValueChange={(value) => setFormData({...formData, origen: value})}>
-                            <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Seleccionar Origen" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {cities.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="pernoctado" className="text-right">V. Pernoctado</Label>
-                        <Input id="pernoctado" type="number" value={formData.pernoctado} onChange={(e) => setFormData({...formData, pernoctado: e.target.value})} className="col-span-3" />
-                      </div>
-                       <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="sinPernoctar" className="text-right">V. sin Pernoctar</Label>
-                        <Input id="sinPernoctar" type="number" value={formData.sinPernoctar} onChange={(e) => setFormData({...formData, sinPernoctar: e.target.value})} className="col-span-3" />
-                      </div>
-                       <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="transporte" className="text-right">Transporte</Label>
-                        <Input id="transporte" type="number" value={formData.transporte} onChange={(e) => setFormData({...formData, transporte: e.target.value})} className="col-span-3" />
+                        <hr/>
+                       <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="section">Regional</Label>
+                                <Select value={formData.section} onValueChange={(value) => setFormData({...formData, section: value})}>
+                                    <SelectTrigger id="section"><SelectValue placeholder="Seleccionar Regional" /></SelectTrigger>
+                                    <SelectContent>{uniqueSections.map(section => <SelectItem key={section} value={section}>{section}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="origen">Origen (Hub)</Label>
+                                <Select value={formData.origen} onValueChange={(value) => setFormData({...formData, origen: value})}>
+                                    <SelectTrigger id="origen"><SelectValue placeholder="Seleccionar Origen" /></SelectTrigger>
+                                    <SelectContent>{cities.map(city => <SelectItem key={city} value={city}>{city}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                       </div>
+                      <div className="grid grid-cols-3 gap-4">
+                         <div className="space-y-2">
+                           <Label htmlFor="pernoctado">V. Pernoctado</Label>
+                           <Input id="pernoctado" type="number" value={formData.pernoctado} onChange={(e) => setFormData({...formData, pernoctado: e.target.value})} />
+                         </div>
+                         <div className="space-y-2">
+                           <Label htmlFor="sinPernoctar">V. sin Pernoctar</Label>
+                           <Input id="sinPernoctar" type="number" value={formData.sinPernoctar} onChange={(e) => setFormData({...formData, sinPernoctar: e.target.value})} />
+                         </div>
+                         <div className="space-y-2">
+                           <Label htmlFor="transporte">Transporte</Label>
+                           <Input id="transporte" type="number" value={formData.transporte} onChange={(e) => setFormData({...formData, transporte: e.target.value})} />
+                         </div>
                       </div>
                     </div>
-                    <DialogFooter>
-                      <Button type="button" onClick={handleSaveRate} disabled={isSaving}>
-                        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                        Guardar Cambios
-                      </Button>
+                    <DialogFooter className="justify-between">
+                        <div>
+                             <Button type="button" variant="destructive" onClick={handleDeleteRate} disabled={!formData.municipio}>
+                                <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                            </Button>
+                        </div>
+                        <div className="flex gap-2">
+                           <Button type="button" variant="ghost" onClick={() => setFormData(initialFormData)}>Limpiar Formulario</Button>
+                           <Button type="button" onClick={handleSaveRate} disabled={isSaving}>
+                             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                             Guardar Cambios
+                           </Button>
+                        </div>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
