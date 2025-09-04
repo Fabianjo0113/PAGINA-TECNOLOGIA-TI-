@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, Calculator } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -48,8 +48,6 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         []
     );
     
-    const itemValues = watch(`items.${index}`);
-
     const calculateAndSetValues = useCallback(() => {
         const origen = getValues(`items.${index}.origen`);
         const destino = getValues(`items.${index}.destino`);
@@ -69,18 +67,18 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         const nights = days > 0 ? days - 1 : 0;
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
 
-        let newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) * 2; // Ida y vuelta
+        let newTransporteIntermunicipal = transporteIntermunicipalRate || 0;
         let newViaticosSinPernoctar = 0;
         let newTransporteUrbano = 0;
         let newViaticoPernoctado = 0;
         let newAlimentacion = 0;
 
-        if (isEqual(startDate, endDate)) {
+        if (days === 1) { // Viaje de un solo día
             newViaticosSinPernoctar = sinPernoctarRate || 0;
-        } else if (days > 1) {
+        } else if (days > 1) { // Viaje de más de un día
             newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-            newTransporteUrbano = 10000 * nights;
-            newAlimentacion = 30000 * nights;
+            newTransporteUrbano = 10000 * days;
+            newAlimentacion = 30000 * days;
         }
 
         setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
@@ -89,10 +87,6 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
         setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
     }, [getValues, setValue, index]);
-
-    useEffect(() => {
-        calculateAndSetValues();
-    }, [itemValues, calculateAndSetValues]);
     
     const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
@@ -140,6 +134,11 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
                   )} />
               ))}
           </div>
+           <div className="mt-4 flex justify-end">
+              <Button type="button" size="sm" variant="outline" onClick={calculateAndSetValues}>
+                  <Calculator className="mr-2 h-4 w-4" /> Calcular Viáticos Sugeridos
+              </Button>
+           </div>
       </Card>
     );
 };
