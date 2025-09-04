@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake, Calculator } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -107,8 +107,43 @@ const Step2_Descripcion = () => {
     );
 };
 
+const calculateAndSetValues = (
+    index: number,
+    getValues: Function,
+    setValue: Function
+) => {
+    const item = getValues(`items.${index}`);
+    if (!item.origen || !item.destino || !item.fechaSalida || !item.fechaRetorno) return;
+    if (new Date(item.fechaRetorno) < new Date(item.fechaSalida)) return;
+
+    const rates = getViaticoRates(item.destino, item.origen);
+    const days = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
+    const nights = days > 0 ? days - 1 : 0;
+
+    const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
+
+    setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
+
+    if (days === 1) {
+        setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
+        setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+        setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+        setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+    } else if (days > 1) {
+        setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
+        setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
+        setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
+        setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+    } else {
+        setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
+        setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+        setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+        setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+    }
+};
+
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
-    const { control } = useFormContext<ViaticosData>();
+    const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
     return (
@@ -140,6 +175,11 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
                   )} />
               ))}
           </div>
+          <div className="mt-4">
+            <Button type="button" onClick={() => calculateAndSetValues(index, getValues, setValue)} size="sm" className="bg-blue-600 hover:bg-blue-700">
+                <Calculator className="mr-2 h-4 w-4" /> Calcular Viáticos
+            </Button>
+          </div>
       </Card>
     );
 };
@@ -149,62 +189,16 @@ const Step3_Itinerario = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const items = useWatch({ control, name: 'items' });
-
-    useEffect(() => {
-        const calculateAndSetValues = (index: number) => {
-            const item = getValues(`items.${index}`);
-            if (!item.origen || !item.destino || !item.fechaSalida || !item.fechaRetorno || new Date(item.fechaRetorno) < new Date(item.fechaSalida)) {
-                return;
-            }
-
-            const rates = getViaticoRates(item.destino, item.origen);
-            const days = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
-            const nights = days > 0 ? days - 1 : 0;
-            
-            const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
-            
-            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
-
-            if (days === 1) {
-                setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-            } else if (days > 1) {
-                setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
-                setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-            } else {
-                setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-            }
-        };
-
-        items?.forEach((_, index) => {
-            calculateAndSetValues(index);
-        });
-    }, [items, getValues, setValue]);
-
+    
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
-            acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
-            acc.transporteUrbano += Number(item.transporteUrbano) || 0;
-            acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
-            acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
-            acc.alimentacion += Number(item.alimentacion) || 0;
             acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
             return acc;
-        }, {
-            transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0,
-            viaticosSinPernoctar: 0, alimentacion: 0, total: 0
-        });
+        }, { total: 0 });
     }, [items]);
 
     useEffect(() => {
-      setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
+        setValue('valorEnLetras', `SON: ${formatCurrency(totals.total)}`);
     }, [totals, setValue]);
 
 
@@ -213,40 +207,27 @@ const Step3_Itinerario = () => {
             {fields.map((field, index) => (
                 <ItineraryItem key={field.id} index={index} remove={remove} />
             ))}
-            <Button type="button" variant="outline" onClick={() => append({ fechaSalida: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 1), fechaRetorno: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 2), origen: getValues(`items.${fields.length - 1}.destino`), destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 })}>
-                <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
-            </Button>
-            <Card className="mt-4">
-                <CardHeader>
-                    <CardTitle className="text-lg">Resumen de Costos</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Concepto</TableHead>
-                                <TableHead className="text-right">Total</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            <TableRow><TableCell>Transporte Intermunicipal</TableCell><TableCell className="text-right">{formatCurrency(totals.transporteIntermunicipal)}</TableCell></TableRow>
-                            <TableRow><TableCell>Transporte Urbano</TableCell><TableCell className="text-right">{formatCurrency(totals.transporteUrbano)}</TableCell></TableRow>
-                            <TableRow><TableCell>Viático Pernoctado</TableCell><TableCell className="text-right">{formatCurrency(totals.viaticoPernoctado)}</TableCell></TableRow>
-                            <TableRow><TableCell>Viáticos sin Pernoctar</TableCell><TableCell className="text-right">{formatCurrency(totals.viaticosSinPernoctar)}</TableCell></TableRow>
-                            <TableRow><TableCell>Alimentación</TableCell><TableCell className="text-right">{formatCurrency(totals.alimentacion)}</TableCell></TableRow>
-                        </TableBody>
-                    </Table>
-                    <div className="mt-4 pt-4 border-t">
-                        <div className="flex justify-between items-center">
-                            <p className="font-bold text-lg">Gran Total</p>
-                            <p className="font-bold text-2xl text-primary">{formatCurrency(totals.total)}</p>
-                        </div>
-                         <FormField control={control} name="valorEnLetras" render={({ field }) => (
-                            <FormItem className="mt-2"><FormLabel>Valor en Letras</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl></FormItem>
-                        )} />
-                    </div>
-                </CardContent>
-            </Card>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
+                <Button type="button" variant="outline" onClick={() => append({ fechaSalida: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 1), fechaRetorno: addDays(getValues(`items.${fields.length - 1}.fechaRetorno`) || new Date(), 2), origen: getValues(`items.${fields.length - 1}.destino`), destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 })}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo
+                </Button>
+
+                <div className="w-full sm:w-auto">
+                    <FormField control={control} name="valorEnLetras" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel className="sr-only">Valor en Letras</FormLabel>
+                            <FormControl>
+                                <Input 
+                                    {...field} 
+                                    readOnly 
+                                    className="bg-muted font-bold text-lg text-primary text-right h-12"
+                                    value={`GRAN TOTAL: ${formatCurrency(totals.total)}`}
+                                />
+                            </FormControl>
+                        </FormItem>
+                    )} />
+                </div>
+            </div>
         </CardContent>
     );
 };
@@ -438,7 +419,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option) => (
-                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={(currentValue) => { field.onChange(currentValue === field.value ? "" : currentValue); setOpen(false); }}>
+                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
