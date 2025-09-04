@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData, ViaticoItem } from '@/lib/schema';
 import { saveViatico } from '@/app/actions';
@@ -11,6 +11,12 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useForm, FormProvider } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ViaticosDataSchema } from '@/lib/schema';
+import { Button } from '@/components/ui/button';
+import { Download, Loader2 } from 'lucide-react';
+import { addDays } from 'date-fns';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return '$ 0';
@@ -42,10 +48,35 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     }
 };
 
+const defaultFormValues: ViaticosData = {
+    fecha: new Date(),
+    nombreTrabajador: '',
+    documentoIdentidad: '',
+    cargoTrabajador: '',
+    dependencia: '',
+    nombreSuperior: '',
+    regional: '',
+    ciudadMunicipio: '',
+    descripcion: '',
+    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+    valorEnLetras: '',
+    status: 'Pendiente',
+    firmaSolicitanteNombre: '',
+    firmaSolicitanteFirma: '',
+    firmaAutorizaNombre: '',
+    firmaAutorizaFirma: '',
+};
+
 export default function ViaticosPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  
+  const form = useForm<ViaticosData>({
+    resolver: zodResolver(ViaticosDataSchema),
+    defaultValues: defaultFormValues,
+    mode: 'onChange',
+  });
 
   const generatePdf = async (data: ViaticosData) => {
       const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
@@ -158,7 +189,6 @@ export default function ViaticosPage() {
         description: `El viático ha sido guardado con consecutivo: ${result.consecutivoPlaceholder}.`,
       });
       
-      // Generate and download PDF
       await generatePdf({ ...data, consecutivo: result.consecutivoPlaceholder });
       
       setIsLoading(false);
@@ -172,14 +202,16 @@ export default function ViaticosPage() {
       });
     }
   };
-  
+
   return (
-    <div className="space-y-6">
-        <h1 className="text-3xl font-bold tracking-tight">Nueva Solicitud de Viáticos</h1>
-        <p className="text-muted-foreground">
-          Sigue los pasos para completar tu solicitud. Los campos se irán validando a medida que avanzas.
-        </p>
-        <ViaticosForm onSubmit={handleSubmit} isLoading={isLoading} />
-    </div>
+    <FormProvider {...form}>
+      <div className="space-y-6">
+          <h1 className="text-3xl font-bold tracking-tight">Nueva Solicitud de Viáticos</h1>
+          <p className="text-muted-foreground">
+            Sigue los pasos para completar tu solicitud. Los campos se irán validando a medida que avanzas.
+          </p>
+          <ViaticosForm initialData={defaultFormValues} isLoading={isLoading} />
+      </div>
+    </FormProvider>
   );
 }

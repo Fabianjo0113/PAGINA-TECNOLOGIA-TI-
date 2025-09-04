@@ -1,5 +1,5 @@
 
-      "use client";
+"use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, ArrowRight, ArrowLeft, User, FileText, MapPin, Handshake, Download } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -154,7 +154,7 @@ const calculateAndSetValues = (
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = useMemo(() => 
-        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()],
+        [...new Map(viaticosData.map((item, i) => [item.municipio, { label: item.municipio, value: item.municipio, key: `${item.municipio}-${i}` }])).values()],
         []
     );
     
@@ -293,39 +293,15 @@ const formatCurrency = (value: number | undefined | null) => {
     }).format(value);
 };
 
-const defaultFormValues: ViaticosData = {
-    fecha: new Date(),
-    nombreTrabajador: '',
-    documentoIdentidad: '',
-    cargoTrabajador: '',
-    dependencia: '',
-    nombreSuperior: '',
-    regional: '',
-    ciudadMunicipio: '',
-    descripcion: '',
-    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
-    valorEnLetras: '',
-    status: 'Pendiente',
-    firmaSolicitanteNombre: '',
-    firmaSolicitanteFirma: '',
-    firmaAutorizaNombre: '',
-    firmaAutorizaFirma: '',
-};
-
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditing = false }: {
+export function ViaticosForm({ initialData, isLoading = false, isEditing = false }: {
     initialData?: Partial<ViaticosData>;
-    onSubmit: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
     isEditing?: boolean;
 }) {
     const [currentStep, setCurrentStep] = useState(0);
     const [loadingProfile, setLoadingProfile] = useState(!isEditing && !initialData);
     
-    const form = useForm<ViaticosData>({
-        resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: { ...defaultFormValues, ...initialData },
-        mode: 'onChange',
-    });
+    const { control, trigger, getValues, setValue } = useFormContext<ViaticosData>();
     
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
@@ -337,35 +313,20 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
             if (user) {
                 const userProfile = await getUserProfile(user.uid);
                 if (userProfile) {
-                    form.reset({
-                        ...defaultFormValues,
-                        regional: userProfile.regional || '',
-                        ciudadMunicipio: userProfile.location || 'EL CARMEN DE BOLIVAR',
-                        fecha: new Date(),
-                        nombreTrabajador: userProfile.displayName || '',
-                        documentoIdentidad: userProfile.documentoIdentidad || '',
-                        cargoTrabajador: userProfile.cargo || '',
-                        dependencia: userProfile.dependencia || '',
-                        nombreSuperior: userProfile.nombreSuperior || '',
-                        firmaSolicitanteNombre: userProfile.displayName || '',
-                    });
+                    setValue("regional", userProfile.regional || '');
+                    setValue("ciudadMunicipio", userProfile.location || 'EL CARMEN DE BOLIVAR');
+                    setValue("nombreTrabajador", userProfile.displayName || '');
+                    setValue("documentoIdentidad", userProfile.documentoIdentidad || '');
+                    setValue("cargoTrabajador", userProfile.cargo || '');
+                    setValue("dependencia", userProfile.dependencia || '');
+                    setValue("nombreSuperior", userProfile.nombreSuperior || '');
+                    setValue("firmaSolicitanteNombre", userProfile.displayName || '');
                 }
             }
             setLoadingProfile(false);
         });
         return () => unsubscribe();
-    }, [form, initialData, isEditing]);
-
-    const handleFormSubmit = async (data: ViaticosData) => {
-        if (!onSubmit) return;
-        
-        const payload = {
-          ...data,
-          firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '',
-          firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '',
-        }
-        await onSubmit(payload);
-    };
+    }, [setValue, initialData, isEditing]);
     
     const steps = [
         { title: "Solicitante", icon: User, fields: ['documentoIdentidad', 'nombreTrabajador', 'cargoTrabajador', 'dependencia', 'nombreSuperior'] },
@@ -376,7 +337,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     
     const nextStep = async () => {
         const fieldsToValidate = steps[currentStep].fields;
-        const result = await form.trigger(fieldsToValidate as any);
+        const result = await trigger(fieldsToValidate as any);
         if (result) {
             setCurrentStep(s => Math.min(s + 1, steps.length - 1));
         } else {
@@ -395,38 +356,31 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     }
     
     return (
-        <FormProvider {...form}>
-             <form onSubmit={form.handleSubmit(handleFormSubmit)}>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>{steps[currentStep].title}</CardTitle>
-                        <CardDescription>Paso {currentStep + 1} de {steps.length}</CardDescription>
-                        <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
-                    </CardHeader>
-                    
-                    {currentStep === 0 && <Step1_Solicitante />}
-                    {currentStep === 1 && <Step2_Descripcion />}
-                    {currentStep === 2 && <Step3_Itinerario />}
-                    {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
+      <Card>
+          <CardHeader>
+              <CardTitle>{steps[currentStep].title}</CardTitle>
+              <CardDescription>Paso {currentStep + 1} de {steps.length}</CardDescription>
+              <Progress value={((currentStep + 1) / steps.length) * 100} className="mt-2" />
+          </CardHeader>
+          
+          <div className="min-h-[300px]">
+            {currentStep === 0 && <Step1_Solicitante />}
+            {currentStep === 1 && <Step2_Descripcion />}
+            {currentStep === 2 && <Step3_Itinerario />}
+            {currentStep === 3 && <Step4_Firmas solicitanteSignatureRef={solicitanteSignatureRef} autorizaSignatureRef={autorizaSignatureRef} />}
+          </div>
 
-                    <CardFooter className="justify-between">
-                        <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
-                            <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
-                        </Button>
-                        {currentStep < steps.length - 1 ? (
-                            <Button type="button" onClick={nextStep}>
-                                Siguiente <ArrowRight className="ml-2 h-4 w-4" />
-                            </Button>
-                        ) : (
-                             <Button type="submit" disabled={isLoading}>
-                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                Guardar Formato de Viáticos
-                            </Button>
-                        )}
-                    </CardFooter>
-                </Card>
-            </form>
-        </FormProvider>
+          <CardFooter className="justify-between">
+              <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 0}>
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
+              </Button>
+              {currentStep < steps.length - 1 && (
+                  <Button type="button" onClick={nextStep}>
+                      Siguiente <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+              )}
+          </CardFooter>
+      </Card>
     );
 }
 
