@@ -112,11 +112,11 @@ const Step2_Descripcion = () => {
 
 const Step3_Itinerario = () => {
     const form = useFormContext<ViaticosData>();
-    const { control, getValues, setValue, watch } = form;
+    const { control, getValues, setValue, watch, trigger } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
     
-    const calculateAndSetValues = useCallback((index: number) => {
+    const calculateAndSetValues = useCallback(async (index: number) => {
         const allItems = getValues('items');
         if (!allItems || index >= allItems.length) return;
 
@@ -154,32 +154,23 @@ const Step3_Itinerario = () => {
              setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
              setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         }
-    }, [getValues, setValue]);
+        await trigger('items'); // Force re-validation and re-render which updates the totals
+    }, [getValues, setValue, trigger]);
 
     const items = watch('items');
+    
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
-            const transporteIntermunicipal = Number(item.transporteIntermunicipal) || 0;
-            const transporteUrbano = Number(item.transporteUrbano) || 0;
-            const viaticoPernoctado = Number(item.viaticoPernoctado) || 0;
-            const viaticosSinPernoctar = Number(item.viaticosSinPernoctar) || 0;
-            const alimentacion = Number(item.alimentacion) || 0;
-
-            acc.transporteIntermunicipal += transporteIntermunicipal;
-            acc.transporteUrbano += transporteUrbano;
-            acc.viaticoPernoctado += viaticoPernoctado;
-            acc.viaticosSinPernoctar += viaticosSinPernoctar;
-            acc.alimentacion += alimentacion;
-            acc.total += transporteIntermunicipal + transporteUrbano + viaticoPernoctado + viaticosSinPernoctar + alimentacion;
-
+            acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
+            acc.transporteUrbano += Number(item.transporteUrbano) || 0;
+            acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
+            acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
+            acc.alimentacion += Number(item.alimentacion) || 0;
+            acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
             return acc;
         }, {
-            transporteIntermunicipal: 0,
-            transporteUrbano: 0,
-            viaticoPernoctado: 0,
-            viaticosSinPernoctar: 0,
-            alimentacion: 0,
-            total: 0
+            transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0,
+            viaticosSinPernoctar: 0, alimentacion: 0, total: 0
         });
     }, [items]);
 
