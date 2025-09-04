@@ -4,8 +4,8 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils, Search, Edit, Loader2 } from 'lucide-react';
-import { viaticosData as staticViaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { Plane, Bus, Utensils, Search, Edit, Loader2, Check, ChevronsUpDown } from 'lucide-react';
+import { viaticosData as staticViaticosData, transporteUrbanoData, alimentacionData, getViaticoRates, type RateTuple } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,9 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -37,72 +40,77 @@ export default function TablaViaticosPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRow, setSelectedRow] = useState<string | null>(null);
   const [isManageRatesOpen, setIsManageRatesOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  
+  const initialFormData = {
       municipio: '',
       origen: '',
       pernoctado: '',
       sinPernoctar: '',
       transporte: '',
       section: ''
-  });
+  };
+  const [formData, setFormData] = useState(initialFormData);
+
   const [viaticosData, setViaticosData] = useState<typeof staticViaticosData>(staticViaticosData);
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
+  
+  const allMunicipios = useMemo(() => 
+    [...new Set(viaticosData.map(item => item.municipio))]
+    .sort()
+    .map(m => ({ label: m, value: m })), [viaticosData]);
 
-  // No longer fetching from DB as it wasn't implemented. We'll manipulate the static data.
-  const fetchRates = useCallback(() => {
-    // In a real scenario, this would fetch from a database.
-    // For now, it just resets to the static data.
-    setViaticosData(staticViaticosData);
-  }, []);
-
+  // Effect to auto-fill form when selecting an existing municipality and origin
   useEffect(() => {
-    fetchRates();
-  }, [fetchRates]);
+    if (formData.municipio && formData.origen) {
+      const existingEntry = viaticosData.find(item => item.municipio.toUpperCase() === formData.municipio.toUpperCase());
+      if (existingEntry) {
+          const rates = getViaticoRates(formData.municipio, formData.origen);
+          setFormData(prev => ({
+              ...prev,
+              section: (existingEntry as any).section || prev.section,
+              pernoctado: rates?.[0]?.toString() || '',
+              sinPernoctar: rates?.[1]?.toString() || '',
+              transporte: rates?.[2]?.toString() || ''
+          }));
+      }
+    }
+  }, [formData.municipio, formData.origen, viaticosData]);
 
   const handleSaveRate = async () => {
     setIsSaving(true);
-    // This is a simulation. In a real app, this would be an API call.
-    // The change won't persist on page reload as the data is static.
     await new Promise(resolve => setTimeout(resolve, 500));
     
-    // Logic to add/update the static data in the component's state
-    const newViaticosData = [...viaticosData];
-    const { municipio, origen, pernoctado, sinPernoctar, transporte, section } = formData;
-    const existingIndex = newViaticosData.findIndex(item => item.municipio.toUpperCase() === municipio.toUpperCase());
-    const originKey = origen.toLowerCase().replace(/ /g, '') as keyof typeof newViaticosData[0];
+    setViaticosData(prevData => {
+      const newData = [...prevData];
+      const { municipio, origen, pernoctado, sinPernoctar, transporte, section } = formData;
+      const municipioUpper = municipio.toUpperCase();
+      const originKey = origen.toLowerCase().replace(/ /g, '') as keyof typeof newData[0];
+      const existingIndex = newData.findIndex(item => item.municipio.toUpperCase() === municipioUpper);
+      
+      const rates: RateTuple = [
+          parseInt(pernoctado, 10) || undefined,
+          parseInt(sinPernoctar, 10) || undefined,
+          parseInt(transporte, 10) || undefined,
+      ];
+      
+      if (existingIndex > -1) {
+          const updatedItem = { ...newData[existingIndex] };
+          (updatedItem as any)[originKey] = rates;
+          if (section) (updatedItem as any).section = section;
+          newData[existingIndex] = updatedItem;
+      } else {
+          const newItem: any = { municipio: municipioUpper, section: section || 'INDEFINIDO' };
+          newItem[originKey] = rates;
+          newData.push(newItem);
+      }
+      return newData;
+    });
 
-    const rates: [number, number, number] = [
-        parseInt(pernoctado, 10) || 0,
-        parseInt(sinPernoctar, 10) || 0,
-        parseInt(transporte, 10) || 0,
-    ];
-
-    if (existingIndex > -1) {
-        // Update existing municipality
-        const existingItem = { ...newViaticosData[existingIndex] };
-        (existingItem as any)[originKey] = rates;
-        if (section) {
-          (existingItem as any).section = section;
-        }
-        newViaticosData[existingIndex] = existingItem;
-    } else {
-        // Add new municipality
-        const newItem: any = {
-            municipio: municipio.toUpperCase(),
-            section: section || 'INDEFINIDO',
-        };
-        newItem[originKey] = rates;
-        newViaticosData.push(newItem);
-    }
-    
-    setViaticosData(newViaticosData);
     setIsSaving(false);
-    toast({ title: "Tarifa Guardada", description: `La tarifa para ${municipio} desde ${origen} ha sido guardada.`});
+    toast({ title: "Tarifa Guardada", description: `La tarifa para ${formData.municipio} desde ${formData.origen} ha sido guardada.`});
     setIsManageRatesOpen(false);
-    setFormData({ municipio: '', origen: '', pernoctado: '', sinPernoctar: '', transporte: '', section: '' });
   };
-
 
   const filteredGroupedData = useMemo(() => {
     const grouped = viaticosData.reduce((acc, item) => {
@@ -171,7 +179,10 @@ export default function TablaViaticosPage() {
                   <Plane />
                   <span>Tabla Principal de Viáticos</span>
               </CardTitle>
-                <Dialog open={isManageRatesOpen} onOpenChange={setIsManageRatesOpen}>
+                <Dialog open={isManageRatesOpen} onOpenChange={(open) => {
+                    setIsManageRatesOpen(open);
+                    if (!open) setFormData(initialFormData);
+                }}>
                   <DialogTrigger asChild>
                     <Button>
                       <Edit className="mr-2 h-4 w-4" />
@@ -186,13 +197,44 @@ export default function TablaViaticosPage() {
                       </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
-                      <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="municipio" className="text-right">Municipio</Label>
-                        <Input id="municipio" value={formData.municipio} onChange={(e) => setFormData({...formData, municipio: e.target.value})} className="col-span-3" />
-                      </div>
+                       <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="municipio" className="text-right">Municipio</Label>
+                           <div className="col-span-3">
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button variant="outline" className="w-full justify-between font-normal">
+                                    {formData.municipio || "Seleccionar o crear..."}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                  <Command>
+                                    <CommandInput 
+                                      placeholder="Buscar o crear municipio..." 
+                                      value={formData.municipio}
+                                      onValueChange={(value) => setFormData({...formData, municipio: value})}
+                                    />
+                                    <CommandList>
+                                      <ScrollArea className="h-48">
+                                        <CommandEmpty>No se encontraron municipios. Puede crear uno nuevo.</CommandEmpty>
+                                        <CommandGroup>
+                                          {allMunicipios.map(m => (
+                                            <CommandItem key={m.value} value={m.value} onSelect={(currentValue) => setFormData(prev => ({...prev, municipio: currentValue.toUpperCase()}))}>
+                                              <Check className={cn("mr-2 h-4 w-4", formData.municipio === m.value ? "opacity-100" : "opacity-0")} />
+                                              {m.label}
+                                            </CommandItem>
+                                          ))}
+                                        </CommandGroup>
+                                      </ScrollArea>
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
+                           </div>
+                        </div>
                        <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="section" className="text-right">Regional</Label>
-                        <Select onValueChange={(value) => setFormData({...formData, section: value})}>
+                        <Select value={formData.section} onValueChange={(value) => setFormData({...formData, section: value})}>
                             <SelectTrigger className="col-span-3">
                                 <SelectValue placeholder="Seleccionar Regional" />
                             </SelectTrigger>
@@ -203,7 +245,7 @@ export default function TablaViaticosPage() {
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="origen" className="text-right">Origen (Hub)</Label>
-                        <Select onValueChange={(value) => setFormData({...formData, origen: value})}>
+                        <Select value={formData.origen} onValueChange={(value) => setFormData({...formData, origen: value})}>
                             <SelectTrigger className="col-span-3">
                                 <SelectValue placeholder="Seleccionar Origen" />
                             </SelectTrigger>
