@@ -153,7 +153,7 @@ const calculateAndSetValues = (
 
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
-    const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
+    const allLocationsOptions = [...new Map(viaticosData.map(item => [item.municipio, { label: item.municipio, value: item.municipio }])).values()];
     
     return (
       <Card className="p-4 relative">
@@ -437,8 +437,8 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                             <CommandList>
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
-                                    {options.map((option) => (
-                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
+                                    {options.map((option, index) => (
+                                        <CommandItem value={option.value} key={`${option.value}-${index}`} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
