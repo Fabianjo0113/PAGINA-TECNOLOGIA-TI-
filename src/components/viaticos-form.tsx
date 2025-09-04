@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState, useMemo } from 'react';
@@ -18,9 +17,11 @@ import { format, differenceInCalendarDays, addDays, isEqual } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { findInventarioByCedula } from '@/app/actions';
+import { findInventarioByCedula, getUserProfile } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Combobox } from './ui/combobox';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
 interface ViaticosFormProps {
   initialData?: Partial<ViaticosData>;
@@ -28,70 +29,8 @@ interface ViaticosFormProps {
   isLoading?: boolean;
 }
 
-const dependenciaOptions = [
-  "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera",
-  "Gerencia General", "Gerencia Mercadeo", "Gerencia Gestion del Riesgo",
-  "Gerencia de Redes Integrales", "Interoperabilidad", "Dirección de acceso a los servicios",
-  "Gerencia TI",
-].map(d => ({ value: d, label: d }));
-
-const formatCurrency = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return '$ 0';
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(value);
-};
-
-const calculateAndSetValues = (
-    getValues: Function, 
-    setValue: Function, 
-    index: number
-) => {
-    const origen = getValues(`items.${index}.origen`);
-    const destino = getValues(`items.${index}.destino`);
-    const fechaSalida = getValues(`items.${index}.fechaSalida`);
-    const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
-    
-    if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
-    
-    const startDate = new Date(fechaSalida);
-    const endDate = new Date(fechaRetorno);
-    if (endDate < startDate) return;
-
-    const rates = getViaticoRates(destino, origen);
-    if (!rates) return;
-    
-    const days = differenceInCalendarDays(endDate, startDate) + 1;
-    const nights = days > 0 ? days - 1 : 0;
-    const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
-
-    let newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) * 2; // Ida y vuelta
-    let newViaticosSinPernoctar = 0;
-    let newTransporteUrbano = 0;
-    let newViaticoPernoctado = 0;
-    let newAlimentacion = 0;
-
-    if (isEqual(startDate, endDate)) {
-        newViaticosSinPernoctar = sinPernoctarRate || 0;
-    } else if (days > 1) {
-        newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-        newTransporteUrbano = 10000 * nights;
-        newAlimentacion = 30000 * nights;
-    }
-
-    setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
-    setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
-    setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
-    setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
-    setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
-};
-
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
-    const form = useFormContext<ViaticosData>();
-    const { control, getValues, setValue, watch } = form;
+    const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = useMemo(() => 
         [...new Map(viaticosData.map((item) => [item.municipio, { label: item.municipio, value: item.municipio }])).values()].sort((a,b) => a.label.localeCompare(b.label)),
         []
@@ -99,9 +38,49 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     
     const itemValues = watch(`items.${index}`);
 
+    const calculateAndSetValues = useCallback(() => {
+        const origen = getValues(`items.${index}.origen`);
+        const destino = getValues(`items.${index}.destino`);
+        const fechaSalida = getValues(`items.${index}.fechaSalida`);
+        const fechaRetorno = getValues(`items.${index}.fechaRetorno`);
+        
+        if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
+        
+        const startDate = new Date(fechaSalida);
+        const endDate = new Date(fechaRetorno);
+        if (endDate < startDate) return;
+
+        const rates = getViaticoRates(destino, origen);
+        if (!rates) return;
+        
+        const days = differenceInCalendarDays(endDate, startDate) + 1;
+        const nights = days > 0 ? days - 1 : 0;
+        const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
+
+        let newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) * 2; // Ida y vuelta
+        let newViaticosSinPernoctar = 0;
+        let newTransporteUrbano = 0;
+        let newViaticoPernoctado = 0;
+        let newAlimentacion = 0;
+
+        if (isEqual(startDate, endDate)) {
+            newViaticosSinPernoctar = sinPernoctarRate || 0;
+        } else if (days > 1) {
+            newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+            newTransporteUrbano = 10000 * nights;
+            newAlimentacion = 30000 * nights;
+        }
+
+        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
+        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
+        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
+        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
+        setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
+    }, [getValues, setValue, index]);
+
     useEffect(() => {
-        calculateAndSetValues(getValues, setValue, index);
-    }, [itemValues?.origen, itemValues?.destino, itemValues?.fechaSalida, itemValues?.fechaRetorno, getValues, setValue, index]);
+        calculateAndSetValues();
+    }, [itemValues, calculateAndSetValues]);
     
     const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
@@ -153,7 +132,7 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
     );
 };
 
-export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) => {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false }: ViaticosFormProps) {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: {
@@ -166,7 +145,7 @@ export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: Viati
             regional: '',
             ciudadMunicipio: '',
             descripcion: '',
-            items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+            items: initialData?.items && initialData.items.length > 0 ? initialData.items : [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
             valorEnLetras: '',
             status: 'Pendiente',
             firmaSolicitanteNombre: '',
@@ -185,6 +164,23 @@ export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: Viati
     
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
+
+    useEffect(() => {
+      const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        if (user && !initialData) { // Only autofill for new forms
+          const profile = await getUserProfile(user.uid);
+          if (profile) {
+            setValue('nombreTrabajador', profile.displayName || user.displayName || '', { shouldValidate: true });
+            setValue('documentoIdentidad', profile.documentoIdentidad || '', { shouldValidate: true });
+            setValue('cargo', profile.cargo || '', { shouldValidate: true });
+            setValue('dependencia', profile.dependencia || '', { shouldValidate: true });
+            setValue('nombreSuperior', profile.nombreSuperior || '', { shouldValidate: true });
+            setValue('firmaSolicitanteNombre', profile.displayName || user.displayName || '', { shouldValidate: true });
+          }
+        }
+      });
+      return () => unsubscribe();
+    }, [initialData, setValue]);
 
     const handleSearchByCedula = async () => {
         const cedula = getValues('documentoIdentidad');
@@ -260,7 +256,10 @@ export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: Viati
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
                 <Card>
-                    <CardHeader><CardTitle>Información del Solicitante</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>Información del Solicitante</CardTitle>
+                        <CardDescription>Rellena los datos de la persona que realiza el viaje.</CardDescription>
+                    </CardHeader>
                     <CardContent className="space-y-4">
                         <FormField control={control} name="documentoIdentidad" render={({ field }) => (
                             <FormItem>
@@ -272,7 +271,7 @@ export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: Viati
                                 <FormMessage />
                             </FormItem>
                         )} />
-                         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <FormField control={control} name="nombreTrabajador" render={({ field }) => (
                                 <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
@@ -281,9 +280,6 @@ export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: Viati
                             )} />
                              <FormField control={control} name="dependencia" render={({ field }) => (
                                 <FormItem><FormLabel>Dependencia</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={control} name="nombreSuperior" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre del Superior Inmediato</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                         </div>
                     </CardContent>
@@ -352,7 +348,7 @@ export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: Viati
                             </div>
                         </div>
                         <div className="space-y-2">
-                             <FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (
+                             <FormField control={control} name="nombreSuperior" render={({ field }) => (
                                 <FormItem><FormLabel>Nombre Superior que Autoriza</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                              <div>
@@ -363,12 +359,12 @@ export const ViaticosForm = ({ initialData, onSubmit, isLoading = false }: Viati
                         </div>
                     </CardContent>
                 </Card>
-                <div className="flex justify-end">
+                <CardFooter className="flex justify-end p-0">
                     <Button size="lg" type="submit" disabled={isLoading}>
                          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                          Guardar Formato de Viáticos
                      </Button>
-                </div>
+                </CardFooter>
             </form>
         </FormProvider>
     );
