@@ -382,7 +382,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
     
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(handleFormSubmit)} id="viaticos-form">
+            <form onSubmit={form.handleSubmit(handleFormSubmit)}>
                 <Card>
                     <CardHeader>
                         <CardTitle>{steps[currentStep].title}</CardTitle>
@@ -404,7 +404,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
                                 Siguiente <ArrowRight className="ml-2 h-4 w-4" />
                             </Button>
                         ) : (
-                             <Button type="submit" form="viaticos-form" disabled={isLoading}>
+                             <Button type="submit" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                 Guardar Formato de Viáticos
                             </Button>
@@ -441,7 +441,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option, index) => (
-                                        <CommandItem value={option.value} key={`${option.value}-${index}`} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
+                                        <CommandItem value={option.value} key={option.value + index} onSelect={() => { field.onChange(option.value); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
