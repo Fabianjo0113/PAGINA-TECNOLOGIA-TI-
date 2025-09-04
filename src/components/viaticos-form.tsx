@@ -159,6 +159,29 @@ const Step3_Itinerario = () => {
 
     const items = watch('items');
     
+    // Effect to auto-calculate when dependencies change for a specific item
+    const watchedItems = watch('items');
+    const previousItemsRef = useRef(watchedItems);
+
+    useEffect(() => {
+        watchedItems.forEach((item, index) => {
+            const prevItem = previousItemsRef.current?.[index];
+            if (
+                prevItem && (
+                    item.origen !== prevItem.origen ||
+                    item.destino !== prevItem.destino ||
+                    item.fechaSalida?.getTime() !== prevItem.fechaSalida?.getTime() ||
+                    item.fechaRetorno?.getTime() !== prevItem.fechaRetorno?.getTime()
+                )
+            ) {
+                 if (item.origen && item.destino && item.fechaSalida && item.fechaRetorno) {
+                    calculateAndSetValues(index);
+                 }
+            }
+        });
+        previousItemsRef.current = watchedItems;
+    }, [watchedItems, calculateAndSetValues]);
+
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
@@ -200,7 +223,6 @@ const Step3_Itinerario = () => {
                             <FormItem><FormLabel>Fecha Retorno</FormLabel><DatePickerInPopover value={field.value} onChange={field.onChange} /><FormMessage /></FormItem>
                         )} />
                     </div>
-                    <Button type="button" onClick={() => calculateAndSetValues(index)} className="mt-4">Calcular Valores</Button>
                     <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
                         {(['transporteIntermunicipal', 'transporteUrbano', 'viaticoPernoctado', 'viaticosSinPernoctar', 'alimentacion'] as const).map(costField => (
                             <FormField key={costField} control={control} name={`items.${index}.${costField}`} render={({ field }) => (
