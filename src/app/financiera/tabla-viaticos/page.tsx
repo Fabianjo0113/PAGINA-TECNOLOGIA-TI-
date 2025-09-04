@@ -42,7 +42,8 @@ export default function TablaViaticosPage() {
       origen: '',
       pernoctado: '',
       sinPernoctar: '',
-      transporte: ''
+      transporte: '',
+      section: ''
   });
   const [viaticosData, setViaticosData] = useState<typeof staticViaticosData>(staticViaticosData);
   const { toast } = useToast();
@@ -67,7 +68,7 @@ export default function TablaViaticosPage() {
     
     // Logic to add/update the static data in the component's state
     const newViaticosData = [...viaticosData];
-    const { municipio, origen, pernoctado, sinPernoctar, transporte } = formData;
+    const { municipio, origen, pernoctado, sinPernoctar, transporte, section } = formData;
     const existingIndex = newViaticosData.findIndex(item => item.municipio.toUpperCase() === municipio.toUpperCase());
     const originKey = origen.toLowerCase().replace(/ /g, '') as keyof typeof newViaticosData[0];
 
@@ -81,12 +82,15 @@ export default function TablaViaticosPage() {
         // Update existing municipality
         const existingItem = { ...newViaticosData[existingIndex] };
         (existingItem as any)[originKey] = rates;
+        if (section) {
+          (existingItem as any).section = section;
+        }
         newViaticosData[existingIndex] = existingItem;
     } else {
         // Add new municipality
         const newItem: any = {
             municipio: municipio.toUpperCase(),
-            section: 'INDEFINIDO', // Or determine based on origin
+            section: section || 'INDEFINIDO',
         };
         newItem[originKey] = rates;
         newViaticosData.push(newItem);
@@ -96,7 +100,7 @@ export default function TablaViaticosPage() {
     setIsSaving(false);
     toast({ title: "Tarifa Guardada", description: `La tarifa para ${municipio} desde ${origen} ha sido guardada.`});
     setIsManageRatesOpen(false);
-    setFormData({ municipio: '', origen: '', pernoctado: '', sinPernoctar: '', transporte: '' });
+    setFormData({ municipio: '', origen: '', pernoctado: '', sinPernoctar: '', transporte: '', section: '' });
   };
 
 
@@ -129,6 +133,8 @@ export default function TablaViaticosPage() {
 
   }, [searchTerm, viaticosData]);
   
+  const uniqueSections = useMemo(() => [...new Set(staticViaticosData.map(item => (item as any).section || 'INDEFINIDO'))], []);
+
   useEffect(() => {
     if (searchTerm) {
       const sections = Object.values(filteredGroupedData);
@@ -183,6 +189,17 @@ export default function TablaViaticosPage() {
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="municipio" className="text-right">Municipio</Label>
                         <Input id="municipio" value={formData.municipio} onChange={(e) => setFormData({...formData, municipio: e.target.value})} className="col-span-3" />
+                      </div>
+                       <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="section" className="text-right">Regional</Label>
+                        <Select onValueChange={(value) => setFormData({...formData, section: value})}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Seleccionar Regional" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {uniqueSections.map(section => <SelectItem key={section} value={section}>{section}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="origen" className="text-right">Origen (Hub)</Label>
