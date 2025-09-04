@@ -205,7 +205,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     useEffect(() => {
         if (superiorSeleccionado) {
             const lider = lideresDeProceso.find(l => l.nombre === superiorSeleccionado);
-            if (lider) setValue('cargoSuperior', lider.cargo);
+            if (lider) {
+                setValue('cargoSuperior', lider.cargo);
+                setValue('dependencia', lider.area); // Autofill dependencia
+            }
         }
     }, [superiorSeleccionado, setValue]);
 
@@ -301,7 +304,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
                         </div>
                         <div className="grid md:grid-cols-2 gap-4">
                             <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><Combobox options={dependenciaOptions} placeholder="Seleccionar dependencia" {...field} /><FormMessage /></FormItem>)} />
+                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                         </div>
                          <div className="grid md:grid-cols-2 gap-4">
                            <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
