@@ -108,49 +108,8 @@ const Step2_Descripcion = () => {
 };
 
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
-    const { control, getValues, setValue } = useFormContext<ViaticosData>();
+    const { control } = useFormContext<ViaticosData>();
     const allLocationsOptions = viaticosData.map(item => ({ label: item.municipio, value: item.municipio }));
-    
-    const origen = useWatch({ control, name: `items.${index}.origen` });
-    const destino = useWatch({ control, name: `items.${index}.destino` });
-    const fechaSalida = useWatch({ control, name: `items.${index}.fechaSalida` });
-    const fechaRetorno = useWatch({ control, name: `items.${index}.fechaRetorno` });
-
-    const calculateAndSetValues = useCallback((origen: any, destino: any, fechaSalida: any, fechaRetorno: any) => {
-        if (!origen || !destino || !fechaSalida || !fechaRetorno || new Date(fechaRetorno) < new Date(fechaSalida)) {
-            return;
-        }
-
-        const rates = getViaticoRates(destino, origen);
-        const days = differenceInCalendarDays(new Date(fechaRetorno), new Date(fechaSalida)) + 1;
-        const nights = days > 0 ? days - 1 : 0;
-        
-        const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
-        
-        setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
-
-        if (days === 1) {
-             setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
-             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-        } else if (days > 1) {
-            setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-        } else {
-             setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
-             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-        }
-    }, [index, setValue]);
-    
-    useEffect(() => {
-        calculateAndSetValues(origen, destino, fechaSalida, fechaRetorno);
-    }, [origen, destino, fechaSalida, fechaRetorno, calculateAndSetValues]);
-
     
     return (
       <Card className="p-4 relative">
@@ -190,7 +149,45 @@ const Step3_Itinerario = () => {
     const { control, getValues, setValue } = useFormContext<ViaticosData>();
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     const items = useWatch({ control, name: 'items' });
-    
+
+    useEffect(() => {
+        const calculateAndSetValues = (index: number) => {
+            const item = getValues(`items.${index}`);
+            if (!item.origen || !item.destino || !item.fechaSalida || !item.fechaRetorno || new Date(item.fechaRetorno) < new Date(item.fechaSalida)) {
+                return;
+            }
+
+            const rates = getViaticoRates(item.destino, item.origen);
+            const days = differenceInCalendarDays(new Date(item.fechaRetorno), new Date(item.fechaSalida)) + 1;
+            const nights = days > 0 ? days - 1 : 0;
+            
+            const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates || [0, 0, 0];
+            
+            setValue(`items.${index}.transporteIntermunicipal`, (transporteIntermunicipalRate || 0) / 2, { shouldDirty: true });
+
+            if (days === 1) {
+                setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+            } else if (days > 1) {
+                setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 100000) * nights, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, 10000 * nights, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, 30000 * nights, { shouldDirty: true });
+                setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+            } else {
+                setValue(`items.${index}.viaticosSinPernoctar`, sinPernoctarRate || 0, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+            }
+        };
+
+        items?.forEach((_, index) => {
+            calculateAndSetValues(index);
+        });
+    }, [items, getValues, setValue]);
+
     const totals = React.useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
@@ -417,7 +414,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, isEditi
 }
 
 const ComboboxField = ({ name, options, placeholder }: { name: string; options: { label: string; value: string }[], placeholder: string }) => {
-    const { control, setValue } = useFormContext<ViaticosData>();
+    const { control } = useFormContext<ViaticosData>();
     const [open, setOpen] = useState(false);
 
     return (
@@ -441,7 +438,7 @@ const ComboboxField = ({ name, options, placeholder }: { name: string; options: 
                                 <CommandEmpty>No se encontraron resultados.</CommandEmpty>
                                 <CommandGroup>
                                     {options.map((option) => (
-                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={() => { setValue(name as any, option.value, { shouldValidate: true }); setOpen(false); }}>
+                                        <CommandItem value={option.value} key={option.value + option.label} onSelect={(currentValue) => { field.onChange(currentValue === field.value ? "" : currentValue); setOpen(false); }}>
                                             <Check className={cn("mr-2 h-4 w-4", option.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {option.label}
                                         </CommandItem>
