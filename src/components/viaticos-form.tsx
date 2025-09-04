@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search, Calculator } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, ChevronsUpDown, Check, Loader2, Search } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -40,7 +40,6 @@ const formatCurrency = (value: number | undefined | null) => {
   }).format(value);
 };
 
-
 const ItineraryItem = ({ index, remove }: { index: number; remove: (index: number) => void; }) => {
     const { control, getValues, setValue, watch } = useFormContext<ViaticosData>();
     const allLocationsOptions = useMemo(() => 
@@ -48,7 +47,7 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         []
     );
     
-    const calculateAndSetValues = useCallback(() => {
+    const calculateValues = useCallback(() => {
         const origen = getValues(`items.${index}.origen`);
         const destino = getValues(`items.${index}.destino`);
         const fechaSalida = getValues(`items.${index}.fechaSalida`);
@@ -61,7 +60,10 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         if (endDate < startDate) return;
 
         const rates = getViaticoRates(destino, origen);
-        if (!rates) return;
+        if (!rates) {
+            console.warn(`No rates found for origin: ${origen}, destination: ${destino}`);
+            return;
+        }
         
         const days = differenceInCalendarDays(endDate, startDate) + 1;
         const nights = days > 0 ? days - 1 : 0;
@@ -73,13 +75,26 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         let newViaticoPernoctado = 0;
         let newAlimentacion = 0;
 
-        if (days === 1) { // Viaje de un solo día
-            newViaticosSinPernoctar = sinPernoctarRate || 0;
-        } else if (days > 1) { // Viaje de más de un día
-            newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-            newTransporteUrbano = 10000 * days;
-            newAlimentacion = 30000 * days;
+        // Custom logic for Magangue-Tiquisio
+        const isMagangueTiquisio = (origen.toUpperCase() === 'MAGANGUE' && destino.toUpperCase() === 'TIQUISIO') || (origen.toUpperCase() === 'TIQUISIO' && destino.toUpperCase() === 'MAGANGUE');
+
+        if (isMagangueTiquisio) {
+            newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) / 2;
+            if (days === 1) {
+                newViaticosSinPernoctar = 30000;
+            } else {
+                 newTransporteUrbano = 10000 * (days - 1);
+                 newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+                 newAlimentacion = 30000 * (days - 1);
+            }
+        } else {
+            if (days === 1) { // Same day trip
+                newViaticosSinPernoctar = sinPernoctarRate || 0;
+            } else if (days > 1) { // Overnight trip
+                newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+            }
         }
+
 
         setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
         setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
@@ -88,6 +103,12 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
         setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
     }, [getValues, setValue, index]);
     
+    // Watch for changes and auto-calculate
+    const watchedFields = watch([`items.${index}.origen`, `items.${index}.destino`, `items.${index}.fechaSalida`, `items.${index}.fechaRetorno`]);
+    useEffect(() => {
+        calculateValues();
+    }, [watchedFields, calculateValues]);
+
     const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
       return (
@@ -129,16 +150,11 @@ const ItineraryItem = ({ index, remove }: { index: number; remove: (index: numbe
                   <FormField key={costField} control={control} name={`items.${index}.${costField}`} render={({ field }) => (
                       <FormItem>
                           <FormLabel className="capitalize text-xxs sm:text-xs">{costField.replace(/([A-Z])/g, ' $1').replace('Intermunicipal', 'Interm.')}</FormLabel>
-                          <FormControl><Input type="number" {...field} className="h-8 text-xs" /></FormControl>
+                          <FormControl><Input type="number" {...field} className="h-8 text-xs bg-muted/50" readOnly /></FormControl>
                       </FormItem>
                   )} />
               ))}
           </div>
-           <div className="mt-4 flex justify-end">
-              <Button type="button" size="sm" variant="outline" onClick={calculateAndSetValues}>
-                  <Calculator className="mr-2 h-4 w-4" /> Calcular Viáticos Sugeridos
-              </Button>
-           </div>
       </Card>
     );
 };

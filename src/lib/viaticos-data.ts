@@ -461,41 +461,52 @@ const cityMap: { [key: string]: CityKey } = {
     MAGANGUE: 'magangue',
 };
 
-export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
-    const aUpper = municipioA?.trim().toUpperCase();
-    const bUpper = municipioB?.trim().toUpperCase();
+const mainHubs = Object.keys(cityMap);
 
-    if (!aUpper || !bUpper) return null;
+export function getViaticoRates(municipioDestino: string, ciudadOrigen: string): RateTuple | null {
+    const destinoUpper = municipioDestino?.trim().toUpperCase();
+    const origenUpper = ciudadOrigen?.trim().toUpperCase();
 
-    if ((aUpper === 'CICUCO' && bUpper === 'TALAIGUA NUEVO') || (aUpper === 'TALAIGUA NUEVO' && bUpper === 'CICUCO')) {
-        return [undefined, undefined, 60000];
-    }
-    
-    // First try: A is origin hub, B is destination
-    const aHubKey = cityMap[aUpper];
-    if (aHubKey) {
-        const entry = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
-        if (entry && entry[aHubKey]) {
-            const rates = entry[aHubKey] as unknown;
-            if (Array.isArray(rates) && rates.length > 0) {
-                return rates as RateTuple;
-            }
-        }
-    }
+    if (!destinoUpper || !origenUpper) return null;
 
-    // Second try: B is origin hub, A is destination
+    const isOriginHub = mainHubs.includes(origenUpper);
+    const isDestinoHub = mainHubs.includes(destinoUpper);
+
+    // First try: B is origin hub, A is destination
     const bHubKey = cityMap[bUpper];
     if (bHubKey) {
         const entry = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
         if (entry && entry[bHubKey]) {
-            const rates = entry[bHubKey] as unknown;
-            if (Array.isArray(rates) && rates.length > 0) {
-                return rates as RateTuple;
+            let rates = entry[bHubKey] as unknown as RateTuple;
+            // If both are hubs, divide viaticos by 2
+            if (isOriginHub && isDestinoHub) {
+                rates = [
+                    rates[0] ? rates[0] / 2 : undefined,
+                    rates[1] ? rates[1] / 2 : undefined,
+                    rates[2]
+                ];
             }
+            return rates;
+        }
+    }
+    
+    // Second try: A is origin hub, B is destination
+    const aHubKey = cityMap[aUpper];
+    if (aHubKey) {
+        const entry = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+        if (entry && entry[aHubKey]) {
+            let rates = entry[aHubKey] as unknown as RateTuple;
+            // If both are hubs, divide viaticos by 2
+            if (isOriginHub && isDestinoHub) {
+                rates = [
+                    rates[0] ? rates[0] / 2 : undefined,
+                    rates[1] ? rates[1] / 2 : undefined,
+                    rates[2]
+                ];
+            }
+            return rates;
         }
     }
     
     return null;
 }
-
-    
