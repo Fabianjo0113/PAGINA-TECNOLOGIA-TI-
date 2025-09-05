@@ -10,7 +10,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { ShoppingCart, Check, Heart, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { ShoppingCart, Check, Heart, ShieldCheck, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
@@ -27,6 +27,7 @@ export default function ProductDetailPage() {
   const [relatedProducts, setRelatedProducts] = useState<ProductData[]>([]);
   const [loading, setLoading] = useState(true);
   const [mainImage, setMainImage] = useState<string | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   
   useEffect(() => {
     async function fetchData() {
@@ -52,6 +53,23 @@ export default function ProductDetailPage() {
     fetchData();
   }, [id]);
 
+  const handleThumbnailClick = (url: string, index: number) => {
+    setMainImage(url);
+    setCurrentImageIndex(index);
+  }
+
+  const handleNextImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newIndex = (currentImageIndex + 1) % (product?.imageUrls?.length || 1);
+    setCurrentImageIndex(newIndex);
+  };
+
+  const handlePrevImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newIndex = (currentImageIndex - 1 + (product?.imageUrls?.length || 1)) % (product?.imageUrls?.length || 1);
+    setCurrentImageIndex(newIndex);
+  };
+
   if (loading) {
     return <ProductDetailLoading />;
   }
@@ -64,6 +82,8 @@ export default function ProductDetailPage() {
     addToCart(product);
     router.push('/checkout');
   };
+  
+  const images = product.imageUrls || [];
 
   return (
     <div className="container mx-auto py-8">
@@ -75,15 +95,15 @@ export default function ProductDetailPage() {
         {/* Image Gallery */}
         <div className="lg:col-span-8 flex gap-4">
             <div className="flex flex-col gap-2">
-              {product.imageUrls && product.imageUrls.map((url, index) => (
+              {images.map((url, index) => (
                 <div
                   key={index}
                   className={cn(
                     "w-16 h-16 border-2 rounded-md overflow-hidden cursor-pointer relative",
                     mainImage === url ? 'border-primary' : 'border-transparent'
                   )}
-                  onClick={() => setMainImage(url)}
-                  onMouseEnter={() => setMainImage(url)}
+                  onClick={() => handleThumbnailClick(url, index)}
+                  onMouseEnter={() => handleThumbnailClick(url, index)}
                 >
                   <Image src={url} alt={`${product.name} thumbnail ${index + 1}`} fill className="object-cover" />
                 </div>
@@ -101,13 +121,35 @@ export default function ProductDetailPage() {
                     />
                 </div>
               </DialogTrigger>
-              <DialogContent className="max-w-4xl h-[90vh]">
-                  <Image
-                    src={mainImage || 'https://placehold.co/1200x1200.png'}
-                    alt={product.name}
-                    fill
-                    className="object-contain"
+              <DialogContent className="max-w-4xl h-[90vh] bg-transparent border-none shadow-none">
+                  <div className="relative w-full h-full">
+                    <Image
+                        src={images[currentImageIndex] || 'https://placehold.co/1200x1200.png'}
+                        alt={product.name}
+                        fill
+                        className="object-contain"
                     />
+                     {images.length > 1 && (
+                        <>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 hover:text-white"
+                                onClick={handlePrevImage}
+                            >
+                                <ChevronLeft className="h-6 w-6" />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 hover:text-white"
+                                onClick={handleNextImage}
+                            >
+                                <ChevronRight className="h-6 w-6" />
+                            </Button>
+                        </>
+                    )}
+                  </div>
               </DialogContent>
             </Dialog>
         </div>
@@ -176,4 +218,3 @@ export default function ProductDetailPage() {
     </div>
   );
 }
-
