@@ -46,8 +46,8 @@ export default function MainMenuPage() {
                     setLoading(false);
                 }
             } else {
-                // If there's no user, stay on the page (app-shell will redirect to login)
-                setLoading(false);
+                // If there's no user, redirect to login.
+                router.replace('/login');
             }
         });
 
