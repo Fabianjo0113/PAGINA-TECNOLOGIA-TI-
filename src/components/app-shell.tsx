@@ -234,6 +234,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     router.push('/login');
   };
   
+  const handleLinkClick = (setOpenMobile: (open: boolean) => void) => {
+    setOpenMobile(false);
+  };
+  
   return (
     <SidebarProvider>
       <Sidebar>
@@ -245,8 +249,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           <button className='opacity-70 hover:opacity-100'><ChevronsLeft className="h-5 w-5" /></button>
         </div>
         <div className="flex justify-around items-center text-center text-sidebar-foreground p-3 border-y border-sidebar-border/50">
-            <Link href="/" className="flex flex-col items-center gap-1 hover:text-white"><Home className="h-5 w-5" /><span className="text-xs font-medium">Inicio</span></Link>
-            <Link href="/dashboard" className="flex flex-col items-center gap-1 hover:text-white"><LayoutDashboard className="h-5 w-5" /><span className="text-xs font-medium">Reportes</span></Link>
+            <Link href="/" onClick={() => handleLinkClick((useSidebar() as any).setOpenMobile)} className="flex flex-col items-center gap-1 hover:text-white"><Home className="h-5 w-5" /><span className="text-xs font-medium">Inicio</span></Link>
+            <Link href="/dashboard" onClick={() => handleLinkClick((useSidebar() as any).setOpenMobile)} className="flex flex-col items-center gap-1 hover:text-white"><LayoutDashboard className="h-5 w-5" /><span className="text-xs font-medium">Reportes</span></Link>
             <div className="flex flex-col items-center gap-1 text-sidebar-foreground/50 cursor-not-allowed"><KeyRound className="h-5 w-5" /><span className="text-xs font-medium">Permisos</span></div>
         </div>
         <div className="p-3"><Input placeholder="Buscar" className="bg-white/90 text-black placeholder:text-gray-500 h-9" /></div>
@@ -262,13 +266,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                       <SidebarMenuSub data-state={openMenus === item.label ? 'open' : 'closed'} className="border-sidebar-border/50">
                         {item.subItems.map(subItem => (<SidebarMenuSubItem key={subItem.href}>
                             <SidebarMenuSubButton asChild isActive={getIsActive(subItem.href)}>
-                              <Link href={subItem.href}><subItem.icon/><span>{subItem.label}</span></Link>
+                              <Link href={subItem.href} onClick={() => handleLinkClick((useSidebar() as any).setOpenMobile)}><subItem.icon/><span>{subItem.label}</span></Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
                         ))}
                       </SidebarMenuSub>
                     </>) : (<SidebarMenuButton asChild isActive={getIsActive(item.href!)}>
-                      <Link href={item.href!} className="justify-between"><div className="flex gap-2 items-center"><item.icon className="h-4 w-4 shrink-0" /><span>{item.label}</span></div></Link>
+                      <Link href={item.href!} onClick={() => handleLinkClick((useSidebar() as any).setOpenMobile)} className="justify-between"><div className="flex gap-2 items-center"><item.icon className="h-4 w-4 shrink-0" /><span>{item.label}</span></div></Link>
                     </SidebarMenuButton>
                   )}
                 </SidebarMenuItem>)
