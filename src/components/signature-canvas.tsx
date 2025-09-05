@@ -80,6 +80,9 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       const { x, y } = getCoordinates(event);
       context.beginPath();
       context.moveTo(x, y);
+      // This line ensures the drawing starts exactly at the click/touch point
+      context.lineTo(x, y);
+      context.stroke();
       setIsDrawing(true);
       setIsEmpty(false);
     };
