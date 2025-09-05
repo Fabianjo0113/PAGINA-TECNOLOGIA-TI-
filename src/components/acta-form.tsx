@@ -308,13 +308,17 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
           // READ-ONLY VIEW
           <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
             <Card id="acta-form-card" className="w-full max-w-5xl shadow-2xl rounded-lg bg-white">
-              <div className="relative">
-                <div
-                  className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
-                  style={{ backgroundImage: `url('https://i.ibb.co/DZ4D1TL/ECABEZADO.png')` }}
-                ></div>
-                <div className="p-1 text-center font-bold text-xs bg-gray-100 border-b border-t border-gray-300">
-                  FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2
+               <div className="relative w-full">
+                <Image 
+                  src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" 
+                  alt="Encabezado del Acta"
+                  width={1200}
+                  height={137}
+                  layout="responsive"
+                  objectFit="contain"
+                />
+                <div className="p-1 text-center font-bold text-xs bg-gray-100 border-b border-t border-gray-300 -mt-1 relative z-10">
+                    FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2
                 </div>
               </div>
               <CardContent className="p-3 md:p-6 space-y-3">
