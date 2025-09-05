@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -39,7 +40,7 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
   const isUrlValid = (url: string | undefined | null): boolean => {
     if (!url) return false;
     try {
-      new URL(url);
+      new URL(url.trim());
       return true;
     } catch (_) {
       return false;
@@ -126,7 +127,7 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
             {isUrlValid(imageUrl) && (
               <div className="flex flex-col items-center">
                   <FormLabel className="mb-2">Vista Previa</FormLabel>
-                  <Image src={imageUrl!} alt="Vista previa" width={200} height={200} className="rounded-md object-cover border" 
+                  <Image src={imageUrl!.trim()} alt="Vista previa" width={200} height={200} className="rounded-md object-cover border" 
                     onError={(e) => { e.currentTarget.src = 'https://placehold.co/200x200.png'; }}
                   />
               </div>
