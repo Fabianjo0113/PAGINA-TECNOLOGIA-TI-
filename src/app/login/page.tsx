@@ -235,6 +235,9 @@ export default function LoginPage() {
         
         {/* Left Side: Form */}
         <div className="p-8 sm:p-12 flex flex-col justify-center">
+            <div className="flex justify-center mb-6">
+                 <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={250} height={150} className="object-contain" />
+            </div>
           <h1 className="text-2xl font-bold text-gray-800 mb-2">Bienvenido de Nuevo</h1>
           <p className="text-muted-foreground mb-8">Ingresa a tu cuenta para continuar.</p>
           <Form {...form}>
