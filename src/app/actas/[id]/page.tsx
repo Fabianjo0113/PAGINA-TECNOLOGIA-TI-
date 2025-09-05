@@ -5,16 +5,27 @@ import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 import type { ActaData } from '@/lib/schema';
 import { Buffer } from 'buffer';
 
-const imageToBase64 = async (url: string) => {
+const imageToBase64 = async (url: string): Promise<string | null> => {
+  if (!url) return null;
+  // If it's already a data URL, just return it.
+  if (url.startsWith('data:image')) {
+    return url;
+  }
   try {
-    const response = await fetch(url);
+    // Use a CORS proxy for external URLs to avoid tainted canvas issues.
+    const fetchUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+    const response = await fetch(fetchUrl);
     if (!response.ok) {
-      throw new Error(`Failed to fetch image: ${response.statusText}`);
+      console.error(`Failed to fetch image from ${url}: ${response.statusText}`);
+      return null;
     }
-    const arrayBuffer = await response.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    const contentType = response.headers.get('content-type') || 'image/png';
-    return `data:${contentType};base64,${buffer.toString('base64')}`;
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
   } catch (error) {
     console.error(`Error converting image to base64:`, error);
     return null;
