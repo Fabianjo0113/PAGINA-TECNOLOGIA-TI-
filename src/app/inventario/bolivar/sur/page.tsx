@@ -15,6 +15,8 @@ import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
+import { bolivarSurMunicipios } from '@/lib/regional-data';
+import { auxiliaresPorRegional } from '@/lib/viaticos-data';
 
 const RegionalInventoryPage = () => {
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
@@ -37,7 +39,8 @@ const RegionalInventoryPage = () => {
 
   const filteredInventory = useMemo(() => {
     const regionalInventory = inventory.filter(item => 
-        item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
+        (item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()) ||
+        bolivarSurMunicipios.includes(item.ubicacion?.trim().toUpperCase() || '')
     );
     if (!searchTerm) return regionalInventory;
     const lowercasedFilter = searchTerm.toLowerCase();
