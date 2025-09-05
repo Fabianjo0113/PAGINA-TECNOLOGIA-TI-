@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
@@ -21,6 +21,9 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { getUserProfile } from '@/app/actions';
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
@@ -142,15 +145,26 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     control: form.control,
     name: "elementos",
   });
+  
+  useEffect(() => {
+    // Only autofill if it's a new form (no initialData)
+    if (!initialData) {
+      const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          const profile = await getUserProfile(user.uid);
+          if (profile) {
+            form.setValue('entregaNombre', profile.displayName || user.displayName || '');
+            form.setValue('entregaCC', profile.documentoIdentidad || '');
+          }
+        }
+      });
+      return () => unsubscribe();
+    }
+  }, [initialData, form]);
 
   const handleFormSubmit = (data: RemisionData) => {
     if (readOnly || !onSubmit) return;
-    const finalData = {
-        ...data,
-        entregaFirma: (form.getValues('entregaFirma') as string) || '',
-        recibeFirma: (form.getValues('recibeFirma') as string) || '',
-    };
-    onSubmit(finalData);
+    onSubmit(data);
   };
   
   return (
