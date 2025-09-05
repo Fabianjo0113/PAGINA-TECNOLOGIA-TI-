@@ -22,20 +22,35 @@ interface ActaPreviewClientProps {
 async function fetchImageAsBase64(url: string): Promise<string | null> {
     if (!url) return null;
     try {
+        // Data URLs are already base64, just return them
         if (url.startsWith('data:image')) {
             return url;
         }
-        const response = await fetch(`https://images.weserv.nl/?url=${encodeURIComponent(url)}`);
-        if (!response.ok) return null;
+
+        // For external URLs, use a CORS proxy to avoid tainted canvas issues in some environments
+        // This also helps with fetching images from Firebase Storage
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        const response = await fetch(proxyUrl);
+        
+        if (!response.ok) {
+            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
+            return null;
+        }
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
+            reader.onloadend = () => {
+                if (typeof reader.result === 'string') {
+                    resolve(reader.result);
+                } else {
+                    reject(new Error("Failed to read file as Base64."));
+                }
+            };
             reader.onerror = reject;
             reader.readAsDataURL(blob);
         });
     } catch (error) {
-        console.error("Error fetching image as base64:", error);
+        console.error("Error fetching or converting image:", error);
         return null;
     }
 }
