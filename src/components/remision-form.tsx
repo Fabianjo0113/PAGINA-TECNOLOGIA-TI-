@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
@@ -11,14 +11,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save, Check } from 'lucide-react';
+import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import Image from 'next/image';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
+
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
@@ -26,6 +28,99 @@ interface RemisionFormProps {
   onSubmit?: (data: RemisionData) => Promise<void>;
   isLoading?: boolean;
 }
+
+const SignatureField = ({
+  label,
+  nameField,
+  ccField,
+  signatureField,
+  initialSignature,
+  isReadOnly,
+}: {
+  label: string,
+  nameField: any,
+  ccField: any,
+  signatureField: any,
+  initialSignature?: string | null,
+  isReadOnly?: boolean,
+}) => {
+    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+    const [signature, setSignature] = useState<string | null>(initialSignature || null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    useEffect(() => {
+        setSignature(initialSignature || null);
+    }, [initialSignature]);
+
+    const handleSaveSignature = () => {
+        const dataUrl = signatureCanvasRef.current?.toDataURL();
+        if (dataUrl) {
+            setSignature(dataUrl);
+            signatureField.onChange(dataUrl);
+        }
+        setIsDialogOpen(false);
+    };
+    
+    const handleClear = () => {
+        setSignature(null);
+        signatureField.onChange('');
+    };
+
+    if (isReadOnly) {
+      return (
+        <div className="space-y-1">
+          <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
+          {signature ? (
+            <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
+              <Image src={signature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+            </div>
+          ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
+          <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
+          <p className="h-8 text-xs p-1 border-t text-center">{ccField.value || 'N/A'}</p>
+        </div>
+      );
+    }
+    
+    return (
+        <div className="space-y-1">
+            <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
+            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
+                <FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+            )} />
+            <FormField control={ccField.control} name={ccField.name} render={({ field }) => (
+                <FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} placeholder="Número de cédula" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+            )} />
+            <FormItem>
+                <FormLabel className="text-xs">Firma</FormLabel>
+                 <div className="border rounded-md p-2 min-h-[70px] flex items-center justify-center bg-muted">
+                    {signature ? (
+                        <div className="relative">
+                            <Image src={signature} alt="Firma" width={150} height={75} className="object-contain" />
+                            <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
+                            <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
+                        </div>
+                    ) : (
+                        <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>Dibujar Firma</Button>
+                    )}
+                </div>
+            </FormItem>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Dibujar Firma</DialogTitle>
+                        <DialogDescription>Dibuja en el recuadro de abajo. La página no se moverá.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
+                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
 
 const defaultFormValues: RemisionData = {
   fechaSolicitud: new Date(),
@@ -56,22 +151,10 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     control: form.control,
     name: "elementos",
   });
-  
-  const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
-  const recibeSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
 
   const handleFormSubmit = (data: RemisionData) => {
     if (readOnly || !onSubmit) return;
-    
-    const entregaFirma = entregaSignatureCanvasRef.current?.toDataURL();
-    const recibeFirma = recibeSignatureCanvasRef.current?.toDataURL();
-    
-    const finalData = {
-        ...data,
-        entregaFirma: entregaFirma || initialData?.entregaFirma || '',
-        recibeFirma: recibeFirma || initialData?.recibeFirma || '',
-    };
-    onSubmit(finalData);
+    onSubmit(data);
   };
   
   const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
@@ -341,46 +424,22 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-                <div className={cn("space-y-1 border p-2 rounded-md", readOnly ? "bg-transparent border-gray-400" : "bg-gray-50/50")}>
-                    <h3 className="font-semibold text-center text-gray-700 text-sm">ENTREGA</h3>
-                    <FormField control={form.control} name="entregaNombre" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Nombre de quien entrega" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="entregaCC" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Cédula</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Cédula de quien entrega" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormItem className="space-y-0.5">
-                        <FormLabel className="text-xs">Firma</FormLabel>
-                        {readOnly && initialData?.entregaFirma ? (
-                            <Image src={initialData.entregaFirma} alt="Firma Entrega" width={280} height={50} className="object-contain border rounded-md" unoptimized/>
-                        ) : !readOnly ? (
-                            <>
-                                <SignatureCanvas ref={entregaSignatureCanvasRef} initialDataURL={initialData?.entregaFirma} width={280} height={50} className="w-full h-auto aspect-[5.6/1] rounded-md border-input" />
-                                <Button type="button" variant="outline" size="sm" className="mt-1 h-7" onClick={() => entregaSignatureCanvasRef.current?.clear()}><Trash2 className="mr-2 h-3 w-3" />Limpiar</Button>
-                            </>
-                        ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>}
-                    </FormItem>
-                </div>
-                <div className={cn("space-y-1 border p-2 rounded-md", readOnly ? "bg-transparent border-gray-400" : "bg-gray-50/50")}>
-                    <h3 className="font-semibold text-center text-gray-700 text-sm">RECIBE</h3>
-                    <FormField control={form.control} name="recibeNombre" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Nombre</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Nombre de quien recibe" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormField control={form.control} name="recibeCC" render={({ field }) => (
-                        <FormItem className="space-y-0.5"><FormLabel className="text-xs">Cédula</FormLabel>{readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Cédula de quien recibe" className="h-8 text-xs" /></FormControl>}<FormMessage /></FormItem>
-                    )} />
-                    <FormItem className="space-y-0.5">
-                        <FormLabel className="text-xs">Firma</FormLabel>
-                        {readOnly && initialData?.recibeFirma ? (
-                            <Image src={initialData.recibeFirma} alt="Firma Recibe" width={280} height={50} className="object-contain border rounded-md" unoptimized/>
-                        ) : !readOnly ? (
-                            <>
-                                <SignatureCanvas ref={recibeSignatureCanvasRef} initialDataURL={initialData?.recibeFirma} width={280} height={50} className="w-full h-auto aspect-[5.6/1] rounded-md border-input" />
-                                <Button type="button" variant="outline" size="sm" className="mt-1 h-7" onClick={() => recibeSignatureCanvasRef.current?.clear()}><Trash2 className="mr-2 h-3 w-3" />Limpiar</Button>
-                            </>
-                        ) : <p className="text-xs text-muted-foreground p-2">No hay firma.</p>}
-                    </FormItem>
-                </div>
+               <SignatureField
+                  label="ENTREGA"
+                  nameField={{ control: form.control, name: 'entregaNombre' }}
+                  ccField={{ control: form.control, name: 'entregaCC' }}
+                  signatureField={{ control: form.control, name: 'entregaFirma' }}
+                  initialSignature={initialData?.entregaFirma}
+                  isReadOnly={readOnly}
+                />
+                <SignatureField
+                  label="RECIBE"
+                  nameField={{ control: form.control, name: 'recibeNombre' }}
+                  ccField={{ control: form.control, name: 'recibeCC' }}
+                  signatureField={{ control: form.control, name: 'recibeFirma' }}
+                  initialSignature={initialData?.recibeFirma}
+                  isReadOnly={readOnly}
+                />
             </CardContent>
         </Card>
 

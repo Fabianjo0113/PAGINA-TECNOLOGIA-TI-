@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { findLatestActaBySerial } from '@/app/actions';
 import type { SignatureCanvasRef } from '@/components/signature-canvas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 
 
 interface ActaFormProps {
@@ -135,6 +136,108 @@ const TaskTableComponent = ({
   );
 };
 
+const SignatureField = ({
+  label,
+  nameField,
+  signatureField,
+  initialSignature,
+  isReadOnly,
+}: {
+  label: string,
+  nameField: any,
+  signatureField: any,
+  initialSignature?: string | null,
+  isReadOnly?: boolean,
+}) => {
+    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+    const [signature, setSignature] = useState<string | null>(initialSignature || null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    useEffect(() => {
+        setSignature(initialSignature || null);
+    }, [initialSignature]);
+
+    const handleSaveSignature = () => {
+        const dataUrl = signatureCanvasRef.current?.toDataURL();
+        if (dataUrl) {
+            setSignature(dataUrl);
+            signatureField.onChange(dataUrl);
+        }
+        setIsDialogOpen(false);
+    };
+
+    const handleClear = () => {
+        setSignature(null);
+        signatureField.onChange('');
+    };
+
+    if (isReadOnly) {
+      return (
+         <div className="space-y-1">
+            <p className="text-xs font-semibold">{label}</p>
+            <p className="h-8 text-xs p-1">{nameField.value || 'N/A'}</p>
+            {signature ? (
+              <div className="border rounded-md p-2 bg-muted flex justify-center">
+                <Image src={signature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+              </div>
+            ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[118px] flex items-center justify-center">No hay firma.</div>}
+        </div>
+      );
+    }
+
+    return (
+        <div className="space-y-2">
+            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
+                <FormItem>
+                    <FormLabel>{label}</FormLabel>
+                    <FormControl><Input placeholder="Nombre Completo" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            
+            <Label>Firma</Label>
+            <div className="border rounded-md p-2 min-h-[100px] flex items-center justify-center bg-muted">
+                {signature ? (
+                    <div className="relative">
+                        <Image src={signature} alt="Firma" width={200} height={100} className="object-contain" />
+                        <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}>
+                            <Trash2 className="h-3 w-3" />
+                        </Button>
+                         <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}>
+                            <Pencil className="h-3 w-3" />
+                        </Button>
+                    </div>
+                ) : (
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
+                        Dibujar Firma
+                    </Button>
+                )}
+            </div>
+
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Dibujar Firma</DialogTitle>
+                        <DialogDescription>Dibuja en el recuadro de abajo. La página no se moverá.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <SignatureCanvas
+                            ref={signatureCanvasRef}
+                            className="w-full h-[200px] bg-white rounded-md border"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
+                        <DialogClose asChild>
+                           <Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
 // Generate a fully defaulted object once
 const defaultFormValues = ActaDataSchema.parse({});
 
@@ -145,16 +248,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   });
   const router = useRouter();
   const { toast } = useToast();
-
-  const recibiSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
-  const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
-  const recibiFileInputRef = useRef<HTMLInputElement>(null);
-  const entregaFileInputRef = useRef<HTMLInputElement>(null);
-
-  const [recibiSignatureMethod, setRecibiSignatureMethod] = useState<'draw' | 'upload'>('draw');
-  const [entregaSignatureMethod, setEntregaSignatureMethod] = useState<'draw' | 'upload'>('draw');
-  const [uploadedRecibiSignature, setUploadedRecibiSignature] = useState<string | null>(initialData?.firmaRecibiFirma || null);
-  const [uploadedEntregaSignature, setUploadedEntregaSignature] = useState<string | null>(initialData?.firmaEntregaFirma || '');
   
   const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
@@ -230,38 +323,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     }
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, setter: (value: string | null) => void) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setter(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handleFormSubmit = async (formDataFromHook: ActaData) => {
-    const fullFormData = { ...formDataFromHook };
-
-    if (!readOnly) {
-      if (recibiSignatureMethod === 'draw') {
-        fullFormData.firmaRecibiFirma = recibiSignatureCanvasRef.current?.toDataURL() || initialData?.firmaRecibiFirma || '';
-      } else {
-        fullFormData.firmaRecibiFirma = uploadedRecibiSignature || initialData?.firmaRecibiFirma || '';
-      }
-
-      if (entregaSignatureMethod === 'draw') {
-        fullFormData.firmaEntregaFirma = entregaSignatureCanvasRef.current?.toDataURL() || initialData?.firmaEntregaFirma || '';
-      } else {
-        fullFormData.firmaEntregaFirma = uploadedEntregaSignature || initialData?.firmaEntregaFirma || '';
-      }
-    }
-    
     if (onSubmit) { 
-      await onSubmit(fullFormData);
+      await onSubmit(formDataFromHook);
     } else if (readOnly) {
-      // console.log("ActaForm: In readOnly mode, onSubmit prop was not provided. No action taken as expected.");
+      // No action needed in readOnly mode
     } else {
       console.warn("ActaForm: onSubmit prop was not provided, and form is not in readOnly mode. Form submission will do nothing.");
     }
@@ -293,13 +359,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
   }, [initialData, form, readOnly, userNameForSignature]);
   
-  const handleRecibiClear = () => {
-    recibiSignatureCanvasRef.current?.clear();
-  };
-
-  const handleEntregaClear = () => {
-    entregaSignatureCanvasRef.current?.clear();
-  };
   
   return (
     <Form {...form}>
@@ -316,6 +375,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   height={137}
                   layout="responsive"
                   objectFit="contain"
+                  className="w-full h-auto object-contain"
                 />
                 <div className="p-1 text-center font-bold text-xs bg-gray-100 border-b border-t border-gray-300 -mt-1 relative z-10">
                     FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2
@@ -444,9 +504,21 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               <CardHeader><CardTitle>Finalización</CardTitle></CardHeader>
               <CardContent className="space-y-6">
                 <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones Generales</FormLabel><FormControl><Textarea id="observacionesTextarea" placeholder="Añade cualquier observación o comentario final..." {...field} value={field.value || ''} disabled={readOnly} rows={4} /></FormControl><FormMessage /></FormItem>)} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2"><Label>Firma de quien recibe (Usuario)</Label><FormField control={form.control} name="firmaRecibiNombre" render={({ field }) => (<Input placeholder="Nombre de quien recibe" {...field} value={field.value || ''} disabled={readOnly}/>)} />{readOnly && initialData?.firmaRecibiFirma ? (<div className="border rounded-md p-2 bg-muted"><Image src={initialData.firmaRecibiFirma} alt="Firma Recibí" width={300} height={150} className="object-contain mx-auto" /></div>) : !readOnly && (<Tabs defaultValue="draw" onValueChange={(v) => setRecibiSignatureMethod(v as any)} className="w-full"><TabsList className="grid w-full grid-cols-2"><TabsTrigger value="draw">Dibujar</TabsTrigger><TabsTrigger value="upload">Subir</TabsTrigger></TabsList><TabsContent value="draw" className="mt-2"><SignatureCanvas ref={recibiSignatureCanvasRef} className="w-full h-[150px] bg-gray-100 rounded-md border" initialDataURL={initialData?.firmaRecibiFirma} /><div className="flex justify-end mt-2"><Button type="button" variant="ghost" size="sm" onClick={handleRecibiClear}>Limpiar</Button></div></TabsContent><TabsContent value="upload" className="mt-2"><div className="flex items-center justify-center h-[150px] bg-gray-100 rounded-md border border-dashed"><Button type="button" variant="outline" onClick={() => recibiFileInputRef.current?.click()}> <Upload className="mr-2 h-4 w-4" /> Subir Firma </Button><input type="file" ref={recibiFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedRecibiSignature)} /></div></TabsContent></Tabs>)}</div>
-                  <div className="space-y-2"><Label>Firma de quien entrega (Técnico)</Label><FormField control={form.control} name="firmaEntregaNombre" render={({ field }) => (<Input placeholder="Nombre de quien entrega" {...field} value={field.value || ''} disabled={readOnly}/>)} />{readOnly && initialData?.firmaEntregaFirma ? (<div className="border rounded-md p-2 bg-muted"><Image src={initialData.firmaEntregaFirma} alt="Firma Entrega" width={300} height={150} className="object-contain mx-auto" /></div>) : !readOnly && (<Tabs defaultValue="draw" onValueChange={(v) => setEntregaSignatureMethod(v as any)} className="w-full"><TabsList className="grid w-full grid-cols-2"><TabsTrigger value="draw">Dibujar</TabsTrigger><TabsTrigger value="upload">Subir</TabsTrigger></TabsList><TabsContent value="draw" className="mt-2"><SignatureCanvas ref={entregaSignatureCanvasRef} className="w-full h-[150px] bg-gray-100 rounded-md border" initialDataURL={initialData?.firmaEntregaFirma} /><div className="flex justify-end mt-2"><Button type="button" variant="ghost" size="sm" onClick={handleEntregaClear}>Limpiar</Button></div></TabsContent><TabsContent value="upload" className="mt-2"><div className="flex items-center justify-center h-[150px] bg-gray-100 rounded-md border border-dashed"><Button type="button" variant="outline" onClick={() => entregaFileInputRef.current?.click()}><Upload className="mr-2 h-4 w-4" /> Subir Firma</Button><input type="file" ref={entregaFileInputRef} className="hidden" accept="image/png, image/jpeg" onChange={(e) => handleFileUpload(e, setUploadedEntregaSignature)} /></div></TabsContent></Tabs>)}</div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                   <SignatureField
+                      label="Firma de quien recibe (Usuario)"
+                      nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
+                      signatureField={{ control: form.control, name: 'firmaRecibiFirma' }}
+                      initialSignature={initialData?.firmaRecibiFirma}
+                      isReadOnly={readOnly}
+                    />
+                    <SignatureField
+                      label="Firma de quien entrega (Técnico)"
+                      nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
+                      signatureField={{ control: form.control, name: 'firmaEntregaFirma' }}
+                      initialSignature={initialData?.firmaEntregaFirma}
+                      isReadOnly={readOnly}
+                    />
                 </div>
               </CardContent>
             </Card>
