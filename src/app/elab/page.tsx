@@ -19,6 +19,9 @@ import Link from 'next/link';
 const promoImages = [
     { src: 'https://i.ibb.co/bJC2S9K/promo-banner-1.png', alt: 'Promo Banner 1' },
     { src: 'https://i.ibb.co/c8Bhzmg/promo-banner-2.png', alt: 'Promo Banner 2' },
+    { src: 'https://i.ibb.co/WvYgLTwJ/dell-banner-4.png', alt: 'Promo Banner 3' },
+    { src: 'https://i.ibb.co/62Qvcs9/descarga-6.png', alt: 'Promo Banner 4' },
+    { src: 'https://i.ibb.co/cSq4yYyV/descarga-5.png', alt: 'Promo Banner 5' },
 ];
 
 export default function ElabStorePage() {
