@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Search, Loader2, Upload, Save, ChevronsUpDown, Check, X } from "lucide-react";
+import { CalendarIcon, Search, Loader2, Upload, Save, ChevronsUpDown, Check, X, Pencil } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -25,6 +25,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { auth } from "@/lib/firebase";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { Trash2 } from "lucide-react";
+
 
 interface InformeTecnicoFormProps {
   initialData?: Partial<InformeTecnicoData>;
@@ -40,6 +43,90 @@ interface MultiSelectDropdownProps {
   placeholder: string,
   readOnly?: boolean
 }
+
+const SignatureFieldWithDialog = ({
+  label,
+  nameField,
+  ccField,
+  signatureField,
+  isReadOnly,
+}: {
+  label: string,
+  nameField: any,
+  ccField: any,
+  signatureField: any,
+  isReadOnly?: boolean,
+}) => {
+    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    
+    const handleSaveSignature = () => {
+        const dataUrl = signatureCanvasRef.current?.toDataURL();
+        if (dataUrl) {
+          signatureField.onChange(dataUrl);
+        }
+        setIsDialogOpen(false);
+    };
+
+    const handleClear = () => {
+        signatureField.onChange('');
+    };
+
+    if (isReadOnly) {
+      return (
+        <div className="space-y-1">
+          <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
+          {signatureField.value ? (
+            <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
+              <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+            </div>
+          ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
+          <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
+          <p className="h-8 text-xs p-1 border-t text-center">{ccField.value || 'N/A'}</p>
+        </div>
+      );
+    }
+    
+    return (
+        <div className="space-y-1">
+            <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
+            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
+                <FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+            )} />
+            <FormField control={ccField.control} name={ccField.name} render={({ field }) => (
+                <FormItem><FormLabel className="text-xs">Cargo</FormLabel><FormControl><Input {...field} placeholder="Cargo" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+            )} />
+            <FormItem>
+                <FormLabel className="text-xs">Firma</FormLabel>
+                 <div className="border rounded-md p-2 min-h-[70px] flex items-center justify-center bg-muted">
+                    {signatureField.value ? (
+                        <div className="relative">
+                            <Image src={signatureField.value} alt="Firma" width={150} height={75} className="object-contain" />
+                            <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
+                            <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
+                        </div>
+                    ) : (
+                        <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>Dibujar Firma</Button>
+                    )}
+                </div>
+            </FormItem>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Dibujar Firma</DialogTitle>
+                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
+                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
 
 const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
   options,
@@ -128,9 +215,6 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const entregaSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
-  const recibeSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
-
   const [municipios, setMunicipios] = useState<{ label: string; value: string }[]>([]);
 
   const form = useForm<InformeTecnicoData>({
@@ -273,17 +357,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
 
   const handleFormSubmit = async (data: InformeTecnicoData) => {
     if (!onSubmit) return;
-    
-    const entregaFirma = entregaSignatureCanvasRef.current?.toDataURL() ?? initialData?.entregaFirma ?? '';
-    const recibeFirma = recibeSignatureCanvasRef.current?.toDataURL() ?? initialData?.recibeFirma ?? '';
-    
-    const payload = {
-        ...data,
-        entregaFirma,
-        recibeFirma,
-    };
-
-    await onSubmit(payload);
+    await onSubmit(data);
   };
   
   const horaEvento = watch('horaEvento');
@@ -605,22 +679,36 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="p-2 border-r border-black h-24 align-top">
-                      {readOnly && initialData?.entregaFirma ? <Image src={initialData.entregaFirma} alt="Firma Entrega" width={280} height={80} className="object-contain" /> : !readOnly ? <SignatureCanvas ref={entregaSignatureCanvasRef} width={400} height={80} className="w-full h-full bg-gray-100" initialDataURL={initialData?.entregaFirma} /> : null}
-                    </td>
-                    <td className="p-2 align-top">
-                      {readOnly && initialData?.recibeFirma ? <Image src={initialData.recibeFirma} alt="Firma Recibe" width={280} height={80} className="object-contain" /> : !readOnly ? <SignatureCanvas ref={recibeSignatureCanvasRef} width={400} height={80} className="w-full h-full bg-gray-100" initialDataURL={initialData?.recibeFirma} /> : null}
-                    </td>
-                  </tr>
-                  <tr className="border-t border-black">
-                    <td className="p-2 border-r border-black">
-                      <Controller name="entregaNombre" control={control} render={({ field }) => <Input disabled={readOnly} {...field} className="w-full h-6 text-xs p-1" placeholder="Nombre completo..." />} />
-                      <Controller name="entregaCargo" control={control} render={({ field }) => <Input disabled={readOnly} {...field} className="w-full h-6 text-xs p-1 mt-1" placeholder="Cargo..." />} />
-                    </td>
-                    <td className="p-2">
-                      <Controller name="recibeNombre" control={control} render={({ field }) => <Input disabled={readOnly} {...field} className="w-full h-6 text-xs p-1" placeholder="Nombre completo..." />} />
-                      <Controller name="recibeCargo" control={control} render={({ field }) => <Input disabled={readOnly} {...field} className="w-full h-6 text-xs p-1 mt-1" placeholder="Cargo..." />} />
-                    </td>
+                      <td className="p-2 border-r border-black h-24 align-top">
+                          <FormField
+                              control={form.control}
+                              name="entregaFirma"
+                              render={({ field }) => (
+                                  <SignatureFieldWithDialog
+                                      label="Entrega"
+                                      nameField={{ control: form.control, name: 'entregaNombre' }}
+                                      ccField={{ control: form.control, name: 'entregaCargo' }}
+                                      signatureField={field}
+                                      isReadOnly={readOnly}
+                                  />
+                              )}
+                          />
+                      </td>
+                      <td className="p-2 align-top">
+                           <FormField
+                              control={form.control}
+                              name="recibeFirma"
+                              render={({ field }) => (
+                                  <SignatureFieldWithDialog
+                                      label="Recibe"
+                                      nameField={{ control: form.control, name: 'recibeNombre' }}
+                                      ccField={{ control: form.control, name: 'recibeCargo' }}
+                                      signatureField={field}
+                                      isReadOnly={readOnly}
+                                  />
+                              )}
+                          />
+                      </td>
                   </tr>
                 </tbody>
               </table>

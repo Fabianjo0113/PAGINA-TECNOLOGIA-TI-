@@ -29,40 +29,31 @@ interface RemisionFormProps {
   isLoading?: boolean;
 }
 
-const SignatureField = ({
+const SignatureFieldWithDialog = ({
   label,
   nameField,
   ccField,
   signatureField,
-  initialSignature,
   isReadOnly,
 }: {
   label: string,
   nameField: any,
   ccField: any,
   signatureField: any,
-  initialSignature?: string | null,
   isReadOnly?: boolean,
 }) => {
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
-    const [signature, setSignature] = useState<string | null>(initialSignature || null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-    useEffect(() => {
-        setSignature(initialSignature || null);
-    }, [initialSignature]);
-
+    
     const handleSaveSignature = () => {
         const dataUrl = signatureCanvasRef.current?.toDataURL();
         if (dataUrl) {
-            setSignature(dataUrl);
-            signatureField.onChange(dataUrl);
+          signatureField.onChange(dataUrl);
         }
         setIsDialogOpen(false);
     };
-    
+
     const handleClear = () => {
-        setSignature(null);
         signatureField.onChange('');
     };
 
@@ -70,9 +61,9 @@ const SignatureField = ({
       return (
         <div className="space-y-1">
           <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
-          {signature ? (
+          {signatureField.value ? (
             <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
-              <Image src={signature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+              <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
             </div>
           ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
           <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
@@ -93,9 +84,9 @@ const SignatureField = ({
             <FormItem>
                 <FormLabel className="text-xs">Firma</FormLabel>
                  <div className="border rounded-md p-2 min-h-[70px] flex items-center justify-center bg-muted">
-                    {signature ? (
+                    {signatureField.value ? (
                         <div className="relative">
-                            <Image src={signature} alt="Firma" width={150} height={75} className="object-contain" />
+                            <Image src={signatureField.value} alt="Firma" width={150} height={75} className="object-contain" />
                             <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
                             <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
                         </div>
@@ -108,7 +99,7 @@ const SignatureField = ({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Dibujar Firma</DialogTitle>
-                        <DialogDescription>Dibuja en el recuadro de abajo. La página no se moverá.</DialogDescription>
+                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
                     </DialogHeader>
                     <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
                     <DialogFooter>
@@ -424,22 +415,32 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-               <SignatureField
-                  label="ENTREGA"
-                  nameField={{ control: form.control, name: 'entregaNombre' }}
-                  ccField={{ control: form.control, name: 'entregaCC' }}
-                  signatureField={{ control: form.control, name: 'entregaFirma' }}
-                  initialSignature={initialData?.entregaFirma}
-                  isReadOnly={readOnly}
-                />
-                <SignatureField
-                  label="RECIBE"
-                  nameField={{ control: form.control, name: 'recibeNombre' }}
-                  ccField={{ control: form.control, name: 'recibeCC' }}
-                  signatureField={{ control: form.control, name: 'recibeFirma' }}
-                  initialSignature={initialData?.recibeFirma}
-                  isReadOnly={readOnly}
-                />
+               <FormField
+                  control={form.control}
+                  name="entregaFirma"
+                  render={({ field }) => (
+                    <SignatureFieldWithDialog 
+                      label="ENTREGA"
+                      nameField={{ control: form.control, name: 'entregaNombre' }}
+                      ccField={{ control: form.control, name: 'entregaCC' }}
+                      signatureField={field}
+                      isReadOnly={readOnly}
+                    />
+                  )}
+               />
+               <FormField
+                  control={form.control}
+                  name="recibeFirma"
+                  render={({ field }) => (
+                    <SignatureFieldWithDialog 
+                      label="RECIBE"
+                      nameField={{ control: form.control, name: 'recibeNombre' }}
+                      ccField={{ control: form.control, name: 'recibeCC' }}
+                      signatureField={field}
+                      isReadOnly={readOnly}
+                    />
+                  )}
+               />
             </CardContent>
         </Card>
 

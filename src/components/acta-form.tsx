@@ -136,55 +136,46 @@ const TaskTableComponent = ({
   );
 };
 
-const SignatureField = ({
+const SignatureFieldWithDialog = ({
   label,
   nameField,
   signatureField,
-  initialSignature,
   isReadOnly,
 }: {
   label: string,
   nameField: any,
   signatureField: any,
-  initialSignature?: string | null,
   isReadOnly?: boolean,
 }) => {
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
-    const [signature, setSignature] = useState<string | null>(initialSignature || null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-    useEffect(() => {
-        setSignature(initialSignature || null);
-    }, [initialSignature]);
-
+    
     const handleSaveSignature = () => {
         const dataUrl = signatureCanvasRef.current?.toDataURL();
         if (dataUrl) {
-            setSignature(dataUrl);
             signatureField.onChange(dataUrl);
         }
         setIsDialogOpen(false);
     };
 
     const handleClear = () => {
-        setSignature(null);
         signatureField.onChange('');
     };
-
+    
     if (isReadOnly) {
       return (
          <div className="space-y-1">
             <p className="text-xs font-semibold">{label}</p>
             <p className="h-8 text-xs p-1">{nameField.value || 'N/A'}</p>
-            {signature ? (
+            {signatureField.value ? (
               <div className="border rounded-md p-2 bg-muted flex justify-center">
-                <Image src={signature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+                <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
               </div>
             ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[118px] flex items-center justify-center">No hay firma.</div>}
         </div>
       );
     }
-
+    
     return (
         <div className="space-y-2">
             <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
@@ -197,15 +188,11 @@ const SignatureField = ({
             
             <Label>Firma</Label>
             <div className="border rounded-md p-2 min-h-[100px] flex items-center justify-center bg-muted">
-                {signature ? (
+                {signatureField.value ? (
                     <div className="relative">
-                        <Image src={signature} alt="Firma" width={200} height={100} className="object-contain" />
-                        <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}>
-                            <Trash2 className="h-3 w-3" />
-                        </Button>
-                         <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}>
-                            <Pencil className="h-3 w-3" />
-                        </Button>
+                        <Image src={signatureField.value} alt="Firma" width={200} height={100} className="object-contain" />
+                        <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
+                         <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
                     </div>
                 ) : (
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
@@ -218,19 +205,12 @@ const SignatureField = ({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Dibujar Firma</DialogTitle>
-                        <DialogDescription>Dibuja en el recuadro de abajo. La página no se moverá.</DialogDescription>
+                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4">
-                        <SignatureCanvas
-                            ref={signatureCanvasRef}
-                            className="w-full h-[200px] bg-white rounded-md border"
-                        />
-                    </div>
+                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
-                        <DialogClose asChild>
-                           <Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button>
-                        </DialogClose>
+                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -238,7 +218,6 @@ const SignatureField = ({
     );
 };
 
-// Generate a fully defaulted object once
 const defaultFormValues = ActaDataSchema.parse({});
 
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
@@ -280,7 +259,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     try {
         const acta = await findLatestActaBySerial(serial);
         if (acta) {
-            // User and Location Data
             form.setValue('nombreUsuario', acta.nombreUsuario || '', { shouldValidate: true });
             form.setValue('cedula', acta.cedula || '', { shouldValidate: true });
             form.setValue('semestre', acta.semestre || '', { shouldValidate: true });
@@ -290,34 +268,16 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             form.setValue('piso', acta.piso || '', { shouldValidate: true });
             form.setValue('tel', acta.tel || '', { shouldValidate: true });
 
-            // Replace equipment list with data from the found acta
-            if (acta.equipos && acta.equipos.length > 0) {
-              replace(acta.equipos);
-            }
+            if (acta.equipos && acta.equipos.length > 0) { replace(acta.equipos); }
+            if (acta.componentes) { form.setValue('componentes', acta.componentes, { shouldValidate: true }); }
 
-            // Set components checklist
-            if (acta.componentes) {
-                form.setValue('componentes', acta.componentes, { shouldValidate: true });
-            }
-
-            toast({
-                title: "Datos Encontrados",
-                description: `Se cargaron los datos completos del acta ${acta.consecutivo}.`,
-            });
+            toast({ title: "Datos Encontrados", description: `Se cargaron los datos completos del acta ${acta.consecutivo}.` });
         } else {
-            toast({
-                title: "No se encontraron datos",
-                description: "No se encontró ningún acta anterior con ese número de serial.",
-                variant: "default",
-            });
+            toast({ title: "No se encontraron datos", description: "No se encontró ningún acta anterior con ese número de serial.", variant: "default" });
         }
     } catch (error) {
         console.error("Error searching by serial:", error);
-        toast({
-            title: "Error de Búsqueda",
-            description: "Ocurrió un error al buscar el serial.",
-            variant: "destructive",
-        });
+        toast({ title: "Error de Búsqueda", description: "Ocurrió un error al buscar el serial.", variant: "destructive" });
     } finally {
         setIsSearchingSerial(false);
     }
@@ -327,9 +287,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     if (onSubmit) { 
       await onSubmit(formDataFromHook);
     } else if (readOnly) {
-      // No action needed in readOnly mode
     } else {
-      console.warn("ActaForm: onSubmit prop was not provided, and form is not in readOnly mode. Form submission will do nothing.");
+      console.warn("ActaForm: onSubmit prop was not provided.");
     }
   };
   
@@ -350,13 +309,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     const timer = setTimeout(() => {
         const novedadTextarea = document.getElementById('novedadEncontradaTextarea') as HTMLTextAreaElement;
         autoGrowTextarea(novedadTextarea);
-      
         const observacionesTextarea = document.getElementById('observacionesTextarea') as HTMLTextAreaElement;
         autoGrowTextarea(observacionesTextarea);
     }, 0); 
-
     return () => clearTimeout(timer);
-
   }, [initialData, form, readOnly, userNameForSignature]);
   
   
@@ -364,7 +320,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
         {readOnly ? (
-          // READ-ONLY VIEW
           <div className="min-h-screen bg-gray-50 p-2 sm:p-4 md:p-8 flex justify-center">
             <Card id="acta-form-card" className="w-full max-w-5xl shadow-2xl rounded-lg bg-white">
                <div className="relative w-full">
@@ -383,7 +338,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               </div>
               <CardContent className="p-3 md:p-6 space-y-3">
                 <section className="grid grid-cols-12 gap-x-2 text-xs">
-                  {/* LEFT COLUMN */}
                   <div className="col-span-5">
                       <div className="grid grid-cols-[1fr_2fr] border border-black">
                           <div className="row-span-2 border-r border-black flex items-center justify-center font-semibold p-1 bg-gray-200">FECHA</div>
@@ -403,7 +357,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                           <p className="p-1">{initialData?.semestre || ''}</p>
                       </div>
                   </div>
-                  {/* RIGHT COLUMN */}
                   <div className="col-span-7">
                       <div className="grid grid-cols-12 border border-black min-h-[28px]">
                           <div className="col-span-3 border-r border-black flex items-center font-semibold p-1 bg-gray-200">Nombre de Usuario:</div>
@@ -456,7 +409,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </Card>
           </div>
         ) : (
-          // EDITABLE FORM VIEW
           <>
             <Card>
               <CardHeader>
@@ -505,19 +457,29 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
               <CardContent className="space-y-6">
                 <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones Generales</FormLabel><FormControl><Textarea id="observacionesTextarea" placeholder="Añade cualquier observación o comentario final..." {...field} value={field.value || ''} disabled={readOnly} rows={4} /></FormControl><FormMessage /></FormItem>)} />
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                   <SignatureField
-                      label="Firma de quien recibe (Usuario)"
-                      nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
-                      signatureField={{ control: form.control, name: 'firmaRecibiFirma' }}
-                      initialSignature={initialData?.firmaRecibiFirma}
-                      isReadOnly={readOnly}
+                   <FormField
+                        control={form.control}
+                        name="firmaRecibiFirma"
+                        render={({ field }) => (
+                           <SignatureFieldWithDialog 
+                             label="Firma de quien recibe (Usuario)"
+                             nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
+                             signatureField={field}
+                             isReadOnly={readOnly}
+                           />
+                        )}
                     />
-                    <SignatureField
-                      label="Firma de quien entrega (Técnico)"
-                      nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
-                      signatureField={{ control: form.control, name: 'firmaEntregaFirma' }}
-                      initialSignature={initialData?.firmaEntregaFirma}
-                      isReadOnly={readOnly}
+                    <FormField
+                        control={form.control}
+                        name="firmaEntregaFirma"
+                        render={({ field }) => (
+                           <SignatureFieldWithDialog 
+                             label="Firma de quien entrega (Técnico)"
+                             nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
+                             signatureField={field}
+                             isReadOnly={readOnly}
+                           />
+                        )}
                     />
                 </div>
               </CardContent>

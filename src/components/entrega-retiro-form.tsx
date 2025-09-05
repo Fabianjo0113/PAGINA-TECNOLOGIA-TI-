@@ -13,12 +13,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Eye, Save, Trash2, PlusCircle, Trash, Check } from 'lucide-react';
+import { Eye, Save, Trash2, PlusCircle, Trash, Check, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 
 interface EntregaRetiroFormProps {
   initialData?: Partial<EntregaRetiroActaData>;
@@ -28,6 +29,75 @@ interface EntregaRetiroFormProps {
   isEditing?: boolean;
 }
 
+const SignatureFieldWithDialog = ({
+  label,
+  nameField,
+  signatureField,
+  isReadOnly,
+}: {
+  label: string,
+  nameField: any,
+  signatureField: any,
+  isReadOnly?: boolean,
+}) => {
+    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    const handleSaveSignature = () => {
+        const dataUrl = signatureCanvasRef.current?.toDataURL();
+        if (dataUrl) {
+            signatureField.onChange(dataUrl);
+        }
+        setIsDialogOpen(false);
+    };
+
+    const handleClear = () => {
+        signatureField.onChange('');
+    };
+
+    return (
+        <div className="space-y-1">
+            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-xs font-semibold">{label}</FormLabel>
+                    {isReadOnly ? <p className="h-7 text-xs p-1">{field.value || 'N/A'}</p> :
+                        <FormControl><Input {...field} value={field.value || ''} placeholder="Nombre Completo" className="h-7 text-xs" /></FormControl>
+                    }
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormItem>
+                <FormLabel className="text-xs font-semibold">Firma:</FormLabel>
+                <div className="border rounded-md p-2 min-h-[100px] flex items-center justify-center bg-muted">
+                    {signatureField.value ? (
+                        <div className="relative">
+                            <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+                            {!isReadOnly && <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>}
+                            {!isReadOnly && <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>}
+                        </div>
+                    ) : isReadOnly ? <p className="text-xs text-muted-foreground p-1">No hay firma.</p> : (
+                        <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>Dibujar Firma</Button>
+                    )}
+                </div>
+            </FormItem>
+            <Dialog open={!isReadOnly && isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Dibujar Firma</DialogTitle>
+                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border" /></div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
+                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
+
 const defaultFormValues = EntregaRetiroActaDataSchema.parse({});
 
 export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isLoading = false, isEditing = false }: EntregaRetiroFormProps) {
@@ -35,42 +105,19 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
     resolver: zodResolver(EntregaRetiroActaDataSchema),
     defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
   });
-  const router = useRouter();
-  const { toast } = useToast();
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "softwareInstalado",
   });
 
-  const entregadoPorSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
-  const recibidoPorSignatureCanvasRef = useRef<SignatureCanvasRef>(null);
-
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
   }, [initialData, form]);
 
   const handleFormSubmit = async (formDataFromHook: EntregaRetiroActaData) => {
-    const fullFormData = { ...formDataFromHook };
-
-    if (!readOnly) {
-      fullFormData.entregadoPorFirma = entregadoPorSignatureCanvasRef.current?.toDataURL() || initialData?.entregadoPorFirma || '';
-      fullFormData.recibidoPorFirma = recibidoPorSignatureCanvasRef.current?.toDataURL() || initialData?.recibidoPorFirma || '';
-    }
-    
-    if (onSubmit) { 
-      await onSubmit(fullFormData);
-    } else {
-      console.warn("EntregaRetiroForm: onSubmit prop was not provided.");
-    }
-  };
-  
-  const handleClearEntregadoSignature = () => {
-    entregadoPorSignatureCanvasRef.current?.clear();
-  };
-
-  const handleClearRecibidoSignature = () => {
-    recibidoPorSignatureCanvasRef.current?.clear();
+    if (readOnly || !onSubmit) return;
+    await onSubmit(formDataFromHook);
   };
   
   const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
@@ -400,54 +447,22 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border p-2 rounded-md">
-                <div className="space-y-1">
-                  <FormField control={form.control} name="entregadoPorNombre" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">Entregado por:</FormLabel>
-                      {readOnly ? <p className="h-7 text-xs p-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} placeholder="FABIAN CARBAL GONZALEZ" className="h-7 text-xs"/></FormControl>}
-                    </FormItem>
-                  )} />
-                  <Label className="text-xs font-semibold">Firma:</Label>
-                  {readOnly && initialData?.entregadoPorFirma ? (
-                    <Image src={initialData.entregadoPorFirma} alt="Firma Entregado Por" width={200} height={100} className="object-contain border rounded-md bg-white" />
-                  ) : !readOnly ? (
-                    <div className="space-y-1">
-                      <SignatureCanvas 
-                        ref={entregadoPorSignatureCanvasRef} 
-                        width={280} height={100} 
-                        className="rounded-md border-input"
-                        initialDataURL={initialData?.entregadoPorFirma}
-                      />
-                      <div className="flex gap-1">
-                        <Button type="button" variant="outline" size="sm" onClick={handleClearEntregadoSignature} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
-                      </div>
-                    </div>
-                  ) : <p className="text-xs text-muted-foreground p-1">No hay firma.</p>}
-                </div>
-                <div className="space-y-1">
-                  <FormField control={form.control} name="recibidoPorNombre" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">Recibido a conformidad por:</FormLabel>
-                      {readOnly ? <p className="h-7 text-xs p-1">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} placeholder="ANA MARCELA CARCAMO ROMERO" className="h-7 text-xs"/></FormControl>}
-                    </FormItem>
-                  )} />
-                  <Label className="text-xs font-semibold">Firma:</Label>
-                   {readOnly && initialData?.recibidoPorFirma ? (
-                    <Image src={initialData.recibidoPorFirma} alt="Firma Recibido Por" width={200} height={100} className="object-contain border rounded-md bg-white" />
-                  ) : !readOnly ? (
-                    <div className="space-y-1">
-                      <SignatureCanvas 
-                        ref={recibidoPorSignatureCanvasRef} 
-                        width={280} height={100} 
-                        className="rounded-md border-input"
-                        initialDataURL={initialData?.recibidoPorFirma}
-                      />
-                      <div className="flex gap-1">
-                        <Button type="button" variant="outline" size="sm" onClick={handleClearRecibidoSignature} className="h-6 px-1.5 py-0.5 text-xxs"><Trash2 className="mr-1 h-2.5 w-2.5" /> Limpiar</Button>
-                      </div>
-                    </div>
-                  ) : <p className="text-xs text-muted-foreground p-1">No hay firma.</p>}
-                </div>
+                <FormField control={form.control} name="entregadoPorFirma" render={({ field }) => (
+                  <SignatureFieldWithDialog 
+                    label="Entregado por:"
+                    nameField={{ control: form.control, name: 'entregadoPorNombre' }}
+                    signatureField={field}
+                    isReadOnly={readOnly}
+                  />
+                )}/>
+                 <FormField control={form.control} name="recibidoPorFirma" render={({ field }) => (
+                  <SignatureFieldWithDialog 
+                    label="Recibido a conformidad por:"
+                    nameField={{ control: form.control, name: 'recibidoPorNombre' }}
+                    signatureField={field}
+                    isReadOnly={readOnly}
+                  />
+                )}/>
               </div>
               
               {!readOnly && onSubmit && (
