@@ -34,27 +34,12 @@ import { Badge } from '@/components/ui/badge';
 
 const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
-const renderDaysHeader = (daysInMonth: number) => {
-    const headers = [];
-    for (let i = 1; i <= daysInMonth; i++) {
-        headers.push(<TableHead key={i} className="border border-slate-300 text-center text-xs p-1">{i}</TableHead>);
-    }
-    return headers;
-};
-
 const statusOptions: MantenimientoProgramadoData['status'][] = ["Pendiente", "Realizado", "Cancelado", "Reprogramado"];
 const statusColors: Record<MantenimientoProgramadoData['status'], string> = {
   Pendiente: 'bg-yellow-100 text-yellow-800',
   Realizado: 'bg-green-100 text-green-800',
   Cancelado: 'bg-red-100 text-red-800',
   Reprogramado: 'bg-blue-100 text-blue-800',
-};
-
-const rowStatusColors: Record<MantenimientoProgramadoData['status'], string> = {
-  Pendiente: 'bg-yellow-50 hover:bg-yellow-100/80',
-  Realizado: 'bg-green-50 hover:bg-green-100/80',
-  Cancelado: 'bg-red-50 hover:bg-red-100/80',
-  Reprogramado: 'bg-blue-50 hover:bg-blue-100/80',
 };
 
 export default function MantenimientoCronogramaPage() {
@@ -172,78 +157,35 @@ export default function MantenimientoCronogramaPage() {
     }
   };
   
-  const tasksByMonthAndMunicipio = useMemo(() => {
-    const data: Record<string, Record<string, { days: { day: number; info: { color: string; initials: string; name: string }; id: string }[]; task: MantenimientoProgramadoData & { id: string } }>> = {};
-
-    allScheduledTasks.forEach(task => {
-        const date = new Date(task.date);
-        const monthName = meses[date.getMonth()];
-        const municipioName = task.municipio || 'Sin Municipio';
-        const dayOfMonth = date.getDate();
-        const regionalInfo = getRegionalInfoByMunicipio(municipioName);
-
-        if (!data[monthName]) {
-            data[monthName] = {};
-        }
-
-        if (!data[monthName][municipioName]) {
-            data[monthName][municipioName] = { days: [], task: task };
-        }
-
-        data[monthName][municipioName].days.push({ day: dayOfMonth, info: regionalInfo, id: task.id || 'N/A' });
-    });
-
-    return data;
-  }, [allScheduledTasks]);
+  const tasksForActiveMonth = useMemo(() => {
+    return allScheduledTasks
+      .filter(task => format(new Date(task.date), 'MMMM', { locale: es }).toUpperCase() === activeMonth)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [allScheduledTasks, activeMonth]);
   
   const availableMunicipiosForRegional = useMemo(() => {
     if (!selectedRegional) return [];
+    
+    const tasksInActiveMonth = new Set(tasksForActiveMonth.map(t => t.municipio));
 
     return allMunicipios.filter(municipio => {
       const regionalInfo = getRegionalInfoByMunicipio(municipio);
-      const scheduledInActiveMonth = tasksByMonthAndMunicipio[activeMonth]?.[municipio];
       
       const regionMatch = regionalInfo.name.toUpperCase().includes(selectedRegional.toUpperCase());
       
       // Special check for Bolivar subregions
       if (selectedRegional.toUpperCase() === 'BOLÍVAR' && regionalInfo.name.toUpperCase().startsWith('BOLÍVAR')) {
-          return !scheduledInActiveMonth;
+          return !tasksInActiveMonth.has(municipio);
       }
       
-      return regionMatch && !scheduledInActiveMonth;
+      return regionMatch && !tasksInActiveMonth.has(municipio);
     });
-  }, [selectedRegional, allMunicipios, activeMonth, tasksByMonthAndMunicipio]);
+  }, [selectedRegional, allMunicipios, activeMonth, tasksForActiveMonth]);
   
   useEffect(() => {
     // Reset municipio when regional changes
     setSelectedMunicipio('');
   }, [selectedRegional]);
-  
-  const renderDaysCells = (daysInMonth: number, taskGroup: (typeof tasksByMonthAndMunicipio)[string][string]) => {
-    const cells = [];
-    for (let i = 1; i <= daysInMonth; i++) {
-        const scheduledInfo = taskGroup.days.find(s => s.day === i)?.info;
-        cells.push(
-            <TableCell key={i} className={cn("border border-slate-300 text-center text-xs p-0.5", scheduledInfo && "cursor-pointer")} onClick={() => scheduledInfo && handleOpenEditModal(taskGroup.task)}>
-                {scheduledInfo ? (
-                    <TooltipProvider>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <div className={cn("w-full h-full rounded-sm flex items-center justify-center text-white font-bold text-[10px]", scheduledInfo.color)}>
-                                    {scheduledInfo.initials}
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{scheduledInfo.name}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    </TooltipProvider>
-                ) : null}
-            </TableCell>
-        );
-    }
-    return cells;
-  };
 
   return (
     <>
@@ -253,8 +195,8 @@ export default function MantenimientoCronogramaPage() {
                 <CardTitle>Programar Mantenimientos</CardTitle>
                 <CardDescription>Selecciona una regional, un municipio y un rango de fechas para agregar nuevas tareas de mantenimiento.</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col sm:flex-row items-end gap-4">
-                 <div className="grid w-full sm:w-auto sm:flex-1 gap-1.5">
+            <CardContent className="flex flex-col sm:flex-row flex-wrap items-end gap-4">
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
                     <label className="text-sm font-medium">Regional</label>
                     <Select value={selectedRegional} onValueChange={setSelectedRegional} disabled={loading}>
                         <SelectTrigger>
@@ -267,7 +209,7 @@ export default function MantenimientoCronogramaPage() {
                         </SelectContent>
                     </Select>
                  </div>
-                 <div className="grid w-full sm:w-auto sm:flex-1 gap-1.5">
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
                     <label className="text-sm font-medium">Municipio</label>
                     <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional || availableMunicipiosForRegional.length === 0}>
                         <SelectTrigger>
@@ -280,11 +222,11 @@ export default function MantenimientoCronogramaPage() {
                         </SelectContent>
                     </Select>
                  </div>
-                 <div className="grid w-full sm:w-auto gap-1.5">
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
                     <label className="text-sm font-medium">Fecha de Inicio</label>
                     <DatePicker date={startDate} setDate={setStartDate} />
                  </div>
-                 <div className="grid w-full sm:w-auto gap-1.5">
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
                     <label className="text-sm font-medium">Fecha de Salida</label>
                     <DatePicker date={endDate} setDate={setEndDate} />
                  </div>
@@ -302,51 +244,38 @@ export default function MantenimientoCronogramaPage() {
             </CardHeader>
             <CardContent>
                  <Tabs defaultValue={currentMonthName} onValueChange={setActiveMonth} className="w-full">
-                    <TabsList className="grid w-full grid-cols-6 md:grid-cols-12">
+                    <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">
                         {meses.map(mes => (
                             <TabsTrigger key={mes} value={mes} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{mes.substring(0,3)}</TabsTrigger>
                         ))}
                     </TabsList>
-                    {meses.map((mes, mesIndex) => (
-                        <TabsContent key={mes} value={mes}>
-                             <div className="overflow-x-auto">
-                                <Table className="border border-collapse mt-4">
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">Item</TableHead>
-                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">MUNICIPIO</TableHead>
-                                            {renderDaysHeader(new Date(2024, mesIndex + 1, 0).getDate())}
-                                            <TableHead className="border border-slate-300 text-center font-bold text-xs p-1">ESTADO</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).sort().map((municipio, index) => {
-                                            const taskGroup = tasksByMonthAndMunicipio[mes][municipio];
-                                            return (
-                                                <TableRow key={municipio} className={cn(rowStatusColors[taskGroup.task.status])}>
-                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold text-center">{index + 1}</TableCell>
-                                                    <TableCell className="border border-slate-300 text-xs p-1 font-semibold cursor-pointer hover:underline" onClick={() => handleOpenEditModal(taskGroup.task)}>{municipio}</TableCell>
-                                                    {renderDaysCells(new Date(2024, mesIndex + 1, 0).getDate(), taskGroup)}
-                                                    <TableCell className="border border-slate-300 text-center text-xs p-1 min-w-[150px]">
-                                                        <Badge variant="outline" className={cn(statusColors[taskGroup.task.status])}>
-                                                            {taskGroup.task.status}
-                                                        </Badge>
-                                                    </TableCell>
-                                                </TableRow>
-                                            )
-                                        })}
-                                        {Object.keys(tasksByMonthAndMunicipio[mes] || {}).length === 0 && (
-                                            <TableRow>
-                                                <TableCell colSpan={37} className="h-24 text-center text-muted-foreground">
-                                                    No hay mantenimientos programados para {mes}.
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </TabsContent>
-                    ))}
+                    <TabsContent value={activeMonth} className="mt-4">
+                        <div className="space-y-3">
+                            {tasksForActiveMonth.length > 0 ? tasksForActiveMonth.map(task => {
+                                const regionalInfo = getRegionalInfoByMunicipio(task.municipio);
+                                return (
+                                <div key={task.id} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => handleOpenEditModal(task)}>
+                                    <div className="flex items-center gap-3">
+                                        <div className={cn("p-2 rounded-md text-center text-white", regionalInfo.color)}>
+                                            <p className="text-lg font-bold">{format(new Date(task.date), 'dd')}</p>
+                                            <p className="text-xs uppercase">{format(new Date(task.date), 'MMM', {locale: es})}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="font-semibold">{task.title}</p>
+                                        <p className="text-sm text-muted-foreground">{task.municipio} - {regionalInfo.name}</p>
+                                        {task.observaciones && <p className="text-xs italic mt-1">"{task.observaciones}"</p>}
+                                    </div>
+                                    <Badge variant="outline" className={cn(statusColors[task.status])}>{task.status}</Badge>
+                                </div>
+                                )
+                            }) : (
+                                <div className="text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                                    No hay mantenimientos programados para {activeMonth}.
+                                </div>
+                            )}
+                        </div>
+                    </TabsContent>
                 </Tabs>
             </CardContent>
         </Card>

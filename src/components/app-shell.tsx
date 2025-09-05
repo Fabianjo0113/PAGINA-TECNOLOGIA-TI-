@@ -280,36 +280,46 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         </SidebarFooter>
       </Sidebar>
       <div className="relative flex min-h-svh flex-1 flex-col bg-background peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))] md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow">
-        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
-            <div className="flex items-center gap-6">
-                 {/* This SidebarTrigger is now rendered inside the Sidebar component for mobile */}
-                <div className="hidden md:flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm">
-                     <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain h-10" />
-                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain h-10" />
-                </div>
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-gray-50 px-4 shadow-sm md:h-20 md:px-6">
+            <SidebarTrigger />
+            <div className="hidden md:block">
+              <p className="font-semibold uppercase text-primary">Hola, {getDisplayName(user)}</p>
             </div>
-            <div className="hidden md:block"><p className="font-semibold uppercase text-primary">Hola, {getDisplayName(user)}</p></div>
-            <div className="flex items-center gap-4">
-                <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-primary">
-                    {isAdmin && (<Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5"><ShoppingCart className="h-5 w-5" /><span>Carrito</span>{cartCount > 0 && (<Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center rounded-full p-0">{cartCount}</Badge>)}</Link>)}
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5" disabled><Users className="h-5 w-5" /><div className="flex items-center"><span>Colaborador</span><ChevronDown className="h-3 w-3 ml-0.5" /></div></button>
-                    <DropdownMenu><DropdownMenuTrigger asChild><button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none"><Settings className="h-5 w-5" /><span>Configuración</span></button></DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="text-foreground"><DropdownMenuLabel>Configuración</DropdownMenuLabel><DropdownMenuSeparator /><ProfileDialog><DropdownMenuItem onSelect={(e) => e.preventDefault()} className="cursor-pointer"><UserIcon className="mr-2 h-4 w-4" /><span>Mi perfil</span></DropdownMenuItem></ProfileDialog></DropdownMenuContent>
+            <div className="flex items-center gap-2">
+                {isAdmin && (
+                  <Link href="/cart" className="relative">
+                      <Button variant="ghost" size="icon">
+                          <ShoppingCart className="h-5 w-5 text-gray-600" />
+                      </Button>
+                      {cartCount > 0 && (<Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>)}
+                  </Link>
+                )}
+                {isAdmin && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="relative">
+                              <Bell className="h-5 w-5 text-gray-600" />
+                              {totalNotifications > 0 && !isNotifLoading && (<Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>)}
+                          </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-64 text-foreground">
+                        <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        {isNotifLoading ? (<div className="p-2 flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>) : totalNotifications > 0 ? (<><NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} /><NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} /><NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} /><NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} /></>) : (<div className="px-2 py-4 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>)}
+                      </DropdownMenuContent>
                     </DropdownMenu>
-                    {isAdmin && (<DropdownMenu><DropdownMenuTrigger asChild><button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none"><Bell className="h-5 w-5" /><span>Notificaciones</span>{totalNotifications > 0 && !isNotifLoading && (<Badge variant="destructive" className="absolute -top-1 right-1 h-5 w-5 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>)}{isNotifLoading && (<span className="absolute -top-1 right-1 flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-primary/80"></span></span>)}</button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-64 text-foreground"><DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel><DropdownMenuSeparator />{isNotifLoading ? (<div className="p-2 flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>) : totalNotifications > 0 ? (<><NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} /><NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} /><NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} /><NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} /></>) : (<div className="px-2 py-4 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>)}</DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-                    <button onClick={handleLogout} className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5"><LogOut className="h-5 w-5" /><span>Salir</span></button>
-                </div>
-                <div className="md:hidden flex items-center gap-2">
-                     {isAdmin && (<Link href="/cart" className="relative"><Button variant="ghost" size="icon"><ShoppingCart className="h-5 w-5 text-gray-600" /></Button>{cartCount > 0 && (<Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>)}</Link>)}
-                    {isAdmin && (<DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="relative"><Bell className="h-5 w-5 text-gray-600" />{totalNotifications > 0 && !isNotifLoading && (<Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>)}</Button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-64 text-foreground"><DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel><DropdownMenuSeparator />{isNotifLoading ? (<div className="p-2 flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>) : totalNotifications > 0 ? (<><NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} /><NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} /><NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} /><NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} /></>) : (<div className="px-2 py-4 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>)}</DropdownMenuContent>
-                        </DropdownMenu>
-                    )}
-                    <Button onClick={handleLogout} variant="ghost" size="icon"><LogOut className="h-5 w-5 text-gray-600" /></Button>
-                </div>
+                )}
+                 <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon"><UserIcon className="h-5 w-5 text-gray-600" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="text-foreground">
+                    <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <ProfileDialog><DropdownMenuItem onSelect={(e) => e.preventDefault()} className="cursor-pointer"><UserIcon className="mr-2 h-4 w-4" /><span>Mi perfil</span></DropdownMenuItem></ProfileDialog>
+                    <DropdownMenuItem onClick={handleLogout} className="cursor-pointer"><LogOut className="mr-2 h-4 w-4"/><span>Cerrar Sesión</span></DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
             </div>
         </header>
         <main className="flex-1 p-4 sm:p-6 md:p-8">
