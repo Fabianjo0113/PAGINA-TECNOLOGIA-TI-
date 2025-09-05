@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -238,7 +237,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader className="bg-white items-center justify-center py-2">
+        <SidebarHeader>
            <Link href="/"><Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" /></Link>
         </SidebarHeader>
         <div className="flex justify-between items-center p-2 text-sidebar-foreground">
@@ -283,8 +282,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       <div className="relative flex min-h-svh flex-1 flex-col bg-background peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))] md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow">
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
             <div className="flex items-center gap-6">
-                <SidebarTrigger className="md:hidden" />
-                <div className="flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm">
+                 {/* This SidebarTrigger is now rendered inside the Sidebar component for mobile */}
+                <div className="hidden md:flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm">
                      <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain h-10" />
                     <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain h-10" />
                 </div>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -176,7 +175,7 @@ const Sidebar = React.forwardRef<
     },
     ref
   ) => {
-    const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+    const { isMobile, openMobile, setOpenMobile, state } = useSidebar()
 
     if (collapsible === "none") {
       return (
@@ -195,21 +194,24 @@ const Sidebar = React.forwardRef<
 
     if (isMobile) {
       return (
-        <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
-          <SheetContent
-            data-sidebar="sidebar"
-            data-mobile="true"
-            className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
-            style={
-              {
-                "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-              } as React.CSSProperties
-            }
-            side={side}
-          >
-            <div className="flex h-full w-full flex-col">{children}</div>
-          </SheetContent>
-        </Sheet>
+        <>
+            <SidebarTrigger className="md:hidden fixed top-4 left-4 z-50" />
+            <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+            <SheetContent
+                data-sidebar="sidebar"
+                data-mobile="true"
+                className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+                style={
+                {
+                    "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
+                } as React.CSSProperties
+                }
+                side={side}
+            >
+                <div className="flex h-full w-full flex-col">{children}</div>
+            </SheetContent>
+            </Sheet>
+        </>
       )
     }
 
