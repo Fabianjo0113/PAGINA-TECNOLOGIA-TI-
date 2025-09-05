@@ -49,10 +49,15 @@ export function CheckoutForm() {
             if (profile) {
                 form.setValue('shippingAddress.fullName', profile.displayName || currentUser.displayName || '');
                 form.setValue('shippingAddress.cedula', profile.documentoIdentidad || '');
-                // Assuming location is 'City, Department'
-                const locationParts = profile.location?.split(',').map(part => part.trim());
+                
+                // Use profile location for address, city and department
+                const location = profile.location || '';
+                form.setValue('shippingAddress.address', location);
+
+                const locationParts = location.split(',').map(part => part.trim());
                 form.setValue('shippingAddress.city', locationParts?.[0] || '');
                 form.setValue('shippingAddress.department', locationParts?.[1] || '');
+                
                 form.setValue('shippingAddress.phone', profile.phoneNumber || '');
             }
         }
@@ -157,5 +162,3 @@ export function CheckoutForm() {
     </Form>
   )
 }
-
-    
