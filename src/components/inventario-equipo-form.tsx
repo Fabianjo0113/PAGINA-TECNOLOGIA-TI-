@@ -22,6 +22,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { regions as allRegions } from '@/lib/regional-data';
 import { Combobox } from './ui/combobox';
+import { auxiliaresPorRegional } from '@/lib/viaticos-data';
 
 interface InventarioEquipoFormProps {
   initialData?: Partial<InventarioEquipoData>;
@@ -37,17 +38,6 @@ const dependenciaOptions = [
   "Gerencia TI",
 ].map(d => ({ value: d, label: d }));
 
-const auxiliaresPorRegional: Record<string, string> = {
-    'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
-    'SUCRE': 'Jose Gregorio Dominguez Madera',
-    'BOLIVAR SUR': 'Fabian Jose Carbal Gonzalez',
-    'BOLIVAR CENTRO': 'Kevin Andres Julio Ramos',
-    'BOLIVAR NORTE': 'Luis Angel Chiquillo Ruiz',
-    'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
-    'CORDOBA BAJO SINU': 'Jairo David Ayala Parra',
-    'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
-    'MAGDALENA': 'Elkin Damian Gomez Fuentes',
-};
 
 const regionOptions = allRegions
   .filter(r => r.slug !== 'general')
@@ -83,7 +73,10 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
 
   useEffect(() => {
     if (regional) {
-        const auxiliar = auxiliaresPorRegional[regional.toUpperCase()];
+        // Normalize the regional name by making it uppercase and removing accents
+        const normalizedRegional = regional.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const auxiliar = auxiliaresPorRegional[normalizedRegional as keyof typeof auxiliaresPorRegional];
+        
         if (auxiliar) {
             form.setValue('auxiliarTI', auxiliar);
         } else {

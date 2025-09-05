@@ -53,24 +53,11 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
     if (cordobaBajoSinuMunicipios.includes(municipioUpper)) return { ...regions[4].subRegions![0], color: `bg-${regions[4].color}-500`, name: 'Córdoba Bajo Sinú' };
     if (cordobaAltoSinuMunicipios.includes(municipioUpper)) return { ...regions[4].subRegions![1], color: `bg-${regions[4].color}-500`, name: 'Córdoba Alto Sinú' };
     
-    // Check main regions by municipality list
-    if (atlanticoMunicipios.includes(municipioUpper)) return { ...regions[1], color: `bg-${regions[1].color}-500`};
-    if (magdalenaMunicipios.includes(municipioUpper)) return { ...regions[2], color: `bg-${regions[2].color}-500`};
-    if (centralMunicipios.includes(municipioUpper)) return { ...regions[5], color: `bg-${regions[5].color}-500`};
-    if (sucreMunicipios.includes(municipioUpper)) return { ...regions[6], color: `bg-${regions[6].color}-500`};
+    // Check for other main regions
+    if (atlanticoMunicipios.includes(municipioUpper)) return { ...regions[1], color: `bg-${regions[1].color}-500`, name: regions[1].name };
+    if (magdalenaMunicipios.includes(municipioUpper)) return { ...regions[2], color: `bg-${regions[2].color}-500`, name: regions[2].name };
+    if (centralMunicipios.includes(municipioUpper)) return { ...regions[5], color: `bg-${regions[5].color}-500`, name: regions[5].name };
+    if (sucreMunicipios.includes(municipioUpper)) return { ...regions[6], color: `bg-${regions[6].color}-500`, name: regions[6].name };
 
-    // Find regional by direct match
-    const regional = regions.find(r => r.name === municipioUpper.toUpperCase() || r.slug.toUpperCase() === municipioUpper.toUpperCase());
-    if (regional && regional.initials) {
-        return { color: `bg-${regional.color}-500`, initials: regional.initials, name: regional.name };
-    }
-    
-    // Default fallback
     return { color: 'bg-gray-400', initials: '??', name: 'Indefinido' };
-};
-
-export const getRegionalNameByMunicipio = (municipio?: string): string => {
-    if (!municipio) return '';
-    const info = getRegionalInfoByMunicipio(municipio);
-    return info.name !== 'Indefinido' ? info.name.toUpperCase() : '';
 };
