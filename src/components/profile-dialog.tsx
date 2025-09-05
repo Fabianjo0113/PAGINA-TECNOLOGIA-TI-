@@ -143,7 +143,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
             toast({ title: "Perfil Actualizado", description: "Tus datos han sido actualizados." });
-            setInitialData({ ...dataToSave });
+            setInitialData({ ...dataToSave, photoURL: photoURL });
             setIsEditing(false);
             setImageFile(null);
             setUser(auth.currentUser);
@@ -184,10 +184,6 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
 
     return (
         <form onSubmit={handleSaveChanges}>
-            <DialogHeader>
-                <DialogTitle>Mi Perfil</DialogTitle>
-                <DialogDescription>Gestiona tu información personal y de seguridad.</DialogDescription>
-            </DialogHeader>
             <div className="space-y-6 py-6">
                 <div className="flex items-center space-x-4">
                    <div className="relative group">
@@ -232,6 +228,10 @@ export function ProfileDialog({ children }: { children: React.ReactNode }) {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Mi Perfil</DialogTitle>
+                    <DialogDescription>Gestiona tu información personal y de seguridad.</DialogDescription>
+                </DialogHeader>
                 <ProfileDialogContent setOpen={setOpen} />
             </DialogContent>
         </Dialog>
