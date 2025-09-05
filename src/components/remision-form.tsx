@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -235,13 +235,13 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                               )}
                               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                   <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
-                                      <FormItem className="md:col-span-4"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                                      <FormItem className="md:col-span-3"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                                   <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
                                       <FormItem className="md:col-span-2"><FormLabel>Cantidad</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                                    <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
-                                      <FormItem className="md:col-span-6"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                                      <FormItem className="md:col-span-7"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                               </div>
                           </div>
@@ -287,7 +287,11 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
               </Accordion>
             </CardContent>
             {!readOnly && (
-              <CardFooter className="justify-end">
+              <CardFooter className="justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
+                    <Trash2 className="mr-2 h-4 w-4"/>
+                    Limpiar
+                </Button>
                 <Button size="lg" type="submit" disabled={isLoading}>
                   <Save className="mr-2 h-4 w-4" />
                   {isLoading ? 'Generando...' : 'Generar Remisión'}
