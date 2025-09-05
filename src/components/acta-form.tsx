@@ -27,7 +27,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { findLatestActaBySerial } from '@/app/actions';
 import type { SignatureCanvasRef } from '@/components/signature-canvas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 
 
 interface ActaFormProps {
@@ -486,7 +486,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </Card>
 
             {!readOnly && (
-              <div className="flex justify-end mt-6">
+              <div className="flex justify-end items-center gap-4 mt-6">
+                <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
+                    <Trash2 className="mr-2 h-4 w-4"/>
+                    Limpiar Formulario
+                </Button>
                 <Button type="submit" disabled={isLoading} size="lg">
                   {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
                 </Button>
