@@ -224,8 +224,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         y = (pdf as any).lastAutoTable.finalY + 5;
         
         const signatureBody = [
-          [{ content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }, { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }],
-          [{ content: `Recibí a conformidad:\n${acta.firmaRecibiNombre || ''}`, styles: { halign: 'center' } }, { content: `Entrega a conformidad:\n${acta.firmaEntregaNombre || ''}`, styles: { halign: 'center' } }]
+          [
+              { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }, 
+              { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
+          ],
+          [
+              { content: `Recibí a conformidad:\n${acta.firmaRecibiNombre || ''}`, styles: { halign: 'center' } },
+              { content: `Entrega a conformidad:\n${acta.firmaEntregaNombre || ''}`, styles: { halign: 'center' } }
+          ]
         ];
         
         (pdf as any).autoTable({ startY: y, body: signatureBody, theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' }, margin: { left: margin, right: margin }, didDrawPage: (data: any) => { if (data.pageNumber >= currentPage) { addHeader(pdf); data.cursor.y = headerHeight; currentPage++; } } });
