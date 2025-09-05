@@ -412,7 +412,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             </Card>
           </div>
         ) : (
-          <>
+          <div className="space-y-6 pb-24">
             <Card>
               <CardHeader>
                 <CardTitle>Información General</CardTitle>
@@ -487,19 +487,20 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 </div>
               </CardContent>
             </Card>
-
             {!readOnly && (
-              <div className="flex justify-end items-center gap-4 mt-6">
-                <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
-                    <Trash2 className="mr-2 h-4 w-4"/>
-                    Limpiar Formulario
-                </Button>
-                <Button type="submit" disabled={isLoading} size="lg">
-                  {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
-                </Button>
-              </div>
+                 <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50">
+                    <div className="flex items-center gap-4">
+                        <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
+                            <Trash2 className="mr-2 h-4 w-4"/>
+                            Limpiar Formulario
+                        </Button>
+                        <Button type="submit" disabled={isLoading} size="lg">
+                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
+                        </Button>
+                    </div>
+                </div>
             )}
-          </>
+          </div>
         )}
       </form>
     </Form>
