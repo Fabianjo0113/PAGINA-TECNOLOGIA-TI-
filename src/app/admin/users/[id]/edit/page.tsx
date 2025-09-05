@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -16,11 +17,21 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import Link from 'next/link';
 import EditUserProfileLoading from './loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { regions } from '@/lib/regional-data';
+import { Combobox } from '@/components/ui/combobox';
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 };
+
+const regionOptions = regions
+  .filter(r => r.slug !== 'general')
+  .flatMap(region =>
+    region.subRegions
+      ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
+      : [{ value: region.name.toUpperCase(), label: region.name }]
+  );
 
 export default function EditUserProfilePage() {
     const params = useParams<{ id: string }>();
@@ -35,6 +46,7 @@ export default function EditUserProfilePage() {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [cargo, setCargo] = useState('');
+    const [regional, setRegional] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [location, setLocation] = useState('');
     
@@ -53,6 +65,7 @@ export default function EditUserProfilePage() {
                 setFirstName(userProfile.firstName || '');
                 setLastName(userProfile.lastName || '');
                 setCargo(userProfile.cargo || '');
+                setRegional(userProfile.regional || '');
                 setPhoneNumber(userProfile.phoneNumber || '');
                 setLocation(userProfile.location || '');
                 setImagePreview(userProfile.photoURL || null);
@@ -87,7 +100,9 @@ export default function EditUserProfilePage() {
             const dataToUpdate: Partial<UserProfileData> = {
                 firstName,
                 lastName,
+                displayName: `${firstName} ${lastName}`.trim(),
                 cargo,
+                regional,
                 phoneNumber,
                 location,
                 photoURL: photoURL || '',
@@ -188,6 +203,7 @@ export default function EditUserProfilePage() {
                                         <SelectContent>
                                             <SelectItem value="AUXILIAR DE SERVICIO TI">AUXILIAR DE SERVICIO TI</SelectItem>
                                             <SelectItem value="ADMINISTRADOR">ADMINISTRADOR</SelectItem>
+                                             <SelectItem value="FINANCIERA">FINANCIERA</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -196,14 +212,26 @@ export default function EditUserProfilePage() {
                                     <Input id="email" type="email" value={profile.email || ''} disabled />
                                 </div>
                             </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="telefono">Teléfono</Label>
-                            <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Número de teléfono"/>
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="ubicacion">Ubicación</Label>
-                            <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Ubicación"/>
-                          </div>
+                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                  <Label htmlFor="telefono">Teléfono</Label>
+                                  <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Número de teléfono"/>
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor="ubicacion">Ubicación</Label>
+                                  <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Ubicación"/>
+                                </div>
+                           </div>
+                           <div className="space-y-2">
+                                <Label htmlFor="regional">Regional</Label>
+                                <Combobox
+                                    options={regionOptions}
+                                    value={regional}
+                                    onChange={(value) => setRegional(value)}
+                                    placeholder="Seleccionar regional..."
+                                    disabled={isSaving}
+                                />
+                            </div>
                         </div>
                     </CardContent>
                     <CardFooter className="flex justify-end pt-4 gap-2">

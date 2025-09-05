@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar, Pencil } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar, Pencil, Building } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -58,6 +58,10 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
                      <div className="flex items-center gap-3">
                         <MapPin className="h-5 w-5 text-muted-foreground" />
                         <span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span>
+                    </div>
+                     <div className="flex items-center gap-3">
+                        <Building className="h-5 w-5 text-muted-foreground" />
+                        <span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span>
                     </div>
                     <div className="flex items-center gap-3">
                         <Briefcase className="h-5 w-5 text-muted-foreground" />

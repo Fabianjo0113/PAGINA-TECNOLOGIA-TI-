@@ -26,6 +26,8 @@ import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { lideresDeProceso } from '@/lib/viaticos-data';
+import { regions } from '@/lib/regional-data';
+import { Combobox } from './ui/combobox';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -33,6 +35,14 @@ const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 };
+
+const regionOptions = regions
+  .filter(r => r.slug !== 'general')
+  .flatMap(region =>
+    region.subRegions
+      ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
+      : [{ value: region.name.toUpperCase(), label: region.name }]
+  );
 
 function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void }) {
     const [user, setUser] = useState<User | null>(null);
@@ -44,6 +54,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [cargo, setCargo] = useState('');
+    const [regional, setRegional] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [location, setLocation] = useState('');
     const [documentoIdentidad, setDocumentoIdentidad] = useState('');
@@ -52,7 +63,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
     const [cargoSuperior, setCargoSuperior] = useState('');
     
     const [initialData, setInitialData] = useState({
-        firstName: '', lastName: '', cargo: '', phoneNumber: '', location: '', photoURL: null as string | null,
+        firstName: '', lastName: '', cargo: '', regional: '', phoneNumber: '', location: '', photoURL: null as string | null,
         documentoIdentidad: '', dependencia: '', nombreSuperior: '', cargoSuperior: '',
     });
 
@@ -75,7 +86,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
                     const userDocRef = doc(db, 'users', currentUser.uid);
                     const userDocSnap = await getDoc(userDocRef);
                     let profileData = {
-                        phoneNumber: currentUser.phoneNumber || '', cargo: '', location: '', firstName: '',
+                        phoneNumber: currentUser.phoneNumber || '', cargo: '', regional: '', location: '', firstName: '',
                         lastName: '', documentoIdentidad: '', dependencia: '', nombreSuperior: '', cargoSuperior: '',
                     };
                     if (userDocSnap.exists()) {
@@ -90,6 +101,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
                     setLastName(profileData.lastName);
                     setPhoneNumber(profileData.phoneNumber);
                     setCargo(profileData.cargo);
+                    setRegional(profileData.regional);
                     setLocation(profileData.location);
                     setDocumentoIdentidad(profileData.documentoIdentidad);
                     setDependencia(profileData.dependencia);
@@ -139,7 +151,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
             const userDocRef = doc(db, "users", user.uid);
             const dataToSave = {
                 firstName, lastName, displayName: newDisplayName, photoURL: photoURL || '', phoneNumber, location,
-                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', documentoIdentidad, dependencia, nombreSuperior, cargoSuperior,
+                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior,
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
             toast({ title: "Perfil Actualizado", description: "Tus datos han sido actualizados." });
@@ -159,6 +171,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
         setFirstName(initialData.firstName);
         setLastName(initialData.lastName);
         setCargo(initialData.cargo);
+        setRegional(initialData.regional);
         setPhoneNumber(initialData.phoneNumber);
         setLocation(initialData.location);
         setImagePreview(initialData.photoURL);
@@ -211,7 +224,20 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
                            <Input id="cargoSuperior" value={cargoSuperior} readOnly disabled className="bg-muted" />
                         </div>
                     </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/></div><div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/></div></div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/></div>
+                    <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/></div>
+                  </div>
+                   <div className="space-y-2">
+                        <Label htmlFor="regional">Regional</Label>
+                        <Combobox
+                            options={regionOptions}
+                            value={regional}
+                            onChange={(value) => setRegional(value)}
+                            placeholder="Seleccionar regional..."
+                            disabled={!isEditing}
+                        />
+                    </div>
                 </div>
             </div>
             <DialogFooter className="gap-2">
@@ -227,7 +253,7 @@ export function ProfileDialog({ children }: { children: React.ReactNode }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>{children}</DialogTrigger>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent className="sm:max-w-3xl">
                 <DialogHeader>
                     <DialogTitle>Mi Perfil</DialogTitle>
                     <DialogDescription>Gestiona tu información personal y de seguridad.</DialogDescription>
