@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import { getProducts, getUserProfile } from '@/app/actions';
+import { getProducts } from '@/app/actions';
 import { ProductCard } from '@/components/product-card';
 import { Input } from '@/components/ui/input';
 import { ShoppingCart, Search } from 'lucide-react';
@@ -82,7 +83,7 @@ export default function ElabStorePage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
