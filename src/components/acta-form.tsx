@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -383,6 +384,57 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                       </div>
                   </div>
                 </section>
+                <div className="space-y-0">
+                  <section className={cn("border border-black", readOnly ? "bg-transparent" : "bg-white")}>
+                    <h2 className={cn("text-center font-semibold p-1.5 rounded-sm text-sm border-b border-black", readOnly ? "bg-transparent text-black" : "bg-gray-200")}>Datos del Equipo y dispositivos</h2>
+                    <div className="overflow-x-auto">
+                        <Table className="min-w-full border-collapse text-xs">
+                             <TableBody>
+                                {(initialData?.equipos || []).map((field, index) => (
+                                    <TableRow key={index} className="[&_td]:p-0 border-b border-black last:border-b-0">
+                                        <TableCell className="font-semibold border-r border-black w-[120px] p-1">{field.tipo.replace(/_/g, ' ')}:</TableCell>
+                                        <TableCell className="border-r border-black"><span className="p-1 font-semibold shrink-0">Modelo:</span><span className="p-1">{field.modelo || ''}</span></TableCell>
+                                        <TableCell className="border-r border-black"><span className="p-1 font-semibold shrink-0">Serial:</span><span className="p-1">{field.serial || ''}</span></TableCell>
+                                        <TableCell><span className="p-1 font-semibold shrink-0">Placa:</span><span className="p-1">{field.placa || ''}</span></TableCell>
+                                    </TableRow>
+                                ))}
+                                {(initialData?.equipos || []).length === 0 && (
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="text-center text-muted-foreground h-24">No se han agregado equipos.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                  </section>
+                  <section className={cn("border-x border-b border-black text-xs", readOnly ? "bg-transparent" : "bg-white")}>
+                      <table className="w-full border-collapse">
+                          <thead>
+                              <tr className={cn(readOnly ? "bg-transparent text-black" : "bg-gray-200")}>
+                                  <th colSpan={ComponentesEnum.length} className="text-center font-semibold p-1.5 border-b border-black">Componentes</th>
+                              </tr>
+                          </thead>
+                          <tbody>
+                              <tr>
+                                  {ComponentesEnum.map(comp => (
+                                      <td key={comp} className="text-center border-r last:border-r-0 border-black p-1">
+                                          <div className="flex items-center justify-center gap-2">
+                                            <span className="text-xs font-normal">{comp}</span>
+                                            <div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${initialData?.componentes?.[comp] ? 'bg-primary border-primary' : 'border-input'}`}>
+                                              {initialData?.componentes?.[comp] && <Check className="h-3 w-3 text-primary-foreground" />}
+                                            </div>
+                                          </div>
+                                      </td>
+                                  ))}
+                              </tr>
+                          </tbody>
+                      </table>
+                      <div className="flex items-start border-t border-black">
+                          <span className="font-semibold p-1 shrink-0">NOVEDAD ENCONTRADA:</span>
+                          <div className="p-1 min-h-[28px] whitespace-pre-wrap flex-grow">{initialData?.novedadEncontrada || ''}</div>
+                      </div>
+                  </section>
+                </div>
                 <TaskTableComponent title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly} />
                 <TaskTableComponent title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly} />
                 <TaskTableComponent title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly} />
