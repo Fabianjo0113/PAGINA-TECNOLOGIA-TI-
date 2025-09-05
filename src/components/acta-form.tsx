@@ -241,8 +241,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   useEffect(() => {
     if (!readOnly) {
       setValue('firmaRecibiNombre', nombreUsuario || '', { shouldValidate: true });
+      if (userNameForSignature) {
+        setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
+      }
     }
-  }, [nombreUsuario, setValue, readOnly]);
+  }, [nombreUsuario, userNameForSignature, setValue, readOnly]);
 
   const handleSearchBySerial = async (index: number) => {
     const serial = form.getValues(`equipos.${index}.serial`);
