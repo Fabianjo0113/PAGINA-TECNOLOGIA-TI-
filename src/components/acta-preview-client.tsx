@@ -364,7 +364,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             doc.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, margin + headerPdfHeight + 2, { align: 'center' });
             
             // Return calculated height to set the startY for content
-            return margin + headerPdfHeight + 5; 
+            headerHeight = margin + headerPdfHeight + 5; 
+            return headerHeight;
         };
         
         const addFooter = (doc: jsPDF) => {
@@ -395,6 +396,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 didDrawPage: (data: any) => {
                     addHeader(pdf);
                     addFooter(pdf);
+                    // Reset startY for the new page
+                    if(data.pageNumber > 1) {
+                        data.cursor.y = headerHeight; 
+                    }
                 }
             });
             return (pdf as any).lastAutoTable.finalY;
@@ -500,6 +505,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
               if (data.pageNumber > 1) {
                   addHeader(pdf);
                   addFooter(pdf);
+                   data.cursor.y = headerHeight;
               }
             }
         });
@@ -521,6 +527,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
               if (data.pageNumber > 1) {
                   addHeader(pdf);
                   addFooter(pdf);
+                  data.cursor.y = headerHeight;
               }
             }
         });
@@ -589,4 +596,3 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
-
