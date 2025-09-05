@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, {
@@ -72,6 +73,9 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
     };
 
     const startDrawing = (event: React.MouseEvent | React.TouchEvent) => {
+      if ('touches' in event) {
+        event.preventDefault();
+      }
       if (!context) return;
       const { x, y } = getCoordinates(event);
       context.beginPath();
@@ -81,6 +85,9 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
     };
 
     const draw = (event: React.MouseEvent | React.TouchEvent) => {
+      if ('touches' in event) {
+        event.preventDefault();
+      }
       if (!isDrawing || !context) return;
       const { x, y } = getCoordinates(event);
       context.lineTo(x, y);
