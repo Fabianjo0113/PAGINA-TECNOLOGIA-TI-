@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ProductSchema, type ProductData } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Save } from 'lucide-react';
+import { Save, PlusCircle, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 
 interface ProductFormProps {
@@ -22,21 +22,24 @@ interface ProductFormProps {
 export function ProductForm({ initialData, onSubmit, isLoading, isEditing = false }: ProductFormProps) {
   const form = useForm<ProductData>({
     resolver: zodResolver(ProductSchema),
-    // Ensure all fields have a default value to prevent uncontrolled -> controlled error.
     defaultValues: {
       name: '',
       description: '',
       price: 0,
       stock: 0,
       category: '',
-      imageUrl: '',
+      imageUrls: [],
       ...initialData,
     },
   });
-  
-  const imageUrl = form.watch('imageUrl');
 
-  // Helper to check for a valid URL before attempting to render the Image component
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "imageUrls"
+  });
+
+  const imageUrls = form.watch('imageUrls');
+
   const isUrlValid = (url: string | undefined | null): boolean => {
     if (!url) return false;
     try {
@@ -113,25 +116,60 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
                   </FormItem>
                 )}
               />
-            <FormField
-              control={form.control}
-              name="imageUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>URL de la Imagen</FormLabel>
-                  <FormControl><Input placeholder="https://ejemplo.com/imagen.png" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isUrlValid(imageUrl) && (
-              <div className="flex flex-col items-center">
-                  <FormLabel className="mb-2">Vista Previa</FormLabel>
-                  <Image src={imageUrl!.trim()} alt="Vista previa" width={200} height={200} className="rounded-md object-cover border" 
-                    onError={(e) => { e.currentTarget.src = 'https://placehold.co/200x200.png'; }}
+            
+            <div>
+              <FormLabel>URLs de Imágenes</FormLabel>
+              <div className="space-y-2 mt-2">
+                {fields.map((field, index) => (
+                   <FormField
+                    key={field.id}
+                    control={form.control}
+                    name={`imageUrls.${index}`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center gap-2">
+                          <FormControl>
+                             <Input placeholder="https://ejemplo.com/imagen.png" {...field} />
+                          </FormControl>
+                          <Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
+                ))}
+                 <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => append("")}
+                  >
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Agregar URL de Imagen
+                </Button>
+              </div>
+            </div>
+
+            {imageUrls && imageUrls.length > 0 && (
+              <div className="space-y-4">
+                <FormLabel>Vista Previa de Imágenes</FormLabel>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {imageUrls.map((url, index) => (
+                    isUrlValid(url) && (
+                      <div key={index} className="relative aspect-square">
+                        <Image src={url.trim()} alt={`Vista previa ${index + 1}`} fill className="rounded-md object-cover border" 
+                          onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        />
+                      </div>
+                    )
+                  ))}
+                </div>
               </div>
             )}
+
           </CardContent>
         </Card>
         <div className="flex justify-end">

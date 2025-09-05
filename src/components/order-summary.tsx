@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -22,7 +23,7 @@ export function OrderSummary({ items, total }: OrderSummaryProps) {
             <li key={item.id} className="flex items-center gap-4 py-3">
               <div className="relative h-16 w-16 rounded-md overflow-hidden border">
                 <Image
-                  src={item.imageUrl || 'https://placehold.co/100x100.png'}
+                  src={item.imageUrls?.[0] || 'https://placehold.co/100x100.png'}
                   alt={item.name}
                   fill
                   className="object-cover"

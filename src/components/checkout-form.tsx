@@ -78,7 +78,7 @@ export function CheckoutForm() {
             name: item.name,
             price: item.price,
             quantity: item.quantity,
-            imageUrl: item.imageUrl
+            imageUrl: item.imageUrls?.[0] || ''
         })),
         totalPrice: totalPrice,
     };

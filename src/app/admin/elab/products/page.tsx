@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getProducts, importProducts } from '@/lib/actions';
@@ -44,10 +45,13 @@ export default function AdminProductsPage() {
   }, []);
 
   const handleExport = () => {
-    const headers = ["name", "description", "price", "stock", "category", "imageUrl"];
+    const headers = ["name", "description", "price", "stock", "category", "imageUrls"];
     const csvRows = products.map(product => {
       return headers.map(header => {
-        const value = (product as any)[header];
+        let value = (product as any)[header];
+        if (header === 'imageUrls' && Array.isArray(value)) {
+          value = value.join(';'); // Join multiple URLs with a semicolon
+        }
         if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
           return `"${value.replace(/"/g, '""')}"`;
         }
@@ -96,7 +100,7 @@ export default function AdminProductsPage() {
             price: parseFloat(row.price) || 0,
             stock: parseInt(row.stock, 10) || 0,
             category: row.category || '',
-            imageUrl: row.imageUrl || '',
+            imageUrls: row.imageUrls ? row.imageUrls.split(';').map((url: string) => url.trim()) : [],
           }));
           
           setImportProgress(50);
@@ -205,7 +209,7 @@ export default function AdminProductsPage() {
                       <TableRow key={product.id}>
                       <TableCell>
                           <Image
-                          src={product.imageUrl || 'https://placehold.co/100x100.png'}
+                          src={product.imageUrls?.[0] || 'https://placehold.co/100x100.png'}
                           alt={product.name}
                           width={40}
                           height={40}
