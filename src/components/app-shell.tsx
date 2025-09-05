@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -71,9 +72,9 @@ const navConfig = [
       { href: '/knowledge-base', label: 'Base de Conocimiento', icon: Bot, adminOnly: true },
     ]
   },
-  { label: 'Remisiones', icon: Truck, adminOnly: true, subItems: [
-      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, adminOnly: true },
-      { href: '/remisiones/historial', label: 'Historial Remisiones', icon: List, adminOnly: true }
+  { label: 'Remisiones', icon: Truck, adminOnly: false, subItems: [
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, adminOnly: false },
+      { href: '/remisiones/historial', label: 'Historial Remisiones', icon: List, adminOnly: false }
     ]
   },
   { label: 'Financiera', icon: Landmark, adminOnly: false, subItems: [
@@ -177,7 +178,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       let allowedSections: string[] = [];
       if (userRole === 'admin') return config;
       if (userRole === 'financiera') allowedSections = ['Financiera', 'Inicio', 'Curso de Inducción'];
-      if (userRole === 'auxiliar') allowedSections = ['Mantenimiento', 'Gestión de Actas', 'Inicio', 'Curso de Inducción', 'e-lab Tienda'];
+      if (userRole === 'auxiliar') allowedSections = ['Mantenimiento', 'Gestión de Actas', 'Inicio', 'Curso de Inducción', 'e-lab Tienda', 'Remisiones'];
       if (userRole === 'basic') return config.filter(s => !s.adminOnly);
 
       return config
@@ -334,3 +335,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
