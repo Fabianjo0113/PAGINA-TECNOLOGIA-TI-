@@ -15,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -208,9 +207,18 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
                   <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
                 </div>
                 <div className="space-y-4">
-                   <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} /></div><div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} /></div></div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/></div><div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div></div>
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><div className="space-y-2"><Label htmlFor="cargo">Cargo</Label><Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/></div><div className="space-y-2"><Label htmlFor="dependencia">Dependencia</Label><Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/></div></div>
+                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                     <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} /></div>
+                     <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} /></div>
+                   </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/></div>
+                        <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
+                    </div>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2"><Label htmlFor="cargo">Cargo</Label><Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/></div>
+                        <div className="space-y-2"><Label htmlFor="dependencia">Dependencia</Label><Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/></div>
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="nombreSuperior">Nombre Superior</Label>
