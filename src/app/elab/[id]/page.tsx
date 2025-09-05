@@ -14,7 +14,7 @@ import { ShoppingCart, Check, Heart, ShieldCheck, ArrowLeft, ChevronLeft, Chevro
 import { cn } from '@/lib/utils';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 
 export default function ProductDetailPage() {
@@ -122,6 +122,9 @@ export default function ProductDetailPage() {
                 </div>
               </DialogTrigger>
               <DialogContent className="max-w-4xl h-[90vh] bg-transparent border-none shadow-none">
+                   <DialogHeader>
+                      <DialogTitle className="sr-only">{product.name}</DialogTitle>
+                    </DialogHeader>
                   <div className="relative w-full h-full">
                     <Image
                         src={images[currentImageIndex] || 'https://placehold.co/1200x1200.png'}
