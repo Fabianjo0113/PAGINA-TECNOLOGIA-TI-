@@ -378,8 +378,19 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         };
 
         const drawTaskTable = (startY: number, title: string, tasks: string[], taskData: any) => {
+            const finalY = (pdf as any).lastAutoTable.finalY;
+            const availableSpace = pageHeight - finalY - margin - 15; // 15 for footer
+            const tableHeight = (tasks.length + 2) * 6; // Approximation
+
+            let newStartY = finalY;
+
+            if (tableHeight > availableSpace) {
+                pdf.addPage();
+                newStartY = addHeader(pdf);
+            }
+
             (pdf as any).autoTable({
-                startY: startY,
+                startY: newStartY,
                 head: [
                     [{ content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }],
                     [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]
@@ -396,10 +407,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 didDrawPage: (data: any) => {
                     addHeader(pdf);
                     addFooter(pdf);
-                    // Reset startY for the new page
-                    if(data.pageNumber > 1) {
-                        data.cursor.y = headerHeight; 
-                    }
+                    if(data.pageNumber > 1) { data.cursor.y = headerHeight; }
                 }
             });
             return (pdf as any).lastAutoTable.finalY;
