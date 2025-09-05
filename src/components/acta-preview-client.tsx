@@ -28,7 +28,6 @@ async function fetchImageAsBase64(url: string): Promise<string | null> {
         }
 
         // For external URLs, use a CORS proxy to avoid tainted canvas issues in some environments
-        // This also helps with fetching images from Firebase Storage
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         

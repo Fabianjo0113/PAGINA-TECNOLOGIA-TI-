@@ -3,7 +3,6 @@ import { getActa } from '@/app/actions';
 import { notFound } from 'next/navigation';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 import type { ActaData } from '@/lib/schema';
-import { Buffer } from 'buffer';
 
 interface ActaPreviewPageProps {
   params: {
@@ -18,7 +17,8 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
-  // The data is passed directly to the client component, which will handle all image processing.
+  // The data is passed directly to the client component.
+  // All image processing and data serialization will be handled client-side.
   const serializableActa = {
     ...acta,
     fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion).toISOString() : undefined,
