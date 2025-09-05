@@ -5,7 +5,7 @@ import React, { useRef, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
-
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
@@ -59,21 +59,21 @@ const SignatureFieldWithDialog = ({
 
     if (isReadOnly) {
       return (
-        <div className="space-y-1">
-          <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
-          {signatureField.value ? (
-            <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
-              <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
-            </div>
-          ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
-          <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
-          <p className="h-8 text-xs p-1 border-t text-center">{ccField.value || 'N/A'}</p>
+         <div className="space-y-1">
+            <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
+            {signatureField.value ? (
+              <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
+                <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+              </div>
+            ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
+            <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
+            <p className="h-8 text-xs p-1 border-t text-center">{ccField.value || 'N/A'}</p>
         </div>
       );
     }
     
     return (
-        <div className="space-y-1">
+        <div className="space-y-2">
             <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
             <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
                 <FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
@@ -159,298 +159,118 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleFormSubmit)}
-        className="w-full space-y-4 bg-white"
+        className="w-full"
         id="remision-form"
       >
-        {readOnly && (
-          <div
-            className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
-            style={{ backgroundImage: `url('https://i.ibb.co/hRmNq6qD/Imagen4.png')` }}
-          >
-            {initialData?.consecutivo && (
-              <div className="absolute bottom-1 right-4 text-right">
-                <p className="text-xs text-black font-sans">SC-CER812220 CO-SC-CER812220</p>
-                <div className="flex justify-end items-baseline gap-2">
-                  <p className="text-sm font-bold text-gray-700 font-sans">REMISION DE ELEMENTOS</p>
-                  <p className="text-lg font-bold text-red-600 font-sans">
-                    {initialData.consecutivo}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-        
-        <Card className={cn("w-full", readOnly && "bg-transparent border-0 shadow-none")}>
-            {!readOnly && (
-              <CardHeader className="p-4">
-                  <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2">
-                          <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Ficontec-iso-9001-logo.png?alt=media" alt="Icontec ISO 9001 Logo" width={40} height={40} className="object-contain" />
-                          <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fiqnet-certified-logo.png?alt=media" alt="IQNet Logo" width={40} height={40} className="object-contain" />
+        <Card className={cn("w-full max-w-4xl mx-auto", readOnly && "bg-transparent border-0 shadow-none")}>
+            <CardHeader className="text-center">
+                <CardTitle className="text-2xl font-bold">Guía de Remisión</CardTitle>
+                <CardDescription>
+                  {readOnly ? `Detalles de la remisión ${initialData?.consecutivo || ''}` : 'Complete la información para generar una nueva guía de remisión.'}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <Accordion type="multiple" defaultValue={['item-1', 'item-2']} className="w-full">
+                <AccordionItem value="item-1">
+                  <AccordionTrigger className="text-lg font-semibold">Información General</AccordionTrigger>
+                  <AccordionContent className="pt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                      <FormField control={form.control} name="fechaSolicitud" render={({ field }) => (
+                        <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel>
+                          {readOnly ? (<p className="text-sm pt-2">{field.value ? format(new Date(field.value), "PPP", { locale: es }) : 'N/A'}</p>) : (
+                            <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccione una fecha</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger>
+                              <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent>
+                            </Popover>
+                          )}
+                        <FormMessage /></FormItem>
+                      )} />
+                       <div className="space-y-1">
+                            <FormLabel className="text-sm">Consecutivo</FormLabel>
+                            <p className="flex items-center h-10 text-sm p-2 border rounded-md bg-muted">{initialData?.consecutivo || "Se asignará al guardar"}</p>
+                        </div>
+                      <FormField control={form.control} name="origen" render={({ field }) => (
+                        <FormItem><FormLabel>Oficina Origen</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: EL CARMEN DE BOLIVAR" /></FormControl>}<FormMessage /></FormItem>
+                      )} />
+                      <FormField control={form.control} name="destino" render={({ field }) => (
+                        <FormItem><FormLabel>Destino</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA"/></FormControl>}<FormMessage /></FormItem>
+                      )} />
+                      <div className="md:col-span-2">
+                        <FormLabel className="text-sm font-medium">Tipos de Ítems en Remisión</FormLabel>
+                        <div className="flex flex-row items-center flex-wrap gap-x-6 gap-y-2 pt-2">
+                            <FormField control={form.control} name="tiposItems.equipos" render={({ field }) => (
+                                <FormItem className="flex items-center space-x-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer"><Computer className="h-4 w-4" /> Equipos</FormLabel></FormItem>
+                            )} />
+                            <FormField control={form.control} name="tiposItems.facturas" render={({ field }) => (
+                                <FormItem className="flex items-center space-x-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer"><Receipt className="h-4 w-4" /> Facturas</FormLabel></FormItem>
+                            )} />
+                            <FormField control={form.control} name="tiposItems.otros" render={({ field }) => (
+                                <FormItem className="flex items-center space-x-2"><FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} disabled={readOnly}/></FormControl><FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer"><FilePenLine className="h-4 w-4" /> Otros</FormLabel></FormItem>
+                            )} />
+                        </div>
                       </div>
-                       <Image src="https://firebasestorage.googleapis.com/v0/b/soportemutualser.appspot.com/o/images%2Fmutualser-logo.png?alt=media" alt="Mutualser Logo" width={120} height={30} className="object-contain" />
-                  </div>
-                   <CardTitle className="flex items-center font-semibold text-center justify-center pt-2" style={{color: 'hsl(var(--primary))'}}>
-                      <FileText className="mr-2 h-5 w-5" />
-                      Información General
-                  </CardTitle>
-              </CardHeader>
-            )}
-            <CardContent className={cn("space-y-4 p-4", !readOnly && "pt-2")}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3 items-start">
-                    {/* Left Column */}
-                    <div className="space-y-3">
-                        <div className="space-y-1">
-                            <FormLabel className="text-xs">Consecutivo</FormLabel>
-                            <p className={cn("flex items-center h-8 text-xs p-2 border rounded-md", readOnly ? "bg-transparent border-gray-400" : "bg-lime-50/50 border-stone-200")}>{initialData?.consecutivo || "REM-XXX"}</p>
-                            <p className="text-xs text-muted-foreground">
-                                El consecutivo final se asigna al generar la remisión.
-                            </p>
-                        </div>
-                        <FormField
-                          control={form.control}
-                          name="origen"
-                          render={({ field }) => (
-                            <FormItem className="space-y-1">
-                              <FormLabel className="flex items-center gap-1.5 text-slate-600 text-xs"><MapPin className="h-4 w-4" />Oficina Origen</FormLabel>
-                              {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: EL CARMEN DE BOLIVAR" className="h-8 text-xs" /></FormControl>}
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
                     </div>
-                    {/* Right Column */}
-                    <div className="space-y-3">
-                         <FormField
-                            control={form.control}
-                            name="fechaSolicitud"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-col space-y-1">
-                                <FormLabel className="text-xs">Fecha Solicitud</FormLabel>
-                                {readOnly ? (
-                                    <p className="h-8 text-xs flex items-center">
-                                        {field.value ? format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es }) : 'N/A'}
-                                    </p>
-                                ) : (
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                        <FormControl>
-                                            <Button
-                                                variant={"outline"}
-                                                className={cn(
-                                                    "w-full pl-3 text-left font-normal h-8 text-xs",
-                                                    !field.value && "text-muted-foreground"
-                                                )}
-                                            >
-                                                {field.value ? (
-                                                    format(new Date(field.value), "dd 'de' MMMM 'de' yyyy", { locale: es })
-                                                ) : (
-                                                    <span>Seleccione una fecha</span>
-                                                )}
-                                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                            </Button>
-                                        </FormControl>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0" align="start">
-                                        <Calendar
-                                            mode="single"
-                                            selected={field.value}
-                                            onSelect={field.onChange}
-                                            initialFocus
-                                            locale={es}
-                                        />
-                                        </PopoverContent>
-                                    </Popover>
-                                )}
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="destino"
-                          render={({ field }) => (
-                            <FormItem className="space-y-1">
-                                <FormLabel className="flex items-center gap-1.5 text-slate-600 text-xs"><MapPin className="h-4 w-4" />Destino</FormLabel>
-                                {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA" className="border-primary ring-offset-2 ring-primary focus-visible:ring-1 h-8 text-xs" /></FormControl>}
-                                <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                    </div>
-                </div>
-            
-                <div className="space-y-2 pt-2">
-                    <FormLabel className="font-semibold text-xs">Tipos de Ítems en Remisión (Seleccione uno o más):</FormLabel>
-                    <div className="flex flex-row items-center flex-wrap gap-x-6 gap-y-2 pl-1 pt-1">
-                        <FormField control={form.control} name="tiposItems.equipos" render={({ field }) => (
-                             <FormItem className="flex items-center space-x-2">
-                                {readOnly ? (<div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${field.value ? 'bg-primary border-primary' : 'border-input'}`}><Check className={`h-3 w-3 ${field.value ? 'text-primary-foreground' : 'text-transparent'}`} /></div>) : <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>}
-                                <FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer text-slate-700 text-xs">
-                                    <Computer className="h-4 w-4 text-slate-500" /> Equipos de Oficina
-                                </FormLabel>
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="tiposItems.facturas" render={({ field }) => (
-                             <FormItem className="flex items-center space-x-2">
-                                {readOnly ? (<div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${field.value ? 'bg-primary border-primary' : 'border-input'}`}><Check className={`h-3 w-3 ${field.value ? 'text-primary-foreground' : 'text-transparent'}`} /></div>) : <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>}
-                                <FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer text-slate-700 text-xs">
-                                    <Receipt className="h-4 w-4 text-slate-500" /> Facturas
-                                </FormLabel>
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name="tiposItems.otros" render={({ field }) => (
-                            <FormItem className="flex items-center space-x-2">
-                                {readOnly ? (<div className={`h-4 w-4 flex items-center justify-center border rounded-sm ${field.value ? 'bg-primary border-primary' : 'border-input'}`}><Check className={`h-3 w-3 ${field.value ? 'text-primary-foreground' : 'text-transparent'}`} /></div>) : <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>}
-                                <FormLabel className="font-normal flex items-center gap-1.5 cursor-pointer text-slate-700 text-xs">
-                                    <FilePenLine className="h-4 w-4 text-slate-500" /> Otros
-                                </FormLabel>
-                            </FormItem>
-                        )} />
-                    </div>
-                </div>
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="item-2">
+                    <AccordionTrigger className="text-lg font-semibold">Listado de Elementos</AccordionTrigger>
+                    <AccordionContent className="pt-4 space-y-4">
+                      {fields.map((field, index) => (
+                          <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
+                              {!readOnly && (
+                                  <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}>
+                                      <Trash2 className="h-4 w-4" />
+                                  </Button>
+                              )}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                  <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
+                                      <FormItem><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                                  )}/>
+                                  <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
+                                      <FormItem><FormLabel>Cantidad</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" /></FormControl>}<FormMessage /></FormItem>
+                                  )}/>
+                                  <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
+                                      <FormItem className="sm:col-span-2 md:col-span-3"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Textarea {...field} rows={2}/></FormControl>}<FormMessage /></FormItem>
+                                  )}/>
+                              </div>
+                          </div>
+                      ))}
+                      {!readOnly && (
+                          <Button type="button" variant="outline" size="sm" onClick={() => append({ serial: '', cantidad: 1, descripcion: '' })}>
+                              <PlusCircle className="mr-2 h-4 w-4" /> Agregar Elemento
+                          </Button>
+                      )}
+                    </AccordionContent>
+                </AccordionItem>
+                 <AccordionItem value="item-3">
+                    <AccordionTrigger className="text-lg font-semibold">Observaciones</AccordionTrigger>
+                    <AccordionContent className="pt-4">
+                       <FormField control={form.control} name="observaciones" render={({ field }) => (
+                          <FormItem><FormLabel>Observaciones adicionales</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} rows={3} /></FormControl>}<FormMessage /></FormItem>
+                       )} />
+                    </AccordionContent>
+                </AccordionItem>
+                 <AccordionItem value="item-4">
+                    <AccordionTrigger className="text-lg font-semibold">Firmas</AccordionTrigger>
+                    <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <FormField control={form.control} name="entregaFirma" render={({ field }) => (
+                            <SignatureFieldWithDialog label="ENTREGA" nameField={{ control: form.control, name: 'entregaNombre' }} ccField={{ control: form.control, name: 'entregaCC' }} signatureField={field} isReadOnly={readOnly}/>
+                        )}/>
+                        <FormField control={form.control} name="recibeFirma" render={({ field }) => (
+                            <SignatureFieldWithDialog label="RECIBE" nameField={{ control: form.control, name: 'recibeNombre' }} ccField={{ control: form.control, name: 'recibeCC' }} signatureField={field} isReadOnly={readOnly}/>
+                        )}/>
+                    </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             </CardContent>
-        </Card>
-
-        <Card className={cn(readOnly && "bg-transparent border-0 shadow-none")}>
-            <CardHeader className="p-4">
-                <CardTitle className="flex items-center font-semibold" style={{color: 'hsl(var(--primary))'}}>
-                    <ListChecks className="mr-2 h-5 w-5" />
-                    Listado de Elementos
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 p-4">
-                {fields.map((field, index) => (
-                    <div key={field.id} className={cn("border p-3 rounded-md relative space-y-2", readOnly ? "bg-transparent border-gray-400" : "bg-gray-50/50")}>
-                        <div className="flex justify-between items-center mb-1">
-                            <FormLabel className="font-semibold text-sm text-gray-700">Elemento {index + 1}</FormLabel>
-                            {!readOnly && fields.length > 1 && (
-                                <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(index)}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                            )}
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-x-3 gap-y-2 items-start">
-                            <FormField
-                                control={form.control}
-                                name={`elementos.${index}.serial`}
-                                render={({ field }) => (
-                                    <FormItem className="md:col-span-4 space-y-1">
-                                        <FormLabel className="text-xs">Serial/No.Parte/Documento</FormLabel>
-                                        {readOnly ? <p className="h-8 text-xs flex items-center">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Serial o identificación" className="h-8 text-xs" /></FormControl>}
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name={`elementos.${index}.cantidad`}
-                                render={({ field }) => (
-                                    <FormItem className="md:col-span-2 space-y-1">
-                                        <FormLabel className="text-xs">Cantidad</FormLabel>
-                                        {readOnly ? <p className="h-8 text-xs flex items-center">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" className="h-8 text-xs" /></FormControl>}
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name={`elementos.${index}.descripcion`}
-                                render={({ field }) => (
-                                    <FormItem className="md:col-span-6 space-y-1">
-                                        <FormLabel className="text-xs">Descripción</FormLabel>
-                                        {readOnly ? <p className="text-xs min-h-[32px] whitespace-pre-wrap">{field.value || 'N/A'}</p> :
-                                            <FormControl>
-                                                <Textarea
-                                                    {...field}
-                                                    placeholder="Descripción detallada del elemento"
-                                                    className="resize-none min-h-[32px] text-xs"
-                                                    onInput={(e) => autoGrowTextarea(e.currentTarget as HTMLTextAreaElement)}
-                                                    ref={(e) => {
-                                                        field.ref(e);
-                                                        if (e && readOnly && field.value) { setTimeout(() => autoGrowTextarea(e), 0); }
-                                                    }}
-                                                />
-                                            </FormControl>
-                                        }
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
-                    </div>
-                ))}
-                {!readOnly && (
-                    <Button type="button" variant="outline" onClick={() => append({ serial: '', cantidad: 1, descripcion: '' })}>
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Agregar Elemento
-                    </Button>
-                )}
-            </CardContent>
-        </Card>
-
-        <Card className={cn(readOnly && "bg-transparent border-0 shadow-none")}>
-            <CardHeader className="p-4">
-                <CardTitle className="flex items-center font-semibold" style={{color: 'hsl(var(--primary))'}}>
-                    <MessageSquare className="mr-2 h-5 w-5" />
-                    Observaciones
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
-                <FormField control={form.control} name="observaciones" render={({ field }) => (
-                    <FormItem>
-                        {readOnly ? <p className="text-xs min-h-[40px] whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} placeholder="Observaciones adicionales sobre la remisión" rows={2} className="text-xs" /></FormControl>}
-                        <FormMessage />
-                    </FormItem>
-                )} />
-            </CardContent>
-        </Card>
-        
-        <Card className={cn(readOnly && "bg-transparent border-0 shadow-none")}>
-            <CardHeader className="p-4">
-                <CardTitle className="flex items-center font-semibold" style={{color: 'hsl(var(--primary))'}}>
-                    <UserCheck className="mr-2 h-5 w-5" />
-                    Firmas de Entrega y Recepción
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-               <FormField
-                  control={form.control}
-                  name="entregaFirma"
-                  render={({ field }) => (
-                    <SignatureFieldWithDialog 
-                      label="ENTREGA"
-                      nameField={{ control: form.control, name: 'entregaNombre' }}
-                      ccField={{ control: form.control, name: 'entregaCC' }}
-                      signatureField={field}
-                      isReadOnly={readOnly}
-                    />
-                  )}
-               />
-               <FormField
-                  control={form.control}
-                  name="recibeFirma"
-                  render={({ field }) => (
-                    <SignatureFieldWithDialog 
-                      label="RECIBE"
-                      nameField={{ control: form.control, name: 'recibeNombre' }}
-                      ccField={{ control: form.control, name: 'recibeCC' }}
-                      signatureField={field}
-                      isReadOnly={readOnly}
-                    />
-                  )}
-               />
-            </CardContent>
-        </Card>
-
-        {!readOnly && (
-            <div className="flex justify-end">
+            {!readOnly && (
+              <CardFooter className="justify-end">
                 <Button size="lg" type="submit" disabled={isLoading}>
-                    {isLoading ? 'Generando...' : <><Save className="mr-2 h-4 w-4" /> Generar Remisión</>}
+                  <Save className="mr-2 h-4 w-4" />
+                  {isLoading ? 'Generando...' : 'Generar Remisión'}
                 </Button>
-            </div>
-        )}
+              </CardFooter>
+            )}
+        </Card>
       </form>
     </Form>
   );
