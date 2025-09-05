@@ -145,16 +145,14 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
 
   const handleFormSubmit = (data: RemisionData) => {
     if (readOnly || !onSubmit) return;
-    onSubmit(data);
+    const finalData = {
+        ...data,
+        entregaFirma: (form.getValues('entregaFirma') as string) || '',
+        recibeFirma: (form.getValues('recibeFirma') as string) || '',
+    };
+    onSubmit(finalData);
   };
   
-  const autoGrowTextarea = (element: HTMLTextAreaElement | null) => {
-    if (element) {
-      element.style.height = 'auto'; 
-      element.style.height = `${element.scrollHeight}px`;
-    }
-  };
-
   return (
     <Form {...form}>
       <form
@@ -221,15 +219,15 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                                       <Trash2 className="h-4 w-4" />
                                   </Button>
                               )}
-                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                              <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                   <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
-                                      <FormItem><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                                      <FormItem className="md:col-span-4"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                                   <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
-                                      <FormItem><FormLabel>Cantidad</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" /></FormControl>}<FormMessage /></FormItem>
+                                      <FormItem className="md:col-span-2"><FormLabel>Cantidad</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
-                                  <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
-                                      <FormItem className="sm:col-span-2 md:col-span-3"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Textarea {...field} rows={2}/></FormControl>}<FormMessage /></FormItem>
+                                   <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
+                                      <FormItem className="md:col-span-6"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                               </div>
                           </div>
@@ -253,10 +251,22 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <AccordionTrigger className="text-lg font-semibold">Firmas</AccordionTrigger>
                     <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                         <FormField control={form.control} name="entregaFirma" render={({ field }) => (
-                            <SignatureFieldWithDialog label="ENTREGA" nameField={{ control: form.control, name: 'entregaNombre' }} ccField={{ control: form.control, name: 'entregaCC' }} signatureField={field} isReadOnly={readOnly}/>
+                           <SignatureFieldWithDialog 
+                             label="ENTREGA"
+                             nameField={{ control: form.control, name: 'entregaNombre' }}
+                             ccField={{ control: form.control, name: 'entregaCC' }}
+                             signatureField={field}
+                             isReadOnly={readOnly}
+                           />
                         )}/>
                         <FormField control={form.control} name="recibeFirma" render={({ field }) => (
-                            <SignatureFieldWithDialog label="RECIBE" nameField={{ control: form.control, name: 'recibeNombre' }} ccField={{ control: form.control, name: 'recibeCC' }} signatureField={field} isReadOnly={readOnly}/>
+                             <SignatureFieldWithDialog 
+                             label="RECIBE"
+                             nameField={{ control: form.control, name: 'recibeNombre' }}
+                             ccField={{ control: form.control, name: 'recibeCC' }}
+                             signatureField={field}
+                             isReadOnly={readOnly}
+                           />
                         )}/>
                     </AccordionContent>
                 </AccordionItem>
