@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -35,7 +36,7 @@ export default function CartPage() {
                   {cartItems.map(item => (
                     <li key={item.id} className="flex flex-col sm:flex-row items-center gap-4 p-4">
                       <Image
-                        src={item.imageUrl || 'https://placehold.co/100x100.png'}
+                        src={item.imageUrls?.[0] || 'https://placehold.co/100x100.png'}
                         alt={item.name}
                         width={80}
                         height={80}

@@ -14,8 +14,8 @@ interface ProductCardProps {
 export function ProductCard({ product }: ProductCardProps) {
 
   return (
-    <Link href={`/elab/${product.id}`} className="group block">
-      <Card className="flex flex-col h-full overflow-hidden transition-shadow duration-200 hover:shadow-xl">
+    <Link href={`/elab/${product.id}`} className="group block h-full">
+      <Card className="flex flex-col h-full overflow-hidden transition-all duration-300 hover:shadow-lg border-transparent hover:border-primary">
         <CardHeader className="p-0 border-b">
           <div className="relative aspect-square w-full overflow-hidden">
             <Image
@@ -28,18 +28,16 @@ export function ProductCard({ product }: ProductCardProps) {
             />
           </div>
         </CardHeader>
-        <CardContent className="p-4 flex-grow flex flex-col">
+        <CardContent className="p-3 flex-grow flex flex-col">
           <p className="text-xs text-muted-foreground uppercase">{product.category || 'General'}</p>
-          <CardTitle className="text-base mt-1 group-hover:text-primary transition-colors leading-tight">{product.name}</CardTitle>
-          <div className="flex-grow mt-2">
-            <p className="text-2xl font-bold text-primary">${product.price.toFixed(2)}</p>
-          </div>
-        </CardContent>
-        <CardFooter className="p-4 pt-0">
-           <Badge variant={product.stock > 0 ? "outline" : "destructive"}>
+          <CardTitle className="text-sm mt-1 group-hover:text-primary transition-colors leading-tight flex-grow">{product.name}</CardTitle>
+          <div className="mt-2">
+            <p className="text-lg font-semibold text-foreground">${product.price.toFixed(2)}</p>
+             <Badge variant={product.stock > 0 ? "outline" : "destructive"} className="mt-1">
               {product.stock > 0 ? `Quedan ${product.stock}` : 'Agotado'}
           </Badge>
-        </CardFooter>
+          </div>
+        </CardContent>
       </Card>
     </Link>
   );
