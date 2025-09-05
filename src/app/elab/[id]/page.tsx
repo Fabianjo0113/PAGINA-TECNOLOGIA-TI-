@@ -10,11 +10,12 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
 import { ShoppingCart, Check, Heart, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
@@ -70,37 +71,49 @@ export default function ProductDetailPage() {
         <ArrowLeft className="mr-2 h-4 w-4" />
         Volver
       </Button>
-      <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Image Gallery */}
-        <div>
-          <div className="border rounded-lg overflow-hidden aspect-square relative">
-            <Image
-              src={mainImage || 'https://placehold.co/600x600.png'}
-              alt={product.name}
-              fill
-              className="object-cover transition-transform duration-300 hover:scale-105"
-            />
-          </div>
-          {product.imageUrls && product.imageUrls.length > 1 && (
-            <div className="flex gap-2 mt-3">
-              {product.imageUrls.map((url, index) => (
+        <div className="lg:col-span-8 flex gap-4">
+            <div className="flex flex-col gap-2">
+              {product.imageUrls && product.imageUrls.map((url, index) => (
                 <div
                   key={index}
                   className={cn(
-                    "w-20 h-20 border-2 rounded-md overflow-hidden cursor-pointer relative",
+                    "w-16 h-16 border-2 rounded-md overflow-hidden cursor-pointer relative",
                     mainImage === url ? 'border-primary' : 'border-transparent'
                   )}
                   onClick={() => setMainImage(url)}
+                  onMouseEnter={() => setMainImage(url)}
                 >
                   <Image src={url} alt={`${product.name} thumbnail ${index + 1}`} fill className="object-cover" />
                 </div>
               ))}
             </div>
-          )}
+            
+            <Dialog>
+              <DialogTrigger asChild>
+                <div className="flex-1 border rounded-lg overflow-hidden aspect-square relative cursor-pointer">
+                    <Image
+                    src={mainImage || 'https://placehold.co/600x600.png'}
+                    alt={product.name}
+                    fill
+                    className="object-contain transition-transform duration-300 hover:scale-105"
+                    />
+                </div>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl h-[90vh]">
+                  <Image
+                    src={mainImage || 'https://placehold.co/1200x1200.png'}
+                    alt={product.name}
+                    fill
+                    className="object-contain"
+                    />
+              </DialogContent>
+            </Dialog>
         </div>
         
         {/* Product Info */}
-        <div className="space-y-6">
+        <div className="lg:col-span-4 space-y-6">
           <div>
             <span className="text-sm text-muted-foreground uppercase">{product.category}</span>
             <h1 className="text-3xl font-bold">{product.name}</h1>
