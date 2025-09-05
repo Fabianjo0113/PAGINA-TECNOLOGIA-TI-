@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { User, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { ensureUserProfileExists, sendPasswordResetLink } from '@/app/actions';
+import { ensureUserProfileExists, sendPasswordResetLink } from '@/lib/actions';
 import {
   Dialog,
   DialogContent,
@@ -316,7 +316,7 @@ export default function LoginPage() {
                  <Image src="https://i.ibb.co/fGZLD80/logo-mutualser-largo.png" alt="Mutualser Logo" width={200} height={40} className="object-contain" />
             </div>
             <div>
-                <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={300} height={180} className="object-contain" />
+                <Image src="https://i.ibb.co/fGZLD80/logo-mutualser-largo.png" alt="Mutualser Logo" width={300} height={180} className="object-contain" />
             </div>
         </div>
       </div>
