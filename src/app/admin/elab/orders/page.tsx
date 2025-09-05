@@ -1,15 +1,21 @@
 
-import { getOrders } from '@/app/actions';
+"use client";
+
+import { getOrders } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, ClipboardList } from 'lucide-react';
+import { Eye, ClipboardList, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { OrderData } from '@/lib/schema';
+import { useEffect, useState, useMemo } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { getUserProfile } from '@/lib/actions';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -27,14 +33,46 @@ const statusTranslations: Record<OrderData['status'], string> = {
   cancelled: 'Cancelado',
 };
 
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
-export default async function AdminOrdersPage() {
-  const orders = await getOrders();
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<(OrderData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(auth.currentUser);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      const userIsAdmin = currentUser?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      setIsAdmin(userIsAdmin);
+      
+      setLoading(true);
+      if (currentUser) {
+        // Admins see all orders, other users only see their own.
+        const fetchedOrders = await getOrders(userIsAdmin ? null : currentUser.uid);
+        setOrders(fetchedOrders);
+      } else {
+        // Handle case where user is not logged in, though they shouldn't reach this page
+        setOrders([]);
+      }
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  if (loading) {
+      return (
+          <div className="flex justify-center items-center h-64">
+              <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+      );
+  }
 
   return (
     <div className="w-full">
       <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Historial de Pedidos de e-lab</h1>
+        <h1 className="text-3xl font-bold">Historial de Pedidos</h1>
       </div>
 
       {orders.length === 0 ? (
@@ -42,7 +80,7 @@ export default async function AdminOrdersPage() {
             <CardContent className="pt-6 text-center text-muted-foreground">
                 <ClipboardList className="mx-auto h-12 w-12" />
                 <h3 className="mt-4 text-lg font-semibold">No hay pedidos</h3>
-                <p className="mt-2 text-sm">Aún no se ha realizado ninguna compra en la tienda.</p>
+                <p className="mt-2 text-sm">Aún no has realizado ninguna compra en la tienda.</p>
                  <Button asChild className="mt-4">
                     <Link href="/elab">
                         Ir a la Tienda
@@ -58,7 +96,7 @@ export default async function AdminOrdersPage() {
                 <TableRow>
                     <TableHead>Nº Pedido</TableHead>
                     <TableHead>Fecha</TableHead>
-                    <TableHead>Cliente</TableHead>
+                    {isAdmin && <TableHead>Cliente</TableHead>}
                     <TableHead>Total</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
@@ -71,7 +109,7 @@ export default async function AdminOrdersPage() {
                         <TableCell>
                             {order.createdAt ? format(new Date(order.createdAt), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
                         </TableCell>
-                        <TableCell>{order.userEmail}</TableCell>
+                        {isAdmin && <TableCell>{order.userEmail}</TableCell>}
                         <TableCell>${order.totalPrice.toFixed(2)}</TableCell>
                         <TableCell>
                             <Badge variant="outline" className={cn(statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200')}>

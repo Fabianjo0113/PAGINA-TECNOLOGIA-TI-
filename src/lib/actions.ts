@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, ActaData2Schema, type ActaData2 } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -83,6 +83,82 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
 
   } catch (error: any) {
     console.error("Error saving acta with transaction: ", error);
+    
+    let detailedErrorMessage = 'An unknown error occurred during the transaction.';
+    if (error && typeof error === 'object' && 'code' in error) {
+        const firebaseErrorCode = String((error as { code: string }).code);
+        if (firebaseErrorCode === 'not-found' || firebaseErrorCode === '5') {
+            detailedErrorMessage = 'Firestore resource not found (Code: 5). This could be due to incorrect paths, missing documents expected by the operation, or insufficient permissions making resources appear as not found. Please check Firestore security rules and ensure the Firestore API is correctly configured for your project.';
+        } else if (firebaseErrorCode === 'permission-denied' || firebaseErrorCode === '7') {
+             let rawErrorDetails = '';
+            try {
+                rawErrorDetails = JSON.stringify(error, Object.getOwnPropertyNames(error));
+            } catch (e) {
+                rawErrorDetails = 'Could not stringify raw error object.';
+            }
+            detailedErrorMessage = `Firestore permission denied (Code: 7). This strongly indicates that the server-side execution of this action is not recognized as authenticated by Firestore, or your Firestore security rules are too restrictive. Please double-check your Firestore security rules. Raw error properties: ${rawErrorDetails}`;
+        } else if (error instanceof Error) {
+            detailedErrorMessage = `${error.message} (Code: ${firebaseErrorCode})`;
+        } else if (typeof error.toString === 'function') {
+            detailedErrorMessage = `${error.toString()} (Code: ${firebaseErrorCode})`;
+        }
+    } else if (error instanceof Error) {
+        detailedErrorMessage = error.message;
+    }
+    
+    return { error: `Failed to save acta. Details: ${detailedErrorMessage}` };
+  }
+}
+
+export async function saveActa2(data: ActaData2): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = ActaData2Schema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'actas2Consecutivo');
+  let consecutivoFormattedForToast = 'N/A';
+
+  try {
+    const newActaId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextConsecutivoValue = 1;
+      if (counterSnap.exists()) {
+        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+
+      const consecutivoFormatted = `ACTA2-${String(nextConsecutivoValue).padStart(5, '0')}`;
+      consecutivoFormattedForToast = consecutivoFormatted;
+
+      const actaPayload = {
+        ...validation.data,
+        serials: (validation.data.equipos
+          ?.map(eq => eq.serial?.trim())
+          .filter((s): s is string => !!s && s.length > 0) || [])
+          .map(s => s.toLowerCase()),
+        consecutivo: consecutivoFormatted,
+        fechaCreacion: Timestamp.now(),
+        encuestaCompletada: false, // Initialize survey status
+      };
+      
+      const newActaRef = doc(collection(db, 'actas2'));
+      transaction.set(newActaRef, actaPayload);
+
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
+      }
+
+      return newActaRef.id;
+    });
+
+    revalidatePath('/actas2');
+    revalidatePath(`/actas2/${newActaId}`);
+    return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
+
+  } catch (error: any) {
+    console.error("Error saving acta2 with transaction: ", error);
     
     let detailedErrorMessage = 'An unknown error occurred during the transaction.';
     if (error && typeof error === 'object' && 'code' in error) {
@@ -625,10 +701,15 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
   }
 }
 
-export async function getOrders(): Promise<(OrderData & { id: string })[]> {
+export async function getOrders(userId?: string | null): Promise<(OrderData & { id: string })[]> {
   try {
     const ordersCollection = collection(db, 'orders');
-    const q = query(ordersCollection, orderBy('createdAt', 'desc'));
+    let q;
+    if (userId) {
+      q = query(ordersCollection, where('userId', '==', userId), orderBy('createdAt', 'desc'));
+    } else {
+      q = query(ordersCollection, orderBy('createdAt', 'desc'));
+    }
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
@@ -721,7 +802,7 @@ export async function updateOrderStatus(orderId: string, status: OrderData['stat
         if (counterSnap.exists()) {
           transaction.update(remisionCounterRef, { currentValue: nextConsecutivoValue });
         } else {
-          transaction.set(remisionCounterRef, { currentValue: nextConsecutivoValue });
+          transaction.set(remisionCounterRef, { currentValue: nextValue });
         }
       }
     });
