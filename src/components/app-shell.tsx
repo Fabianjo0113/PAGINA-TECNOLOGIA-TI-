@@ -83,10 +83,10 @@ const navConfig = [
       { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, adminOnly: false },
     ]
   },
-  { label: 'e-lab Tienda', icon: ShoppingCart, adminOnly: true, subItems: [
-      { href: '/elab', label: 'Tienda', icon: Store, adminOnly: true },
+  { label: 'e-lab Tienda', icon: ShoppingCart, adminOnly: false, subItems: [
+      { href: '/elab', label: 'Tienda', icon: Store, adminOnly: false },
       { href: '/admin/elab/products', label: 'Productos', icon: Wrench, adminOnly: true },
-      { href: '/admin/elab/orders', label: 'Pedidos', icon: ClipboardList, adminOnly: true },
+      { href: '/admin/elab/orders', label: 'Pedidos', icon: ClipboardList, adminOnly: false },
     ]
   },
   { label: 'Administración', icon: Settings, adminOnly: true, subItems: [
@@ -177,7 +177,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       let allowedSections: string[] = [];
       if (userRole === 'admin') return config;
       if (userRole === 'financiera') allowedSections = ['Financiera', 'Inicio', 'Curso de Inducción'];
-      if (userRole === 'auxiliar') allowedSections = ['Mantenimiento', 'Gestión de Actas', 'Inventario y Remisiones', 'Inicio', 'Curso de Inducción'];
+      if (userRole === 'auxiliar') allowedSections = ['Mantenimiento', 'Gestión de Actas', 'Inicio', 'Curso de Inducción', 'e-lab Tienda'];
       if (userRole === 'basic') return config.filter(s => !s.adminOnly);
 
       return config
@@ -187,14 +187,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           subItems: section.subItems?.filter(subItem => {
             if (userRole === 'admin') return true;
             if (userRole === 'financiera') return true;
-            if (userRole === 'auxiliar') return true; // Auxiliar sees all sub-items in their allowed sections
+            if (userRole === 'auxiliar' && !subItem.adminOnly) return true;
             return !subItem.adminOnly;
           })
         }))
         .filter(section => (section.subItems && section.subItems.length > 0) || section.href);
     };
-
-    if (isAdmin) return filterNav(navConfig, 'admin');
+    
+    if (isAdmin) return navConfig;
     if (isFinanciera) return filterNav(navConfig, 'financiera');
     if (isAuxiliar) return filterNav(navConfig, 'auxiliar');
     return filterNav(navConfig, 'basic');
@@ -219,7 +219,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (loading) return;
     if (!user && !publicRoutes.includes(pathname)) { router.push('/login'); } 
-    else if (user && (pathname === '/login' || pathname === '/signup')) { router.push('/'); }
   }, [loading, user, pathname, router, publicRoutes]);
   
   if (publicRoutes.includes(pathname)) { return <>{children}</>; }
@@ -290,7 +289,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
               <p className="font-semibold uppercase text-primary">Hola, {getDisplayName(user)}</p>
             </div>
             <div className="flex items-center gap-2">
-                {isAdmin && (
+                {(isAdmin || isAuxiliar) && (
                   <Link href="/cart" className="relative">
                       <Button variant="ghost" size="icon">
                           <ShoppingCart className="h-5 w-5 text-gray-600" />
