@@ -752,6 +752,8 @@ export async function updateOrderStatus(orderId: string, status: OrderData['stat
 
   const orderDocRef = doc(db, 'orders', orderId);
   const remisionCounterRef = doc(db, 'counters', 'remisionesConsecutivo');
+  
+  let remisionId: string | undefined = undefined;
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -772,11 +774,11 @@ export async function updateOrderStatus(orderId: string, status: OrderData['stat
 
       if (status === 'shipped') {
         const counterSnap = await transaction.get(remisionCounterRef);
-        let nextConsecutivoValue = 1;
+        let nextValue = 1;
         if (counterSnap.exists()) {
-          nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
+          nextValue = (counterSnap.data().currentValue || 0) + 1;
         }
-        const consecutivoFormatted = `REM-${String(nextConsecutivoValue).padStart(5, '0')}`;
+        const consecutivoFormatted = `REM-${String(nextValue).padStart(5, '0')}`;
         
         const remisionPayload: RemisionData = {
           consecutivo: consecutivoFormatted,
@@ -794,13 +796,16 @@ export async function updateOrderStatus(orderId: string, status: OrderData['stat
           entregaCC: dispatcherProfile.cedula,
           recibeNombre: orderData.shippingAddress.fullName,
           recibeCC: orderData.shippingAddress.cedula,
+          entregaFirma: '', 
+          recibeFirma: '',
         };
 
         const newRemisionRef = doc(collection(db, 'remisiones'));
         transaction.set(newRemisionRef, remisionPayload);
+        remisionId = newRemisionRef.id;
 
         if (counterSnap.exists()) {
-          transaction.update(remisionCounterRef, { currentValue: nextConsecutivoValue });
+          transaction.update(remisionCounterRef, { currentValue: nextValue });
         } else {
           transaction.set(remisionCounterRef, { currentValue: nextValue });
         }
@@ -813,7 +818,7 @@ export async function updateOrderStatus(orderId: string, status: OrderData['stat
       revalidatePath('/remisiones/historial');
     }
 
-    return { success: true };
+    return { success: true, remisionId };
   } catch (error: any) {
     console.error("Error updating order status:", error);
     return { success: false, error: `Failed to update order status. Details: ${error.message}` };

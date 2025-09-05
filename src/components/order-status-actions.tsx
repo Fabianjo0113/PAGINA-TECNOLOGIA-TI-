@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { updateOrderStatus, getUserProfile } from '@/app/actions';
+import { updateOrderStatus, getUserProfile } from '@/lib/actions';
 import type { OrderData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -174,5 +174,3 @@ export function OrderStatusActions({ orderId, currentStatus }: OrderStatusAction
     </>
   );
 }
-
-      
