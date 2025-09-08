@@ -89,7 +89,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         // --- Info Table ---
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
         
-        const fechaTableData = {
+         const fechaTableData = {
           body: [
             [{ content: 'AÑO', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'MES', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'DIA', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }],
             [
@@ -137,28 +137,34 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         y = pdf.autoTable.previous.finalY + 3;
         
-        // --- Equipos y Componentes ---
+        // --- Equipos Table ---
         pdf.autoTable({
             startY: y,
             theme: 'grid',
-            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { halign: 'center', fillColor: [220,220,220] }}]],
-            body: acta.equipos?.map(eq => [eq.tipo, eq.modelo, eq.serial, eq.placa]) || [],
-            headStyles: { fontStyle: 'bold' },
+            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { halign: 'center', fillColor: [220,220,220], fontStyle: 'bold' }}]],
+            body: acta.equipos?.map(eq => [
+                { content: eq.tipo.replace(/_/g, ' ') + ':', styles: { fontStyle: 'bold' } }, 
+                { content: `Modelo: ${eq.modelo || ''}` },
+                { content: `Serial: ${eq.serial || ''}` },
+                { content: `Placa: ${eq.placa || ''}` }
+            ]) || [],
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
-            columnStyles: { 0: { cellWidth: 30 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 30 } }
         });
-        
+
+        y = pdf.autoTable.previous.finalY;
+
+        // --- Componentes Table ---
         const componentesBody = [
-          ComponentesEnum.map(comp => `${comp}: ${acta.componentes[comp] ? 'X' : ''}`),
-          [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length }]
+          ComponentesEnum.map(comp => `${comp}: ${acta.componentes?.[comp] ? 'X' : ''}`),
+          [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length, styles: { cellPadding: 1, minCellHeight: 10 } }]
         ];
         pdf.autoTable({
-            startY: pdf.autoTable.previous.finalY,
+            startY: y,
             theme: 'grid',
-            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [220,220,220] } }]],
+            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [220,220,220], fontStyle: 'bold' } }]],
             body: componentesBody,
-            headStyles: { fontStyle: 'bold' },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
+            bodyStyles: { halign: 'center' }
         });
 
         y = pdf.autoTable.previous.finalY + 5;
@@ -170,18 +176,20 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 const key = sanitizeTaskKey(task);
                 return [task, data[key]?.aplica ? 'X' : '', data[key]?.noAplica ? 'X' : ''];
             });
-            pdf.autoTable({
+            
+            const autoTableConfig: UserOptions = {
                 startY: startY,
                 head: [
-                    [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [220,220,220] } }],
+                    [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [220,220,220], fontStyle: 'bold' } }],
                     ['Descripción', 'APLICA', 'NO APLICA']
                 ],
                 body: body,
-                theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, columnStyles: { 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 }, columnStyles: { 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
                 margin: { left: margin, right: margin, top: headerHeight + 15 },
                 didDrawPage: addPageContent
-            });
-             return pdf.autoTable.previous.finalY + 5;
+            };
+            pdf.autoTable(autoTableConfig);
+            return pdf.autoTable.previous.finalY + 5;
         };
 
         y = createTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y);
@@ -192,9 +200,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         // --- Observaciones & Signatures ---
         pdf.autoTable({
             startY: y,
-            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [220,220,220] } }]],
-            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20 } }]],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 }, margin: {left: margin, right: margin, top: headerHeight + 15 }, didDrawPage: addPageContent
+            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [220,220,220], fontStyle: 'bold' } }]],
+            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 100 }, margin: {left: margin, right: margin, top: headerHeight + 15 }, didDrawPage: addPageContent
         });
         y = pdf.autoTable.previous.finalY + 5;
         
@@ -206,15 +214,15 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     { content: 'Entrega a conformidad:', styles: { fontStyle: 'bold' } },
                 ],
                 [
-                    { content: firmaRecibiImg ? { image: firmaRecibiImg, width: 50, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center', valign: 'middle' } },
-                    { content: firmaEntregaImg ? { image: firmaEntregaImg, width: 50, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center', valign: 'middle' } },
+                    { content: firmaRecibiImg ? { image: firmaRecibiImg, width: 50, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center', valign: 'bottom' } },
+                    { content: firmaEntregaImg ? { image: firmaEntregaImg, width: 50, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center', valign: 'bottom' } },
                 ],
                 [
-                    { content: `\n\n${acta.firmaRecibiNombre || ''}\nC.C:`, styles: { halign: 'center' } },
-                    { content: `\n\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center' } },
+                    { content: `\n\n${acta.firmaRecibiNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'bottom' } },
+                    { content: `\n\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'bottom' } },
                 ]
             ],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 }, margin: {left: margin, right: margin, top: headerHeight + 15},
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 100 }, margin: {left: margin, right: margin, top: headerHeight + 15},
             didDrawPage: addPageContent
         });
         
