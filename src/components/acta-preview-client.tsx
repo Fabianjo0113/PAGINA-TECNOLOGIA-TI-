@@ -99,7 +99,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         addHeaderAndFooter(pdf, 1);
         yPos = headerHeight > 0 ? headerHeight + 2 : 15;
 
-        const titleText = "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS";
+        const titleText = "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2";
         pdf.setFontSize(8).setFont('helvetica', 'bold');
         const titleWidth = pdf.getStringUnitWidth(titleText) * pdf.getFontSize() / pdf.internal.scaleFactor;
         const titleX = (pageWidth - titleWidth) / 2;
@@ -111,46 +111,31 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const month = format(date, "MM").split('');
         const day = format(date, "dd").split('');
 
-        const generalInfoBody = [
-          [
-            {
-              content: [
-                {
-                  body: [
-                    [{ content: 'FECHA', rowSpan: 2, styles: { halign: 'center', valign: 'middle', fillColor: [217, 217, 217], fontStyle: 'bold' } },
-                     { content: 'AÑO', styles: { halign: 'center', fillColor: [217, 217, 217], fontStyle: 'bold' } },
-                     { content: 'MES', styles: { halign: 'center', fillColor: [217, 217, 217], fontStyle: 'bold' } },
-                     { content: 'DIA', styles: { halign: 'center', fillColor: [217, 217, 217], fontStyle: 'bold' } }],
-                    [{ body: [year, month, day].map(arr => arr.map(digit => ({ content: digit, styles: { halign: 'center' } }))) }],
-                    [{ content: 'Semestre', styles: { halign: 'center', fillColor: [217, 217, 217], fontStyle: 'bold' } }, { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } }]
-                  ],
-                  tableWidth: 'wrap'
-                }
-              ],
-              styles: { cellWidth: 75 }
-            },
-            {
-              content: [
-                {
-                  body: [
-                    [{ content: 'Nombre de Usuario:', styles: { fillColor: [217, 217, 217], fontStyle: 'bold' } }, { content: acta.nombreUsuario || '' }, { content: 'Cedula:', styles: { fillColor: [217, 217, 217], fontStyle: 'bold' } }, { content: acta.cedula || '' }],
-                    [{ content: 'Cargo:', styles: { fillColor: [217, 217, 217], fontStyle: 'bold' } }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: { fillColor: [217, 217, 217], fontStyle: 'bold' } }, { content: acta.nivel || '' }],
-                    [{ content: 'Sede:', styles: { fillColor: [217, 217, 217], fontStyle: 'bold' } }, { content: acta.sede || '' }, { content: 'Piso:', styles: { fillColor: [217, 217, 217], fontStyle: 'bold' } }, { content: `${acta.piso || ''} Tel: ${acta.tel || ''}`, colSpan: 3 }]
-                  ],
-                  tableWidth: 'auto'
-                }
-              ],
-              styles: { cellWidth: 115 }
-            }
-          ],
-        ];
-
-        (pdf as any).autoTable({
-          startY: yPos,
-          body: generalInfoBody,
-          theme: 'grid',
-          styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0 },
-          margin: { left: margin, right: margin }
+        // --- GENERAL INFO TABLE ---
+         (pdf as any).autoTable({
+            startY: yPos,
+            body: [[
+                { content: `
+Fecha: ${format(date, "yyyy-MM-dd")}
+Semestre: ${acta.semestre || ''}`, 
+                styles: { cellWidth: 50, fontSize: 8 }
+                },
+                { content: `
+Nombre: ${acta.nombreUsuario || ''}
+Cargo: ${acta.cargo || ''}
+Sede: ${acta.sede || ''}`, 
+                styles: { cellWidth: 'auto', fontSize: 8 } 
+                },
+                { content: `
+Cédula: ${acta.cedula || ''}
+Nivel: ${acta.nivel || ''}
+Piso: ${acta.piso || ''} Tel: ${acta.tel || ''}`, 
+                styles: { cellWidth: 'auto', fontSize: 8 } 
+                },
+            ]],
+            theme: 'grid',
+            styles: { lineWidth: 0.1, lineColor: 0 },
+            margin: { left: margin, right: margin }
         });
         yPos = (pdf as any).lastAutoTable.finalY + 2;
 
@@ -201,7 +186,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
 
         const renderTaskTable = (title: string, taskList: string[], taskData: any) => {
-            const headStyles = { halign: 'center' as const, fillColor: [200, 200, 200], textColor: 0, fontStyle: 'bold' as const };
+            const headStyles = { halign: 'center' as const, fillColor: [51, 102, 153], textColor: '#FFFFFF', fontStyle: 'bold' as const };
             if (yPos > pageHeight - 60) {
                 pdf.addPage();
                 yPos = headerHeight + 5;
@@ -209,7 +194,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             (pdf as any).autoTable({
                 startY: yPos,
                 head: [
-                  [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [51, 102, 153], textColor: '#FFFFFF', fontStyle: 'bold' } }],
+                  [{ content: title, colSpan: 3, styles: headStyles }],
                   [{ content: 'Descripción', styles: headStyles }, { content: 'APLICA', styles: headStyles }, { content: 'NO APLICA', styles: headStyles }]
                 ],
                 body: taskList.map(task => {
