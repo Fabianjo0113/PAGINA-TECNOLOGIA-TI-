@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import AppShell from '@/components/app-shell';
 import { CartProvider } from '@/context/cart-context';
 import { usePathname } from 'next/navigation';
+import { CartSidePanel } from '@/components/cart-side-panel';
 
 export default function RootLayout({
   children,
@@ -32,6 +33,7 @@ export default function RootLayout({
               {children}
             </AppShell>
           )}
+          <CartSidePanel />
         </CartProvider>
         <Toaster />
       </body>

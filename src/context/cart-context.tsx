@@ -17,6 +17,10 @@ interface CartContextType {
   clearCart: () => void;
   cartCount: number;
   totalPrice: number;
+  isCartSidePanelOpen: boolean;
+  openCartSidePanel: (product: ProductData) => void;
+  closeCartSidePanel: () => void;
+  lastAddedItem: CartItem | null;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -24,6 +28,8 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const { toast } = useToast();
+  const [isCartSidePanelOpen, setIsCartSidePanelOpen] = useState(false);
+  const [lastAddedItem, setLastAddedItem] = useState<CartItem | null>(null);
 
   useEffect(() => {
     try {
@@ -40,6 +46,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('cartItems', JSON.stringify(cartItems));
   }, [cartItems]);
 
+  const openCartSidePanel = (product: ProductData) => {
+    const itemInCart = cartItems.find(item => item.id === product.id) || { ...product, quantity: 0 };
+    setLastAddedItem({ ...itemInCart, quantity: itemInCart.quantity + 1 });
+    setIsCartSidePanelOpen(true);
+  };
+  
+  const closeCartSidePanel = () => {
+    setIsCartSidePanelOpen(false);
+    setLastAddedItem(null);
+  };
+
   const addToCart = (product: ProductData) => {
     const existingItem = cartItems.find((item) => item.id === product.id);
 
@@ -52,10 +69,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
               : item
           )
         );
-        toast({
-          title: 'Producto añadido',
-          description: `${product.name} ha sido añadido al carrito.`,
-        });
+        openCartSidePanel(product);
       } else {
         toast({
           title: 'Stock máximo alcanzado',
@@ -66,10 +80,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } else {
       if (product.stock > 0) {
         setCartItems((prevItems) => [...prevItems, { ...product, quantity: 1 }]);
-        toast({
-          title: 'Producto añadido',
-          description: `${product.name} ha sido añadido al carrito.`,
-        });
+        openCartSidePanel(product);
       } else {
         toast({
           title: 'Sin Stock',
@@ -132,7 +143,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
 
   return (
-    <CartContext.Provider value={{ cartItems, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice }}>
+    <CartContext.Provider value={{ cartItems, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice, isCartSidePanelOpen, openCartSidePanel, closeCartSidePanel, lastAddedItem }}>
       {children}
     </CartContext.Provider>
   );
