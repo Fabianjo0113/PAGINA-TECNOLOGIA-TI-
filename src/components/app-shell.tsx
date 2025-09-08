@@ -181,7 +181,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
       let allowedSections: string[] = [];
       if (userRole === 'admin') return config;
       if (userRole === 'financiera') allowedSections = ['Financiera', 'Inicio', 'Curso de Inducción'];
-      if (userRole === 'auxiliar') allowedSections = ['Mantenimiento', 'Gestión de Actas', 'Inicio', 'Curso de Inducción', 'e-lab Tienda', 'Remisiones'];
+      if (userRole === 'auxiliar') allowedSections = ['Mantenimiento', 'Gestión de Actas', 'Inicio', 'Curso de Inducción', 'e-lab Tienda', 'Remisiones', 'Financiera'];
       if (userRole === 'basic') return config.filter(s => !s.adminOnly);
 
       return config
