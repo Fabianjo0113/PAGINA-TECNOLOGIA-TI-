@@ -62,10 +62,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     try {
         const [
             headerImageBase64,
-            pieDePaginaBase64
+            pieDePaginaBase64,
+            firmaRecibiBase64,
+            firmaEntregaBase64
         ] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
             fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
+            fetchImageAsBase64(acta.firmaRecibiFirma || ''),
+            fetchImageAsBase64(acta.firmaEntregaFirma || '')
         ]);
 
         if (!headerImageBase64) throw new Error("No se pudo cargar la imagen del encabezado.");
@@ -120,18 +124,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         y = (pdf as any).lastAutoTable.finalY + 3;
 
         const equiposBody = Array.isArray(acta.equipos) && acta.equipos.length > 0 ? acta.equipos.map(eq => [{content: `${eq.tipo || ''}:`, styles: {fontStyle: 'bold'}}, `Modelo: ${eq.modelo || ''}`, `Serial: ${eq.serial || ''}`, `Placa: ${eq.placa || ''}`]) : [[{content: 'No se han agregado equipos.', colSpan: 4, styles: {halign: 'center'}}]];
-        (pdf as any).autoTable({ startY: y, head: [[{content: "Datos del Equipo y dispositivos", colSpan: 4, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], body: equiposBody, theme: 'grid', styles: {fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0}, margin: {left: margin, right: margin}, didDrawPage: (data: any) => { if(data.pageNumber >= currentPage){ addHeader(pdf); data.cursor.y = headerHeight; currentPage++; } } });
+        (pdf as any).autoTable({ startY: y, head: [[{content: "Datos del Equipo y dispositivos", colSpan: 4, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], body: equiposBody, theme: 'grid', styles: {fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0}, margin: {left: margin, right: margin}, didDrawPage: (data: any) => { if(data.pageNumber > currentPage){ addHeader(pdf); data.cursor.y = headerHeight; currentPage = data.pageNumber; } } });
         y = (pdf as any).lastAutoTable.finalY + 3;
         
         const checkMark = "X";
         const componentCells = ComponentesEnum.map(comp => ({ content: `${acta.componentes?.[comp] ? `[${checkMark}]` : '[  ]'} ${comp}`, styles: { halign: 'left', cellPadding: 0.5 } }));
-        (pdf as any).autoTable({ startY: y, head: [[{content: "Componentes", colSpan: ComponentesEnum.length, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], body: [ componentCells, [{content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: ComponentesEnum.length, styles: {fontStyle: 'bold', cellPadding: 1.5}}] ], theme: 'grid', styles: {fontSize: 7, lineWidth: 0.1, lineColor: [0, 0, 0]}, margin: {left: margin, right: margin}, didDrawPage: (data: any) => { if(data.pageNumber >= currentPage){ addHeader(pdf); data.cursor.y = headerHeight; currentPage++; } } });
+        (pdf as any).autoTable({ startY: y, head: [[{content: "Componentes", colSpan: ComponentesEnum.length, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], body: [ componentCells, [{content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: ComponentesEnum.length, styles: {fontStyle: 'bold', cellPadding: 1.5}}] ], theme: 'grid', styles: {fontSize: 7, lineWidth: 0.1, lineColor: [0, 0, 0]}, margin: {left: margin, right: margin}, didDrawPage: (data: any) => { if(data.pageNumber > currentPage){ addHeader(pdf); data.cursor.y = headerHeight; currentPage = data.pageNumber; } } });
         y = (pdf as any).lastAutoTable.finalY + 3;
 
         const drawTaskTable = (startY: number, title: string, tasks: string[], taskData: any) => {
-            const finalY = (pdf as any).lastAutoTable.finalY || startY;
             (pdf as any).autoTable({
-                startY: finalY,
+                startY: startY,
                 head: [
                     [{ content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }],
                     [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]
@@ -140,7 +143,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0,0,0] },
                 columnStyles: { 0: { cellWidth: (pageWidth - margin*2) * 0.7 }, 1: { cellWidth: (pageWidth - margin*2) * 0.15, halign: 'center' }, 2: { cellWidth: (pageWidth - margin*2) * 0.15, halign: 'center' } },
                 margin: { left: margin, right: margin },
-                didDrawPage: (data: any) => { if (data.pageNumber >= currentPage) { addHeader(pdf); data.cursor.y = headerHeight; currentPage++; } }
+                didDrawPage: (data: any) => { if (data.pageNumber > currentPage) { addHeader(pdf); data.cursor.y = headerHeight; currentPage = data.pageNumber; } }
             });
             return (pdf as any).lastAutoTable.finalY;
         };
@@ -150,12 +153,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         y = drawTaskTable(y, "CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks || {});
         y = drawTaskTable(y, "EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks || {});
         
-        (pdf as any).autoTable({ startY: y, head: [[{ content: 'OBSERVACIONES', styles: { fontStyle: 'bold', fillColor: [220,220,220] }}]], body: [[{ content: acta.observaciones || 'N/A', styles: { minCellHeight: 20 } }]], theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }, didDrawPage: (data: any) => { if (data.pageNumber >= currentPage) { addHeader(pdf); data.cursor.y = headerHeight; currentPage++; } } });
+        (pdf as any).autoTable({ startY: y, head: [[{ content: 'OBSERVACIONES', styles: { fontStyle: 'bold', fillColor: [220,220,220] }}]], body: [[{ content: acta.observaciones || 'N/A', styles: { minCellHeight: 20 } }]], theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }, didDrawPage: (data: any) => { if (data.pageNumber > currentPage) { addHeader(pdf); data.cursor.y = headerHeight; currentPage = data.pageNumber; } } });
         y = (pdf as any).lastAutoTable.finalY + 5;
         
-        const firmaRecibiBase64 = await fetchImageAsBase64(acta.firmaRecibiFirma || '');
-        const firmaEntregaBase64 = await fetchImageAsBase64(acta.firmaEntregaFirma || '');
-
         const signatureBody = [
           [
               { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }, 
@@ -167,7 +167,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           ]
         ];
         
-        (pdf as any).autoTable({ startY: y, body: signatureBody, theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' }, margin: { left: margin, right: margin }, didDrawPage: (data: any) => { if (data.pageNumber >= currentPage) { addHeader(pdf); data.cursor.y = headerHeight; currentPage++; } } });
+        (pdf as any).autoTable({ startY: y, body: signatureBody, theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' }, margin: { left: margin, right: margin }, didDrawPage: (data: any) => { if (data.pageNumber > currentPage) { addHeader(pdf); data.cursor.y = headerHeight; currentPage = data.pageNumber; } } });
 
         const totalPages = pdf.internal.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) { pdf.setPage(i); addFooter(pdf); }
