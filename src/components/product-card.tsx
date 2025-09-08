@@ -6,16 +6,26 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import type { ProductData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { Button } from './ui/button';
+import { ShoppingCart } from 'lucide-react';
+import { useCart } from '@/context/cart-context';
 
 interface ProductCardProps {
   product: ProductData & { id: string };
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const { addToCart } = useCart();
+
+  const handleAddToCart = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(product);
+  };
 
   return (
-    <Link href={`/elab/${product.id}`} className="group block h-full">
-      <Card className="flex flex-col h-full overflow-hidden transition-all duration-300 hover:shadow-lg border-transparent hover:border-primary">
+    <Card className="flex flex-col h-full overflow-hidden transition-all duration-300 hover:shadow-lg border-transparent hover:border-primary group">
+      <Link href={`/elab/${product.id}`} className="block">
         <CardHeader className="p-0 border-b">
           <div className="relative aspect-square w-full overflow-hidden">
             <Image
@@ -35,10 +45,21 @@ export function ProductCard({ product }: ProductCardProps) {
             <p className="text-lg font-semibold text-foreground">${product.price.toFixed(2)}</p>
              <Badge variant={product.stock > 0 ? "outline" : "destructive"} className="mt-1">
               {product.stock > 0 ? `Quedan ${product.stock}` : 'Agotado'}
-          </Badge>
+            </Badge>
           </div>
         </CardContent>
-      </Card>
-    </Link>
+      </Link>
+      <CardFooter className="p-3 mt-auto">
+        <Button 
+            className="w-full" 
+            size="sm" 
+            onClick={handleAddToCart} 
+            disabled={product.stock === 0}
+        >
+          <ShoppingCart className="mr-2 h-4 w-4" />
+          Agregar al carrito
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }
