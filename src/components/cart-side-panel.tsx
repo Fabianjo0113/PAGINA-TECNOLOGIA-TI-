@@ -42,13 +42,6 @@ export function CartSidePanel() {
                     </div>
                 </div>
             </div>
-            <div className="p-4 bg-green-50 border-y">
-                <p className="text-sm font-semibold text-green-700 flex items-center gap-2">
-                   <Truck className="h-4 w-4" />
-                   ¡Tienes envío gratis!
-                </p>
-                <p className="text-xs text-green-600">Aprovéchalo sumando más productos.</p>
-            </div>
              <div className="p-4">
                 <h3 className="text-base font-semibold mb-2">Productos relacionados</h3>
                 <div className="space-y-4">
@@ -78,4 +71,3 @@ export function CartSidePanel() {
     </Sheet>
   );
 }
-
