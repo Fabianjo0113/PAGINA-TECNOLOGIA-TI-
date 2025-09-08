@@ -9,69 +9,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
-import type { UserOptions } from 'jspdf-autotable';
-import { format } from 'date-fns';
-import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
-
-// Extend jsPDF with the autoTable plugin
-interface jsPDFWithAutoTable extends jsPDF {
-  autoTable: (options: UserOptions) => jsPDF;
-}
+import html2canvas from 'html2canvas';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
 }
-
-const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
-    if (!url) return null;
-    // If it's already a data URL (like our signatures), return it directly.
-    if (url.startsWith('data:image')) {
-        return url;
-    }
-    try {
-        // Use a CORS proxy for external URLs to prevent tainted canvas errors.
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        
-        const response = await fetch(proxyUrl);
-
-        if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
-             // Fallback to direct fetch if proxy fails, though it might face CORS issues.
-            const directResponse = await fetch(url);
-            if (!directResponse.ok) {
-                console.error(`Direct fetch for image ${url} also failed: ${directResponse.status} ${directResponse.statusText}`);
-                return null;
-            }
-             const blob = await directResponse.blob();
-             return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    if (typeof reader.result === 'string') resolve(reader.result);
-                    else reject(new Error("Failed to read file as Base64."));
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
-        }
-        
-        const blob = await response.blob();
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                 if (typeof reader.result === 'string') resolve(reader.result);
-                 else reject(new Error("Failed to read file as Base64."));
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        });
-
-    } catch (error) {
-        console.error("Error fetching or converting image:", error);
-        return null;
-    }
-};
-
 
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
@@ -81,125 +23,61 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     setIsDownloadingPdf(true);
     toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
 
+    const formElement = document.getElementById('acta-form-card');
+
+    if (!formElement) {
+        toast({ title: "Error", description: "No se pudo encontrar el elemento del formulario para generar el PDF.", variant: "destructive" });
+        setIsDownloadingPdf(false);
+        return;
+    }
+
     try {
+        const canvas = await html2canvas(formElement, {
+            scale: 2, // Increase scale for better quality
+            useCORS: true,
+            logging: false,
+            onclone: (document) => {
+                // You can make temporary changes to the cloned document before rendering
+                // For example, force a white background for consistency
+                document.body.style.background = 'white';
+            }
+        });
+        
+        const imgData = canvas.toDataURL('image/png');
+        
         const pdf = new jsPDF({
             orientation: 'p',
             unit: 'mm',
             format: 'letter'
-        }) as jsPDFWithAutoTable;
-
-        const margin = 10;
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        
-        const [headerImgBase64, footerImgBase64, firmaRecibiImg, firmaEntregaImg] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
-            fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
-            fetchImageAsBase64(acta.firmaRecibiFirma || ''),
-            fetchImageAsBase64(acta.firmaEntregaFirma || '')
-        ]);
-        
-         const addPageContent = async (pdfDoc: jsPDFWithAutoTable) => {
-            if (headerImgBase64) {
-                const headerImgProps = pdfDoc.getImageProperties(headerImgBase64);
-                const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-                const headerPdfWidth = pageWidth / 2.5; // Make header image smaller
-                const headerPdfHeight = headerPdfWidth * headerAspectRatio;
-                pdfDoc.addImage(headerImgBase64, 'PNG', pageWidth - headerPdfWidth - margin, 5, headerPdfWidth, headerPdfHeight);
-            }
-        };
-
-        await addPageContent(pdf);
-        let y = 35; // Initial Y position after header
-
-        // --- Equipos, Componentes, Novedad (Unified Table) ---
-        const equiposBody = [
-          [{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }]
-        ];
-        (acta.equipos || []).forEach(eq => {
-            equiposBody.push([
-                { content: `${eq.tipo.replace(/_/g, ' ')}:` },
-                { content: `Modelo: ${eq.modelo || ''}` },
-                { content: `Serial: ${eq.serial || ''}` },
-                { content: `Placa: ${eq.placa || ''}` }
-            ]);
         });
-        const componentesText = ComponentesEnum.map(comp => `${comp}: ${acta.componentes?.[sanitizeTaskKey(comp)] ? 'X' : '__'}`).join('      ');
-        equiposBody.push([{ content: componentesText, colSpan: 4, styles: { fontSize: 7, fontStyle: 'bold' } }]);
-        equiposBody.push([{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: 4, styles: { minCellHeight: 10, valign: 'top' } }]);
 
-        pdf.autoTable({
-            startY: y,
-            body: equiposBody,
-            theme: 'grid',
-            styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent(pdf) }
-        });
-        y = pdf.autoTable.previous.finalY;
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
         
-        // --- Checklists ---
-        const createTaskSection = (title: string, tasks: string[], data: any) => {
-            const head = [[
-                { content: title, colSpan: 3, styles: { fontStyle: 'bold', fillColor: '#333333', textColor: '#FFFFFF', halign: 'center' } }
-            ]];
-            const headDesc = [[
-                { content: 'Descripción', styles: { fontStyle: 'bold', fillColor: '#EAEAEA' } },
-                { content: 'APLICA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } },
-                { content: 'NO APLICA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }
-            ]];
-            const body = tasks.map(task => {
-                const key = sanitizeTaskKey(task);
-                return [
-                    task,
-                    { content: data[key]?.aplica ? 'X' : '', styles: { halign: 'center' } },
-                    { content: data[key]?.noAplica ? 'X' : '', styles: { halign: 'center' } },
-                ];
-            });
-            
-            pdf.autoTable({
-                startY: y,
-                head: head.concat(headDesc),
-                body: body,
-                theme: 'grid',
-                styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-                columnStyles: { 0: { cellWidth: 154 }, 1: { cellWidth: 21 }, 2: { cellWidth: 21 } },
-                didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent(pdf) }
-            });
-            y = pdf.autoTable.previous.finalY;
-        };
+        const imgWidth = canvas.width;
+        const imgHeight = canvas.height;
         
-        createTaskSection('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
-        createTaskSection('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
-        createTaskSection('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
-        createTaskSection('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
+        const ratio = imgWidth / imgHeight;
+        
+        const imgPdfWidth = pdfWidth;
+        const imgPdfHeight = pdfWidth / ratio;
+        
+        let heightLeft = imgPdfHeight;
+        let position = 0;
 
-        // --- Observaciones & Signatures ---
-        pdf.autoTable({
-            startY: y,
-            body: [[{ content: 'OBSERVACIONES', colSpan: 2, styles: { fontStyle: 'bold', fillColor: '#EAEAEA' } }]],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent(pdf) }
-        });
-        y = pdf.autoTable.previous.finalY;
-        pdf.autoTable({
-            startY: y,
-            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent(pdf) }
-        });
-        y = pdf.autoTable.previous.finalY + 5;
-        
-        pdf.autoTable({
-            startY: y,
-            body: [
-                [{ content: firmaRecibiImg ? { image: firmaRecibiImg, width: 60, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center' } }, { content: firmaEntregaImg ? { image: firmaEntregaImg, width: 60, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center' } }],
-                [{ content: `Recibí a conformidad:\n${acta.firmaRecibiNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'top' } }, { content: `Entrega a conformidad:\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'top' } }],
-            ],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
-            didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent(pdf) }
-        });
-        
+        pdf.addImage(imgData, 'PNG', 0, position, imgPdfWidth, imgPdfHeight);
+        heightLeft -= pdfHeight;
+
+        while (heightLeft > 0) {
+            position = heightLeft - imgPdfHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, imgPdfWidth, imgPdfHeight);
+            heightLeft -= pdfHeight;
+        }
+
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
+
         toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
 
     } catch (error) {
@@ -246,6 +124,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </div>
         </div>
       </div>
+      {/* The readOnly form is what we will capture */}
       <ActaForm initialData={acta} readOnly={true} />
     </div>
   );
