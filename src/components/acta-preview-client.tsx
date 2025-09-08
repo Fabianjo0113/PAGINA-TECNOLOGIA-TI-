@@ -25,11 +25,8 @@ interface ActaPreviewClientProps {
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url || !url.startsWith('data:image')) {
-        // Return null if the URL is empty or doesn't seem to be a data URL.
-        // This prevents unnecessary fetch attempts for empty signatures.
         return null;
     }
-    // It's already a data URL, so we can return it directly.
     return url;
 };
 
@@ -64,6 +61,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const footerHeight = footerImgBase64 ? 15 : 0;
         
         const addPageContent = (didDrawPage: any) => {
+            if (didDrawPage.pageNumber > 1) {
+              pdf.addPage();
+            }
             if (headerImgBase64) {
                 pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
             }
@@ -75,85 +75,103 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 pdf.addImage(footerImgBase64, 'PNG', margin, footerY, pageWidth - margin * 2, footerHeight);
             }
         };
+
+        const drawPageHeader = () => {
+            if (headerImgBase64) {
+                pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
+            }
+             pdf.setFontSize(8);
+             pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 31, { align: 'center' });
+        }
         
-        // --- Header Drawing ---
-        addPageContent({} as any);
+        const drawPageFooter = () => {
+             if (footerImgBase64) {
+                const footerY = pageHeight - footerHeight - 5;
+                pdf.addImage(footerImgBase64, 'PNG', margin, footerY, pageWidth - margin * 2, footerHeight);
+            }
+        }
+        
+        const checkPageBreak = (currentY: number) => {
+            if (currentY > pageHeight - margin - footerHeight - 20) { // 20mm buffer
+                pdf.addPage();
+                drawPageHeader();
+                drawPageFooter();
+                return margin + headerHeight + 5;
+            }
+            return currentY;
+        };
+
+        // --- Start Drawing PDF ---
+        drawPageHeader();
+        drawPageFooter();
 
         let y = 35; 
-
-        const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
-
-        const tableStyles = { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 100 };
+        const tableStyles = { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 };
         const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0 };
         
-        // --- User Info Table ---
-        const leftColWidth = 65;
-        const rightColWidth = pageWidth - leftColWidth - (margin * 2) - 1; // 1mm for spacing
-        
-        const infoTableBody = [
+        // --- User & Date Info Table ---
+        const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
+        const fechaTableBody = [
+          [{ content: 'FECHA', colSpan: 3, styles: headStyles }],
           [
-            {
-              content: `
-                FECHA
-                AÑO: ${format(fechaMantenimiento, 'yyyy')}
-                MES: ${format(fechaMantenimiento, 'MM')}
-                DIA: ${format(fechaMantenimiento, 'dd')}
-                Semestre: ${acta.semestre || ''}
-              `,
-              styles: { cellWidth: leftColWidth, valign: 'top', fontStyle: 'bold', minCellHeight: 28 },
-              didParse: (data: any) => {
-                const nestedTableY = data.cell.y + 2;
-                (pdf as any).autoTable({
-                    startY: nestedTableY,
-                    body: [
-                        [ { content: 'FECHA', rowSpan: 2, styles: { ...headStyles, halign: 'center', valign: 'middle' } }, { content: 'AÑO', styles: headStyles }, { content: 'MES', styles: headStyles }, { content: 'DIA', styles: headStyles } ],
-                        [ { content: format(fechaMantenimiento, 'yyyy') }, { content: format(fechaMantenimiento, 'MM') }, { content: format(fechaMantenimiento, 'dd') } ],
-                        [ { content: 'Semestre', styles: headStyles }, { content: acta.semestre || '', colSpan: 3 } ],
-                    ],
-                    theme: 'grid', styles: { ...tableStyles, halign: 'center' },
-                    margin: { left: data.cell.x + 1 }, tableWidth: data.cell.width - 2
-                });
-              }
-            },
-            {
-              content: '', // Empty content, we'll draw the table in didParse
-              styles: { cellWidth: rightColWidth, valign: 'top' },
-              didParse: (data: any) => {
-                 const nestedTableY = data.cell.y + 2;
-                 (pdf as any).autoTable({
-                    startY: nestedTableY,
-                    body: [
-                      [{ content: 'Nombre de Usuario:', styles: { ...headStyles, cellWidth: 35 } }, { content: acta.nombreUsuario || '' }, { content: 'Cédula:', styles: { ...headStyles, cellWidth: 15 } }, { content: acta.cedula || '' }],
-                      [{ content: 'Cargo:', styles: headStyles }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: headStyles }, { content: acta.nivel || '' }],
-                      [{ content: 'Sede:', styles: headStyles }, { content: acta.sede || '' }, { content: 'Piso:', styles: { ...headStyles, cellWidth: 15 } }, { content: acta.piso || '' }],
-                      [{ content: 'Teléfono:', styles: headStyles }, { content: acta.tel || '', colSpan: 3 }],
-                    ],
-                    theme: 'grid', styles: tableStyles,
-                    margin: { left: data.cell.x + 1 }, tableWidth: data.cell.width - 2
-                });
-              }
-            }
-          ]
+            { content: 'AÑO', styles: { ...headStyles, minCellWidth: 15 } }, 
+            { content: 'MES', styles: { ...headStyles, minCellWidth: 15 } }, 
+            { content: 'DIA', styles: { ...headStyles, minCellWidth: 15 } }
+          ],
+          [
+            format(fechaMantenimiento, 'yyyy'), 
+            format(fechaMantenimiento, 'MM'), 
+            format(fechaMantenimiento, 'dd')
+          ],
+          [{ content: 'Semestre:', styles: { ...headStyles } }, { content: acta.semestre || '', colSpan: 2 }],
         ];
 
-        // Draw the main container table (without its own borders)
+        const usuarioTableBody = [
+          [{ content: 'Nombre de Usuario:', styles: { ...headStyles, cellWidth: 35 } }, { content: acta.nombreUsuario || '' }, { content: 'Cédula:', styles: { ...headStyles, cellWidth: 15 } }, { content: acta.cedula || '' }],
+          [{ content: 'Cargo:', styles: headStyles }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: headStyles }, { content: acta.nivel || '' }],
+          [{ content: 'Sede:', styles: headStyles }, { content: acta.sede || '' }, { content: 'Piso:', styles: { ...headStyles, cellWidth: 15 } }, { content: acta.piso || '' }],
+          [{ content: 'Teléfono:', styles: headStyles }, { content: acta.tel || '', colSpan: 3 }],
+        ];
+        
+        // Using a single container table to manage columns
         pdf.autoTable({
-            startY: y,
-            theme: 'plain',
-            styles: { lineWidth: 0 },
-            body: infoTableBody,
+          startY: y,
+          body: [[
+              {
+                content: '', // Container for left table
+                styles: { cellWidth: 50 },
+                didParse: (data) => {
+                    (pdf as any).autoTable({
+                        body: fechaTableBody,
+                        theme: 'grid', styles: { ...tableStyles, halign: 'center' },
+                        margin: { top: data.cell.y, left: data.cell.x }, tableWidth: data.cell.width
+                    });
+                }
+              },
+              {
+                content: '', // Container for right table
+                styles: { cellWidth: pageWidth - 50 - (margin * 2) },
+                didParse: (data) => {
+                    (pdf as any).autoTable({
+                        body: usuarioTableBody,
+                        theme: 'grid', styles: tableStyles,
+                        margin: { top: data.cell.y, left: data.cell.x }, tableWidth: data.cell.width
+                    });
+                }
+              }
+          ]],
+          theme: 'plain', styles: { cellPadding: 0 }
         });
-
         y = pdf.autoTable.previous.finalY + 3;
 
         // --- Equipment & Components Table ---
-        const equiposBody = acta.equipos?.map(eq => [
+        const equiposBody = (acta.equipos || []).map(eq => [
             { content: eq.tipo.replace(/_/g, ' ') + ':', styles: { fontStyle: 'bold' } }, 
             { content: `Modelo: ${eq.modelo || ''}` },
             { content: `Serial: ${eq.serial || ''}` },
             { content: `Placa: ${eq.placa || ''}` }
-        ]) || [];
-        
+        ]);
+
         pdf.autoTable({
             startY: y,
             theme: 'grid',
@@ -161,7 +179,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             body: equiposBody,
             styles: tableStyles,
             headStyles: headStyles,
-            didDrawPage: addPageContent,
         });
         y = pdf.autoTable.previous.finalY;
 
@@ -176,7 +193,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { ...headStyles, halign: 'center' } }]],
             body: componentesBody,
             styles: { ...tableStyles },
-            didDrawPage: addPageContent
         });
         y = pdf.autoTable.previous.finalY + 5;
 
@@ -208,19 +224,25 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             return pdf.autoTable.previous.finalY + 5;
         };
 
+        y = checkPageBreak(y);
         y = createTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y);
+        y = checkPageBreak(y);
         y = createTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks, y);
+        y = checkPageBreak(y);
         y = createTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks, y);
+        y = checkPageBreak(y);
         y = createTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y);
 
+        y = checkPageBreak(y);
         pdf.autoTable({
             startY: y,
             head: [[{ content: 'OBSERVACIONES', styles: { ...headStyles } }]],
             body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
-            theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin }, didDrawPage: addPageContent
+            theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin }
         });
         y = pdf.autoTable.previous.finalY + 5;
         
+        y = checkPageBreak(y);
         pdf.autoTable({
             startY: y,
             body: [
@@ -238,7 +260,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 ]
             ],
             theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin},
-            didDrawPage: addPageContent
         });
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
