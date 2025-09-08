@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,6 +12,7 @@ import { getUserProfile } from '@/app/actions';
 import type { UserProfileData } from '@/lib/schema';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
+import Fade from "embla-carousel-fade";
 
 interface MenuItem {
     href: string;
@@ -35,7 +36,6 @@ const menuItems: MenuItem[] = [
 ];
 
 const promoImages = [
-    { src: 'https://i.ibb.co/99f33Nd/descarga-5.png', alt: 'Promo Banner 1' },
     { src: 'https://i.ibb.co/Z6S5BpKJ/descarga-6.png', alt: 'Promo Banner 2' },
     { src: 'https://i.ibb.co/VY36T80X/dell-banner-4.png', alt: 'Promo Banner 3' },
 ];
@@ -43,6 +43,11 @@ const promoImages = [
 export default function MainMenuPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
+    const fadePlugin = useRef(
+      Fade({
+          crossfade: true,
+      })
+    )
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -79,7 +84,7 @@ export default function MainMenuPage() {
             >
                  <Carousel
                     opts={{ loop: true }}
-                    plugins={[Autoplay({ delay: 5000 })]}
+                    plugins={[Autoplay({ delay: 5000 }), fadePlugin.current]}
                     className="w-full h-full"
                  >
                     <CarouselContent className="h-full">

@@ -5,7 +5,7 @@ import { getProducts } from '@/app/actions';
 import { ProductCard } from '@/components/product-card';
 import { Input } from '@/components/ui/input';
 import { ShoppingCart, Search, ArrowRight } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import type { ProductData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -14,10 +14,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
+import Fade from "embla-carousel-fade";
 import Link from 'next/link';
 
 const promoImages = [
-    { src: 'https://i.ibb.co/99f33Nd/descarga-5.png', alt: 'Promo Banner 1' },
     { src: 'https://i.ibb.co/Z6S5BpKJ/descarga-6.png', alt: 'Promo Banner 2' },
     { src: 'https://i.ibb.co/VY36T80X/dell-banner-4.png', alt: 'Promo Banner 3' },
 ];
@@ -27,6 +27,12 @@ export default function ElabStorePage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const fadePlugin = useRef(
+    Fade({
+        crossfade: true,
+    })
+  )
 
   useEffect(() => {
     async function fetchData() {
@@ -65,7 +71,7 @@ export default function ElabStorePage() {
          <div className="relative">
              <Carousel
                 opts={{ loop: true }}
-                plugins={[Autoplay({ delay: 5000 })]}
+                plugins={[Autoplay({ delay: 5000 }), fadePlugin.current]}
              >
                 <CarouselContent>
                     {promoImages.map((img, index) => (
