@@ -66,8 +66,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
         
         const [headerImgBase64, footerImgBase64, firmaRecibiBase64, firmaEntregaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
-            fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
+            fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+            fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
             fetchImageAsBase64(acta.firmaRecibiFirma),
             fetchImageAsBase64(acta.firmaEntregaFirma),
         ]);
@@ -98,7 +98,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         addHeaderAndFooter(); // Add header to the first page
         
-        yPos = headerHeight + 2; // Start content right after the header image
+        // Start content right after the header image, accounting for its dynamic height
+        yPos = headerHeight > 0 ? headerHeight + 2 : 15; 
 
         const titleText = "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2";
         pdf.setFontSize(8).setFont('helvetica', 'bold');
@@ -175,7 +176,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
 
         const renderTaskTable = (title: string, taskList: string[], taskData: any) => {
-            if (yPos > 220) { // Check if there's enough space for the table
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            if (yPos > pageHeight - 50) { // Check if there's enough space for the table
                 pdf.addPage();
                 yPos = headerHeight + 5;
             }
@@ -213,7 +215,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
         yPos = (pdf as any).lastAutoTable.finalY + 5;
         
-        if (yPos > 240) { // Check space for signatures
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        if (yPos > pageHeight - 60) { // Check space for signatures
             pdf.addPage();
             yPos = headerHeight + 5;
         }
@@ -288,6 +291,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </div>
         </div>
       </div>
+      {/* Passing readOnly makes ActaForm act as a previewer without interactive fields */}
       <ActaForm initialData={acta} readOnly={true} />
     </div>
   );
