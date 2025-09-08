@@ -177,9 +177,6 @@ export default function ProductDetailPage() {
                 
                 <div>
                   <p className="text-4xl font-light text-foreground">${product.price.toFixed(2)}</p>
-                   <p className="text-green-600 font-semibold">
-                    6 cuotas de ${(product.price / 6).toFixed(2)}
-                  </p>
                 </div>
 
                 <div className="space-y-3">
