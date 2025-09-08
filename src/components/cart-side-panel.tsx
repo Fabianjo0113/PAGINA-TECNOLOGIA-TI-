@@ -4,20 +4,33 @@
 import { useCart } from '@/context/cart-context';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { CheckCircle, Truck } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { getProducts } from '@/lib/actions';
+import type { ProductData } from '@/lib/schema';
 
 export function CartSidePanel() {
   const { isCartSidePanelOpen, closeCartSidePanel, lastAddedItem } = useCart();
-  
-  // Aca se podria agregar logica para traer productos relacionados
-  const relatedProducts = [
-    { id: '1', name: 'Pocillo Taza Vaso Oreja 80ml Doble Pared Vidrio...', price: 19950, imageUrl: 'https://i.ibb.co/wJgSzVf/image.png' },
-    { id: '2', name: 'Arte Latte Lapiz Barista Cafe Espresso Acero Inoxidable', price: 23751, imageUrl: 'https://i.ibb.co/N1X4bV9/image.png' }
-  ];
+  const [relatedProducts, setRelatedProducts] = useState<(ProductData & { id: string })[]>([]);
+
+  useEffect(() => {
+    const fetchRelatedProducts = async () => {
+      if (lastAddedItem) {
+        const allProducts = await getProducts();
+        const related = allProducts
+          .filter(p => p.category === lastAddedItem.category && p.id !== lastAddedItem.id)
+          .slice(0, 4); // Show up to 4 related products
+        setRelatedProducts(related);
+      }
+    };
+
+    if (isCartSidePanelOpen) {
+      fetchRelatedProducts();
+    }
+  }, [isCartSidePanelOpen, lastAddedItem]);
 
   if (!lastAddedItem) return null;
 
@@ -48,7 +61,7 @@ export function CartSidePanel() {
                     {relatedProducts.map(product => (
                          <div key={product.id} className="flex items-center gap-3">
                             <div className="relative w-12 h-12 rounded border">
-                                <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
+                                <Image src={product.imageUrls?.[0] || 'https://placehold.co/100x100.png'} alt={product.name} fill className="object-cover" />
                             </div>
                             <div className="flex-1">
                                 <p className="text-xs line-clamp-2">{product.name}</p>
