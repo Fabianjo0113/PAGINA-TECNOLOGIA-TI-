@@ -66,34 +66,39 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
         
         const [headerImgBase64, footerImgBase64, firmaRecibiBase64, firmaEntregaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
-            fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
+            fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
+            fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
             fetchImageAsBase64(acta.firmaRecibiFirma),
             fetchImageAsBase64(acta.firmaEntregaFirma),
         ]);
 
-        const addHeaderAndFooter = (doc: jsPDF, pageNumber: number, totalPages: number) => {
-            const pageWidth = doc.internal.pageSize.getWidth();
-            const pageHeight = doc.internal.pageSize.getHeight();
-
+        let yPos = 15; // Initial Y position
+        let headerHeight = 0;
+        
+        const addHeaderAndFooter = () => {
             if (headerImgBase64) {
-              const headerProps = doc.getImageProperties(headerImgBase64);
-              const headerAspectRatio = headerProps.width / headerProps.height;
-              const headerPdfWidth = pageWidth;
-              const headerPdfHeight = headerPdfWidth / headerAspectRatio;
-              doc.addImage(headerImgBase64, 'PNG', 0, 0, headerPdfWidth, headerPdfHeight);
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const headerProps = pdf.getImageProperties(headerImgBase64);
+                const headerAspectRatio = headerProps.width / headerProps.height;
+                const headerPdfWidth = pageWidth;
+                const headerPdfHeight = headerPdfWidth / headerAspectRatio;
+                headerHeight = headerPdfHeight;
+                pdf.addImage(headerImgBase64, 'PNG', 0, 0, headerPdfWidth, headerPdfHeight);
             }
-            
             if (footerImgBase64) {
-               const footerProps = doc.getImageProperties(footerImgBase64);
-               const footerAspectRatio = footerProps.width / footerProps.height;
-               const footerPdfWidth = pageWidth;
-               const footerPdfHeight = footerPdfWidth / footerAspectRatio;
-               doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerPdfHeight, footerPdfWidth, footerPdfHeight);
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const footerProps = pdf.getImageProperties(footerImgBase64);
+                const footerAspectRatio = footerProps.width / footerProps.height;
+                const footerPdfWidth = pageWidth;
+                const footerPdfHeight = footerPdfWidth / footerAspectRatio;
+                pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerPdfHeight, footerPdfWidth, footerPdfHeight);
             }
         };
+
+        addHeaderAndFooter(); // Add header to the first page
         
-        let yPos = 30; // Initial Y position after header
+        yPos = headerHeight + 2; // Start content right after the header image
 
         const titleText = "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2";
         pdf.setFontSize(8).setFont('helvetica', 'bold');
@@ -102,14 +107,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         pdf.text(titleText, titleX, yPos);
         yPos += 5;
 
-        // General Info Table
+        // Table for User and Date Info
         (pdf as any).autoTable({
             startY: yPos,
             body: [
                 [
                     { 
                         content: `FECHA:\n\nAÑO: ${acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), "yyyy") : ''}\nMES: ${acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), "MM") : ''}\nDÍA: ${acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), "dd") : ''}\n\nSEMESTRE: ${acta.semestre || ''}`,
-                        styles: { cellWidth: 50, fontSize: 8, fontStyle: 'bold' }
+                        styles: { cellWidth: 50, fontSize: 8, fontStyle: 'bold', halign: 'center' }
                     },
                     {
                         content: `Nombre de Usuario: ${acta.nombreUsuario || ''}\nCédula: ${acta.cedula || ''}\nCargo: ${acta.cargo || ''}\nNivel: ${acta.nivel || ''}\nSede: ${acta.sede || ''}\nPiso: ${acta.piso || ''}\nTel: ${acta.tel || ''}`,
@@ -121,8 +126,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             styles: { lineWidth: 0.1, lineColor: 0 },
             margin: { left: 10, right: 10 }
         });
-        yPos = (pdf as any).lastAutoTable.finalY + 2;
-        
+        yPos = (pdf as any).lastAutoTable.finalY;
+
         // Equipos y Componentes
         const equiposBody = (acta.equipos || []).map(eq => [
           { content: eq.tipo.replace(/_/g, ' '), styles: { fontStyle: 'bold' } },
@@ -138,7 +143,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         (pdf as any).autoTable({
             startY: yPos,
-            head: [[{ content: 'DATOS DEL EQUIPO Y DISPOSITIVOS', colSpan: 4, styles: { halign: 'center', fillColor: [220, 220, 220], textColor: 0 } }]],
+            head: [[{ content: 'DATOS DEL EQUIPO Y DISPOSITIVOS', colSpan: 4, styles: { halign: 'center', fillColor: [220, 220, 220], textColor: 0, fontStyle: 'bold' } }]],
             body: equiposBody,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
@@ -148,7 +153,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         (pdf as any).autoTable({
             startY: yPos,
-            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [220, 220, 220], textColor: 0 } }]],
+            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [220, 220, 220], textColor: 0, fontStyle: 'bold' } }]],
             body: componentesBody,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
@@ -159,7 +164,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         (pdf as any).autoTable({
             startY: yPos,
             body: [[
-                { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', cellWidth: 40 } },
+                { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', cellWidth: 40, fillColor: [220, 220, 220] } },
                 { content: acta.novedadEncontrada || '', styles: { cellWidth: 'auto' } }
             ]],
             theme: 'grid',
@@ -170,10 +175,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
 
         const renderTaskTable = (title: string, taskList: string[], taskData: any) => {
+            if (yPos > 220) { // Check if there's enough space for the table
+                pdf.addPage();
+                yPos = headerHeight + 5;
+            }
             (pdf as any).autoTable({
                 startY: yPos,
                 head: [
-                  [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [220, 220, 220], textColor: 0 } }],
+                  [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [51, 102, 153], textColor: '#FFFFFF', fontStyle: 'bold' } }],
                   ['Descripción', 'APLICA', 'NO APLICA']
                 ],
                 body: taskList.map(task => {
@@ -198,12 +207,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         // Observaciones y Firmas
         (pdf as any).autoTable({
             startY: yPos,
-            head: [[{ content: "OBSERVACIONES", styles: { fillColor: [220, 220, 220], textColor: 0 } }]],
+            head: [[{ content: "OBSERVACIONES", styles: { fillColor: [51, 102, 153], textColor: '#FFFFFF', fontStyle: 'bold' } }]],
             body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 20 } }]],
             theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, margin: { left: 10, right: 10 }
         });
         yPos = (pdf as any).lastAutoTable.finalY + 5;
         
+        if (yPos > 240) { // Check space for signatures
+            pdf.addPage();
+            yPos = headerHeight + 5;
+        }
+
         const signatureBody = [
           [{ content: acta.firmaRecibiNombre || '', styles: { halign: 'left' } }, { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: 50, height: 15 } : '', styles: { minCellHeight: 20 } }],
           [{ content: 'Recibí a conformidad', styles: { fontStyle: 'bold' } }, ''],
@@ -221,9 +235,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
 
         const totalPages = (pdf as any).internal.getNumberOfPages();
-        for (let i = 1; i <= totalPages; i++) {
+        for (let i = 2; i <= totalPages; i++) {
           pdf.setPage(i);
-          addHeaderAndFooter(pdf, i, totalPages);
+          addHeaderAndFooter();
         }
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
