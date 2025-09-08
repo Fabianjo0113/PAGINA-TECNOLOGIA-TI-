@@ -17,7 +17,7 @@ import Autoplay from "embla-carousel-autoplay";
 import Link from 'next/link';
 
 const promoImages = [
-    { src: 'https://i.ibb.co/99f33NdZ/descarga-5.png', alt: 'Promo Banner 1' },
+    { src: 'https://i.ibb.co/99f33Nd/descarga-5.png', alt: 'Promo Banner 1' },
     { src: 'https://i.ibb.co/Z6S5BpKJ/descarga-6.png', alt: 'Promo Banner 2' },
     { src: 'https://i.ibb.co/VY36T80X/dell-banner-4.png', alt: 'Promo Banner 3' },
 ];
@@ -83,20 +83,22 @@ export default function ElabStorePage() {
                 </CarouselContent>
             </Carousel>
          </div>
-         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4">
-             <div className="bg-background/80 backdrop-blur-sm p-6 rounded-lg shadow-xl text-center">
-                 <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">e-lab Tienda Tecnológica</h1>
-                 <p className="mt-2 text-md sm:text-lg text-muted-foreground">Tu fuente de partes y componentes.</p>
-                 <div className="mt-4 max-w-md mx-auto relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input 
-                    placeholder="Buscar productos..." 
-                    className="pl-10 h-12"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-             </div>
+         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4 text-center">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.7)' }}>
+                e-lab Tienda Tecnológica
+              </h1>
+              <p className="mt-2 text-md sm:text-lg text-white/90" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
+                Tu fuente de partes y componentes.
+              </p>
+              <div className="mt-4 max-w-md mx-auto relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input 
+                  placeholder="Buscar productos..." 
+                  className="pl-10 h-12 rounded-full shadow-lg"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
          </div>
       </header>
       
