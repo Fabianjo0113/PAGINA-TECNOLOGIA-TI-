@@ -3,28 +3,29 @@
 
 import { getProducts } from '@/app/actions';
 import { ProductCard } from '@/components/product-card';
-import { Input } from '@/components/ui/input';
-import { ShoppingCart, Search, ArrowRight, MapPin } from 'lucide-react';
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { ShoppingCart, ArrowRight } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ProductData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import ElabStoreLoading from './loading';
-import { Card, CardContent } from '@/components/ui/card';
-import Image from 'next/image';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import Link from 'next/link';
+import { ElabHeader } from '@/components/elab-header';
+import { useSearchParams } from 'next/navigation';
 
 const promoImages = [
     { src: 'https://i.ibb.co/Z6S5BpKJ/descarga-6.png', alt: 'Promo Banner 2' },
     { src: 'https://i.ibb.co/VY36T80X/dell-banner-4.png', alt: 'Promo Banner 3' },
 ];
 
-export default function ElabStorePage() {
+function ElabStorePageContent() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const searchParams = useSearchParams();
+  const initialSearchTerm = searchParams.get('search') || '';
+  const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
@@ -35,6 +36,10 @@ export default function ElabStorePage() {
     }
     fetchData();
   }, []);
+
+  useEffect(() => {
+    setSearchTerm(initialSearchTerm);
+  }, [initialSearchTerm]);
 
   const categories = useMemo(() => {
     const allCategories = new Set(products.map(p => p.category || 'General'));
@@ -50,7 +55,6 @@ export default function ElabStorePage() {
   }, [products, searchTerm, selectedCategory]);
 
   const recommendedProducts = useMemo(() => {
-    // Simple recommendation logic: take first 10 products
     return products.slice(0, 10);
   }, [products]);
 
@@ -60,41 +64,10 @@ export default function ElabStorePage() {
 
   return (
     <div className="w-full space-y-8">
-      <div className="bg-yellow-300 pt-2 shadow-inner">
-          <header className="container mx-auto px-4">
-              <div className="flex items-center justify-between gap-4">
-                <Link href="/">
-                    <Image src="https://i.ibb.co/L5T5Tj2/image-20250331-220948.png" alt="e-lab logo" width={80} height={30} className="object-contain" />
-                </Link>
-                <div className="flex-grow max-w-2xl relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                    <Input 
-                      placeholder="Buscar productos, marcas y más..." 
-                      className="pl-10 h-10 rounded-md shadow-sm border-none focus-visible:ring-1 focus-visible:ring-primary"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-                 <div className="hidden md:flex items-center gap-2 text-sm">
-                    <MapPin className="h-5 w-5" />
-                    <div>
-                        <p className="text-xs">Enviar a</p>
-                        <p className="font-semibold">Oficina Principal</p>
-                    </div>
-                 </div>
-              </div>
-              <nav className="mt-2 flex items-center justify-between text-xs text-gray-600">
-                <div className="flex items-center gap-4">
-                    <Link href="#" className="hover:text-black">Categorías</Link>
-                    <Link href="#" className="hover:text-black">Ofertas</Link>
-                    <Link href="/admin/elab/orders" className="hover:text-black">Mis Pedidos</Link>
-                </div>
-                <div className="flex items-center gap-4">
-                    <Link href="/perfil" className="hover:text-black">Mi Perfil</Link>
-                </div>
-              </nav>
-          </header>
-          <div className="mt-2">
+      <ElabHeader />
+
+      <div className="bg-background">
+          <div className="container mx-auto px-4 -mt-8">
             <Carousel
                 opts={{ loop: true }}
                 plugins={[Autoplay({ delay: 5000 })]}
@@ -102,12 +75,11 @@ export default function ElabStorePage() {
                 <CarouselContent>
                     {promoImages.map((img, index) => (
                         <CarouselItem key={index}>
-                            <div className="aspect-[16/5] relative w-full overflow-hidden">
-                                <Image
+                            <div className="aspect-[16/5] relative w-full overflow-hidden rounded-lg">
+                                <img
                                     src={img.src}
                                     alt={img.alt}
-                                    fill
-                                    className="object-cover"
+                                    className="object-cover w-full h-full"
                                 />
                             </div>
                         </CarouselItem>
@@ -172,4 +144,12 @@ export default function ElabStorePage() {
       </div>
     </div>
   );
+}
+
+export default function ElabStorePage() {
+    return (
+        <React.Suspense fallback={<ElabStoreLoading />}>
+            <ElabStorePageContent />
+        </React.Suspense>
+    );
 }

@@ -8,6 +8,7 @@ import type { ProductData } from '@/lib/schema';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
 import { ProductDetailClient } from '@/components/product-detail-client';
+import { ElabHeader } from '@/components/elab-header';
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
@@ -52,6 +53,7 @@ export default function ProductDetailPage() {
 
   return (
     <>
+      <ElabHeader />
       <ProductDetailClient product={product} categoryPath={categoryPath} />
       
       {relatedProducts.length > 0 && (
