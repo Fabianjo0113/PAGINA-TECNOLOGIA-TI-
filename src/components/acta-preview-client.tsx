@@ -12,7 +12,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { format } from 'date-fns';
-import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum } from '@/lib/schema';
+import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 
 // Extend jsPDF with the autoTable plugin
 interface jsPDFWithAutoTable extends jsPDF {
@@ -24,35 +24,18 @@ interface ActaPreviewClientProps {
 }
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
-    if (!url) return null;
+    if (!url || !url.startsWith('data:image')) {
+        return null;
+    }
     try {
-        if (url.startsWith('data:image')) {
-            return url;
-        }
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        const response = await fetch(proxyUrl);
-        if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
-            return null;
-        }
-        const blob = await response.blob();
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                if (typeof reader.result === 'string') {
-                    resolve(reader.result);
-                } else {
-                    reject(new Error("Failed to read file as Base64."));
-                }
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        });
+        // No need to fetch if it's already a data URL
+        return url;
     } catch (error) {
-        console.error("Error fetching or converting image:", error);
+        console.error("Error processing image data URL:", error);
         return null;
     }
 };
+
 
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
@@ -73,18 +56,25 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
         
-        const headerImgBase64 = await fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png");
-        const footerImgBase64 = await fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png");
+        // --- Image fetching ---
+        const [headerImgBase64, footerImgBase64, firmaRecibiImg, firmaEntregaImg] = await Promise.all([
+            fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+            fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
+            fetchImageAsBase64(acta.firmaRecibiFirma || ''),
+            fetchImageAsBase64(acta.firmaEntregaFirma || '')
+        ]);
         
-        const headerHeight = headerImgBase64 ? 20 : 0;
+        const headerHeight = headerImgBase64 ? 23 : 0;
         const footerHeight = footerImgBase64 ? 15 : 0;
-        
-        const addPageContent = (pageNumber: number) => {
+        const pageContentHeight = pageHeight - headerHeight - footerHeight - 15;
+
+        // --- Page Content Drawing Logic ---
+        const addPageContent = () => {
              if (headerImgBase64) {
                 pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
             }
             pdf.setFontSize(8);
-            pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 28, { align: 'center' });
+            pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 31, { align: 'center' });
             
             if (footerImgBase64) {
                 const footerY = pageHeight - footerHeight - 5;
@@ -92,122 +82,82 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             }
         };
 
-        const addHeaderAndFooter = () => {
-            const pageCount = pdf.internal.getNumberOfPages();
-            for (let i = 1; i <= pageCount; i++) {
-                pdf.setPage(i);
-                addPageContent(i);
-            }
-        };
-
-        addHeaderAndFooter();
-
-        let y = headerHeight + 15;
+        // --- Initial Page ---
+        addPageContent();
+        let y = 35;
 
         // --- Info Table ---
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
         
         const fechaTableData = {
-          head: [[{ content: 'AÑO', styles: { halign: 'center' } }, { content: 'MES', styles: { halign: 'center' } }, { content: 'DIA', styles: { halign: 'center' } }]],
-          body: [[
-            fechaMantenimiento ? format(fechaMantenimiento, 'yyyy') : '',
-            fechaMantenimiento ? format(fechaMantenimiento, 'MM') : '',
-            fechaMantenimiento ? format(fechaMantenimiento, 'dd') : ''
-          ]],
-          headStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: 'bold' },
-          bodyStyles: { halign: 'center' }
+          body: [
+            [{ content: 'AÑO', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'MES', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'DIA', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }],
+            [
+              fechaMantenimiento ? format(fechaMantenimiento, 'yyyy') : '',
+              fechaMantenimiento ? format(fechaMantenimiento, 'MM') : '',
+              fechaMantenimiento ? format(fechaMantenimiento, 'dd') : ''
+            ]
+          ],
+          styles: { cellPadding: 0.5, halign: 'center', fontSize: 8 },
         };
 
         const semestreTableData = {
-          body: [[{ content: `Semestre: ${acta.semestre || ''}` }]]
+          body: [[{ content: `Semestre: ${acta.semestre || ''}`, styles: { cellPadding: { top: 1, bottom: 1, left: 2, right: 2 } } }]],
+          styles: { fontSize: 8 },
         };
         
-        const leftColumnBody = [[
-            { content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', fillColor: [230, 230, 230], valign: 'middle', halign: 'center' } },
-            { content: '', body: [fechaTableData], styles: {cellPadding: 0} }
-        ],
-        [ { content: '', body: [semestreTableData], styles: {cellPadding: 0} }]];
+        const leftColumnBody = [
+            [{ content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', fillColor: [230, 230, 230], valign: 'middle', halign: 'center' } }, { body: [fechaTableData], styles: {cellPadding: 0} }],
+            [ { body: [semestreTableData], styles: {cellPadding: 0} }]
+        ];
 
         const rightColumnBody = [
           [
-            { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-            { content: acta.nombreUsuario || '', colSpan: 3 },
-            { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-            { content: acta.cedula || '' }
+            { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.nombreUsuario || '', colSpan: 3 },
+            { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.cedula || '' }
           ],
           [
-            { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-            { content: acta.cargo || '', colSpan: 3 },
-            { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-            { content: acta.nivel || '' }
+            { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.cargo || '', colSpan: 3 },
+            { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.nivel || '' }
           ],
           [
-            { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-            { content: acta.sede || '', colSpan: 2 },
-            { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-            { content: acta.piso || '' },
-            { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-            { content: acta.tel || '' }
+            { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.sede || '', colSpan: 2 },
+            { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.piso || '' },
+            { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.tel || '' }
           ],
         ];
 
         pdf.autoTable({
           startY: y,
-          body: [
-            [
-              { body: leftColumnBody, theme: 'grid', styles: {cellPadding: 0, lineWidth: 0.1, lineColor: 100} },
-              { body: rightColumnBody, theme: 'grid', styles: {cellPadding: 1, lineWidth: 0.1, lineColor: 100} },
-            ]
-          ],
+          body: [[{ body: leftColumnBody, theme: 'grid' }, { body: rightColumnBody, theme: 'grid' }]],
           theme: 'plain',
-          styles: { fontSize: 8, cellPadding: 0.5 },
-          columnStyles: { 
-            0: { cellWidth: (pageWidth - margin*2) * 0.35 },
-            1: { cellWidth: (pageWidth - margin*2) * 0.65 },
-          }
+          styles: { fontSize: 8, cellPadding: 0.5, lineWidth: 0.1, lineColor: 100 },
+          columnStyles: { 0: { cellWidth: 55 }, 1: { cellWidth: 131 } }
         });
         
         y = pdf.autoTable.previous.finalY + 3;
         
         // --- Equipos y Componentes ---
-        const equiposBody = acta.equipos?.map(eq => [
-            { content: eq.tipo, styles: { fontStyle: 'bold' } }, 
-            `Modelo: ${eq.modelo || ''}`, 
-            `Serial: ${eq.serial || ''}`, 
-            `Placa: ${eq.placa || ''}`
-        ]) || [];
-
         pdf.autoTable({
             startY: y,
-            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { halign: 'center', fillColor: [230, 230, 230], fontStyle: 'bold' } }]],
-            body: equiposBody,
             theme: 'grid',
+            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { halign: 'center', fillColor: [220,220,220] }}]],
+            body: acta.equipos?.map(eq => [eq.tipo, eq.modelo, eq.serial, eq.placa]) || [],
+            headStyles: { fontStyle: 'bold' },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
-            columnStyles: {
-              0: { cellWidth: 30 },
-              1: { cellWidth: 'auto' },
-              2: { cellWidth: 'auto' },
-              3: { cellWidth: 30 },
-            }
+            columnStyles: { 0: { cellWidth: 30 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 30 } }
         });
         
-        const componentesCells = ComponentesEnum.map(comp => `${comp} ${acta.componentes[comp] ? '✔' : '☐'}`);
-        
+        const componentesBody = [
+          ComponentesEnum.map(comp => `${comp}: ${acta.componentes[comp] ? 'X' : ''}`),
+          [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length }]
+        ];
         pdf.autoTable({
             startY: pdf.autoTable.previous.finalY,
-            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [230, 230, 230], fontStyle: 'bold' } }]],
-            body: [componentesCells],
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100, halign: 'center' },
-        });
-
-        pdf.autoTable({
-            startY: pdf.autoTable.previous.finalY,
-            body: [[
-                { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', cellWidth: 50 } },
-                { content: acta.novedadEncontrada || 'NINGUNA' }
-            ]],
-            theme: 'grid',
+            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [220,220,220] } }]],
+            body: componentesBody,
+            headStyles: { fontStyle: 'bold' },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
         });
 
@@ -217,19 +167,19 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         // --- Checklists ---
         const createTaskTable = (title: string, tasks: string[], data: any, startY: number) => {
             const body = tasks.map(task => {
-                const key = task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
+                const key = sanitizeTaskKey(task);
                 return [task, data[key]?.aplica ? 'X' : '', data[key]?.noAplica ? 'X' : ''];
             });
             pdf.autoTable({
                 startY: startY,
                 head: [
-                    [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [230, 230, 230] } }],
+                    [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [220,220,220] } }],
                     ['Descripción', 'APLICA', 'NO APLICA']
                 ],
                 body: body,
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, columnStyles: { 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
-                margin: { left: margin, right: margin },
-                pageBreak: 'auto'
+                margin: { left: margin, right: margin, top: headerHeight + 15 },
+                didDrawPage: addPageContent
             });
              return pdf.autoTable.previous.finalY + 5;
         };
@@ -242,14 +192,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         // --- Observaciones & Signatures ---
         pdf.autoTable({
             startY: y,
-            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [230, 230, 230] } }]],
+            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [220,220,220] } }]],
             body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20 } }]],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2, }, margin: {left: margin, right: margin}
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 }, margin: {left: margin, right: margin, top: headerHeight + 15 }, didDrawPage: addPageContent
         });
         y = pdf.autoTable.previous.finalY + 5;
-
-        const firmaRecibiImg = await fetchImageAsBase64(acta.firmaRecibiFirma || '');
-        const firmaEntregaImg = await fetchImageAsBase64(acta.firmaEntregaFirma || '');
         
         pdf.autoTable({
             startY: y,
@@ -267,8 +214,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     { content: `\n\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center' } },
                 ]
             ],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 }, margin: {left: margin, right: margin},
-            didDrawPage: addHeaderAndFooter
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 }, margin: {left: margin, right: margin, top: headerHeight + 15},
+            didDrawPage: addPageContent
         });
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
