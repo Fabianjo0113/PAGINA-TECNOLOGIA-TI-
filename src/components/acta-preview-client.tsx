@@ -78,7 +78,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         const headerHeight = headerImgBase64 ? 20 : 0;
         const footerHeight = footerImgBase64 ? 15 : 0;
-
+        
         const addPageContent = (pageNumber: number) => {
              if (headerImgBase64) {
                 pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
@@ -92,97 +92,83 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             }
         };
 
-        addPageContent(1);
+        const addHeaderAndFooter = () => {
+            const pageCount = pdf.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                pdf.setPage(i);
+                addPageContent(i);
+            }
+        };
+
+        addHeaderAndFooter();
 
         let y = headerHeight + 15;
 
         // --- Info Table ---
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
         
-        const fechaTable = {
-            body: [
-                [{ content: 'FECHA:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }],
-                [{ content: `AÑO: ${fechaMantenimiento ? format(fechaMantenimiento, 'yyyy') : ''}` }],
-                [{ content: `MES: ${fechaMantenimiento ? format(fechaMantenimiento, 'MM') : ''}` }],
-                [{ content: `DIA: ${fechaMantenimiento ? format(fechaMantenimiento, 'dd') : ''}` }],
-            ],
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 }
-        };
-        const semestreTable = {
-            body: [
-                [{ content: `Semestre: ${acta.semestre || ''}`, styles: { valign: 'top', minCellHeight: 30 } }],
-            ],
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 }
+        const fechaTableData = {
+          head: [[{ content: 'AÑO', styles: { halign: 'center' } }, { content: 'MES', styles: { halign: 'center' } }, { content: 'DIA', styles: { halign: 'center' } }]],
+          body: [[
+            fechaMantenimiento ? format(fechaMantenimiento, 'yyyy') : '',
+            fechaMantenimiento ? format(fechaMantenimiento, 'MM') : '',
+            fechaMantenimiento ? format(fechaMantenimiento, 'dd') : ''
+          ]],
+          headStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: 'bold' },
+          bodyStyles: { halign: 'center' }
         };
 
-        const usuarioTable = {
-            body: [
-                [
-                    { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-                    { content: acta.nombreUsuario || '' },
-                    { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-                    { content: acta.cedula || '' }
-                ],
-                [
-                    { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-                    { content: acta.nivel || '' },
-                    { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-                    { content: acta.piso || '' }
-                ],
-                 [
-                    { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-                    { content: acta.cargo || '' },
-                    { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-                    { content: acta.tel || '' }
-                ],
-                 [
-                    { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
-                    { content: acta.sede || '', colSpan: 3 }
-                ],
-            ],
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
+        const semestreTableData = {
+          body: [[{ content: `Semestre: ${acta.semestre || ''}` }]]
         };
         
+        const leftColumnBody = [[
+            { content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', fillColor: [230, 230, 230], valign: 'middle', halign: 'center' } },
+            { content: '', body: [fechaTableData], styles: {cellPadding: 0} }
+        ],
+        [ { content: '', body: [semestreTableData], styles: {cellPadding: 0} }]];
+
+        const rightColumnBody = [
+          [
+            { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
+            { content: acta.nombreUsuario || '', colSpan: 3 },
+            { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
+            { content: acta.cedula || '' }
+          ],
+          [
+            { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
+            { content: acta.cargo || '', colSpan: 3 },
+            { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
+            { content: acta.nivel || '' }
+          ],
+          [
+            { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
+            { content: acta.sede || '', colSpan: 2 },
+            { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
+            { content: acta.piso || '' },
+            { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, 
+            { content: acta.tel || '' }
+          ],
+        ];
+
         pdf.autoTable({
-            startY: y,
-            body: [
-                [
-                  { content: '', body: [fechaTable, semestreTable], styles: {cellWidth: 'wrap'} },
-                  { content: '', body: [usuarioTable], styles: {cellWidth: 'wrap'} }
-                ]
-            ],
-            theme: 'plain',
-            tableWidth: 'wrap',
-            styles: { cellPadding: 0 },
-            columnStyles: {
-                0: { cellWidth: (pageWidth - margin * 2) * 0.4 },
-                1: { cellWidth: (pageWidth - margin * 2) * 0.6 }
-            }
-        });
-
-        y = pdf.autoTable.previous.finalY + 5;
-        
-        let lastTableY = y;
-        const checkPageBreak = (tableHeight: number) => {
-          if (lastTableY + tableHeight > pageHeight - margin - footerHeight) {
-            pdf.addPage();
-            addPageContent(pdf.internal.getNumberOfPages());
-            lastTableY = headerHeight + 15;
+          startY: y,
+          body: [
+            [
+              { body: leftColumnBody, theme: 'grid', styles: {cellPadding: 0, lineWidth: 0.1, lineColor: 100} },
+              { body: rightColumnBody, theme: 'grid', styles: {cellPadding: 1, lineWidth: 0.1, lineColor: 100} },
+            ]
+          ],
+          theme: 'plain',
+          styles: { fontSize: 8, cellPadding: 0.5 },
+          columnStyles: { 
+            0: { cellWidth: (pageWidth - margin*2) * 0.35 },
+            1: { cellWidth: (pageWidth - margin*2) * 0.65 },
           }
-        };
-
-        const drawTable = (options: UserOptions) => {
-            const table = pdf.autoTable.previous;
-            const tableHeight = table.finalY - lastTableY;
-            checkPageBreak(tableHeight);
-            options.startY = lastTableY;
-            pdf.autoTable(options);
-            lastTableY = pdf.autoTable.previous.finalY + 5;
-        }
-
+        });
+        
+        y = pdf.autoTable.previous.finalY + 3;
+        
         // --- Equipos y Componentes ---
         const equiposBody = acta.equipos?.map(eq => [
             { content: eq.tipo, styles: { fontStyle: 'bold' } }, 
@@ -190,56 +176,83 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             `Serial: ${eq.serial || ''}`, 
             `Placa: ${eq.placa || ''}`
         ]) || [];
-        drawTable({
-            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: [230, 230, 230] } }]],
+
+        pdf.autoTable({
+            startY: y,
+            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { halign: 'center', fillColor: [230, 230, 230], fontStyle: 'bold' } }]],
             body: equiposBody,
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 1 },
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
+            columnStyles: {
+              0: { cellWidth: 30 },
+              1: { cellWidth: 'auto' },
+              2: { cellWidth: 'auto' },
+              3: { cellWidth: 30 },
+            }
+        });
+        
+        const componentesCells = ComponentesEnum.map(comp => `${comp} ${acta.componentes[comp] ? '✔' : '☐'}`);
+        
+        pdf.autoTable({
+            startY: pdf.autoTable.previous.finalY,
+            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [230, 230, 230], fontStyle: 'bold' } }]],
+            body: [componentesCells],
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100, halign: 'center' },
         });
 
-        const componentesText = ComponentesEnum.map(comp => `${comp}: ${acta.componentes[comp] ? '✔' : ' '}`).join(' | ');
-        drawTable({
-            head: [[{ content: 'Componentes', styles: { fillColor: [230, 230, 230] } }]],
-            body: [[componentesText]],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 1 },
+        pdf.autoTable({
+            startY: pdf.autoTable.previous.finalY,
+            body: [[
+                { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', cellWidth: 50 } },
+                { content: acta.novedadEncontrada || 'NINGUNA' }
+            ]],
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
         });
 
-        drawTable({
-            body: [[`NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`]],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 1, fontStyle: 'bold' },
-        });
+        y = pdf.autoTable.previous.finalY + 5;
+
 
         // --- Checklists ---
-        const createTaskTable = (title: string, tasks: string[], data: any) => {
+        const createTaskTable = (title: string, tasks: string[], data: any, startY: number) => {
             const body = tasks.map(task => {
                 const key = task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
                 return [task, data[key]?.aplica ? 'X' : '', data[key]?.noAplica ? 'X' : ''];
             });
-            drawTable({
+            pdf.autoTable({
+                startY: startY,
                 head: [
-                    [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [200, 200, 200] } }],
+                    [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [230, 230, 230] } }],
                     ['Descripción', 'APLICA', 'NO APLICA']
                 ],
                 body: body,
-                theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, columnStyles: { 1: { halign: 'center' }, 2: { halign: 'center' } },
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, columnStyles: { 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
+                margin: { left: margin, right: margin },
+                pageBreak: 'auto'
             });
+             return pdf.autoTable.previous.finalY + 5;
         };
 
-        createTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
-        createTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
-        createTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
-        createTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
+        y = createTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y);
+        y = createTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks, y);
+        y = createTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks, y);
+        y = createTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y);
 
         // --- Observaciones & Signatures ---
-        drawTable({
+        pdf.autoTable({
+            startY: y,
             head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [230, 230, 230] } }]],
             body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20 } }]],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2, }
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 2, }, margin: {left: margin, right: margin}
         });
+        y = pdf.autoTable.previous.finalY + 5;
 
         const firmaRecibiImg = await fetchImageAsBase64(acta.firmaRecibiFirma || '');
         const firmaEntregaImg = await fetchImageAsBase64(acta.firmaEntregaFirma || '');
         
-        drawTable({
+        pdf.autoTable({
+            startY: y,
             body: [
                 [
                     { content: 'Recibí a conformidad:', styles: { fontStyle: 'bold' } },
@@ -254,7 +267,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     { content: `\n\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center' } },
                 ]
             ],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 },
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 }, margin: {left: margin, right: margin},
+            didDrawPage: addHeaderAndFooter
         });
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
