@@ -95,91 +95,72 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             }
         };
         
-        const totalPages = (pdf as any).internal.getNumberOfPages();
-        for (let i = 1; i <= totalPages; i++) {
-            pdf.setPage(i);
-            addHeaderAndFooter();
-        }
+        addHeaderAndFooter();
 
         yPos = headerHeight > 0 ? headerHeight + 2 : 15;
 
         const titleText = "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS";
         pdf.setFontSize(8).setFont('helvetica', 'bold');
-        pdf.setTextColor(0, 51, 102); // Dark blue color for title
+        pdf.setTextColor(0, 51, 102);
         const titleWidth = pdf.getStringUnitWidth(titleText) * pdf.getFontSize() / pdf.internal.scaleFactor;
         const titleX = (pageWidth - titleWidth) / 2;
         pdf.text(titleText, titleX, yPos);
         yPos += 5;
-        pdf.setTextColor(0, 0, 0); // Reset color
+        pdf.setTextColor(0, 0, 0);
 
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         const year = format(date, "yyyy");
         const month = format(date, "MM");
         const day = format(date, "dd");
 
+        // Use nested body for complex table structure
         const headerTableBody = [
-            [
-                {
-                    content: `
-                        <table style="width: 100%; border: 1px solid black; font-size: 7pt; border-collapse: collapse;">
-                            <tr>
-                                <td rowspan="2" style="font-weight: bold; text-align: center; vertical-align: middle; border: 1px solid black; background-color: #e2e8f0; width: 30%;">FECHA</td>
-                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">AÑO</td>
-                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">MES</td>
-                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">DIA</td>
-                            </tr>
-                            <tr>
-                                <td style="text-align: center; border: 1px solid black; height: 16px;">${year}</td>
-                                <td style="text-align: center; border: 1px solid black;">${month}</td>
-                                <td style="text-align: center; border: 1px solid black;">${day}</td>
-                            </tr>
-                             <tr>
-                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">Semestre</td>
-                                <td colspan="3" style="text-align: center; border: 1px solid black; height: 16px;">${acta.semestre || ''}</td>
-                            </tr>
-                        </table>
-                    `,
-                    colSpan: 1,
-                    styles: { cellWidth: 70, cellPadding: 0 }
-                },
-                {
-                    content: `
-                         <table style="width: 100%; border: 1px solid black; font-size: 7pt; border-collapse: collapse;">
-                            <tr>
-                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; width: 25%; padding: 1px;">Nombre de Usuario:</td>
-                                <td style="border: 1px solid black; width: 45%; padding: 1px;">${acta.nombreUsuario || ''}</td>
-                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; width: 10%; padding: 1px;">Cédula:</td>
-                                <td style="border: 1px solid black; width: 20%; padding: 1px;">${acta.cedula || ''}</td>
-                            </tr>
-                            <tr>
-                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Cargo:</td>
-                                <td style="border: 1px solid black; padding: 1px;">${acta.cargo || ''}</td>
-                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Nivel:</td>
-                                <td style="border: 1px solid black; padding: 1px;">${acta.nivel || ''}</td>
-                            </tr>
-                            <tr>
-                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Sede:</td>
-                                <td style="border: 1px solid black; padding: 1px;">${acta.sede || ''}</td>
-                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Piso:</td>
-                                <td style="border: 1px solid black; padding: 1px;">${acta.piso || ''}</td>
-                            </tr>
-                             <tr>
-                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Teléfono:</td>
-                                <td colspan="3" style="border: 1px solid black; padding: 1px;">${acta.tel || ''}</td>
-                            </tr>
-                        </table>
-                    `,
-                    colSpan: 1,
-                    styles: { cellPadding: 0, cellWidth: 120 }
-                }
-            ]
+          [
+            {
+              body: [
+                [{ content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: '#e2e8f0', minCellWidth: 15 } }, { content: 'AÑO', styles: { fontStyle: 'bold', halign: 'center', fillColor: '#e2e8f0' } }, { content: 'MES', styles: { fontStyle: 'bold', halign: 'center', fillColor: '#e2e8f0' } }, { content: 'DIA', styles: { fontStyle: 'bold', halign: 'center', fillColor: '#e2e8f0' } }],
+                [{ content: year, styles: { halign: 'center' } }, { content: month, styles: { halign: 'center' } }, { content: day, styles: { halign: 'center' } }],
+                [{ content: 'Semestre', styles: { fontStyle: 'bold', halign: 'center', fillColor: '#e2e8f0' } }, { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } }]
+              ],
+              styles: { cellPadding: 0.5, fontSize: 7 }
+            },
+            {
+              body: [
+                [{ content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: '#e2e8f0', cellWidth: 30 } }, { content: acta.nombreUsuario || '', colSpan: 2, styles: { cellWidth: 50 } }, { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#e2e8f0' } }, { content: acta.cedula || '' }],
+                [{ content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: '#e2e8f0' } }, { content: acta.cargo || '', colSpan: 2 }, { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: '#e2e8f0' } }, { content: acta.nivel || '' }],
+                [{ content: 'Sede:', styles: { fontStyle: 'bold', fillColor: '#e2e8f0' } }, { content: acta.sede || '', styles: { cellWidth: 35 } }, { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: '#e2e8f0' } }, { content: acta.piso || '', colSpan: 2 }],
+                [{ content: 'Teléfono:', styles: { fontStyle: 'bold', fillColor: '#e2e8f0' } }, { content: acta.tel || '', colSpan: 4 }],
+              ],
+              styles: { cellPadding: 0.5, fontSize: 7 }
+            }
+          ]
         ];
 
         (pdf as any).autoTable({
             startY: yPos,
             body: headerTableBody,
             theme: 'plain',
-            styles: { cellPadding: 0, lineWidth: 0 },
+            styles: { cellPadding: 0, lineWidth: 0.1, lineColor: 0 },
+            tableWidth: 'wrap',
+            columnStyles: { 0: { cellWidth: 60 }, 1: { cellWidth: 'auto'} },
+            didParseCell: function(data: any) {
+                if (data.cell.raw.body) {
+                    data.cell.styles.cellPadding = 0;
+                    data.cell.styles.lineWidth = 0;
+                }
+            },
+            willDrawCell: function(data: any) {
+                if (data.cell.raw.body) {
+                    (pdf as any).autoTable({
+                        body: data.cell.raw.body,
+                        styles: data.cell.raw.styles,
+                        theme: 'grid',
+                        startY: data.cell.y + data.cell.styles.lineWidth,
+                        margin: { left: data.cell.x + data.cell.styles.lineWidth },
+                        tableWidth: data.cell.width - (data.cell.styles.lineWidth * 2)
+                    });
+                }
+            }
         });
 
         yPos = (pdf as any).lastAutoTable.finalY + 2;
@@ -279,6 +260,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             styles: { fontSize: 8, cellPadding: 1 },
             margin: { left: margin, right: margin }
         });
+
+        const totalPages = pdf.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          pdf.setPage(i);
+          if(i > 1) addHeaderAndFooter();
+        }
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
