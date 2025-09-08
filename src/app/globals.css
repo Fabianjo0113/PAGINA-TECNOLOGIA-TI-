@@ -5,6 +5,7 @@
 
 body {
   font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(to bottom, #3b82f6, #ffffff, #a3e635);
 }
 
 /* Define these globally so html2canvas *might* see them */
