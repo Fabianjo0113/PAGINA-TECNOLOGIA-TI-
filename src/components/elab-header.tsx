@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -47,7 +46,6 @@ export function ElabHeader() {
             <nav className="mt-2 flex items-center justify-between text-xs text-gray-600">
               <div className="flex items-center gap-4">
                   <Link href="/elab" className="hover:text-black">Categorías</Link>
-                  <Link href="#" className="hover:text-black text-muted-foreground cursor-not-allowed">Ofertas</Link>
                   <Link href="/admin/elab/orders" className="hover:text-black">Mis Pedidos</Link>
               </div>
               <div className="flex items-center gap-4">
