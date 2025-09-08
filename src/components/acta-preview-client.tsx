@@ -114,79 +114,60 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const day = format(date, "dd");
 
         (pdf as any).autoTable({
-            startY: yPos,
-            body: [
-                [
-                    {
-                        content: '', // Placeholder for left column (date info)
-                        colSpan: 5, // Approximate span for left side
-                        styles: { cellPadding: 0, lineWidth: 0 }
-                    },
-                    {
-                        content: '', // Placeholder for right column (user info)
-                        colSpan: 12, // Approximate span for right side
-                        styles: { cellPadding: 0, lineWidth: 0 }
-                    }
-                ]
-            ],
-            tableWidth: 'auto',
-            margin: { left: margin, right: margin },
-            theme: 'plain',
-            didDrawCell: (data) => {
-                if (data.section === 'body' && data.cell.raw === '') {
-                    const baseOptions = {
-                        theme: 'grid' as const,
-                        styles: { lineWidth: 0.1, lineColor: 0, fontSize: 7, cellPadding: 0.5 },
-                        headStyles: { fillColor: [220, 220, 220], textColor: 0, fontStyle: 'bold', halign: 'center' as const, cellPadding: 0.5 },
-                        bodyStyles: { halign: 'center' as const },
-                    };
-
-                    if (data.column.index === 0) { // Left column for date
-                        const leftTableOptions = {
-                            ...baseOptions,
-                            startY: data.cell.y,
-                            margin: { left: data.cell.x + data.cell.padding('left') },
-                            body: [
-                                [{ content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', halign: 'center', fillColor: [220, 220, 220] } },
-                                 { content: 'AÑO' }, { content: 'MES' }, { content: 'DIA' }],
-                                [year, month, day],
-                                [{ content: 'Semestre', styles: { fillColor: [220, 220, 220] } }, { content: acta.semestre || '', colSpan: 3 }]
-                            ]
-                        };
-                        (pdf as any).autoTable(leftTableOptions);
-                    } else if (data.column.index === 5) { // Right column for user info
-                        const rightTableOptions = {
-                            ...baseOptions,
-                            startY: data.cell.y,
-                            margin: { left: data.cell.x + data.cell.padding('left') },
-                             body: [
-                                [
-                                    { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', halign: 'left' } },
-                                    { content: acta.nombreUsuario || '', colSpan: 3, styles: { halign: 'left' } },
-                                    { content: 'Cédula:', styles: { fontStyle: 'bold', halign: 'left' } },
-                                    { content: acta.cedula || '', colSpan: 2, styles: { halign: 'left' } }
-                                ],
-                                [
-                                    { content: 'Cargo:', styles: { fontStyle: 'bold', halign: 'left' } },
-                                    { content: acta.cargo || '', colSpan: 3, styles: { halign: 'left' } },
-                                    { content: 'Nivel:', styles: { fontStyle: 'bold', halign: 'left' } },
-                                    { content: acta.nivel || '', colSpan: 2, styles: { halign: 'left' } }
-                                ],
-                                [
-                                    { content: 'Sede:', styles: { fontStyle: 'bold', halign: 'left' } },
-                                    { content: acta.sede || '', colSpan: 2, styles: { halign: 'left' } },
-                                    { content: 'Piso:', styles: { fontStyle: 'bold', halign: 'left' } },
-                                    { content: acta.piso || '', styles: { halign: 'left' } },
-                                    { content: 'Tel:', styles: { fontStyle: 'bold', halign: 'left' } },
-                                    { content: acta.tel || '', styles: { halign: 'left' } }
-                                ],
-                            ],
-                            columnStyles: { 0: { cellWidth: 25 }, 2: {cellWidth: 15}, 4: {cellWidth: 10}, 6: {cellWidth: 10}}
-                        };
-                         (pdf as any).autoTable(rightTableOptions);
-                    }
-                }
-            },
+          startY: yPos,
+          html: `
+            <table style="width: 100%; font-size: 7pt; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 35%; padding: 0; vertical-align: top;">
+                        <table style="width: 100%; border: 1px solid black; font-size: 7pt; border-collapse: collapse;">
+                            <tr>
+                                <td rowspan="2" style="font-weight: bold; text-align: center; vertical-align: middle; border: 1px solid black; background-color: #e2e8f0; width: 30%;">FECHA</td>
+                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">AÑO</td>
+                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">MES</td>
+                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">DIA</td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: center; border: 1px solid black; height: 16px;">${year}</td>
+                                <td style="text-align: center; border: 1px solid black;">${month}</td>
+                                <td style="text-align: center; border: 1px solid black;">${day}</td>
+                            </tr>
+                             <tr>
+                                <td style="font-weight: bold; text-align: center; border: 1px solid black; background-color: #e2e8f0;">Semestre</td>
+                                <td colspan="3" style="text-align: center; border: 1px solid black; height: 16px;">${acta.semestre || ''}</td>
+                            </tr>
+                        </table>
+                    </td>
+                    <td style="width: 65%; padding: 0; padding-left: 4px; vertical-align: top;">
+                         <table style="width: 100%; border: 1px solid black; font-size: 7pt; border-collapse: collapse;">
+                            <tr>
+                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; width: 25%; padding: 1px;">Nombre de Usuario:</td>
+                                <td style="border: 1px solid black; width: 45%; padding: 1px;">${acta.nombreUsuario || ''}</td>
+                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; width: 10%; padding: 1px;">Cédula:</td>
+                                <td style="border: 1px solid black; width: 20%; padding: 1px;">${acta.cedula || ''}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Cargo:</td>
+                                <td style="border: 1px solid black; padding: 1px;">${acta.cargo || ''}</td>
+                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Nivel:</td>
+                                <td style="border: 1px solid black; padding: 1px;">${acta.nivel || ''}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Sede:</td>
+                                <td style="border: 1px solid black; padding: 1px;">${acta.sede || ''}</td>
+                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Piso:</td>
+                                <td style="border: 1px solid black; padding: 1px;">${acta.piso || ''}</td>
+                            </tr>
+                             <tr>
+                                <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; padding: 1px;">Teléfono:</td>
+                                <td colspan="3" style="border: 1px solid black; padding: 1px;">${acta.tel || ''}</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+          `,
+          theme: 'plain',
+          styles: { cellPadding: 0 },
         });
 
         yPos = (pdf as any).lastAutoTable.finalY + 2;
@@ -340,7 +321,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </div>
         </div>
       </div>
-      <div id="acta-form-content">
+      <div id="acta-form-card">
         <ActaForm initialData={acta} readOnly={true} />
       </div>
     </div>
