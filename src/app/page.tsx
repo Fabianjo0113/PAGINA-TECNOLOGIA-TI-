@@ -8,8 +8,10 @@ import { useRouter } from 'next/navigation';
 import { LucideIcon, BookOpenText, FileText, Settings, Truck, Wrench, Presentation, Users, Landmark, ShoppingCart, Loader2 } from 'lucide-react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile } from '@/lib/actions';
+import { getUserProfile } from '@/app/actions';
 import type { UserProfileData } from '@/lib/schema';
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import Autoplay from "embla-carousel-autoplay";
 
 interface MenuItem {
     href: string;
@@ -30,6 +32,14 @@ const menuItems: MenuItem[] = [
   { href: '/financiera/viaticos/historial', label: 'Financiera', icon: Landmark, description: 'Gestiona solicitudes y tablas de viáticos.', adminOnly: false },
   { href: '/elab', label: 'e-lab Tienda', icon: ShoppingCart, description: 'Compra componentes y gestiona pedidos.', adminOnly: true },
   { href: '/admin/users', label: 'Administración', icon: Settings, description: 'Gestiona usuarios y líderes de proceso.', adminOnly: true },
+];
+
+const promoImages = [
+    { src: 'https://i.ibb.co/bJC2S9K/promo-banner-1.png', alt: 'Promo Banner 1' },
+    { src: 'https://i.ibb.co/c8Bhzmg/promo-banner-2.png', alt: 'Promo Banner 2' },
+    { src: 'https://i.ibb.co/WvYgLTwJ/dell-banner-4.png', alt: 'Promo Banner 3' },
+    { src: 'https://i.ibb.co/62Qvcs9/descarga-6.png', alt: 'Promo Banner 4' },
+    { src: 'https://i.ibb.co/cSq4yYyV/descarga-5.png', alt: 'Promo Banner 5' },
 ];
 
 export default function MainMenuPage() {
@@ -67,17 +77,31 @@ export default function MainMenuPage() {
             className="w-full min-h-full flex flex-col items-center justify-center"
         >
             <header 
-                className="relative text-center w-full overflow-hidden h-64 flex flex-col justify-center items-center text-white p-4"
+                className="relative w-full overflow-hidden h-64 flex flex-col justify-center items-center text-white p-4"
             >
-                <Image
-                    src="https://i.ibb.co/k248SrG2/descarga-3.png"
-                    alt="Encabezado del Portal de TI"
-                    layout="fill"
-                    objectFit="cover"
-                    className="z-0"
-                    data-ai-hint="header image"
-                />
-                <div className="relative z-10 p-6 rounded-lg bg-black/20 backdrop-blur-sm">
+                 <Carousel
+                    opts={{ loop: true }}
+                    plugins={[Autoplay({ delay: 5000 })]}
+                    className="absolute inset-0 w-full h-full z-0"
+                 >
+                    <CarouselContent className="h-full">
+                        {promoImages.map((img, index) => (
+                            <CarouselItem key={index} className="h-full">
+                                <div className="relative w-full h-full">
+                                    <Image
+                                        src={img.src}
+                                        alt={img.alt}
+                                        fill
+                                        className="object-cover"
+                                        priority={index === 0}
+                                    />
+                                </div>
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                </Carousel>
+                 <div className="absolute inset-0 bg-black/50 z-10" />
+                <div className="relative z-20 p-6 rounded-lg bg-black/20 backdrop-blur-sm text-center">
                     <h1 className="text-4xl md:text-5xl font-bold tracking-tight">
                         Bienvenidos al Portal de TI
                     </h1>
