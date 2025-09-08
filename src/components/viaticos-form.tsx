@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { useForm, useFieldArray, Controller, FormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
@@ -18,7 +18,7 @@ import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findInventarioByCedula } from '@/lib/actions';
+import { getUserProfile, findInventarioByCedula } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -39,29 +39,24 @@ const formatCurrency = (value: number | undefined | null) => {
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: ComboboxOption[] }) => {
     const { control, setValue, watch } = useFormContext<ViaticosData>();
     
-    const watchedFields = watch([
-      `items.${index}.origen`,
-      `items.${index}.destino`,
-      `items.${index}.fechaSalida`,
-      `items.${index}.fechaRetorno`
-    ]);
+    const itemData = watch(`items.${index}`);
 
-    useEffect(() => {
-        const [origen, destino, fechaSalida, fechaRetorno] = watchedFields;
+    const calculateRates = useCallback(() => {
+        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
         
         if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
-        
+
         const startDate = new Date(fechaSalida);
         const endDate = new Date(fechaRetorno);
         if (endDate < startDate) return;
 
         const rates = getViaticoRates(destino, origen);
         if (!rates) {
-            setValue(`items.${index}.transporteIntermunicipal`, 0, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+            setValue(`items.${index}.transporteIntermunicipal`, 0);
+            setValue(`items.${index}.viaticosSinPernoctar`, 0);
+            setValue(`items.${index}.transporteUrbano`, 0);
+            setValue(`items.${index}.viaticoPernoctado`, 0);
+            setValue(`items.${index}.alimentacion`, 0);
             return;
         }
         
@@ -94,12 +89,16 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             }
         }
 
-        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldDirty: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldDirty: true });
-        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldDirty: true });
-    }, [watchedFields, index, setValue]);
+        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal);
+        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar);
+        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano);
+        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado);
+        setValue(`items.${index}.alimentacion`, newAlimentacion);
+    }, [itemData, index, setValue]);
+
+    useEffect(() => {
+        calculateRates();
+    }, [calculateRates]);
 
     const DatePickerField = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
@@ -118,11 +117,11 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
       );
     };
 
-    const rowTotal = (Number(watch(`items.${index}.transporteIntermunicipal`)) || 0) + 
-                     (Number(watch(`items.${index}.transporteUrbano`)) || 0) + 
-                     (Number(watch(`items.${index}.viaticoPernoctado`)) || 0) + 
-                     (Number(watch(`items.${index}.viaticosSinPernoctar`)) || 0) + 
-                     (Number(watch(`items.${index}.alimentacion`)) || 0);
+    const rowTotal = (Number(itemData.transporteIntermunicipal) || 0) + 
+                     (Number(itemData.transporteUrbano) || 0) + 
+                     (Number(itemData.viaticoPernoctado) || 0) + 
+                     (Number(itemData.viaticosSinPernoctar) || 0) + 
+                     (Number(itemData.alimentacion) || 0);
 
     return (
       <TableRow className="[&>td]:p-1">
@@ -130,11 +129,11 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         <TableCell><FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field }) => <DatePickerField {...field} />} /></TableCell>
         <TableCell><FormField control={control} name={`items.${index}.origen`} render={({ field }) => <Combobox options={allLocationsOptions} {...field} />}/></TableCell>
         <TableCell><FormField control={control} name={`items.${index}.destino`} render={({ field }) => <Combobox options={allLocationsOptions} {...field} />}/></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(watch(`items.${index}.transporteIntermunicipal`))} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(watch(`items.${index}.transporteUrbano`))} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(watch(`items.${index}.viaticoPernoctado`))} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(watch(`items.${index}.viaticosSinPernoctar`))} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(watch(`items.${index}.alimentacion`))} className="bg-muted text-right" /></TableCell>
+        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.transporteIntermunicipal)} className="bg-muted text-right" /></TableCell>
+        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.transporteUrbano)} className="bg-muted text-right" /></TableCell>
+        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.viaticoPernoctado)} className="bg-muted text-right" /></TableCell>
+        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.viaticosSinPernoctar)} className="bg-muted text-right" /></TableCell>
+        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.alimentacion)} className="bg-muted text-right" /></TableCell>
         <TableCell className="font-bold text-right">{formatCurrency(rowTotal)}</TableCell>
         <TableCell>
             {!readOnly && (
