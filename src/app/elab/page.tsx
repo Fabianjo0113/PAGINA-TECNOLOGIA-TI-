@@ -1,10 +1,10 @@
 
 "use client";
 
+import React, { useEffect, useMemo, useState } from 'react';
 import { getProducts } from '@/app/actions';
 import { ProductCard } from '@/components/product-card';
 import { ShoppingCart, ArrowRight } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
 import type { ProductData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
