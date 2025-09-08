@@ -94,8 +94,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerPdfHeight, footerPdfWidth, footerPdfHeight);
             }
         };
+        
+        const totalPages = (pdf as any).internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+            pdf.setPage(i);
+            addHeaderAndFooter();
+        }
 
-        addHeaderAndFooter();
         yPos = headerHeight > 0 ? headerHeight + 2 : 15;
 
         const titleText = "FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS";
@@ -107,18 +112,15 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         yPos += 5;
         pdf.setTextColor(0, 0, 0); // Reset color
 
-        // Recreate the top section with precision
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         const year = format(date, "yyyy");
         const month = format(date, "MM");
         const day = format(date, "dd");
 
-        (pdf as any).autoTable({
-          startY: yPos,
-          html: `
-            <table style="width: 100%; font-size: 7pt; border-collapse: collapse;">
-                <tr>
-                    <td style="width: 35%; padding: 0; vertical-align: top;">
+        const headerTableBody = [
+            [
+                {
+                    content: `
                         <table style="width: 100%; border: 1px solid black; font-size: 7pt; border-collapse: collapse;">
                             <tr>
                                 <td rowspan="2" style="font-weight: bold; text-align: center; vertical-align: middle; border: 1px solid black; background-color: #e2e8f0; width: 30%;">FECHA</td>
@@ -136,8 +138,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                 <td colspan="3" style="text-align: center; border: 1px solid black; height: 16px;">${acta.semestre || ''}</td>
                             </tr>
                         </table>
-                    </td>
-                    <td style="width: 65%; padding: 0; padding-left: 4px; vertical-align: top;">
+                    `,
+                    colSpan: 1,
+                    styles: { cellWidth: 70, cellPadding: 0 }
+                },
+                {
+                    content: `
                          <table style="width: 100%; border: 1px solid black; font-size: 7pt; border-collapse: collapse;">
                             <tr>
                                 <td style="font-weight: bold; border: 1px solid black; background-color: #e2e8f0; width: 25%; padding: 1px;">Nombre de Usuario:</td>
@@ -162,12 +168,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                                 <td colspan="3" style="border: 1px solid black; padding: 1px;">${acta.tel || ''}</td>
                             </tr>
                         </table>
-                    </td>
-                </tr>
-            </table>
-          `,
-          theme: 'plain',
-          styles: { cellPadding: 0 },
+                    `,
+                    colSpan: 1,
+                    styles: { cellPadding: 0, cellWidth: 120 }
+                }
+            ]
+        ];
+
+        (pdf as any).autoTable({
+            startY: yPos,
+            body: headerTableBody,
+            theme: 'plain',
+            styles: { cellPadding: 0, lineWidth: 0 },
         });
 
         yPos = (pdf as any).lastAutoTable.finalY + 2;
@@ -205,6 +217,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             const headStyles = { halign: 'center' as const, fillColor: [51, 51, 51], textColor: '#FFFFFF', fontStyle: 'bold' as const, fontSize: 8 };
             if (yPos > pageHeight - 60) {
                 pdf.addPage();
+                addHeaderAndFooter();
                 yPos = headerHeight + 5;
             }
             (pdf as any).autoTable({
@@ -232,7 +245,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         renderTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
         renderTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
         
-        if (yPos > pageHeight - 60) { pdf.addPage(); yPos = headerHeight + 5; }
+        if (yPos > pageHeight - 60) { pdf.addPage(); addHeaderAndFooter(); yPos = headerHeight + 5; }
 
         (pdf as any).autoTable({
             startY: yPos,
@@ -242,7 +255,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
         yPos = (pdf as any).lastAutoTable.finalY + 5;
         
-        if (yPos > pageHeight - 70) { pdf.addPage(); yPos = headerHeight + 5; }
+        if (yPos > pageHeight - 70) { pdf.addPage(); addHeaderAndFooter(); yPos = headerHeight + 5; }
 
         const signatureBody = [
           [
@@ -266,12 +279,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             styles: { fontSize: 8, cellPadding: 1 },
             margin: { left: margin, right: margin }
         });
-
-        const totalPages = (pdf as any).internal.getNumberOfPages();
-        for (let i = 1; i <= totalPages; i++) {
-          pdf.setPage(i);
-          addHeaderAndFooter();
-        }
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
