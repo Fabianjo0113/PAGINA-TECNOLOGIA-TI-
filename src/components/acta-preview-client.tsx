@@ -65,15 +65,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         const headerHeight = headerImgBase64 ? 23 : 0;
         const footerHeight = footerImgBase64 ? 15 : 0;
-        const pageContentHeight = pageHeight - headerHeight - footerHeight - 15;
-        let y = 35; // Initial Y position after header
-
+        
         const addPageContent = (didDrawPage: any) => {
             const pageNumber = didDrawPage.pageNumber;
+            pdf.setFontSize(8);
+
             if (headerImgBase64) {
                 pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
             }
-            pdf.setFontSize(8);
             pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 31, { align: 'center' });
             
             if (footerImgBase64) {
@@ -81,44 +80,48 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 pdf.addImage(footerImgBase64, 'PNG', margin, footerY, pageWidth - margin * 2, footerHeight);
             }
         };
+        
+        let y = 35; // Initial Y position after header
 
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
 
-        const fechaTableData = {
-          body: [
-            [{ content: 'AÑO', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'MES', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'DIA', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }],
-            [ format(fechaMantenimiento, 'yyyy'), format(fechaMantenimiento, 'MM'), format(fechaMantenimiento, 'dd') ]
-          ],
-          styles: { cellPadding: 0.5, halign: 'center', fontSize: 8 },
-        };
-
-        const leftColumnBody = [
-            [{ content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', fillColor: [230, 230, 230], valign: 'middle', halign: 'center' } }, { body: [fechaTableData], styles: {cellPadding: 0} }],
-            [ { content: `Semestre: ${acta.semestre || ''}`, styles: { cellPadding: { top: 3.5, bottom: 3.5, left: 2, right: 2 } } } ]
-        ];
-
-        const rightColumnBody = [
+        // Rebuilt Header Table
+        const headerTableBody = [
           [
-            { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.nombreUsuario || '', colSpan: 3 },
-            { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.cedula || '' }
+            { content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', valign: 'middle', halign: 'center', fillColor: [230, 230, 230] } },
+            { content: 'AÑO', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230, 230, 230] } },
+            { content: 'MES', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230, 230, 230] } },
+            { content: 'DIA', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230, 230, 230] } },
+            { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+            { content: acta.nombreUsuario || '', colSpan: 3},
+            { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+            { content: acta.cedula || '' }
           ],
           [
-            { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.cargo || '', colSpan: 3 },
-            { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.nivel || '' }
+            { content: format(fechaMantenimiento, 'yyyy'), styles: { halign: 'center' } },
+            { content: format(fechaMantenimiento, 'MM'), styles: { halign: 'center' } },
+            { content: format(fechaMantenimiento, 'dd'), styles: { halign: 'center' } },
+            { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+            { content: acta.cargo || '', colSpan: 3 },
+            { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+            { content: acta.nivel || '' }
           ],
           [
-            { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.sede || '', colSpan: 2 },
-            { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.piso || '' },
-            { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } }, { content: acta.tel || '' }
-          ],
+            { content: 'Semestre', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230, 230, 230] } },
+            { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } },
+            { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+            { content: acta.sede || '', colSpan: 2 },
+            { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: [230, 230, 230] } },
+            { content: acta.piso || '' },
+            { content: `Tel: ${acta.tel || ''}` }
+          ]
         ];
 
         pdf.autoTable({
           startY: y,
-          body: [[{ body: leftColumnBody, theme: 'grid' }, { body: rightColumnBody, theme: 'grid' }]],
-          theme: 'plain',
-          styles: { fontSize: 8, cellPadding: 0.5, lineWidth: 0.1, lineColor: 100 },
-          columnStyles: { 0: { cellWidth: 55 }, 1: { cellWidth: 131 } },
+          body: headerTableBody,
+          theme: 'grid',
+          styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
           didDrawPage: addPageContent
         });
         
@@ -164,7 +167,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 return [task, data[key]?.aplica ? 'X' : '', data[key]?.noAplica ? 'X' : ''];
             });
             
-            const autoTableConfig: UserOptions = {
+            pdf.autoTable({
                 startY: startY,
                 head: [
                     [{ content: title, colSpan: 3, styles: { halign: 'center', fillColor: [220,220,220], fontStyle: 'bold' } }],
@@ -174,8 +177,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 }, columnStyles: { 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
                 margin: { top: headerHeight + 15 },
                 didDrawPage: addPageContent
-            };
-            pdf.autoTable(autoTableConfig);
+            });
             return pdf.autoTable.previous.finalY + 5;
         };
 
