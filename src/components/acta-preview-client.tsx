@@ -56,7 +56,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
         
-        // --- Image fetching ---
         const [headerImgBase64, footerImgBase64, firmaRecibiImg, firmaEntregaImg] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
             fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
@@ -67,10 +66,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const headerHeight = headerImgBase64 ? 23 : 0;
         const footerHeight = footerImgBase64 ? 15 : 0;
         const pageContentHeight = pageHeight - headerHeight - footerHeight - 15;
+        let y = 35; // Initial Y position after header
 
-        // --- Page Content Drawing Logic ---
-        const addPageContent = () => {
-             if (headerImgBase64) {
+        const addPageContent = (didDrawPage: any) => {
+            const pageNumber = didDrawPage.pageNumber;
+            if (headerImgBase64) {
                 pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
             }
             pdf.setFontSize(8);
@@ -82,33 +82,19 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             }
         };
 
-        // --- Initial Page ---
-        addPageContent();
-        let y = 35;
+        const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
 
-        // --- Info Table ---
-        const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
-        
-         const fechaTableData = {
+        const fechaTableData = {
           body: [
             [{ content: 'AÑO', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'MES', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }, { content: 'DIA', styles: { fontStyle: 'bold', halign: 'center', fillColor: [230,230,230] } }],
-            [
-              fechaMantenimiento ? format(fechaMantenimiento, 'yyyy') : '',
-              fechaMantenimiento ? format(fechaMantenimiento, 'MM') : '',
-              fechaMantenimiento ? format(fechaMantenimiento, 'dd') : ''
-            ]
+            [ format(fechaMantenimiento, 'yyyy'), format(fechaMantenimiento, 'MM'), format(fechaMantenimiento, 'dd') ]
           ],
           styles: { cellPadding: 0.5, halign: 'center', fontSize: 8 },
         };
 
-        const semestreTableData = {
-          body: [[{ content: `Semestre: ${acta.semestre || ''}`, styles: { cellPadding: { top: 1, bottom: 1, left: 2, right: 2 } } }]],
-          styles: { fontSize: 8 },
-        };
-        
         const leftColumnBody = [
             [{ content: 'FECHA', rowSpan: 2, styles: { fontStyle: 'bold', fillColor: [230, 230, 230], valign: 'middle', halign: 'center' } }, { body: [fechaTableData], styles: {cellPadding: 0} }],
-            [ { body: [semestreTableData], styles: {cellPadding: 0} }]
+            [ { content: `Semestre: ${acta.semestre || ''}`, styles: { cellPadding: { top: 3.5, bottom: 3.5, left: 2, right: 2 } } } ]
         ];
 
         const rightColumnBody = [
@@ -132,12 +118,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           body: [[{ body: leftColumnBody, theme: 'grid' }, { body: rightColumnBody, theme: 'grid' }]],
           theme: 'plain',
           styles: { fontSize: 8, cellPadding: 0.5, lineWidth: 0.1, lineColor: 100 },
-          columnStyles: { 0: { cellWidth: 55 }, 1: { cellWidth: 131 } }
+          columnStyles: { 0: { cellWidth: 55 }, 1: { cellWidth: 131 } },
+          didDrawPage: addPageContent
         });
         
         y = pdf.autoTable.previous.finalY + 3;
         
-        // --- Equipos Table ---
         pdf.autoTable({
             startY: y,
             theme: 'grid',
@@ -149,28 +135,29 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 { content: `Placa: ${eq.placa || ''}` }
             ]) || [],
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
+            margin: { top: headerHeight + 15 },
+            didDrawPage: addPageContent
         });
-
         y = pdf.autoTable.previous.finalY;
-
-        // --- Componentes Table ---
+        
         const componentesBody = [
           ComponentesEnum.map(comp => `${comp}: ${acta.componentes?.[comp] ? 'X' : ''}`),
           [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length, styles: { cellPadding: 1, minCellHeight: 10 } }]
         ];
+
         pdf.autoTable({
             startY: y,
             theme: 'grid',
             head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { halign: 'center', fillColor: [220,220,220], fontStyle: 'bold' } }]],
             body: componentesBody,
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 },
-            bodyStyles: { halign: 'center' }
+            bodyStyles: { halign: 'center' },
+            margin: { top: headerHeight + 15 },
+            didDrawPage: addPageContent
         });
-
         y = pdf.autoTable.previous.finalY + 5;
 
 
-        // --- Checklists ---
         const createTaskTable = (title: string, tasks: string[], data: any, startY: number) => {
             const body = tasks.map(task => {
                 const key = sanitizeTaskKey(task);
@@ -185,7 +172,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 ],
                 body: body,
                 theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 100 }, columnStyles: { 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
-                margin: { left: margin, right: margin, top: headerHeight + 15 },
+                margin: { top: headerHeight + 15 },
                 didDrawPage: addPageContent
             };
             pdf.autoTable(autoTableConfig);
@@ -197,7 +184,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         y = createTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks, y);
         y = createTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y);
 
-        // --- Observaciones & Signatures ---
         pdf.autoTable({
             startY: y,
             head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [220,220,220], fontStyle: 'bold' } }]],
