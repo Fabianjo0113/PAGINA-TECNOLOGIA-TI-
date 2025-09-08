@@ -101,20 +101,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             fetchImageAsBase64(acta.firmaEntregaFirma || '')
         ]);
         
-        const headerHeight = headerImgBase64 ? 23 : 0;
-        const footerHeight = footerImgBase64 ? 15 : 0;
-        let lastY = 0;
-        
         const addPageContent = (didDrawPage: any) => {
+            // Header Image
             if (headerImgBase64) {
-                pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
+                const headerImgProps = pdf.getImageProperties(headerImgBase64);
+                const headerAspectRatio = headerImgProps.height / headerImgProps.width;
+                const headerPdfWidth = pageWidth - margin * 2;
+                const headerPdfHeight = headerPdfWidth * headerAspectRatio;
+                pdf.addImage(headerImgBase64, 'PNG', margin, 5, headerPdfWidth, headerPdfHeight);
             }
             pdf.setFontSize(8);
             pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 31, { align: 'center' });
             
+            // Footer Image
             if (footerImgBase64) {
-                const footerY = pageHeight - footerHeight - 5;
-                pdf.addImage(footerImgBase64, 'PNG', margin, footerY, pageWidth - margin * 2, footerHeight);
+                const footerImgProps = pdf.getImageProperties(footerImgBase64);
+                const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                const footerPdfWidth = pageWidth - margin * 2;
+                const footerPdfHeight = footerPdfWidth * footerAspectRatio;
+                const footerY = pageHeight - footerPdfHeight - 5;
+                pdf.addImage(footerImgBase64, 'PNG', margin, footerY, footerPdfWidth, footerPdfHeight);
             }
         };
 
@@ -122,7 +128,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         addPageContent({ pageNumber: 1 });
         let y = 35; 
         const tableStyles = { fontSize: 7, cellPadding: 0.8, lineWidth: 0.1, lineColor: 0 };
-        const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0, cellPadding: 1 };
+        const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0, cellPadding: 1, fontSize: 8 };
         
         // --- User & Date Info Table ---
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
@@ -135,10 +141,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
               { content: 'AÑO', styles: { ...headStyles, halign: 'center' } },
               { content: 'MES', styles: { ...headStyles, halign: 'center' } },
               { content: 'DIA', styles: { ...headStyles, halign: 'center' } },
-              { content: 'Nombre de Usuario:', styles: { ...headStyles } },
+              { content: 'Nombre de Usuario:', styles: { ...headStyles, cellWidth: 35 } },
               { content: acta.nombreUsuario || '', colSpan: 2 },
-              { content: 'Cédula:', styles: { ...headStyles } },
-              { content: acta.cedula || '' }
+              { content: 'Cédula:', styles: { ...headStyles, cellWidth: 15 } },
+              { content: acta.cedula || '', cellWidth: 25 }
             ],
             [
               { content: format(fechaMantenimiento, 'yyyy'), styles: { halign: 'center' } },
@@ -153,9 +159,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
               { content: 'Semestre', styles: headStyles },
               { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } },
               { content: 'Sede:', styles: headStyles },
-              { content: acta.sede || '' },
-              { content: 'Piso:', styles: { ...headStyles } },
-              { content: acta.piso || '' },
+              { content: acta.sede || '', styles: { cellWidth: 'auto' } },
+              { content: 'Piso:', styles: { ...headStyles, cellWidth: 10 } },
+              { content: acta.piso || '', styles: { cellWidth: 10 } },
               { content: `Tel: ${acta.tel || ''}`, colSpan: 1 }
             ],
           ],
@@ -176,21 +182,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         if (equiposBody.length > 0) {
             pdf.autoTable({
                 startY: y, theme: 'grid',
-                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center', fontSize: 8 } }]],
-                body: equiposBody, styles: { ...tableStyles, fontSize: 8 }, headStyles: headStyles,
+                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center' } }]],
+                body: equiposBody, styles: { ...tableStyles }, headStyles: headStyles,
                 didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
             });
             y = pdf.autoTable.previous.finalY;
         }
 
         const componentesBody = [
-          ComponentesEnum.map(comp => ({ content: `${comp}: ${acta.componentes?.[comp] ? 'X' : ''}`, styles: { halign: 'center', fontSize: 7 }})),
-          [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length, styles: { cellPadding: 1, minCellHeight: 10, fontSize: 8 } }]
+          ComponentesEnum.map(comp => ({ content: `${comp}: ${acta.componentes?.[comp] ? 'X' : ''}`, styles: { halign: 'center' }})),
+          [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length, styles: { cellPadding: 1, minCellHeight: 10 } }]
         ];
 
         pdf.autoTable({
             startY: y, theme: 'grid',
-            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { ...headStyles, halign: 'center', fontSize: 8 } }]],
+            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { ...headStyles, halign: 'center' } }]],
             body: componentesBody, styles: { ...tableStyles },
              didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
@@ -206,10 +212,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             pdf.autoTable({
                 startY: startY,
                 head: [
-                    [{ content: title, colSpan: 3, styles: { ...headStyles, halign: 'center', fontSize: 8 } }],
-                    [{ content: 'Descripción', styles: { ...headStyles, fontSize: 8 } }, { content: 'APLICA', styles: { ...headStyles, fontSize: 8 } }, { content: 'NO APLICA', styles: { ...headStyles, fontSize: 8 } }]
+                    [{ content: title, colSpan: 3, styles: { ...headStyles, halign: 'center' } }],
+                    [{ content: 'Descripción', styles: headStyles }, { content: 'APLICA', styles: headStyles }, { content: 'NO APLICA', styles: headStyles }]
                 ],
-                body: body, theme: 'grid', styles: { ...tableStyles, fontSize: 7 }, headStyles: headStyles,
+                body: body, theme: 'grid', styles: tableStyles, headStyles: headStyles,
                 columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
                 margin: { left: margin, right: margin },
                 didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
@@ -224,8 +230,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         pdf.autoTable({
             startY: y,
-            head: [[{ content: 'OBSERVACIONES', styles: { ...headStyles, fontSize: 8 } }]],
-            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top', fontSize: 8 } }]],
+            head: [[{ content: 'OBSERVACIONES', styles: headStyles }]],
+            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
             theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin },
             didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
