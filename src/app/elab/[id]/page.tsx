@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { getProduct, getProducts } from '@/app/actions';
 import { useCart } from '@/context/cart-context';
