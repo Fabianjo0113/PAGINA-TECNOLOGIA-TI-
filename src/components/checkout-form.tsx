@@ -104,21 +104,23 @@ export function CheckoutForm() {
                 <CardTitle>Dirección de Envío</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-                <FormField control={form.control} name="shippingAddress.fullName" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="shippingAddress.cedula" render={({ field }) => (
-                    <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
-                <FormField control={form.control} name="shippingAddress.address" render={({ field }) => (
-                    <FormItem><FormLabel>Dirección</FormLabel><FormControl><Input placeholder="Calle, número, apartamento" {...field} /></FormControl><FormMessage /></FormItem>
-                )} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="shippingAddress.fullName" render={({ field }) => (
+                        <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="shippingAddress.cedula" render={({ field }) => (
+                        <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                </div>
+                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <FormField control={form.control} name="shippingAddress.address" render={({ field }) => (
+                        <FormItem className="md:col-span-2"><FormLabel>Dirección</FormLabel><FormControl><Input placeholder="Calle, número, apartamento" {...field} /></FormControl><FormMessage /></FormItem>
+                    )} />
                     <FormField control={form.control} name="shippingAddress.city" render={({ field }) => (
                         <FormItem><FormLabel>Ciudad</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="shippingAddress.department" render={({ field }) => (
-                        <FormItem><FormLabel>Departamento</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem className="md:col-span-2"><FormLabel>Departamento</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
