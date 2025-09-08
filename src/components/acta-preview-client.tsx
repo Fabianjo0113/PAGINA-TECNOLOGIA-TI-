@@ -76,92 +76,63 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             }
         };
 
-        const drawPageHeader = () => {
-            if (headerImgBase64) {
-                pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
-            }
-             pdf.setFontSize(8);
-             pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 31, { align: 'center' });
-        }
-        
-        const drawPageFooter = () => {
-             if (footerImgBase64) {
-                const footerY = pageHeight - footerHeight - 5;
-                pdf.addImage(footerImgBase64, 'PNG', margin, footerY, pageWidth - margin * 2, footerHeight);
-            }
-        }
-        
-        const checkPageBreak = (currentY: number) => {
-            if (currentY > pageHeight - margin - footerHeight - 20) { // 20mm buffer
-                pdf.addPage();
-                drawPageHeader();
-                drawPageFooter();
-                return margin + headerHeight + 5;
-            }
-            return currentY;
-        };
-
         // --- Start Drawing PDF ---
-        drawPageHeader();
-        drawPageFooter();
-
         let y = 35; 
         const tableStyles = { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 };
         const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0 };
         
         // --- User & Date Info Table ---
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
-        const fechaTableBody = [
-          [{ content: 'FECHA', colSpan: 3, styles: headStyles }],
+        
+        const headerInfoBody = [
           [
-            { content: 'AÑO', styles: { ...headStyles, minCellWidth: 15 } }, 
-            { content: 'MES', styles: { ...headStyles, minCellWidth: 15 } }, 
-            { content: 'DIA', styles: { ...headStyles, minCellWidth: 15 } }
+            { content: 'FECHA', rowSpan: 2, styles: { ...headStyles, halign: 'center', valign: 'middle' } },
+            { content: 'AÑO', styles: headStyles }, { content: 'MES', styles: headStyles }, { content: 'DIA', styles: headStyles },
+            { content: 'Nombre de Usuario:', styles: { ...headStyles, cellWidth: 35 } },
+            { content: acta.nombreUsuario || '', colSpan: 2 },
+            { content: 'Cédula:', styles: { ...headStyles, cellWidth: 15 } },
+            { content: acta.cedula || '' }
           ],
           [
-            format(fechaMantenimiento, 'yyyy'), 
-            format(fechaMantenimiento, 'MM'), 
-            format(fechaMantenimiento, 'dd')
+            { content: format(fechaMantenimiento, 'yyyy') },
+            { content: format(fechaMantenimiento, 'MM') },
+            { content: format(fechaMantenimiento, 'dd') },
+            { content: 'Cargo:', styles: headStyles },
+            { content: acta.cargo || '', colSpan: 2 },
+            { content: 'Nivel:', styles: headStyles },
+            { content: acta.nivel || '' }
           ],
-          [{ content: 'Semestre:', styles: { ...headStyles } }, { content: acta.semestre || '', colSpan: 2 }],
+          [
+            { content: 'Semestre', styles: headStyles },
+            { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } },
+            { content: 'Sede:', styles: headStyles },
+            { content: acta.sede || '' },
+            { content: 'Piso:', styles: { ...headStyles } },
+            { content: acta.piso || '' },
+            { content: 'Tel:', styles: { ...headStyles } }
+          ],
+          [
+            { content: '', colSpan: 4, styles: { borders: 'none' } },
+            { content: '', styles: { borders: 'none' } },
+            { content: '', styles: { borders: 'none' } },
+            { content: '', styles: { borders: 'none' } },
+            { content: '', styles: { borders: 'none' } },
+            { content: acta.tel || '', styles: { borders: 'none' } }
+          ]
         ];
 
-        const usuarioTableBody = [
-          [{ content: 'Nombre de Usuario:', styles: { ...headStyles, cellWidth: 35 } }, { content: acta.nombreUsuario || '' }, { content: 'Cédula:', styles: { ...headStyles, cellWidth: 15 } }, { content: acta.cedula || '' }],
-          [{ content: 'Cargo:', styles: headStyles }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: headStyles }, { content: acta.nivel || '' }],
-          [{ content: 'Sede:', styles: headStyles }, { content: acta.sede || '' }, { content: 'Piso:', styles: { ...headStyles, cellWidth: 15 } }, { content: acta.piso || '' }],
-          [{ content: 'Teléfono:', styles: headStyles }, { content: acta.tel || '', colSpan: 3 }],
-        ];
-        
-        // Using a single container table to manage columns
+        // This is a bit of a hack to get the layout right for the last row
+        // since jspdf-autotable doesn't handle complex spans well. We'll draw this manually later if needed
+        // for now, this structure is closer.
         pdf.autoTable({
           startY: y,
-          body: [[
-              {
-                content: '', // Container for left table
-                styles: { cellWidth: 50 },
-                didParse: (data) => {
-                    (pdf as any).autoTable({
-                        body: fechaTableBody,
-                        theme: 'grid', styles: { ...tableStyles, halign: 'center' },
-                        margin: { top: data.cell.y, left: data.cell.x }, tableWidth: data.cell.width
-                    });
-                }
-              },
-              {
-                content: '', // Container for right table
-                styles: { cellWidth: pageWidth - 50 - (margin * 2) },
-                didParse: (data) => {
-                    (pdf as any).autoTable({
-                        body: usuarioTableBody,
-                        theme: 'grid', styles: tableStyles,
-                        margin: { top: data.cell.y, left: data.cell.x }, tableWidth: data.cell.width
-                    });
-                }
-              }
-          ]],
-          theme: 'plain', styles: { cellPadding: 0 }
+          body: headerInfoBody,
+          theme: 'grid', 
+          styles: { ...tableStyles, halign: 'center', cellPadding: 0.5 },
+          headStyles: headStyles,
+          didDrawPage: addPageContent
         });
+        
         y = pdf.autoTable.previous.finalY + 3;
 
         // --- Equipment & Components Table ---
@@ -172,15 +143,17 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             { content: `Placa: ${eq.placa || ''}` }
         ]);
 
-        pdf.autoTable({
-            startY: y,
-            theme: 'grid',
-            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center' } }]],
-            body: equiposBody,
-            styles: tableStyles,
-            headStyles: headStyles,
-        });
-        y = pdf.autoTable.previous.finalY;
+        if (equiposBody.length > 0) {
+            pdf.autoTable({
+                startY: y,
+                theme: 'grid',
+                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center' } }]],
+                body: equiposBody,
+                styles: tableStyles,
+                headStyles: headStyles,
+            });
+            y = pdf.autoTable.previous.finalY;
+        }
 
         const componentesBody = [
           ComponentesEnum.map(comp => ({ content: `${comp}: ${acta.componentes?.[comp] ? 'X' : ''}`, styles: { halign: 'center' }})),
@@ -224,16 +197,11 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             return pdf.autoTable.previous.finalY + 5;
         };
 
-        y = checkPageBreak(y);
         y = createTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y);
-        y = checkPageBreak(y);
         y = createTaskTable('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks, y);
-        y = checkPageBreak(y);
         y = createTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks, y);
-        y = checkPageBreak(y);
         y = createTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks, y);
 
-        y = checkPageBreak(y);
         pdf.autoTable({
             startY: y,
             head: [[{ content: 'OBSERVACIONES', styles: { ...headStyles } }]],
@@ -242,7 +210,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
         y = pdf.autoTable.previous.finalY + 5;
         
-        y = checkPageBreak(y);
         pdf.autoTable({
             startY: y,
             body: [
