@@ -98,16 +98,18 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             fetchImageAsBase64(acta.firmaEntregaFirma || '')
         ]);
         
-        const addPageContent = async (didDrawPage: any) => {
+        const addPageContent = (didDrawPage: any) => {
+             let headerPdfHeight = 0;
              if (headerImgBase64) {
                 const headerImgProps = pdf.getImageProperties(headerImgBase64);
                 const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-                const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
+                headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
                 pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin*2, headerPdfHeight);
             }
             
             pdf.setFontSize(8);
-            pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 25, { align: 'center' });
+            const titleYPosition = 5 + headerPdfHeight + 2; // Position below header with a small gap
+            pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, titleYPosition, { align: 'center' });
             
             if (footerImgBase64) {
                 const footerImgProps = pdf.getImageProperties(footerImgBase64);
@@ -119,7 +121,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             }
         };
         
-        await addPageContent({ pageNumber: 1 });
+        addPageContent({ pageNumber: 1 });
         let y = 35; 
         
         const infoBody = [
@@ -223,7 +225,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const pageCount = pdf.internal.getNumberOfPages();
         for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
-            await addPageContent({ pageNumber: i });
+            addPageContent({ pageNumber: i });
         }
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
