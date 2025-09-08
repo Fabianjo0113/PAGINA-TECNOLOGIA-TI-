@@ -172,7 +172,6 @@ export default function ProductDetailPage() {
                     <Heart className="h-5 w-5 text-primary/70 hover:fill-primary/70 cursor-pointer" />
                   </div>
                   <h1 className="text-2xl font-semibold mt-1">{product.name}</h1>
-                  <a href="#" className="text-sm text-primary hover:text-primary/80 mt-1 inline-block">Visita la tienda oficial</a>
                 </div>
                 
                 <div>
@@ -192,23 +191,6 @@ export default function ProductDetailPage() {
                     <ShoppingCart className="mr-2 h-5 w-5" />
                     Agregar al carrito
                   </Button>
-                </div>
-
-                <div className="space-y-4 text-sm">
-                    <div className="flex items-start gap-3">
-                        <Reply className="h-5 w-5 text-muted-foreground mt-0.5" />
-                        <div>
-                            <p className="text-primary">Devolución gratis.</p>
-                            <p className="text-xs text-muted-foreground">Tienes 30 días desde que lo recibes.</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3">
-                        <ShieldCheck className="h-5 w-5 text-muted-foreground mt-0.5"/>
-                        <div>
-                            <p className="text-primary">Compra Protegida</p>
-                            <p className="text-xs text-muted-foreground">Recibe el producto que esperabas o te devolvemos tu dinero.</p>
-                        </div>
-                    </div>
                 </div>
 
               </div>
