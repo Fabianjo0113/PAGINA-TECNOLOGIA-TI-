@@ -182,10 +182,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
-    const allLocationsOptions = useMemo(() => 
-        viaticosData.map((item) => ({ label: item.municipio, value: item.municipio })).sort((a,b) => a.label.localeCompare(b.label)),
-        []
-    );
+    const allLocationsOptions = useMemo(() => {
+        const uniqueMunicipios = [...new Set(viaticosData.map((item) => item.municipio))];
+        return uniqueMunicipios.map((m) => ({ label: m, value: m })).sort((a,b) => a.label.localeCompare(b.label));
+    }, []);
 
     const dependenciaOptions = useMemo(() => 
         [ "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera", "Gerencia General", "Gerencia Mercadeo", "Gerencia Gestion del Riesgo", "Gerencia de Redes Integrales", "Interoperabilidad", "Dirección de acceso a los servicios", "Gerencia TI" ].map(d => ({ value: d, label: d })),

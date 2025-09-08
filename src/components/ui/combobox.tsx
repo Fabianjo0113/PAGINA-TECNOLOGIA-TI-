@@ -74,7 +74,7 @@ export function Combobox({
                 <CommandGroup>
                 {options.map((option) => (
                     <CommandItem
-                    key={`${option.value}-${option.label}`}
+                    key={`${option.value}-${option.label}-${Math.random()}`} // Using random to ensure key uniqueness for now
                     value={option.value}
                     onSelect={(currentValue) => {
                         onChange(currentValue === value ? "" : currentValue);
