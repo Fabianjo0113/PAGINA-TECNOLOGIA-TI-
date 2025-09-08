@@ -40,10 +40,9 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     const { control, setValue, watch } = useFormContext<ViaticosData>();
     
     const itemData = watch(`items.${index}`);
+    const {origen, destino, fechaSalida, fechaRetorno} = itemData;
 
     const calculateRates = useCallback(() => {
-        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
-        
         if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
 
         const startDate = new Date(fechaSalida);
@@ -94,7 +93,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         setValue(`items.${index}.transporteUrbano`, newTransporteUrbano);
         setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado);
         setValue(`items.${index}.alimentacion`, newAlimentacion);
-    }, [itemData, index, setValue]);
+    }, [origen, destino, fechaSalida, fechaRetorno, index, setValue]);
 
     useEffect(() => {
         calculateRates();
