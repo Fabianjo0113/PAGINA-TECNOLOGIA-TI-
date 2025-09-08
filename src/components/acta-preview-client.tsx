@@ -117,10 +117,34 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         
-        const dateTableData = { body: [[{content: 'FECHA', colSpan: 3, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}], [{content: 'AÑO'}, {content: 'MES'}, {content: 'DÍA'}], [format(date, 'yyyy'), format(date, 'MM'), format(date, 'dd')], [{content: 'Semestre', styles: {fontStyle: 'bold'}}, {content: acta.semestre || '', colSpan: 2}]] };
-        const userInfoTableData = { body: [[{content: 'Nombre de Usuario:', styles: {fontStyle: 'bold'}}, {content: acta.nombreUsuario || ''}, {content: 'Cédula:', styles: {fontStyle: 'bold'}}, {content: acta.cedula || ''}], [{content: 'Cargo:', styles: {fontStyle: 'bold'}}, {content: acta.cargo || ''}, {content: 'Nivel:', styles: {fontStyle: 'bold'}}, {content: acta.nivel || ''}], [{content: 'Sede:', styles: {fontStyle: 'bold'}}, {content: acta.sede || ''}, {content: 'Piso:', styles: {fontStyle: 'bold'}}, {content: acta.piso || ''}, {content: 'Tel:', styles: {fontStyle: 'bold'}}, {content: acta.tel || ''}]] };
+        const dateTableData = [[{content: 'AÑO', styles: {fontStyle: 'bold', halign: 'center'}}, {content: 'MES', styles: {fontStyle: 'bold', halign: 'center'}}, {content: 'DIA', styles: {fontStyle: 'bold', halign: 'center'}}], [format(date, 'yyyy'), format(date, 'MM'), format(date, 'dd')]];
+        const userInfoTableData = [[{content: 'Nombre de Usuario:', styles: {fontStyle: 'bold'}}, {content: acta.nombreUsuario || ''}, {content: 'Cédula:', styles: {fontStyle: 'bold'}}, {content: acta.cedula || ''}], [{content: 'Cargo:', styles: {fontStyle: 'bold'}}, {content: acta.cargo || ''}, {content: 'Nivel:', styles: {fontStyle: 'bold'}}, {content: acta.nivel || ''}], [{content: 'Sede:', styles: {fontStyle: 'bold'}}, {content: acta.sede || ''}, {content: 'Piso:', styles: {fontStyle: 'bold'}}, {content: acta.piso || ''}, {content: 'Tel:', styles: {fontStyle: 'bold'}}, {content: acta.tel || ''}]];
         
-        (pdf as any).autoTable({ startY: y, body: [[{content: dateTableData, styles: {cellPadding: 0}}, {content: userInfoTableData, styles: {cellPadding: 0}}]], theme: 'plain', styles: {lineWidth: 0}, margin: {left: margin, right: margin}, tableWidth: 'auto', columnStyles: {0: {cellWidth: 'wrap'}, 1: {cellWidth: 'auto'}} });
+        (pdf as any).autoTable({
+            startY: y,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            margin: { left: margin, right: margin },
+            body: [
+                [
+                    { content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } },
+                ],
+                ...dateTableData,
+                [{ content: 'Semestre', styles: {fontStyle: 'bold'} }, { content: acta.semestre || '', colSpan: 2 }],
+            ],
+            tableWidth: 'wrap',
+            columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 20 }, 2: { cellWidth: 20 } },
+            didDrawPage: (data: any) => { if(data.pageNumber > currentPage){ addHeader(pdf); data.cursor.y = headerHeight; currentPage = data.pageNumber; } }
+        });
+        
+        (pdf as any).autoTable({
+            startY: y,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            margin: { left: margin + 65, right: margin },
+            body: userInfoTableData,
+            didDrawPage: (data: any) => { if(data.pageNumber > currentPage){ addHeader(pdf); data.cursor.y = headerHeight; currentPage = data.pageNumber; } }
+        });
         y = (pdf as any).lastAutoTable.finalY + 3;
 
         const equiposBody = Array.isArray(acta.equipos) && acta.equipos.length > 0 ? acta.equipos.map(eq => [{content: `${eq.tipo || ''}:`, styles: {fontStyle: 'bold'}}, `Modelo: ${eq.modelo || ''}`, `Serial: ${eq.serial || ''}`, `Placa: ${eq.placa || ''}`]) : [[{content: 'No se han agregado equipos.', colSpan: 4, styles: {halign: 'center'}}]];
