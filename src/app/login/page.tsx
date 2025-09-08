@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { User, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { ensureUserProfileExists, sendPasswordResetLink } from '@/lib/actions';
+import { ensureUserProfileExists, sendPasswordResetLink } from '@/app/actions';
 import {
   Dialog,
   DialogContent,
@@ -313,7 +313,7 @@ export default function LoginPage() {
         {/* Right Side: Image and Promo */}
         <div className="hidden lg:flex flex-col items-center justify-center relative bg-muted p-12">
             <div>
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={300} height={180} className="object-contain" data-ai-hint="logo company" />
+                <Image src="https://i.ibb.co/Xx4Rxfb/logo.png" alt="Mutualser Logo" width={300} height={180} className="object-contain" data-ai-hint="logo company" />
             </div>
         </div>
       </div>

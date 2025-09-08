@@ -97,7 +97,7 @@ export default function AuxiliaresPresentationPage() {
                                 <h3 className="text-center font-semibold mb-4">Representación Visual del Formato</h3>
                                 <div className="w-full bg-white p-4 rounded-lg shadow-lg border">
                                     <div className="flex justify-between items-center pb-2 border-b">
-                                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Logo" width={120} height={30} data-ai-hint="logo company" />
+                                        <Image src="https://i.ibb.co/Xx4Rxfb/logo.png" alt="Logo" width={120} height={30} data-ai-hint="logo company" />
                                         <div className="text-right">
                                             <p className="font-bold text-lg">Checklist de Mantenimiento</p>
                                             <p className="text-sm text-red-600 font-bold">ACTA-00123</p>

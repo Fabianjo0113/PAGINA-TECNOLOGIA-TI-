@@ -245,7 +245,7 @@ function ShellLayout({ children }: { children: React.ReactNode }) {
     <>
       <Sidebar>
         <SidebarHeader>
-           <Link href="/"><Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" /></Link>
+           <Link href="/"><Image src="https://i.ibb.co/Xx4Rxfb/logo.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" /></Link>
         </SidebarHeader>
         <div className="flex justify-between items-center p-2 text-sidebar-foreground">
           <div className='flex items-center gap-3'><div className="bg-white rounded-full p-1.5"><UserIcon className="h-6 w-6 text-[hsl(var(--sidebar-background))]" /></div><div><p className="font-bold text-sm leading-tight">Soporte TI</p><p className="text-xs opacity-80">{user.email}</p></div></div>
