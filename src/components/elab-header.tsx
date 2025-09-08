@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -20,7 +21,7 @@ export function ElabHeader() {
   };
 
   return (
-    <div className="bg-yellow-300 pt-2 shadow-inner mb-8">
+    <div className="bg-lime-300 pt-2 shadow-inner mb-8">
         <header className="container mx-auto px-4">
             <div className="flex items-center justify-between gap-4">
               <Link href="/elab">
