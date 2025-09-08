@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -24,7 +25,7 @@ export function ElabHeader() {
         <header className="container mx-auto px-4">
             <div className="flex items-center justify-between gap-4">
               <Link href="/elab">
-                  <Image src="https://i.ibb.co/L5T5Tj2/image-20250331-220948.png" alt="e-lab logo" width={80} height={30} className="object-contain" />
+                  <Image src="https://i.ibb.co/Xx4Rxfb2/logo.png" alt="e-lab logo" width={120} height={40} className="object-contain" data-ai-hint="logo company" />
               </Link>
               <form onSubmit={handleSearch} className="flex-grow max-w-2xl relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
