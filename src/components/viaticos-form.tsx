@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { useForm, useFieldArray, Controller, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, FormProvider, useFormContext, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -37,20 +37,25 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: ComboboxOption[] }) => {
-    const { control, setValue, watch, trigger } = useFormContext<ViaticosData>();
+    const { control, setValue, trigger } = useFormContext<ViaticosData>();
     
-    const itemData = watch(`items.${index}`);
-    const {origen, destino, fechaSalida, fechaRetorno} = itemData;
+    const itemData = useWatch({
+      control,
+      name: `items.${index}`
+    });
 
-    const calculateRates = useCallback(() => {
+    const { origen, destino, fechaSalida, fechaRetorno } = itemData;
+
+    useEffect(() => {
         if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
 
         const startDate = new Date(fechaSalida);
         const endDate = new Date(fechaRetorno);
+
         if (endDate < startDate) return;
 
         const rates = getViaticoRates(destino, origen);
-        if (!rates) {
+         if (!rates) {
             setValue(`items.${index}.transporteIntermunicipal`, 0);
             setValue(`items.${index}.viaticosSinPernoctar`, 0);
             setValue(`items.${index}.transporteUrbano`, 0);
@@ -59,7 +64,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             trigger('items');
             return;
         }
-        
+
         const days = differenceInCalendarDays(endDate, startDate) + 1;
         const nights = days > 0 ? days - 1 : 0;
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
@@ -90,10 +95,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         trigger('items');
 
     }, [origen, destino, fechaSalida, fechaRetorno, index, setValue, trigger]);
-
-    useEffect(() => {
-        calculateRates();
-    }, [calculateRates]);
+    
 
     const DatePickerField = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
       const [open, setOpen] = useState(false);
@@ -105,9 +107,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
               {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/>
-          </PopoverContent>
+          <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/></PopoverContent>
         </Popover>
       );
     };
@@ -229,21 +229,24 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     }, [superiorSeleccionado, setValue]);
 
     useEffect(() => {
-      const unsubscribe = onAuthStateChanged(auth, async (user) => {
-        if (user && !initialData) {
-          const profile = await getUserProfile(user.uid);
-          if (profile) {
-            setValue('nombreTrabajador', profile.displayName || user.displayName || '', { shouldValidate: true });
-            setValue('documentoIdentidad', profile.documentoIdentidad || '', { shouldValidate: true });
-            setValue('cargo', profile.cargo || '', { shouldValidate: true });
-            setValue('dependencia', profile.dependencia || '', { shouldValidate: true });
-            setValue('nombreSuperior', profile.nombreSuperior || '', { shouldValidate: true });
-            setValue('firmaSolicitanteNombre', profile.displayName || user.displayName || '', { shouldValidate: true });
-            setValue('ciudadMunicipio', profile.location || '', { shouldValidate: true });
+      // Only autofill if it's a new form (no initialData)
+      if (!initialData) {
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+          if (user) {
+            const profile = await getUserProfile(user.uid);
+            if (profile) {
+              setValue('nombreTrabajador', profile.displayName || user.displayName || '', { shouldValidate: true });
+              setValue('documentoIdentidad', profile.documentoIdentidad || '', { shouldValidate: true });
+              setValue('cargo', profile.cargo || '', { shouldValidate: true });
+              setValue('dependencia', profile.dependencia || '', { shouldValidate: true });
+              setValue('nombreSuperior', profile.nombreSuperior || '', { shouldValidate: true });
+              setValue('firmaSolicitanteNombre', profile.displayName || user.displayName || '', { shouldValidate: true });
+              setValue('ciudadMunicipio', profile.location || '', { shouldValidate: true });
+            }
           }
-        }
-      });
-      return () => unsubscribe();
+        });
+        return () => unsubscribe();
+      }
     }, [initialData, setValue]);
 
     const handleSearchByCedula = async () => {
