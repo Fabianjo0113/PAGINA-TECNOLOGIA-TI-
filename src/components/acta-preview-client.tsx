@@ -90,104 +90,27 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         const margin = 10;
         const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
         
         const [headerImgBase64, footerImgBase64, firmaRecibiImg, firmaEntregaImg] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+            fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
             fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
             fetchImageAsBase64(acta.firmaRecibiFirma || ''),
             fetchImageAsBase64(acta.firmaEntregaFirma || '')
         ]);
         
-        const addPageContent = async (pdfDoc: jsPDF) => {
+         const addPageContent = async (pdfDoc: jsPDFWithAutoTable) => {
             if (headerImgBase64) {
                 const headerImgProps = pdfDoc.getImageProperties(headerImgBase64);
                 const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-                const headerPdfWidth = pageWidth - margin * 2;
+                const headerPdfWidth = pageWidth / 2.5; // Make header image smaller
                 const headerPdfHeight = headerPdfWidth * headerAspectRatio;
-                pdfDoc.addImage(headerImgBase64, 'PNG', margin, 5, headerPdfWidth, headerPdfHeight);
-                
-                pdfDoc.setFontSize(8);
-                const titleYPosition = 5 + headerPdfHeight - 2; 
-                pdfDoc.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, titleYPosition, { align: 'center' });
-            }
-
-            if (footerImgBase64) {
-                const pageCount = (pdfDoc.internal as any).getNumberOfPages();
-                for (let i = 1; i <= pageCount; i++) {
-                    pdfDoc.setPage(i);
-                    const footerImgProps = pdfDoc.getImageProperties(footerImgBase64);
-                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
-                    const footerPdfWidth = pageWidth - margin * 2;
-                    const footerPdfHeight = footerPdfWidth * footerAspectRatio;
-                    pdfDoc.addImage(footerImgBase64, 'PNG', margin, pageHeight - footerPdfHeight - 5, footerPdfWidth, footerPdfHeight);
-                }
+                pdfDoc.addImage(headerImgBase64, 'PNG', pageWidth - headerPdfWidth - margin, 5, headerPdfWidth, headerPdfHeight);
             }
         };
 
         await addPageContent(pdf);
         let y = 35; // Initial Y position after header
-        
-        // --- General Info using nested tables for layout ---
-        const fechaData = [
-            [{ content: 'FECHA', styles: { fontStyle: 'bold', halign: 'center', fillColor: [221, 221, 221] }, rowSpan: 2 }, 'AÑO', 'MES', 'DIA'],
-            [
-                acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'yyyy') : '',
-                acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'MM') : '',
-                acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd') : '',
-            ],
-            [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: [221, 221, 221]} }, { content: acta.semestre || '', colSpan: 3 }],
-        ];
-        
-        const userInfoData = [
-            [{ content: `Nombre de Usuario:`, styles: {fontStyle: 'bold', fillColor: [221, 221, 221]} }, {content: acta.nombreUsuario || '', colSpan: 2}, { content: `Cédula:`, styles: {fontStyle: 'bold', fillColor: [221, 221, 221]} }, {content: acta.cedula || ''}],
-            [{ content: `Cargo:`, styles: {fontStyle: 'bold', fillColor: [221, 221, 221]} }, {content: acta.cargo || '', colSpan: 2}, { content: `Nivel:`, styles: {fontStyle: 'bold', fillColor: [221, 221, 221]} }, {content: acta.nivel || ''}],
-            [{ content: `Sede:`, styles: {fontStyle: 'bold', fillColor: [221, 221, 221]} }, {content: acta.sede || ''}, { content: `Piso:`, styles: {fontStyle: 'bold', fillColor: [221, 221, 221]} }, {content: acta.piso || ''}, { content: `Tel:`, styles: {fontStyle: 'bold', fillColor: [221, 221, 221]} }, {content: acta.tel || ''}],
-        ];
 
-        pdf.autoTable({
-            startY: y,
-            theme: 'plain',
-            body: [
-              [
-                {
-                  content: '',
-                  styles: { cellWidth: 80, cellPadding: 0 },
-                  hook: (data) => {
-                    pdf.autoTable({
-                      body: fechaData,
-                      startY: data.cell.y,
-                      margin: { left: data.cell.x },
-                      tableWidth: 70,
-                      theme: 'grid',
-                      styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-                      headStyles: { fontStyle: 'bold', fillColor: [221, 221, 221], halign: 'center' },
-                      bodyStyles: { halign: 'center' },
-                      columnStyles: { 0: {cellWidth: 25, halign: 'left' } },
-                    });
-                  },
-                },
-                {
-                  content: '',
-                  styles: { cellWidth: 116, cellPadding: 0 },
-                  hook: (data) => {
-                    pdf.autoTable({
-                      body: userInfoData,
-                      startY: data.cell.y,
-                      margin: { left: data.cell.x },
-                      tableWidth: 116,
-                      theme: 'grid',
-                      styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-                      columnStyles: { 0: { cellWidth: 30 }, 2: { cellWidth: 10 }, 4: { cellWidth: 10 } },
-                    });
-                  },
-                }
-              ]
-            ]
-        });
-        
-        y = pdf.autoTable.previous.finalY + 2;
-        
         // --- Equipos, Componentes, Novedad (Unified Table) ---
         const equiposBody = [
           [{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }]
@@ -212,10 +135,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent(pdf) }
         });
         y = pdf.autoTable.previous.finalY;
-
+        
         // --- Checklists ---
         const createTaskSection = (title: string, tasks: string[], data: any) => {
-            const head = [[{ content: title, colSpan: 3, styles: { fontStyle: 'bold', fillColor: '#333333', textColor: '#FFFFFF', halign: 'center' } }]];
+            const head = [[
+                { content: title, colSpan: 3, styles: { fontStyle: 'bold', fillColor: '#333333', textColor: '#FFFFFF', halign: 'center' } }
+            ]];
             const headDesc = [[
                 { content: 'Descripción', styles: { fontStyle: 'bold', fillColor: '#EAEAEA' } },
                 { content: 'APLICA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } },
@@ -272,9 +197,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             theme: 'grid', styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
             didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent(pdf) }
         });
-
-        // Add footer to all pages again after content is added
-        await addPageContent(pdf);
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
