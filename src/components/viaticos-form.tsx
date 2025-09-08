@@ -37,13 +37,9 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: ComboboxOption[] }) => {
-    const { control, setValue, trigger } = useFormContext<ViaticosData>();
+    const { control, setValue, trigger, watch } = useFormContext<ViaticosData>();
     
-    const itemData = useWatch({
-      control,
-      name: `items.${index}`
-    });
-
+    const itemData = watch(`items.${index}`);
     const { origen, destino, fechaSalida, fechaRetorno } = itemData;
 
     useEffect(() => {
@@ -55,7 +51,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         if (endDate < startDate) return;
 
         const rates = getViaticoRates(destino, origen);
-         if (!rates) {
+        if (!rates) {
             setValue(`items.${index}.transporteIntermunicipal`, 0);
             setValue(`items.${index}.viaticosSinPernoctar`, 0);
             setValue(`items.${index}.transporteUrbano`, 0);
@@ -82,8 +78,11 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             newViaticosSinPernoctar = sinPernoctarRate || 0;
         } else if (days > 1) {
             newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-            newTransporteUrbano = transporteUrbanoRate * (days - 1);
-            newAlimentacion = alimentacionRate * (days - 1);
+        }
+        
+        if (days > 1) {
+          newTransporteUrbano = transporteUrbanoRate * (days - 1);
+          newAlimentacion = alimentacionRate * (days - 1);
         }
         
         setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldValidate: true });
@@ -189,7 +188,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         },
     });
 
-    const { control, getValues, setValue, watch, handleSubmit } = form;
+    const { control, getValues, setValue, watch, handleSubmit, trigger } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -303,29 +302,22 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
                 
-                <Card><CardHeader><CardTitle>Información General</CardTitle><CardDescription>Detalles del solicitante y la solicitud.</CardDescription></CardHeader>
+                <Card><CardHeader><CardTitle>Información General y del Solicitante</CardTitle><CardDescription>Detalles de la solicitud y de la persona que viaja.</CardDescription></CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
+                            <FormField control={control} name="documentoIdentidad" render={({ field }) => (
+                                <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        </div>
+                        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card><CardHeader><CardTitle>Información del Solicitante</CardTitle></CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid md:grid-cols-2 gap-4">
-                           <FormField control={control} name="documentoIdentidad" render={({ field }) => (
-                            <FormItem><FormLabel>Documento de Identidad</FormLabel><div className="flex gap-2"><FormControl><Input {...field} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
-                           )} />
-                           <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        </div>
-                        <div className="grid md:grid-cols-2 gap-4">
-                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                         </div>
-                         <div className="grid md:grid-cols-2 gap-4">
+                        <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-4">
                            <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
                            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                         </div>
