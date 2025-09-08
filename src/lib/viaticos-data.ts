@@ -483,7 +483,7 @@ export function getViaticoRates(municipioDestino: string, ciudadOrigen: string):
 
     const isOriginHub = mainHubs.includes(origenUpper);
     const isDestinoHub = mainHubs.includes(destinoUpper);
-
+    
     // The key for the column in viaticosData is always the origin city's key
     const originHubKey = cityMap[origenUpper];
     if (!originHubKey) {
@@ -501,11 +501,9 @@ export function getViaticoRates(municipioDestino: string, ciudadOrigen: string):
     if (Array.isArray(rates) && rates.length > 0) {
         let [pernoctado, sinPernoctar, transporte] = rates;
 
-        // If both origin and destination are main hubs, halve the rates.
-        if (isOriginHub && isDestinoHub) {
-            pernoctado = pernoctado ? pernoctado / 2 : undefined;
-            sinPernoctar = sinPernoctar ? sinPernoctar / 2 : undefined;
-            // transporte is not halved as per rule
+        // If the destination is a main hub, transport is halved
+        if (isDestinoHub && transporte) {
+            transporte = transporte / 2;
         }
 
         return [pernoctado, sinPernoctar, transporte];

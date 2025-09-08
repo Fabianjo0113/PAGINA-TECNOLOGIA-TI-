@@ -14,7 +14,7 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import { cn } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, differenceInCalendarDays, addDays } from 'date-fns';
+import { format, differenceInCalendarDays, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
@@ -56,7 +56,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             setValue(`items.${index}.transporteUrbano`, 0);
             setValue(`items.${index}.viaticoPernoctado`, 0);
             setValue(`items.${index}.alimentacion`, 0);
-            trigger('items'); // Force re-render of total
+            trigger('items');
             return;
         }
         
@@ -87,8 +87,6 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldValidate: true });
         setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldValidate: true });
 
-        // This is key: trigger validation/re-render for the whole array
-        // to make sure the final sum updates.
         trigger('items');
 
     }, [origen, destino, fechaSalida, fechaRetorno, index, setValue, trigger]);
@@ -104,7 +102,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
           <PopoverTrigger asChild>
             <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
               <CalendarIcon className="mr-2 h-4 w-4" />
-              {value ? format(value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+              {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -122,8 +120,30 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
 
     return (
       <TableRow className="[&>td]:p-1">
-        <TableCell><FormField control={control} name={`items.${index}.fechaSalida`} render={({ field }) => <DatePickerField {...field} />} /></TableCell>
-        <TableCell><FormField control={control} name={`items.${index}.fechaRetorno`} render={({ field }) => <DatePickerField {...field} />} /></TableCell>
+        <TableCell>
+            <Controller
+                control={control}
+                name={`items.${index}.fechaSalida`}
+                render={({ field }) => (
+                    <DatePickerField
+                        value={field.value ? new Date(field.value) : undefined}
+                        onChange={(date) => field.onChange(date?.toISOString())}
+                    />
+                )}
+            />
+        </TableCell>
+        <TableCell>
+            <Controller
+                control={control}
+                name={`items.${index}.fechaRetorno`}
+                render={({ field }) => (
+                    <DatePickerField
+                        value={field.value ? new Date(field.value) : undefined}
+                        onChange={(date) => field.onChange(date?.toISOString())}
+                    />
+                )}
+            />
+        </TableCell>
         <TableCell><FormField control={control} name={`items.${index}.origen`} render={({ field }) => <Combobox options={allLocationsOptions} {...field} />}/></TableCell>
         <TableCell><FormField control={control} name={`items.${index}.destino`} render={({ field }) => <Combobox options={allLocationsOptions} {...field} />}/></TableCell>
         <TableCell><Input type="text" readOnly value={formatCurrency(itemData.transporteIntermunicipal)} className="bg-muted text-right" /></TableCell>
@@ -179,8 +199,8 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const allLocationsOptions = useMemo(() => {
-        const uniqueMunicipios = [...new Set(viaticosData.map((item) => item.municipio))];
-        return uniqueMunicipios.map((m) => ({ label: m, value: m })).sort((a,b) => a.label.localeCompare(b.label));
+        const uniqueMunicipios = [...new Set(viaticosData.map((item) => item.municipio))].sort();
+        return uniqueMunicipios.map((m) => ({ label: m, value: m }));
     }, []);
 
     const dependenciaOptions = useMemo(() => 
@@ -270,7 +290,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         const [open, setOpen] = useState(false);
         return (
             <Popover open={open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{value ? format(value, "PPP", { locale: es }) : <span>Seleccionar fecha</span>}</Button></PopoverTrigger>
+                <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}</Button></PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/></PopoverContent>
             </Popover>
         );
@@ -285,7 +305,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
                         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker {...field} /></FormItem>)} />
+                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
                         </div>
                     </CardContent>
                 </Card>
