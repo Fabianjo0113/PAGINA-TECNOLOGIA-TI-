@@ -74,7 +74,7 @@ export function Combobox({
                 <CommandGroup>
                 {options.map((option) => (
                     <CommandItem
-                    key={option.value}
+                    key={`${option.value}-${option.label}`}
                     value={option.value}
                     onSelect={(currentValue) => {
                         onChange(currentValue === value ? "" : currentValue);
