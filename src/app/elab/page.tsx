@@ -66,100 +66,100 @@ export default function ElabStorePage() {
   }
 
   return (
-    <div className="w-full bg-gradient-to-b from-yellow-300 to-background">
-      <div className="w-full space-y-8">
-        <header className="relative w-full">
-           <div className="relative">
-               <Carousel
-                  opts={{ loop: true }}
-                  plugins={[Autoplay({ delay: 5000 }), fadePlugin.current]}
-               >
-                  <CarouselContent>
-                      {promoImages.map((img, index) => (
-                          <CarouselItem key={index}>
-                              <div className="aspect-[16/6] relative w-full overflow-hidden rounded-lg">
-                                  <Image
-                                      src={img.src}
-                                      alt={img.alt}
-                                      fill
-                                      className="object-cover"
-                                  />
-                              </div>
-                          </CarouselItem>
-                      ))}
-                  </CarouselContent>
-              </Carousel>
-           </div>
-           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4 text-center">
-                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.7)' }}>
-                  e-lab Tienda Tecnológica
-                </h1>
-                <p className="mt-2 text-md sm:text-lg text-white/90" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
-                  Tu fuente de partes y componentes.
-                </p>
-                <div className="mt-4 max-w-md mx-auto relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input 
-                    placeholder="Buscar productos..." 
-                    className="pl-10 h-12 rounded-full shadow-lg"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-           </div>
-        </header>
-        
-         <section>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-2xl font-bold">Recomendados</h2>
-              <Button variant="link" asChild>
-                  <Link href="#">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
-              </Button>
-            </div>
-            <Carousel opts={{ align: "start", loop: true }} className="w-full">
-              <CarouselContent className="-ml-4">
-                  {recommendedProducts.map((product, index) => (
-                      <CarouselItem key={index} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
-                          <ProductCard product={product} />
-                      </CarouselItem>
-                  ))}
-              </CarouselContent>
-              <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2" />
-              <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2" />
+    <div className="w-full">
+      <header className="relative w-full bg-gradient-to-b from-yellow-300 to-background pb-8">
+         <div className="relative">
+             <Carousel
+                opts={{ loop: true }}
+                plugins={[Autoplay({ delay: 5000 }), fadePlugin.current]}
+             >
+                <CarouselContent>
+                    {promoImages.map((img, index) => (
+                        <CarouselItem key={index}>
+                            <div className="aspect-[16/6] relative w-full overflow-hidden rounded-lg">
+                                <Image
+                                    src={img.src}
+                                    alt={img.alt}
+                                    fill
+                                    className="object-cover"
+                                />
+                            </div>
+                        </CarouselItem>
+                    ))}
+                </CarouselContent>
             </Carousel>
-        </section>
+         </div>
+         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4 text-center">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.7)' }}>
+                e-lab Tienda Tecnológica
+              </h1>
+              <p className="mt-2 text-md sm:text-lg text-white/90" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
+                Tu fuente de partes y componentes.
+              </p>
+              <div className="mt-4 max-w-md mx-auto relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input 
+                  placeholder="Buscar productos..." 
+                  className="pl-10 h-12 rounded-full shadow-lg"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+         </div>
+      </header>
+      
+      <div className="w-full space-y-8 px-4 sm:px-6 lg:px-8 -mt-8">
+       <section>
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-2xl font-bold">Recomendados</h2>
+            <Button variant="link" asChild>
+                <Link href="#">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
+            </Button>
+          </div>
+          <Carousel opts={{ align: "start", loop: true }} className="w-full">
+            <CarouselContent className="-ml-4">
+                {recommendedProducts.map((product, index) => (
+                    <CarouselItem key={index} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
+                        <ProductCard product={product} />
+                    </CarouselItem>
+                ))}
+            </CarouselContent>
+            <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2" />
+            <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2" />
+          </Carousel>
+      </section>
 
-        <section>
-            <h2 className="text-2xl font-bold mb-4">Categorías</h2>
-            <div className="mb-6 flex flex-wrap justify-center gap-2">
-              {categories.map(category => (
-                  <Button
-                      key={category}
-                      variant={selectedCategory === category || (selectedCategory === null && category === 'Todos') ? "default" : "outline"}
-                      onClick={() => setSelectedCategory(category)}
-                      className="rounded-full"
-                  >
-                      {category}
-                  </Button>
+      <section>
+          <h2 className="text-2xl font-bold mb-4">Categorías</h2>
+          <div className="mb-6 flex flex-wrap justify-center gap-2">
+            {categories.map(category => (
+                <Button
+                    key={category}
+                    variant={selectedCategory === category || (selectedCategory === null && category === 'Todos') ? "default" : "outline"}
+                    onClick={() => setSelectedCategory(category)}
+                    className="rounded-full"
+                >
+                    {category}
+                </Button>
+            ))}
+          </div>
+
+          {filteredProducts.length === 0 ? (
+            <div className="text-center py-24 border-2 border-dashed rounded-lg">
+               <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground" />
+              <h3 className="mt-4 text-sm font-semibold text-foreground">No hay productos que coincidan</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {searchTerm ? 'Intenta con otra búsqueda o cambia la categoría.' : 'Vuelve a consultar más tarde o añade nuevos productos desde el panel de administración.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
               ))}
             </div>
-
-            {filteredProducts.length === 0 ? (
-              <div className="text-center py-24 border-2 border-dashed rounded-lg">
-                 <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-4 text-sm font-semibold text-foreground">No hay productos que coincidan</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {searchTerm ? 'Intenta con otra búsqueda o cambia la categoría.' : 'Vuelve a consultar más tarde o añade nuevos productos desde el panel de administración.'}
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {filteredProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            )}
-        </section>
+          )}
+      </section>
       </div>
     </div>
   );
