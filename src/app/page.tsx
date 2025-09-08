@@ -77,7 +77,7 @@ export default function MainMenuPage() {
 
     return (
         <div
-            className="w-full min-h-full flex flex-col items-center justify-center"
+            className="w-full min-h-full flex flex-col items-center justify-center bg-gradient-to-b from-blue-500 to-white via-green-50"
         >
             <header 
                 className="relative w-full overflow-hidden h-64 flex flex-col justify-center items-center text-white p-4"
