@@ -10,11 +10,12 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { ShoppingCart, Check, Heart, ShieldCheck, ArrowLeft, ChevronLeft, ChevronRight, Store, Reply } from 'lucide-react';
+import { ShoppingCart, Check, Heart, ShieldCheck, ArrowLeft, ChevronLeft, ChevronRight, Store, Reply, ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import Link from 'next/link';
 
 
 export default function ProductDetailPage() {
@@ -86,14 +87,28 @@ export default function ProductDetailPage() {
   };
   
   const images = product.imageUrls || [];
+  
+  // Create breadcrumbs based on a simulated category path
+  const categoryPath = product.category ? product.category.split(' > ') : ['General'];
 
   return (
     <div className="container mx-auto py-8">
       <div className="text-sm breadcrumbs mb-4">
-        <Button variant="ghost" onClick={() => router.back()} className="mb-4 px-0 hover:bg-transparent">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Volver
-        </Button>
+         <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Button variant="ghost" onClick={() => router.back()} className="px-0 hover:bg-transparent h-auto p-0">
+            Volver
+          </Button>
+          <span className="text-gray-300">|</span>
+          <Link href="/elab" className="hover:text-primary">Tienda</Link>
+          {categoryPath.map((segment, index) => (
+            <React.Fragment key={index}>
+                <ChevronRightIcon className="h-4 w-4" />
+                <span className={index === categoryPath.length - 1 ? "text-foreground font-semibold" : "hover:text-primary"}>
+                    {segment}
+                </span>
+            </React.Fragment>
+          ))}
+        </div>
       </div>
 
       <Card>
@@ -192,7 +207,6 @@ export default function ProductDetailPage() {
                     Agregar al carrito
                   </Button>
                 </div>
-
               </div>
            </div>
            
