@@ -26,20 +26,16 @@ interface ActaPreviewClientProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // Data URLs are already base64, so just return them
         if (url.startsWith('data:image')) {
             return url;
         }
 
-        // For external URLs, use a CORS proxy to prevent tainted canvas errors.
-        // Note: This proxy might have limitations. For production, a self-hosted proxy is better.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         
         const response = await fetch(proxyUrl);
 
         if (!response.ok) {
             console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
-            // Fallback to direct fetch if proxy fails, though it might cause CORS issues.
             const directResponse = await fetch(url);
             if (!directResponse.ok) {
                 console.error(`Direct fetch for image ${url} also failed: ${directResponse.status} ${directResponse.statusText}`);
@@ -102,7 +98,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         ]);
         
         const addPageContent = (didDrawPage: any) => {
-            // Header Image
             if (headerImgBase64) {
                 const headerImgProps = pdf.getImageProperties(headerImgBase64);
                 const headerAspectRatio = headerImgProps.height / headerImgProps.width;
@@ -113,7 +108,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             pdf.setFontSize(8);
             pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, 31, { align: 'center' });
             
-            // Footer Image
             if (footerImgBase64) {
                 const footerImgProps = pdf.getImageProperties(footerImgBase64);
                 const footerAspectRatio = footerImgProps.height / footerImgProps.width;
@@ -123,14 +117,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 pdf.addImage(footerImgBase64, 'PNG', margin, footerY, footerPdfWidth, footerPdfHeight);
             }
         };
-
-        // --- Start Drawing PDF ---
+        
         addPageContent({ pageNumber: 1 });
         let y = 35; 
         const tableStyles = { fontSize: 7, cellPadding: 0.8, lineWidth: 0.1, lineColor: 0 };
         const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0, cellPadding: 1, fontSize: 8 };
         
-        // --- User & Date Info Table ---
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         
         pdf.autoTable({
@@ -170,8 +162,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
         y = pdf.autoTable.previous.finalY + 3;
-
-        // --- Equipment & Components Table ---
+        
         const equiposBody = (acta.equipos || []).map(eq => [
             { content: eq.tipo.replace(/_/g, ' ') + ':', styles: { fontStyle: 'bold' } }, 
             { content: `Modelo: ${eq.modelo || ''}` },
@@ -201,7 +192,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
              didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
         y = pdf.autoTable.previous.finalY + 3;
-
 
         const createTaskTable = (title: string, tasks: string[], data: any, startY: number) => {
             const body = tasks.map(task => {
@@ -258,7 +248,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
         
         const pageCount = pdf.internal.getNumberOfPages();
-        for (let i = 2; i <= pageCount; i++) {
+        for (let i = 1; i <= pageCount; i++) {
             pdf.setPage(i);
             addPageContent({ pageNumber: i });
         }
