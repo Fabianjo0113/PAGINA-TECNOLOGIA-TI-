@@ -25,7 +25,7 @@ export function ElabHeader() {
         <header className="container mx-auto px-4">
             <div className="flex items-center justify-between gap-4">
               <Link href="/elab">
-                  <Image src="https://i.ibb.co/Xx4Rxfb2/logo.png" alt="e-lab logo" width={120} height={40} className="object-contain" data-ai-hint="logo company" />
+                  <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="e-lab logo" width={120} height={40} className="object-contain" data-ai-hint="logo company" />
               </Link>
               <form onSubmit={handleSearch} className="flex-grow max-w-2xl relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
