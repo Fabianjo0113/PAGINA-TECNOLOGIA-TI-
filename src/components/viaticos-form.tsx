@@ -37,7 +37,7 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: ComboboxOption[] }) => {
-    const { control, setValue, watch } = useFormContext<ViaticosData>();
+    const { control, setValue, watch, trigger } = useFormContext<ViaticosData>();
     
     const itemData = watch(`items.${index}`);
     const {origen, destino, fechaSalida, fechaRetorno} = itemData;
@@ -56,6 +56,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             setValue(`items.${index}.transporteUrbano`, 0);
             setValue(`items.${index}.viaticoPernoctado`, 0);
             setValue(`items.${index}.alimentacion`, 0);
+            trigger('items'); // Force re-render of total
             return;
         }
         
@@ -80,13 +81,17 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             newAlimentacion = alimentacionRate * (days - 1);
         }
         
-        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal);
-        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar);
-        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano);
-        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado);
-        setValue(`items.${index}.alimentacion`, newAlimentacion);
+        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldValidate: true });
+        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldValidate: true });
+        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldValidate: true });
+        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldValidate: true });
+        setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldValidate: true });
 
-    }, [origen, destino, fechaSalida, fechaRetorno, index, setValue]);
+        // This is key: trigger validation/re-render for the whole array
+        // to make sure the final sum updates.
+        trigger('items');
+
+    }, [origen, destino, fechaSalida, fechaRetorno, index, setValue, trigger]);
 
     useEffect(() => {
         calculateRates();
