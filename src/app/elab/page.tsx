@@ -66,8 +66,8 @@ export default function ElabStorePage() {
   }
 
   return (
-    <div className="w-full">
-      <header className="relative w-full bg-gradient-to-b from-yellow-300 to-background pb-8">
+    <div className="w-full space-y-8">
+       <header className="relative w-full bg-gradient-to-b from-yellow-300 to-background pb-8 rounded-lg overflow-hidden">
          <div className="relative">
              <Carousel
                 opts={{ loop: true }}
@@ -76,7 +76,7 @@ export default function ElabStorePage() {
                 <CarouselContent>
                     {promoImages.map((img, index) => (
                         <CarouselItem key={index}>
-                            <div className="aspect-[16/6] relative w-full overflow-hidden rounded-lg">
+                            <div className="aspect-[16/6] relative w-full overflow-hidden">
                                 <Image
                                     src={img.src}
                                     alt={img.alt}
@@ -108,7 +108,7 @@ export default function ElabStorePage() {
          </div>
       </header>
       
-      <div className="w-full space-y-8 px-4 sm:px-6 lg:px-8 -mt-8">
+      <div className="w-full space-y-8">
        <section>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-2xl font-bold">Recomendados</h2>
