@@ -36,7 +36,6 @@ const menuItems: MenuItem[] = [
 ];
 
 const promoImages = [
-    { src: 'https://i.ibb.co/99f33NdZ/descarga-5.png', alt: 'Promo Banner 1' },
     { src: 'https://i.ibb.co/Z6S5BpKJ/descarga-6.png', alt: 'Promo Banner 2' },
     { src: 'https://i.ibb.co/VY36T80X/dell-banner-4.png', alt: 'Promo Banner 3' },
 ];
@@ -77,9 +76,7 @@ export default function MainMenuPage() {
     }
 
     return (
-        <div
-            className="w-full min-h-full flex flex-col items-center justify-center"
-        >
+        <div>
             <header 
                 className="relative w-full overflow-hidden h-64 flex flex-col justify-center items-center text-white p-4"
             >
