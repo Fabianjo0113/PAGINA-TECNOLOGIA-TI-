@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -16,31 +17,9 @@ import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { lideresDeProceso } from '@/lib/viaticos-data';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
-
-const lideresDeProceso = [
-  {
-    nombre: 'DIANA CAROLINA GIRALDO ROSERO',
-    cargo: 'COORDINADOR DE SOPORTE',
-    area: 'GERENCIA DE TI',
-  },
-  {
-    nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ',
-    cargo: 'ASISTENTE ADMINISTRATIVO',
-    area: 'ADMINISTRATIVA',
-  },
-  {
-    nombre: 'NARVAEZ SAENZ ANGELA ESTHER',
-    cargo: 'COORDINADORA REGIONAL BSUR',
-    area: 'SERVICIOS',
-  },
-  {
-    nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES',
-    cargo: 'ANALISTA DE OPERACIONES',
-    area: 'OPERACIONES',
-  },
-];
 
 
 export default function PerfilPage() {

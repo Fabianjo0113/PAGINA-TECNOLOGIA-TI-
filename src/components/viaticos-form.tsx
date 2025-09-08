@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, viaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findInventarioByCedula } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -62,6 +62,9 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         const days = differenceInCalendarDays(endDate, startDate) + 1;
         const nights = days > 0 ? days - 1 : 0;
         const [pernoctadoRate, sinPernoctarRate, transporteIntermunicipalRate] = rates;
+        
+        const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+        const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
 
         let newTransporteIntermunicipal = transporteIntermunicipalRate || 0;
         let newViaticosSinPernoctar = 0;
@@ -69,30 +72,20 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         let newViaticoPernoctado = 0;
         let newAlimentacion = 0;
 
-        const isMagangueTiquisio = (origen.toUpperCase() === 'MAGANGUE' && destino.toUpperCase() === 'TIQUISIO') || (origen.toUpperCase() === 'TIQUISIO' && destino.toUpperCase() === 'MAGANGUE');
-
-        if (isMagangueTiquisio) {
-            newTransporteIntermunicipal = (transporteIntermunicipalRate || 0) / 2;
-            if (days === 1) {
-                newViaticosSinPernoctar = 30000;
-            } else {
-                newTransporteUrbano = 10000 * (days - 1);
-                newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-                newAlimentacion = 30000 * (days - 1);
-            }
-        } else {
-            if (days === 1) {
-                newViaticosSinPernoctar = sinPernoctarRate || 0;
-            } else if (days > 1) {
-                newViaticoPernoctado = (pernoctadoRate || 0) * nights;
-            }
+        if (days === 1) {
+            newViaticosSinPernoctar = sinPernoctarRate || 0;
+        } else if (days > 1) {
+            newViaticoPernoctado = (pernoctadoRate || 0) * nights;
+            newTransporteUrbano = transporteUrbanoRate * (days - 1);
+            newAlimentacion = alimentacionRate * (days - 1);
         }
-
+        
         setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal);
         setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar);
         setValue(`items.${index}.transporteUrbano`, newTransporteUrbano);
         setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado);
         setValue(`items.${index}.alimentacion`, newAlimentacion);
+
     }, [origen, destino, fechaSalida, fechaRetorno, index, setValue]);
 
     useEffect(() => {

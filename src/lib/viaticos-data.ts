@@ -1,5 +1,28 @@
 
 
+export const lideresDeProceso = [
+  {
+    nombre: 'DIANA CAROLINA GIRALDO ROSERO',
+    cargo: 'COORDINADOR DE SOPORTE',
+    area: 'GERENCIA DE TI',
+  },
+  {
+    nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ',
+    cargo: 'ASISTENTE ADMINISTRATIVO',
+    area: 'ADMINISTRATIVA',
+  },
+  {
+    nombre: 'NARVAEZ SAENZ ANGELA ESTHER',
+    cargo: 'COORDINADORA REGIONAL BSUR',
+    area: 'SERVICIOS',
+  },
+  {
+    nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES',
+    cargo: 'ANALISTA DE OPERACIONES',
+    area: 'OPERACIONES',
+  },
+];
+
 export const nomenclatureData = [
     { item: 1, cargo: "ANALISTA DE TI", nom: "ANA-DTI" },
     { item: 2, cargo: "ANALISTA DE CONTABILIDAD", nom: "ANA-CON" },
@@ -294,25 +317,6 @@ export const regionalData = [
   { departamento: 'MAGDALENA', municipio: 'ZAPAYAN', nom: 'ZPY' },
 ];
 
-export const auxiliaresPorRegional: Record<string, string> = {
-    'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
-    'SUCRE': 'Jose Gregorio Dominguez Madera',
-    'BOLIVAR SUR': 'Fabian Jose Carbal Gonzalez',
-    'BOLIVAR CENTRO': 'Kevin Andres Julio Ramos',
-    'BOLIVAR NORTE': 'Luis Angel Chiquillo Ruiz',
-    'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
-    'CORDOBA BAJO SINU': 'Jairo David Ayala Parra',
-    'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
-    'MAGDALENA': 'Elkin Damian Gomez Fuentes',
-};
-
-export const lideresDeProceso = [
-  { nombre: 'DIANA CAROLINA GIRALDO ROSERO', cargo: 'COORDINADOR DE SOPORTE', area: 'GERENCIA DE TI' },
-  { nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ', cargo: 'ASISTENTE ADMINISTRATIVO', area: 'ADMINISTRATIVA' },
-  { nombre: 'NARVAEZ SAENZ ANGELA ESTHER', cargo: 'COORDINADORA REGIONAL BSUR', area: 'SERVICIOS' },
-  { nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES', cargo: 'ANALISTA DE OPERACIONES', area: 'OPERACIONES' },
-];
-
 export const viaticosData = [
   // BOLIVAR NORTE
   { municipio: "CARTAGENA", section: "BOLIVAR NORTE", cartagena: [], barranquilla: [150000, 110000, 140000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 180000], sincelejo: [150000, 110000, 160000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 180000] },
@@ -486,6 +490,7 @@ export function getViaticoRates(municipioDestino: string, ciudadOrigen: string):
         return null; // Origin is not a main hub, no rates available from it.
     }
 
+    // Find the row for the destination municipality in the data
     const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
     if (!entry) {
         return null; // Destination municipality not found in the rate table.
@@ -508,3 +513,15 @@ export function getViaticoRates(municipioDestino: string, ciudadOrigen: string):
 
     return null;
 }
+
+export const auxiliaresPorRegional: { [key: string]: string } = {
+    'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
+    'MAGDALENA': 'Elkin Damian Gomez Fuentes',
+    'BOLIVAR NORTE': 'Luis Angel Chiquillo Ruiz',
+    'BOLIVAR CENTRO': 'Kevin Andres Julio Ramos',
+    'BOLIVAR SUR': 'Fabian Jose Carbal Gonzalez',
+    'CORDOBA BAJO SINU': 'Jairo David Ayala Parra',
+    'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
+    'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
+    'SUCRE': 'Jose Gregorio Dominguez Madera',
+};
