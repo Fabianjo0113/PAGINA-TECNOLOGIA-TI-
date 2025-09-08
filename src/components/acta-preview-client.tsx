@@ -160,7 +160,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             ],
           ],
           theme: 'grid',
-          styles: { ...tableStyles, cellPadding: 0.5 },
+          styles: { ...tableStyles, cellPadding: 0.5, fontSize: 8 },
           didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
         y = pdf.autoTable.previous.finalY + 3;
@@ -176,21 +176,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         if (equiposBody.length > 0) {
             pdf.autoTable({
                 startY: y, theme: 'grid',
-                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center' } }]],
-                body: equiposBody, styles: tableStyles, headStyles: headStyles,
+                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center', fontSize: 8 } }]],
+                body: equiposBody, styles: { ...tableStyles, fontSize: 8 }, headStyles: headStyles,
                 didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
             });
             y = pdf.autoTable.previous.finalY;
         }
 
         const componentesBody = [
-          ComponentesEnum.map(comp => ({ content: `${comp}: ${acta.componentes?.[comp] ? 'X' : ''}`, styles: { halign: 'center' }})),
-          [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length, styles: { cellPadding: 1, minCellHeight: 10 } }]
+          ComponentesEnum.map(comp => ({ content: `${comp}: ${acta.componentes?.[comp] ? 'X' : ''}`, styles: { halign: 'center', fontSize: 7 }})),
+          [{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: ComponentesEnum.length, styles: { cellPadding: 1, minCellHeight: 10, fontSize: 8 } }]
         ];
 
         pdf.autoTable({
             startY: y, theme: 'grid',
-            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { ...headStyles, halign: 'center' } }]],
+            head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { ...headStyles, halign: 'center', fontSize: 8 } }]],
             body: componentesBody, styles: { ...tableStyles },
              didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
@@ -206,10 +206,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             pdf.autoTable({
                 startY: startY,
                 head: [
-                    [{ content: title, colSpan: 3, styles: { ...headStyles, halign: 'center' } }],
-                    [{ content: 'Descripción', styles: headStyles }, { content: 'APLICA', styles: headStyles }, { content: 'NO APLICA', styles: headStyles }]
+                    [{ content: title, colSpan: 3, styles: { ...headStyles, halign: 'center', fontSize: 8 } }],
+                    [{ content: 'Descripción', styles: { ...headStyles, fontSize: 8 } }, { content: 'APLICA', styles: { ...headStyles, fontSize: 8 } }, { content: 'NO APLICA', styles: { ...headStyles, fontSize: 8 } }]
                 ],
-                body: body, theme: 'grid', styles: tableStyles, headStyles: headStyles,
+                body: body, theme: 'grid', styles: { ...tableStyles, fontSize: 7 }, headStyles: headStyles,
                 columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
                 margin: { left: margin, right: margin },
                 didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
@@ -224,8 +224,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         pdf.autoTable({
             startY: y,
-            head: [[{ content: 'OBSERVACIONES', styles: { ...headStyles } }]],
-            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
+            head: [[{ content: 'OBSERVACIONES', styles: { ...headStyles, fontSize: 8 } }]],
+            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top', fontSize: 8 } }]],
             theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin },
             didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
