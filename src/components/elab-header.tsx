@@ -21,7 +21,7 @@ export function ElabHeader() {
   };
 
   return (
-    <div className="bg-lime-300 pt-2 shadow-inner mb-8">
+    <div className="bg-gradient-to-r from-blue-700 to-green-400 pt-2 shadow-inner mb-8">
         <header className="container mx-auto px-4">
             <div className="flex items-center justify-between gap-4">
               <Link href="/elab">
@@ -36,7 +36,7 @@ export function ElabHeader() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </form>
-               <div className="hidden md:flex items-center gap-2 text-sm">
+               <div className="hidden md:flex items-center gap-2 text-sm text-white">
                   <MapPin className="h-5 w-5" />
                   <div>
                       <p className="text-xs">Enviar a</p>
@@ -44,13 +44,13 @@ export function ElabHeader() {
                   </div>
                </div>
             </div>
-            <nav className="mt-2 flex items-center justify-between text-xs text-gray-600">
+            <nav className="mt-2 flex items-center justify-between text-xs text-gray-200">
               <div className="flex items-center gap-4">
-                  <Link href="/elab" className="hover:text-black">Categorías</Link>
-                  <Link href="/admin/elab/orders" className="hover:text-black">Mis Pedidos</Link>
+                  <Link href="/elab" className="hover:text-white">Categorías</Link>
+                  <Link href="/admin/elab/orders" className="hover:text-white">Mis Pedidos</Link>
               </div>
               <div className="flex items-center gap-4">
-                  <Link href="/perfil" className="hover:text-black">Mi Perfil</Link>
+                  <Link href="/perfil" className="hover:text-white">Mi Perfil</Link>
               </div>
             </nav>
         </header>
