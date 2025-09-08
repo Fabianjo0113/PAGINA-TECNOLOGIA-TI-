@@ -109,22 +109,22 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         // Recreate the top section with precision
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
-        const year = format(date, "yyyy").split('');
-        const month = format(date, "MM").split('');
-        const day = format(date, "dd").split('');
+        const year = format(date, "yyyy");
+        const month = format(date, "MM");
+        const day = format(date, "dd");
 
         (pdf as any).autoTable({
             startY: yPos,
             body: [
                 [
                     {
-                        content: '', // Empty cell for the left column content
-                        colSpan: 8,
+                        content: '', // Placeholder for left column (date info)
+                        colSpan: 5, // Approximate span for left side
                         styles: { cellPadding: 0, lineWidth: 0 }
                     },
                     {
-                        content: '', // Empty cell for the right column content
-                        colSpan: 10,
+                        content: '', // Placeholder for right column (user info)
+                        colSpan: 12, // Approximate span for right side
                         styles: { cellPadding: 0, lineWidth: 0 }
                     }
                 ]
@@ -134,44 +134,56 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             theme: 'plain',
             didDrawCell: (data) => {
                 if (data.section === 'body' && data.cell.raw === '') {
+                    const baseOptions = {
+                        theme: 'grid' as const,
+                        styles: { lineWidth: 0.1, lineColor: 0, fontSize: 7, cellPadding: 0.5 },
+                        headStyles: { fillColor: [220, 220, 220], textColor: 0, fontStyle: 'bold', halign: 'center' as const, cellPadding: 0.5 },
+                        bodyStyles: { halign: 'center' as const },
+                    };
+
                     if (data.column.index === 0) { // Left column for date
                         const leftTableOptions = {
+                            ...baseOptions,
+                            startY: data.cell.y,
+                            margin: { left: data.cell.x + data.cell.padding('left') },
                             body: [
-                                [
-                                    { content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', halign: 'center', fillColor: [220, 220, 220] } },
-                                    { content: 'AÑO' }, { content: 'MES' }, { content: 'DIA' }
-                                ],
-                                [
-                                    ...year.map(d => ({content: d})), 
-                                    ...month.map(d => ({content: d})), 
-                                    ...day.map(d => ({content: d})),
-                                ],
-                                [
-                                    { content: 'Semestre', styles: { fillColor: [220, 220, 220] } },
-                                    { content: acta.semestre || '', colSpan: 3 }
-                                ]
-                            ],
-                            bodyStyles: { fontSize: 7, cellPadding: 0.5, halign: 'center' },
-                            headStyles: { fillColor: [220, 220, 220], textColor: 0, fontSize: 7, halign: 'center', cellPadding: 0.5 },
-                            theme: 'grid',
-                            styles: { lineWidth: 0.1, lineColor: 0 },
-                            tableWidth: 'wrap',
+                                [{ content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', halign: 'center', fillColor: [220, 220, 220] } },
+                                 { content: 'AÑO' }, { content: 'MES' }, { content: 'DIA' }],
+                                [year, month, day],
+                                [{ content: 'Semestre', styles: { fillColor: [220, 220, 220] } }, { content: acta.semestre || '', colSpan: 3 }]
+                            ]
                         };
-                        (pdf as any).autoTable({ ...leftTableOptions, startY: data.cell.y, margin: { left: data.cell.x + data.cell.padding('left') } });
-
-                    } else if (data.column.index === 8) { // Right column for user info
+                        (pdf as any).autoTable(leftTableOptions);
+                    } else if (data.column.index === 5) { // Right column for user info
                         const rightTableOptions = {
-                            body: [
-                                ['Nombre de Usuario:', acta.nombreUsuario || '', 'Cédula:', acta.cedula || ''],
-                                ['Cargo:', acta.cargo || '', 'Nivel:', acta.nivel || ''],
-                                ['Sede:', acta.sede || '', 'Piso:', acta.piso || '', 'Tel:', acta.tel || ''],
+                            ...baseOptions,
+                            startY: data.cell.y,
+                            margin: { left: data.cell.x + data.cell.padding('left') },
+                             body: [
+                                [
+                                    { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', halign: 'left' } },
+                                    { content: acta.nombreUsuario || '', colSpan: 3, styles: { halign: 'left' } },
+                                    { content: 'Cédula:', styles: { fontStyle: 'bold', halign: 'left' } },
+                                    { content: acta.cedula || '', colSpan: 2, styles: { halign: 'left' } }
+                                ],
+                                [
+                                    { content: 'Cargo:', styles: { fontStyle: 'bold', halign: 'left' } },
+                                    { content: acta.cargo || '', colSpan: 3, styles: { halign: 'left' } },
+                                    { content: 'Nivel:', styles: { fontStyle: 'bold', halign: 'left' } },
+                                    { content: acta.nivel || '', colSpan: 2, styles: { halign: 'left' } }
+                                ],
+                                [
+                                    { content: 'Sede:', styles: { fontStyle: 'bold', halign: 'left' } },
+                                    { content: acta.sede || '', colSpan: 2, styles: { halign: 'left' } },
+                                    { content: 'Piso:', styles: { fontStyle: 'bold', halign: 'left' } },
+                                    { content: acta.piso || '', styles: { halign: 'left' } },
+                                    { content: 'Tel:', styles: { fontStyle: 'bold', halign: 'left' } },
+                                    { content: acta.tel || '', styles: { halign: 'left' } }
+                                ],
                             ],
-                            bodyStyles: { fontSize: 7, cellPadding: 1 },
-                            columnStyles: { 0: { fontStyle: 'bold', cellWidth: 25, fillColor: [220, 220, 220] }, 2: { fontStyle: 'bold', cellWidth: 15, fillColor: [220, 220, 220] }, 4: { fontStyle: 'bold', cellWidth: 8, fillColor: [220, 220, 220] } },
-                            theme: 'grid',
-                            styles: { lineWidth: 0.1, lineColor: 0 },
+                            columnStyles: { 0: { cellWidth: 25 }, 2: {cellWidth: 15}, 4: {cellWidth: 10}, 6: {cellWidth: 10}}
                         };
-                         (pdf as any).autoTable({ ...rightTableOptions, startY: data.cell.y, margin: { left: data.cell.x + data.cell.padding('left') } });
+                         (pdf as any).autoTable(rightTableOptions);
                     }
                 }
             },
