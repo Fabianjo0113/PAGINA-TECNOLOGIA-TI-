@@ -87,9 +87,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             format: 'letter'
         }) as jsPDFWithAutoTable;
 
-        const margin = 10;
+        const margin = { top: 10, right: 10, bottom: 10, left: 10 };
         const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
         
         const [headerImgBase64, footerImgBase64, firmaRecibiImg, firmaEntregaImg] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
@@ -98,135 +97,188 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             fetchImageAsBase64(acta.firmaEntregaFirma || '')
         ]);
         
-        const addPageContent = (didDrawPage: any) => {
-             let headerPdfHeight = 0;
-             if (headerImgBase64) {
+        const addPageContent = async () => {
+            if (headerImgBase64) {
                 const headerImgProps = pdf.getImageProperties(headerImgBase64);
                 const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-                headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
-                pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin*2, headerPdfHeight);
+                const headerPdfWidth = pageWidth - margin.left - margin.right;
+                const headerPdfHeight = headerPdfWidth * headerAspectRatio;
+                pdf.addImage(headerImgBase64, 'PNG', margin.left, 5, headerPdfWidth, headerPdfHeight);
+                
+                pdf.setFontSize(8);
+                const titleYPosition = 5 + headerPdfHeight - 2; 
+                pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, titleYPosition, { align: 'center' });
             }
-            
-            pdf.setFontSize(8);
-            const titleYPosition = 5 + headerPdfHeight + 2; // Position below header with a small gap
-            pdf.text('FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2', pageWidth / 2, titleYPosition, { align: 'center' });
-            
+
             if (footerImgBase64) {
-                const footerImgProps = pdf.getImageProperties(footerImgBase64);
-                const footerAspectRatio = footerImgProps.height / footerImgProps.width;
-                const footerPdfWidth = pageWidth - margin * 2;
-                const footerPdfHeight = footerPdfWidth * footerAspectRatio;
-                const footerY = pageHeight - footerPdfHeight - 5;
-                pdf.addImage(footerImgBase64, 'PNG', margin, footerY, footerPdfWidth, footerPdfHeight);
+                const pageCount = pdf.internal.getNumberOfPages();
+                for (let i = 1; i <= pageCount; i++) {
+                    pdf.setPage(i);
+                    const footerImgProps = pdf.getImageProperties(footerImgBase64);
+                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                    const footerPdfWidth = pageWidth - margin.left - margin.right;
+                    const footerPdfHeight = footerPdfWidth * footerAspectRatio;
+                    pdf.addImage(footerImgBase64, 'PNG', margin.left, pdf.internal.pageSize.getHeight() - footerPdfHeight - 5, footerPdfWidth, footerPdfHeight);
+                }
             }
         };
+
+        await addPageContent();
+        let y = 35;
         
-        addPageContent({ pageNumber: 1 });
-        let y = 35; 
-        
-        const infoBody = [
-          [
-            { content: 'FECHA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', valign: 'middle', halign: 'center' }, rowSpan: 2 },
-            { content: 'AÑO', styles: { fontStyle: 'bold', halign: 'center', fillColor: '#EAEAEA' } },
-            { content: 'MES', styles: { fontStyle: 'bold', halign: 'center', fillColor: '#EAEAEA' } },
-            { content: 'DIA', styles: { fontStyle: 'bold', halign: 'center', fillColor: '#EAEAEA' } },
-            { content: `Nombre de Usuario: ${acta.nombreUsuario || ''}`, colSpan: 6, styles: { fontStyle: 'bold' } },
-            { content: `Cédula: ${acta.cedula || ''}`, colSpan: 2, styles: { fontStyle: 'bold' } },
-          ],
-          [
-            { content: acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'yyyy') : '', styles: { halign: 'center' } },
-            { content: acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'MM') : '', styles: { halign: 'center' } },
-            { content: acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd') : '', styles: { halign: 'center' } },
-            { content: `Cargo: ${acta.cargo || ''}`, colSpan: 6, styles: { fontStyle: 'bold' } },
-            { content: `Nivel: ${acta.nivel || ''}`, colSpan: 2, styles: { fontStyle: 'bold' } },
-          ],
-           [
-            { content: 'Semestre', styles: { fontStyle: 'bold', halign: 'center', valign: 'middle', fillColor: '#EAEAEA' } },
-            { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } },
-            { content: `Sede: ${acta.sede || ''}`, colSpan: 4, styles: { fontStyle: 'bold' } },
-            { content: `Piso: ${acta.piso || ''}`, colSpan: 2, styles: { fontStyle: 'bold' } },
-            { content: `Tel: ${acta.tel || ''}`, colSpan: 2, styles: { fontStyle: 'bold' } },
-           ]
+        // --- General Info ---
+        const fechaData = [
+            [{ content: 'FECHA', styles: { fontStyle: 'bold', halign: 'center' }, rowSpan: 2 }, 'AÑO', 'MES', 'DIA'],
+            [
+                acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'yyyy') : '',
+                acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'MM') : '',
+                acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'dd') : '',
+            ],
+            [{ content: 'Semestre', styles: { fontStyle: 'bold' } }, { content: acta.semestre || '', colSpan: 3 }],
         ];
-
-        pdf.autoTable({
-          startY: y,
-          body: infoBody,
-          theme: 'grid',
-          styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 10, valign: 'middle' },
-          columnStyles: {
-              0: { cellWidth: 35 }, 1: { cellWidth: 15 }, 2: { cellWidth: 15 }, 3: { cellWidth: 15 },
-              4: { cellWidth: 'auto' }, 5: { cellWidth: 'auto' }, 6: { cellWidth: 'auto' }, 7: { cellWidth: 'auto' }, 8: { cellWidth: 'auto' }, 9: { cellWidth: 'auto' },
-              10: { cellWidth: 'auto' }, 11: { cellWidth: 'auto' }
-          }
-        });
-        y = pdf.autoTable.previous.finalY + 2;
-
-
-        const tableBody = [];
-        tableBody.push([{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }]);
-        (acta.equipos || []).forEach(eq => {
-            tableBody.push([ { content: `${eq.tipo.replace(/_/g, ' ')}:` }, { content: `Modelo: ${eq.modelo || ''}` }, { content: `Serial: ${eq.serial || ''}` }, { content: `Placa: ${eq.placa || ''}` } ]);
-        });
-        const componentesText = ComponentesEnum.map(comp => `${comp}: ${acta.componentes?.[sanitizeTaskKey(comp)] ? 'X' : '☐'}`).join('   ');
-        tableBody.push([{ content: componentesText, colSpan: 4, styles: { fontSize: 7, fontStyle: 'bold' } }]);
-        tableBody.push([{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || 'NINGUNA'}`, colSpan: 4, styles: { minCellHeight: 10, valign: 'top' } }]);
         
-        const createTaskSection = (title: string, tasks: string[], data: any) => {
-            tableBody.push([{ content: title, colSpan: 4, styles: { fontStyle: 'bold', fillColor: '#333333', textColor: '#FFFFFF', halign: 'center' } }]);
-            tableBody.push([{ content: 'Descripción', styles: { fontStyle: 'bold', fillColor: '#EAEAEA' } }, { content: 'APLICA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }, { content: 'NO APLICA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }]);
-            tasks.forEach(task => {
-                const key = sanitizeTaskKey(task);
-                tableBody.push([ task, { content: data[key]?.aplica ? 'X' : '', styles: { halign: 'center' } }, { content: data[key]?.noAplica ? 'X' : '', styles: { halign: 'center' } } ]);
-            });
-        };
-
-        createTaskSection('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
-        createTaskSection('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
-        createTaskSection('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
-        createTaskSection('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
-
-        tableBody.push([{ content: 'OBSERVACIONES', colSpan: 4, styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'left' } }]);
-        tableBody.push([{ content: acta.observaciones || 'Sin observaciones.', colSpan: 4, styles: { minCellHeight: 20, valign: 'top' } }]);
-        
-
-        pdf.autoTable({
-            startY: y,
-            body: tableBody,
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 10, valign: 'middle' },
-            columnStyles: { 0: { cellWidth: 120 }, 1: { cellWidth: 25 }, 2: { cellWidth: 25 }, 3: { cellWidth: 'auto' } },
-            didDrawPage: (data) => { if (data.pageNumber > 1) addPageContent(data) }
-        });
-
-        y = pdf.autoTable.previous.finalY + 5;
+        const userInfoData = [
+            [`Nombre de Usuario: ${acta.nombreUsuario || ''}`, `Cédula: ${acta.cedula || ''}`],
+            [`Cargo: ${acta.cargo || ''}`, `Nivel: ${acta.nivel || ''}`],
+            [`Sede: ${acta.sede || ''}`, `Piso: ${acta.piso || ''}`, `Tel: ${acta.tel || ''}`],
+        ];
 
         pdf.autoTable({
             startY: y,
             body: [
                 [
-                    { content: 'Recibí a conformidad:', styles: { fontStyle: 'bold', valign: 'bottom' } },
-                    { content: 'Entrega a conformidad:', styles: { fontStyle: 'bold', valign: 'bottom' } },
+                    {
+                        content: '',
+                        styles: {
+                            cellPadding: 0,
+                            cellWidth: 80,
+                            lineWidth: 0,
+                        },
+                        hook: (data) => {
+                            pdf.autoTable({
+                                body: fechaData,
+                                startY: data.cell.y,
+                                margin: { left: data.cell.x },
+                                tableWidth: 80,
+                                theme: 'grid',
+                                styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+                            });
+                        },
+                    },
+                    {
+                        content: '',
+                        styles: {
+                            cellPadding: 0,
+                            cellWidth: 116,
+                            lineWidth: 0,
+                        },
+                        hook: (data) => {
+                            pdf.autoTable({
+                                body: userInfoData,
+                                startY: data.cell.y,
+                                margin: { left: data.cell.x },
+                                tableWidth: 116,
+                                theme: 'grid',
+                                styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+                            });
+                        },
+                    },
                 ],
-                [
-                    { content: firmaRecibiImg ? { image: firmaRecibiImg, width: 40, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
-                    { content: firmaEntregaImg ? { image: firmaEntregaImg, width: 40, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
-                ],
-                [
-                    { content: `\n${acta.firmaRecibiNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'bottom' } },
-                    { content: `\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'bottom' } },
-                ]
             ],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 2 }, margin: {left: margin, right: margin},
-             didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
+            theme: 'plain',
+            styles: {
+                cellPadding: 0
+            }
+        });
+        
+        y = pdf.autoTable.previous.finalY + 2;
+        
+        // --- Equipos y Componentes ---
+        const equiposBody = [
+          [{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }]
+        ];
+        (acta.equipos || []).forEach(eq => {
+            equiposBody.push([
+                `${eq.tipo.replace(/_/g, ' ')}:`,
+                `Modelo: ${eq.modelo || ''}`,
+                `Serial: ${eq.serial || ''}`,
+                `Placa: ${eq.placa || ''}`
+            ]);
+        });
+        const componentesText = ComponentesEnum.map(comp => `${comp}: ${acta.componentes?.[sanitizeTaskKey(comp)] ? 'X' : ''}`).join('   ');
+        equiposBody.push([{ content: componentesText, colSpan: 4, styles: { fontSize: 7, fontStyle: 'bold' } }]);
+        equiposBody.push([{ content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: 4, styles: { minCellHeight: 10, valign: 'top' } }]);
+
+        pdf.autoTable({
+            startY: y,
+            body: equiposBody,
+            theme: 'grid',
+            styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+        });
+        y = pdf.autoTable.previous.finalY;
+
+        // --- Checklists ---
+        const createTaskSection = (title: string, tasks: string[], data: any) => {
+            const head = [[{ content: title, colSpan: 3, styles: { fontStyle: 'bold', fillColor: '#333333', textColor: '#FFFFFF', halign: 'center' } }]];
+            const body = tasks.map(task => {
+                const key = sanitizeTaskKey(task);
+                return [
+                    task,
+                    { content: data[key]?.aplica ? 'X' : '', styles: { halign: 'center' } },
+                    { content: data[key]?.noAplica ? 'X' : '', styles: { halign: 'center' } },
+                ];
+            });
+            const headDesc = [[
+                { content: 'Descripción', styles: { fontStyle: 'bold', fillColor: '#EAEAEA' } },
+                { content: 'APLICA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } },
+                { content: 'NO APLICA', styles: { fontStyle: 'bold', fillColor: '#EAEAEA', halign: 'center' } }
+            ]];
+            
+            pdf.autoTable({
+                startY: y,
+                head: head.concat(headDesc),
+                body: body,
+                theme: 'grid',
+                styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+                columnStyles: { 0: { cellWidth: 154 }, 1: { cellWidth: 21 }, 2: { cellWidth: 21 } },
+                didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent() }
+            });
+            y = pdf.autoTable.previous.finalY;
+        };
+        
+        createTaskSection('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
+        createTaskSection('CONECTIVIDAD - DATACENTER', conectividadTasksList, acta.conectividadTasks);
+        createTaskSection('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
+        createTaskSection('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
+
+        // --- Observaciones & Signatures ---
+        pdf.autoTable({
+            startY: y,
+            body: [[{ content: 'OBSERVACIONES', colSpan: 2, styles: { fontStyle: 'bold', fillColor: '#EAEAEA' } }]],
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent() }
+        });
+        y = pdf.autoTable.previous.finalY;
+        pdf.autoTable({
+            startY: y,
+            body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent() }
+        });
+        y = pdf.autoTable.previous.finalY + 5;
+        
+        pdf.autoTable({
+            startY: y,
+            body: [
+                [{ content: firmaRecibiImg ? { image: firmaRecibiImg, width: 60, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center' } }, { content: firmaEntregaImg ? { image: firmaEntregaImg, width: 60, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center' } }],
+                [{ content: `Recibí a conformidad:\n${acta.firmaRecibiNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'top' } }, { content: `Entrega a conformidad:\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'top' } }],
+            ],
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
+            didDrawPage: async (data) => { if (data.pageNumber > 1) await addPageContent() }
         });
 
-
-        const pageCount = pdf.internal.getNumberOfPages();
-        for (let i = 1; i <= pageCount; i++) {
-            pdf.setPage(i);
-            addPageContent({ pageNumber: i });
-        }
+        // Add footer to all pages again after content is added
+        await addPageContent();
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
@@ -280,3 +332,4 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     </div>
   );
 }
+
