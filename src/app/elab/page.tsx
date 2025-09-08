@@ -4,7 +4,7 @@
 import { getProducts } from '@/app/actions';
 import { ProductCard } from '@/components/product-card';
 import { Input } from '@/components/ui/input';
-import { ShoppingCart, Search, ArrowRight } from 'lucide-react';
+import { ShoppingCart, Search, ArrowRight, MapPin } from 'lucide-react';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import type { ProductData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
-import Fade from "embla-carousel-fade";
 import Link from 'next/link';
 
 const promoImages = [
@@ -27,12 +26,6 @@ export default function ElabStorePage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-
-  const fadePlugin = useRef(
-    Fade({
-        crossfade: true,
-    })
-  )
 
   useEffect(() => {
     async function fetchData() {
@@ -67,16 +60,49 @@ export default function ElabStorePage() {
 
   return (
     <div className="w-full space-y-8">
-       <header className="relative w-full bg-gradient-to-b from-yellow-300 to-background pb-8 rounded-lg overflow-hidden">
-         <div className="relative">
-             <Carousel
+      <div className="bg-yellow-300 pt-2 shadow-inner">
+          <header className="container mx-auto px-4">
+              <div className="flex items-center justify-between gap-4">
+                <Link href="/">
+                    <Image src="https://i.ibb.co/L5T5Tj2/image-20250331-220948.png" alt="e-lab logo" width={80} height={30} className="object-contain" />
+                </Link>
+                <div className="flex-grow max-w-2xl relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input 
+                      placeholder="Buscar productos, marcas y más..." 
+                      className="pl-10 h-10 rounded-md shadow-sm border-none focus-visible:ring-1 focus-visible:ring-primary"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                 <div className="hidden md:flex items-center gap-2 text-sm">
+                    <MapPin className="h-5 w-5" />
+                    <div>
+                        <p className="text-xs">Enviar a</p>
+                        <p className="font-semibold">Oficina Principal</p>
+                    </div>
+                 </div>
+              </div>
+              <nav className="mt-2 flex items-center justify-between text-xs text-gray-600">
+                <div className="flex items-center gap-4">
+                    <Link href="#" className="hover:text-black">Categorías</Link>
+                    <Link href="#" className="hover:text-black">Ofertas</Link>
+                    <Link href="/admin/elab/orders" className="hover:text-black">Mis Pedidos</Link>
+                </div>
+                <div className="flex items-center gap-4">
+                    <Link href="/perfil" className="hover:text-black">Mi Perfil</Link>
+                </div>
+              </nav>
+          </header>
+          <div className="mt-2">
+            <Carousel
                 opts={{ loop: true }}
-                plugins={[Autoplay({ delay: 5000 }), fadePlugin.current]}
+                plugins={[Autoplay({ delay: 5000 })]}
              >
                 <CarouselContent>
                     {promoImages.map((img, index) => (
                         <CarouselItem key={index}>
-                            <div className="aspect-[16/6] relative w-full overflow-hidden">
+                            <div className="aspect-[16/5] relative w-full overflow-hidden">
                                 <Image
                                     src={img.src}
                                     alt={img.alt}
@@ -89,26 +115,9 @@ export default function ElabStorePage() {
                 </CarouselContent>
             </Carousel>
          </div>
-         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4 text-center">
-              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.7)' }}>
-                e-lab Tienda Tecnológica
-              </h1>
-              <p className="mt-2 text-md sm:text-lg text-white/90" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
-                Tu fuente de partes y componentes.
-              </p>
-              <div className="mt-4 max-w-md mx-auto relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input 
-                  placeholder="Buscar productos..." 
-                  className="pl-10 h-12 rounded-full shadow-lg"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-         </div>
-      </header>
+      </div>
       
-      <div className="w-full space-y-8">
+      <div className="container mx-auto px-4 space-y-12">
        <section>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-2xl font-bold">Recomendados</h2>
@@ -116,7 +125,7 @@ export default function ElabStorePage() {
                 <Link href="#">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
             </Button>
           </div>
-          <Carousel opts={{ align: "start", loop: true }} className="w-full">
+          <Carousel opts={{ align: "start" }} className="w-full">
             <CarouselContent className="-ml-4">
                 {recommendedProducts.map((product, index) => (
                     <CarouselItem key={index} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">

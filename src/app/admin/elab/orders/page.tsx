@@ -50,7 +50,7 @@ export default function AdminOrdersPage() {
       setLoading(true);
       if (currentUser) {
         // Admins see all orders, other users only see their own.
-        const fetchedOrders = await getOrders(userIsAdmin ? null : currentUser.uid);
+        const fetchedOrders = await getOrders(userIsAdmin ? undefined : currentUser.uid);
         setOrders(fetchedOrders);
       } else {
         // Handle case where user is not logged in, though they shouldn't reach this page
