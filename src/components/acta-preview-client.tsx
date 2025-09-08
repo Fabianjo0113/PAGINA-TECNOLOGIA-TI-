@@ -120,47 +120,73 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         addPageContent({ pageNumber: 1 });
         let y = 35; 
-        const tableStyles = { fontSize: 7, cellPadding: 0.8, lineWidth: 0.1, lineColor: 0 };
+        const tableStyles = { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 };
         const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0, cellPadding: 1, fontSize: 8 };
         
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
+
+        // Main Header Table
+        const leftColumnWidth = (pageWidth - margin * 2) * 0.35;
+        const rightColumnWidth = (pageWidth - margin * 2) * 0.65;
+        
+        const fechaBody = [
+            [{ content: 'AÑO', styles: headStyles }, { content: 'MES', styles: headStyles }, { content: 'DIA', styles: headStyles }],
+            [
+              format(fechaMantenimiento, 'yyyy'),
+              format(fechaMantenimiento, 'MM'),
+              format(fechaMantenimiento, 'dd')
+            ],
+        ];
+
+        const leftColumnContent = [
+            [{ content: 'FECHA', rowSpan: 2, styles: { ...headStyles, halign: 'center', valign: 'middle' } },
+             { content: { body: fechaBody }, styles: { cellPadding: 0 }}],
+            [],
+            [{ content: 'Semestre', styles: headStyles }, { content: acta.semestre || '', colSpan: 3 }],
+        ];
+
+        const rightColumnContent = [
+            [{ content: 'Nombre de Usuario:', styles: headStyles }, { content: acta.nombreUsuario || '', colSpan: 3 }],
+            [{ content: 'Cargo:', styles: headStyles }, { content: acta.cargo || '', colSpan: 3 }],
+            [{ content: 'Sede:', styles: headStyles }, { content: acta.sede || '' }, { content: 'Piso:', styles: headStyles }, { content: acta.piso || '' }],
+            [{ content: 'Cédula:', styles: headStyles }, { content: acta.cedula || '', colSpan: 3 }],
+            [{ content: 'Nivel:', styles: headStyles }, { content: acta.nivel || '', colSpan: 3 }],
+            [{ content: 'Tel:', styles: headStyles }, { content: acta.tel || '', colSpan: 3 }],
+        ];
+
+        const finalRightBody = [
+           [{ content: rightColumnContent[0][0] }, { content: rightColumnContent[0][1] }, { content: 'Cédula:', styles: headStyles }, { content: acta.cedula || '' }],
+           [{ content: rightColumnContent[1][0] }, { content: rightColumnContent[1][1] }, { content: 'Nivel:', styles: headStyles }, { content: acta.nivel || '' }],
+           [{ content: rightColumnContent[2][0] }, { content: rightColumnContent[2][1] }, { content: 'Piso:', styles: headStyles }, { content: acta.piso || '' }],
+           [{ content: rightColumnContent[5][0], styles: { ...headStyles, cellWidth: 20 } }, { content: rightColumnContent[5][1], colSpan: 3 }],
+        ];
         
         pdf.autoTable({
           startY: y,
           body: [
             [
-              { content: 'FECHA', rowSpan: 2, styles: { ...headStyles, halign: 'center', valign: 'middle', cellWidth: 25 } },
-              { content: 'AÑO', styles: { ...headStyles, halign: 'center' } },
-              { content: 'MES', styles: { ...headStyles, halign: 'center' } },
-              { content: 'DIA', styles: { ...headStyles, halign: 'center' } },
-              { content: 'Nombre de Usuario:', styles: { ...headStyles, cellWidth: 35 } },
-              { content: acta.nombreUsuario || '', colSpan: 2 },
-              { content: 'Cédula:', styles: { ...headStyles, cellWidth: 15 } },
-              { content: acta.cedula || '', cellWidth: 25 }
-            ],
-            [
-              { content: format(fechaMantenimiento, 'yyyy'), styles: { halign: 'center' } },
-              { content: format(fechaMantenimiento, 'MM'), styles: { halign: 'center' } },
-              { content: format(fechaMantenimiento, 'dd'), styles: { halign: 'center' } },
-              { content: 'Cargo:', styles: headStyles },
-              { content: acta.cargo || '', colSpan: 2 },
-              { content: 'Nivel:', styles: headStyles },
-              { content: acta.nivel || '' }
-            ],
-            [
-              { content: 'Semestre', styles: headStyles },
-              { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } },
-              { content: 'Sede:', styles: headStyles },
-              { content: acta.sede || '', styles: { cellWidth: 'auto' } },
-              { content: 'Piso:', styles: { ...headStyles, cellWidth: 10 } },
-              { content: acta.piso || '', styles: { cellWidth: 10 } },
-              { content: `Tel: ${acta.tel || ''}`, colSpan: 1 }
-            ],
+                {
+                    content: {
+                        body: leftColumnContent,
+                        styles: { cellPadding: 0 }
+                    },
+                    styles: { cellWidth: leftColumnWidth, cellPadding: 0 }
+                },
+                {
+                    content: {
+                        body: finalRightBody,
+                        styles: { cellPadding: 1 }
+                    },
+                    styles: { cellWidth: rightColumnWidth, cellPadding: 0 }
+                },
+            ]
           ],
           theme: 'grid',
-          styles: { ...tableStyles, cellPadding: 0.5, fontSize: 8 },
+          styles: { ...tableStyles, cellPadding: 0 },
+          tableWidth: 'wrap',
           didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
+        
         y = pdf.autoTable.previous.finalY + 3;
         
         const equiposBody = (acta.equipos || []).map(eq => [
@@ -174,7 +200,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             pdf.autoTable({
                 startY: y, theme: 'grid',
                 head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center' } }]],
-                body: equiposBody, styles: { ...tableStyles }, headStyles: headStyles,
+                body: equiposBody, styles: { ...tableStyles, fontSize: 8 }, headStyles: headStyles,
                 didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
             });
             y = pdf.autoTable.previous.finalY;
@@ -188,7 +214,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         pdf.autoTable({
             startY: y, theme: 'grid',
             head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { ...headStyles, halign: 'center' } }]],
-            body: componentesBody, styles: { ...tableStyles },
+            body: componentesBody, styles: { ...tableStyles, fontSize: 8 },
              didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
         y = pdf.autoTable.previous.finalY + 3;
@@ -205,7 +231,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     [{ content: title, colSpan: 3, styles: { ...headStyles, halign: 'center' } }],
                     [{ content: 'Descripción', styles: headStyles }, { content: 'APLICA', styles: headStyles }, { content: 'NO APLICA', styles: headStyles }]
                 ],
-                body: body, theme: 'grid', styles: tableStyles, headStyles: headStyles,
+                body: body, theme: 'grid', styles: { ...tableStyles, fontSize: 8 }, headStyles: headStyles,
                 columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
                 margin: { left: margin, right: margin },
                 didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
@@ -222,7 +248,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             startY: y,
             head: [[{ content: 'OBSERVACIONES', styles: headStyles }]],
             body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
-            theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin },
+            theme: 'grid', styles: { ...tableStyles, fontSize: 8 }, margin: {left: margin, right: margin },
             didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
         y = pdf.autoTable.previous.finalY + 3;
@@ -243,7 +269,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     { content: `\n\n${acta.firmaEntregaNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'bottom' } },
                 ]
             ],
-            theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin},
+            theme: 'grid', styles: { ...tableStyles, fontSize: 8 }, margin: {left: margin, right: margin},
              didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
         
