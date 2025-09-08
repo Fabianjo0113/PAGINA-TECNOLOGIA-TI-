@@ -83,22 +83,21 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const margin = 15;
         const pageHeight = pdf.internal.pageSize.getHeight();
         const pageWidth = pdf.internal.pageSize.getWidth();
-        let headerHeight = 0;
         
-        const addHeader = () => {
-            const headerImgProps = pdf.getImageProperties(headerImageBase64);
-            const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-            const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
-            
-            pdf.addImage(headerImageBase64, 'PNG', margin, margin, pageWidth - margin * 2, headerPdfHeight);
-            
+        let headerHeight = 0;
+        const headerImgProps = pdf.getImageProperties(headerImageBase64);
+        const headerAspectRatio = headerImgProps.height / headerImgProps.width;
+        headerHeight = (pageWidth - margin * 2) * headerAspectRatio + 7;
+
+        const addHeader = (data: any) => {
+            pdf.addImage(headerImageBase64, 'PNG', margin, margin, pageWidth - margin * 2, headerHeight - 7);
             pdf.setFontSize(8).setFont("helvetica", "bold");
-            pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2", pageWidth / 2, margin + headerPdfHeight + 2, { align: 'center' });
-            
-            headerHeight = margin + headerPdfHeight + 5; 
+            pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2", pageWidth / 2, headerHeight - 3, { align: 'center' });
+            pdf.setFontSize(10).setFont("helvetica", "bold");
+            pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, headerHeight - 8, { align: 'right' });
         };
         
-        const addFooter = () => {
+        const addFooter = (data: any) => {
              if (pieDePaginaBase64) {
                 const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
                 const footerAspectRatio = footerImgProps.height / footerImgProps.width;
@@ -107,18 +106,15 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             }
         };
 
-        const autoTableConfig = {
+        const autoTableConfig: any = {
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             margin: { left: margin, right: margin, top: headerHeight },
             didDrawPage: (data: any) => {
-                addHeader();
-                addFooter();
+                addHeader(data);
+                addFooter(data);
             }
         };
-        
-        pdf.setFontSize(10).setFont("helvetica", "bold");
-        pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, headerHeight - 8, { align: 'right' });
         
         const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         const dateTableData = [[{content: 'AÑO', styles: {fontStyle: 'bold', halign: 'center'}}, {content: 'MES', styles: {fontStyle: 'bold', halign: 'center'}}, {content: 'DIA', styles: {fontStyle: 'bold', halign: 'center'}}], [format(date, 'yyyy'), format(date, 'MM'), format(date, 'dd')]];
@@ -145,16 +141,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             margin: { left: margin + 65, right: margin, top: headerHeight },
         });
 
-        let y = (pdf as any).lastAutoTable.finalY + 3;
+        const yAfterHeaders = (pdf as any).lastAutoTable.finalY;
 
         const equiposBody = Array.isArray(acta.equipos) && acta.equipos.length > 0 ? acta.equipos.map(eq => [{content: `${eq.tipo || ''}:`, styles: {fontStyle: 'bold'}}, `Modelo: ${eq.modelo || ''}`, `Serial: ${eq.serial || ''}`, `Placa: ${eq.placa || ''}`]) : [[{content: 'No se han agregado equipos.', colSpan: 4, styles: {halign: 'center'}}]];
-        (pdf as any).autoTable({ startY: y, ...autoTableConfig, head: [[{content: "Datos del Equipo y dispositivos", colSpan: 4, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], body: equiposBody });
-        y = (pdf as any).lastAutoTable.finalY + 3;
+        
+        (pdf as any).autoTable({
+            startY: yAfterHeaders + 3,
+            ...autoTableConfig,
+            head: [[{content: "Datos del Equipo y dispositivos", colSpan: 4, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]],
+            body: equiposBody
+        });
         
         const checkMark = "X";
         const componentCells = ComponentesEnum.map(comp => ({ content: `${acta.componentes?.[comp] ? `[${checkMark}]` : '[  ]'} ${comp}`, styles: { halign: 'left', cellPadding: 0.5 } }));
-        (pdf as any).autoTable({ startY: y, ...autoTableConfig, head: [[{content: "Componentes", colSpan: ComponentesEnum.length, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], body: [ componentCells, [{content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: ComponentesEnum.length, styles: {fontStyle: 'bold', cellPadding: 1.5}}] ], styles: {fontSize: 7, lineWidth: 0.1, lineColor: [0, 0, 0]} });
-        y = (pdf as any).lastAutoTable.finalY + 3;
+        (pdf as any).autoTable({ 
+            startY: (pdf as any).lastAutoTable.finalY,
+            ...autoTableConfig, 
+            head: [[{content: "Componentes", colSpan: ComponentesEnum.length, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], 
+            body: [ componentCells, [{content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: ComponentesEnum.length, styles: {fontStyle: 'bold', cellPadding: 1.5}}] ], 
+            styles: {fontSize: 7, lineWidth: 0.1, lineColor: [0, 0, 0]} 
+        });
 
         const drawTaskTable = (startY: number, title: string, tasks: string[], taskData: any) => {
             (pdf as any).autoTable({
@@ -170,13 +176,13 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             return (pdf as any).lastAutoTable.finalY;
         };
 
-        y = drawTaskTable(y, "HARDWARE - SOFTWARE", hardwareSoftwareTasksList, acta.hardwareSoftwareTasks || {});
-        y = drawTaskTable(y, "CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks || {});
-        y = drawTaskTable(y, "CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks || {});
-        y = drawTaskTable(y, "EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks || {});
+        let currentY = (pdf as any).lastAutoTable.finalY + 3;
+        currentY = drawTaskTable(currentY, "HARDWARE - SOFTWARE", hardwareSoftwareTasksList, acta.hardwareSoftwareTasks || {});
+        currentY = drawTaskTable(currentY + 3, "CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks || {});
+        currentY = drawTaskTable(currentY + 3, "CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks || {});
+        currentY = drawTaskTable(currentY + 3, "EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks || {});
         
-        (pdf as any).autoTable({ startY: y, ...autoTableConfig, head: [[{ content: 'OBSERVACIONES', styles: { fontStyle: 'bold', fillColor: [220,220,220] }}]], body: [[{ content: acta.observaciones || 'N/A', styles: { minCellHeight: 20 } }]] });
-        y = (pdf as any).lastAutoTable.finalY + 5;
+        (pdf as any).autoTable({ startY: currentY + 3, ...autoTableConfig, head: [[{ content: 'OBSERVACIONES', styles: { fontStyle: 'bold', fillColor: [220,220,220] }}]], body: [[{ content: acta.observaciones || 'N/A', styles: { minCellHeight: 20 } }]] });
         
         const signatureBody = [
           [
@@ -189,15 +195,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           ]
         ];
         
-        (pdf as any).autoTable({ startY: y, ...autoTableConfig, body: signatureBody, styles: {fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle'} });
-
-        const pageCount = pdf.internal.getNumberOfPages();
-        if (pageCount === 1) { // If only one page, header and footer are already there.
-            // But let's draw them again just in case, to be safe.
-             addHeader();
-             addFooter();
-        }
-
+        (pdf as any).autoTable({ startY: (pdf as any).lastAutoTable.finalY + 5, ...autoTableConfig, body: signatureBody, styles: {fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle'} });
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
