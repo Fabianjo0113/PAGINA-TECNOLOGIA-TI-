@@ -24,10 +24,54 @@ interface ActaPreviewClientProps {
 }
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
-    if (!url || !url.startsWith('data:image')) {
+    if (!url) return null;
+    try {
+        // Data URLs are already base64, so just return them
+        if (url.startsWith('data:image')) {
+            return url;
+        }
+
+        // For external URLs, use a CORS proxy to prevent tainted canvas errors.
+        // Note: This proxy might have limitations. For production, a self-hosted proxy is better.
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        
+        const response = await fetch(proxyUrl);
+
+        if (!response.ok) {
+            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
+            // Fallback to direct fetch if proxy fails, though it might cause CORS issues.
+            const directResponse = await fetch(url);
+            if (!directResponse.ok) {
+                console.error(`Direct fetch for image ${url} also failed: ${directResponse.status} ${directResponse.statusText}`);
+                return null;
+            }
+             const blob = await directResponse.blob();
+             return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    if (typeof reader.result === 'string') resolve(reader.result);
+                    else reject(new Error("Failed to read file as Base64."));
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+        
+        const blob = await response.blob();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                 if (typeof reader.result === 'string') resolve(reader.result);
+                 else reject(new Error("Failed to read file as Base64."));
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+
+    } catch (error) {
+        console.error("Error fetching or converting image:", error);
         return null;
     }
-    return url;
 };
 
 
@@ -59,11 +103,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         
         const headerHeight = headerImgBase64 ? 23 : 0;
         const footerHeight = footerImgBase64 ? 15 : 0;
+        let lastY = 0;
         
         const addPageContent = (didDrawPage: any) => {
-            if (didDrawPage.pageNumber > 1) {
-              pdf.addPage();
-            }
             if (headerImgBase64) {
                 pdf.addImage(headerImgBase64, 'PNG', margin, 5, pageWidth - margin * 2, headerHeight);
             }
@@ -77,62 +119,50 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         };
 
         // --- Start Drawing PDF ---
+        addPageContent({ pageNumber: 1 });
         let y = 35; 
-        const tableStyles = { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 };
-        const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0 };
+        const tableStyles = { fontSize: 7, cellPadding: 0.8, lineWidth: 0.1, lineColor: 0 };
+        const headStyles = { fontStyle: 'bold' as const, fillColor: [230, 230, 230], textColor: 0, cellPadding: 1 };
         
         // --- User & Date Info Table ---
         const fechaMantenimiento = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
         
-        const headerInfoBody = [
-          [
-            { content: 'FECHA', rowSpan: 2, styles: { ...headStyles, halign: 'center', valign: 'middle' } },
-            { content: 'AÑO', styles: headStyles }, { content: 'MES', styles: headStyles }, { content: 'DIA', styles: headStyles },
-            { content: 'Nombre de Usuario:', styles: { ...headStyles, cellWidth: 35 } },
-            { content: acta.nombreUsuario || '', colSpan: 2 },
-            { content: 'Cédula:', styles: { ...headStyles, cellWidth: 15 } },
-            { content: acta.cedula || '' }
-          ],
-          [
-            { content: format(fechaMantenimiento, 'yyyy') },
-            { content: format(fechaMantenimiento, 'MM') },
-            { content: format(fechaMantenimiento, 'dd') },
-            { content: 'Cargo:', styles: headStyles },
-            { content: acta.cargo || '', colSpan: 2 },
-            { content: 'Nivel:', styles: headStyles },
-            { content: acta.nivel || '' }
-          ],
-          [
-            { content: 'Semestre', styles: headStyles },
-            { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } },
-            { content: 'Sede:', styles: headStyles },
-            { content: acta.sede || '' },
-            { content: 'Piso:', styles: { ...headStyles } },
-            { content: acta.piso || '' },
-            { content: 'Tel:', styles: { ...headStyles } }
-          ],
-          [
-            { content: '', colSpan: 4, styles: { borders: 'none' } },
-            { content: '', styles: { borders: 'none' } },
-            { content: '', styles: { borders: 'none' } },
-            { content: '', styles: { borders: 'none' } },
-            { content: '', styles: { borders: 'none' } },
-            { content: acta.tel || '', styles: { borders: 'none' } }
-          ]
-        ];
-
-        // This is a bit of a hack to get the layout right for the last row
-        // since jspdf-autotable doesn't handle complex spans well. We'll draw this manually later if needed
-        // for now, this structure is closer.
         pdf.autoTable({
           startY: y,
-          body: headerInfoBody,
-          theme: 'grid', 
-          styles: { ...tableStyles, halign: 'center', cellPadding: 0.5 },
-          headStyles: headStyles,
-          didDrawPage: addPageContent
+          body: [
+            [
+              { content: 'FECHA', rowSpan: 2, styles: { ...headStyles, halign: 'center', valign: 'middle', cellWidth: 25 } },
+              { content: 'AÑO', styles: { ...headStyles, halign: 'center' } },
+              { content: 'MES', styles: { ...headStyles, halign: 'center' } },
+              { content: 'DIA', styles: { ...headStyles, halign: 'center' } },
+              { content: 'Nombre de Usuario:', styles: { ...headStyles } },
+              { content: acta.nombreUsuario || '', colSpan: 2 },
+              { content: 'Cédula:', styles: { ...headStyles } },
+              { content: acta.cedula || '' }
+            ],
+            [
+              { content: format(fechaMantenimiento, 'yyyy'), styles: { halign: 'center' } },
+              { content: format(fechaMantenimiento, 'MM'), styles: { halign: 'center' } },
+              { content: format(fechaMantenimiento, 'dd'), styles: { halign: 'center' } },
+              { content: 'Cargo:', styles: headStyles },
+              { content: acta.cargo || '', colSpan: 2 },
+              { content: 'Nivel:', styles: headStyles },
+              { content: acta.nivel || '' }
+            ],
+            [
+              { content: 'Semestre', styles: headStyles },
+              { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' } },
+              { content: 'Sede:', styles: headStyles },
+              { content: acta.sede || '' },
+              { content: 'Piso:', styles: { ...headStyles } },
+              { content: acta.piso || '' },
+              { content: `Tel: ${acta.tel || ''}`, colSpan: 1 }
+            ],
+          ],
+          theme: 'grid',
+          styles: { ...tableStyles, cellPadding: 0.5 },
+          didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
-        
         y = pdf.autoTable.previous.finalY + 3;
 
         // --- Equipment & Components Table ---
@@ -145,12 +175,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
 
         if (equiposBody.length > 0) {
             pdf.autoTable({
-                startY: y,
-                theme: 'grid',
+                startY: y, theme: 'grid',
                 head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { ...headStyles, halign: 'center' } }]],
-                body: equiposBody,
-                styles: tableStyles,
-                headStyles: headStyles,
+                body: equiposBody, styles: tableStyles, headStyles: headStyles,
+                didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
             });
             y = pdf.autoTable.previous.finalY;
         }
@@ -161,13 +189,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         ];
 
         pdf.autoTable({
-            startY: y,
-            theme: 'grid',
+            startY: y, theme: 'grid',
             head: [[{ content: 'Componentes', colSpan: ComponentesEnum.length, styles: { ...headStyles, halign: 'center' } }]],
-            body: componentesBody,
-            styles: { ...tableStyles },
+            body: componentesBody, styles: { ...tableStyles },
+             didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
-        y = pdf.autoTable.previous.finalY + 5;
+        y = pdf.autoTable.previous.finalY + 3;
 
 
         const createTaskTable = (title: string, tasks: string[], data: any, startY: number) => {
@@ -182,19 +209,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     [{ content: title, colSpan: 3, styles: { ...headStyles, halign: 'center' } }],
                     [{ content: 'Descripción', styles: headStyles }, { content: 'APLICA', styles: headStyles }, { content: 'NO APLICA', styles: headStyles }]
                 ],
-                body: body,
-                theme: 'grid', 
-                styles: tableStyles, 
-                headStyles: headStyles,
-                columnStyles: { 
-                    0: { cellWidth: 'auto' },
-                    1: { halign: 'center', cellWidth: 15 },
-                    2: { halign: 'center', cellWidth: 20 } 
-                },
+                body: body, theme: 'grid', styles: tableStyles, headStyles: headStyles,
+                columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'center', cellWidth: 15 }, 2: { halign: 'center', cellWidth: 20 } },
                 margin: { left: margin, right: margin },
-                didDrawPage: addPageContent
+                didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
             });
-            return pdf.autoTable.previous.finalY + 5;
+            return pdf.autoTable.previous.finalY + 3;
         };
 
         y = createTaskTable('HARDWARE - SOFTWARE', hardwareSoftwareTasksList, acta.hardwareSoftwareTasks, y);
@@ -206,9 +226,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             startY: y,
             head: [[{ content: 'OBSERVACIONES', styles: { ...headStyles } }]],
             body: [[{ content: acta.observaciones || 'Sin observaciones.', styles: { minCellHeight: 20, valign: 'top' } }]],
-            theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin }
+            theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin },
+            didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
-        y = pdf.autoTable.previous.finalY + 5;
+        y = pdf.autoTable.previous.finalY + 3;
         
         pdf.autoTable({
             startY: y,
@@ -218,8 +239,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                     { content: 'Entrega a conformidad:', styles: { fontStyle: 'bold' } },
                 ],
                 [
-                    { content: firmaRecibiImg ? { image: firmaRecibiImg, width: 50, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center', valign: 'bottom' } },
-                    { content: firmaEntregaImg ? { image: firmaEntregaImg, width: 50, height: 25 } : '', styles: { minCellHeight: 30, halign: 'center', valign: 'bottom' } },
+                    { content: firmaRecibiImg ? { image: firmaRecibiImg, width: 40, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
+                    { content: firmaEntregaImg ? { image: firmaEntregaImg, width: 40, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
                 ],
                 [
                     { content: `\n\n${acta.firmaRecibiNombre || ''}\nC.C:`, styles: { halign: 'center', minCellHeight: 15, valign: 'bottom' } },
@@ -227,7 +248,14 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
                 ]
             ],
             theme: 'grid', styles: tableStyles, margin: {left: margin, right: margin},
+             didDrawPage: (data) => { if(data.pageNumber > 1) addPageContent(data) }
         });
+        
+        const pageCount = pdf.internal.getNumberOfPages();
+        for (let i = 2; i <= pageCount; i++) {
+            pdf.setPage(i);
+            addPageContent({ pageNumber: i });
+        }
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
