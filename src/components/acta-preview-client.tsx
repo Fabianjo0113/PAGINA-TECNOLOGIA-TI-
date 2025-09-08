@@ -9,47 +9,12 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
-import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey, ComponentesEnum } from '@/lib/schema';
-import Image from 'next/image';
+import html2canvas from 'html2canvas';
+
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
 }
-
-async function fetchImageAsBase64(url: string): Promise<string | null> {
-    if (!url) return null;
-    try {
-        if (url.startsWith('data:image')) {
-            return url;
-        }
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        const response = await fetch(proxyUrl);
-        if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
-            return null;
-        }
-        const blob = await response.blob();
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                if (typeof reader.result === 'string') {
-                    resolve(reader.result);
-                } else {
-                    reject(new Error("Failed to read file as Base64."));
-                }
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        });
-    } catch (error) {
-        console.error("Error fetching or converting image:", error);
-        return null;
-    }
-}
-
 
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
@@ -59,154 +24,61 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     setIsDownloadingPdf(true);
     toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
 
-    try {
-        const [
-            headerImageBase64,
-            pieDePaginaBase64,
-            firmaRecibiBase64,
-            firmaEntregaBase64
-        ] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
-            fetchImageAsBase64("https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png"),
-            fetchImageAsBase64(acta.firmaRecibiFirma || ''),
-            fetchImageAsBase64(acta.firmaEntregaFirma || '')
-        ]);
-
-        if (!headerImageBase64) throw new Error("No se pudo cargar la imagen del encabezado.");
-
-        const pdf = new jsPDF({
-            orientation: 'p',
-            unit: 'mm',
-            format: 'letter'
-        });
-
-        const margin = 15;
-        const pageHeight = pdf.internal.pageSize.getHeight();
-        const pageWidth = pdf.internal.pageSize.getWidth();
-        
-        let headerHeight = 0;
-        const headerImgProps = pdf.getImageProperties(headerImageBase64);
-        const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-        headerHeight = (pageWidth - margin * 2) * headerAspectRatio + 7;
-
-        const addHeader = (data: any) => {
-            pdf.addImage(headerImageBase64, 'PNG', margin, margin, pageWidth - margin * 2, headerHeight - 7);
-            pdf.setFontSize(8).setFont("helvetica", "bold");
-            pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS 2", pageWidth / 2, headerHeight - 3, { align: 'center' });
-            pdf.setFontSize(10).setFont("helvetica", "bold");
-            pdf.text(acta.consecutivo || 'ACTA-XXXX', pageWidth - margin, headerHeight - 8, { align: 'right' });
-        };
-        
-        const addFooter = (data: any) => {
-             if (pieDePaginaBase64) {
-                const footerImgProps = pdf.getImageProperties(pieDePaginaBase64);
-                const footerAspectRatio = footerImgProps.height / footerImgProps.width;
-                const footerPdfHeight = (pageWidth - margin * 2) * footerAspectRatio;
-                pdf.addImage(pieDePaginaBase64, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
-            }
-        };
-
-        const autoTableConfig: any = {
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            margin: { left: margin, right: margin, top: headerHeight },
-            didDrawPage: (data: any) => {
-                addHeader(data);
-                addFooter(data);
-            }
-        };
-        
-        const date = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date();
-        const dateTableData = [[{content: 'AÑO', styles: {fontStyle: 'bold', halign: 'center'}}, {content: 'MES', styles: {fontStyle: 'bold', halign: 'center'}}, {content: 'DIA', styles: {fontStyle: 'bold', halign: 'center'}}], [format(date, 'yyyy'), format(date, 'MM'), format(date, 'dd')]];
-        const userInfoTableData = [[{content: 'Nombre de Usuario:', styles: {fontStyle: 'bold'}}, {content: acta.nombreUsuario || ''}, {content: 'Cédula:', styles: {fontStyle: 'bold'}}, {content: acta.cedula || ''}], [{content: 'Cargo:', styles: {fontStyle: 'bold'}}, {content: acta.cargo || ''}, {content: 'Nivel:', styles: {fontStyle: 'bold'}}, {content: acta.nivel || ''}], [{content: 'Sede:', styles: {fontStyle: 'bold'}}, {content: acta.sede || ''}, {content: 'Piso:', styles: {fontStyle: 'bold'}}, {content: acta.piso || ''}, {content: 'Tel:', styles: {fontStyle: 'bold'}}, {content: acta.tel || ''}]];
-        
-        (pdf as any).autoTable({
-            startY: headerHeight,
-            ...autoTableConfig,
-            body: [
-                [
-                    { content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } },
-                ],
-                ...dateTableData,
-                [{ content: 'Semestre', styles: {fontStyle: 'bold'} }, { content: acta.semestre || '', colSpan: 2 }],
-            ],
-            tableWidth: 'wrap',
-            columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: 20 }, 2: { cellWidth: 20 } },
-        });
-        
-        (pdf as any).autoTable({
-            startY: headerHeight,
-            ...autoTableConfig,
-            body: userInfoTableData,
-            margin: { left: margin + 65, right: margin, top: headerHeight },
-        });
-
-        const yAfterHeaders = (pdf as any).lastAutoTable.finalY;
-
-        const equiposBody = Array.isArray(acta.equipos) && acta.equipos.length > 0 ? acta.equipos.map(eq => [{content: `${eq.tipo || ''}:`, styles: {fontStyle: 'bold'}}, `Modelo: ${eq.modelo || ''}`, `Serial: ${eq.serial || ''}`, `Placa: ${eq.placa || ''}`]) : [[{content: 'No se han agregado equipos.', colSpan: 4, styles: {halign: 'center'}}]];
-        
-        (pdf as any).autoTable({
-            startY: yAfterHeaders + 3,
-            ...autoTableConfig,
-            head: [[{content: "Datos del Equipo y dispositivos", colSpan: 4, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]],
-            body: equiposBody
-        });
-        
-        const checkMark = "X";
-        const componentCells = ComponentesEnum.map(comp => ({ content: `${acta.componentes?.[comp] ? `[${checkMark}]` : '[  ]'} ${comp}`, styles: { halign: 'left', cellPadding: 0.5 } }));
-        (pdf as any).autoTable({ 
-            startY: (pdf as any).lastAutoTable.finalY,
-            ...autoTableConfig, 
-            head: [[{content: "Componentes", colSpan: ComponentesEnum.length, styles: {halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220]}}]], 
-            body: [ componentCells, [{content: `NOVEDAD ENCONTRADA: ${acta.novedadEncontrada || ''}`, colSpan: ComponentesEnum.length, styles: {fontStyle: 'bold', cellPadding: 1.5}}] ], 
-            styles: {fontSize: 7, lineWidth: 0.1, lineColor: [0, 0, 0]} 
-        });
-
-        const drawTaskTable = (startY: number, title: string, tasks: string[], taskData: any) => {
-            (pdf as any).autoTable({
-                startY: startY,
-                ...autoTableConfig,
-                head: [
-                    [{ content: title, colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: [220, 220, 220] } }],
-                    [{ content: "Descripción", styles: { fontStyle: 'bold' } }, { content: "Aplica", styles: { fontStyle: 'bold', halign: 'center' } }, { content: "No Aplica", styles: { fontStyle: 'bold', halign: 'center' } }]
-                ],
-                body: tasks.map(task => { const taskKey = sanitizeTaskKey(task); const data = taskData[taskKey] || { aplica: false, noAplica: false }; return [task, data.aplica ? 'X' : '', data.noAplica ? 'X' : '']; }),
-                columnStyles: { 0: { cellWidth: (pageWidth - margin*2) * 0.7 }, 1: { cellWidth: (pageWidth - margin*2) * 0.15, halign: 'center' }, 2: { cellWidth: (pageWidth - margin*2) * 0.15, halign: 'center' } },
-            });
-            return (pdf as any).lastAutoTable.finalY;
-        };
-
-        let currentY = (pdf as any).lastAutoTable.finalY + 3;
-        currentY = drawTaskTable(currentY, "HARDWARE - SOFTWARE", hardwareSoftwareTasksList, acta.hardwareSoftwareTasks || {});
-        currentY = drawTaskTable(currentY + 3, "CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks || {});
-        currentY = drawTaskTable(currentY + 3, "CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks || {});
-        currentY = drawTaskTable(currentY + 3, "EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks || {});
-        
-        (pdf as any).autoTable({ startY: currentY + 3, ...autoTableConfig, head: [[{ content: 'OBSERVACIONES', styles: { fontStyle: 'bold', fillColor: [220,220,220] }}]], body: [[{ content: acta.observaciones || 'N/A', styles: { minCellHeight: 20 } }]] });
-        
-        const signatureBody = [
-          [
-              { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }, 
-              { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
-          ],
-          [
-              { content: `Recibí a conformidad:\n${acta.firmaRecibiNombre || ''}`, styles: { halign: 'center' } },
-              { content: `Entrega a conformidad:\n${acta.firmaEntregaNombre || ''}`, styles: { halign: 'center' } }
-          ]
-        ];
-        
-        (pdf as any).autoTable({ startY: (pdf as any).lastAutoTable.finalY + 5, ...autoTableConfig, body: signatureBody, styles: {fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle'} });
-
-        const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-        pdf.save(`acta-${safeConsecutivo}.pdf`);
-        toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
-
-    } catch (error) {
-        console.error("Error generating PDF:", error);
-        toast({ title: "Error", description: "No se pudo generar el PDF. " + (error instanceof Error ? error.message : ''), variant: "destructive" });
-    } finally {
+    const cardElement = document.getElementById('acta-form-card');
+    if (!cardElement) {
+        toast({ title: "Error", description: "No se encontró el elemento del formulario para generar el PDF.", variant: "destructive" });
         setIsDownloadingPdf(false);
+        return;
     }
+    
+    // Use a small timeout to ensure all images and data have rendered
+    setTimeout(async () => {
+        try {
+            const canvas = await html2canvas(cardElement, {
+                scale: 2,
+                useCORS: true,
+            });
+
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF({
+                orientation: 'p',
+                unit: 'mm',
+                format: 'letter'
+            });
+
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
+            
+            const imgWidth = canvas.width;
+            const imgHeight = canvas.height;
+            const ratio = imgHeight / imgWidth;
+            
+            const pdfImgHeight = pdfWidth / ratio;
+            
+            let heightLeft = pdfImgHeight;
+            let position = 0;
+
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfImgHeight);
+            heightLeft -= pdfHeight;
+
+            while (heightLeft > 0) {
+                position -= pdfHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, pdfImgHeight);
+                heightLeft -= pdfHeight;
+            }
+
+            const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
+            pdf.save(`acta-${safeConsecutivo}.pdf`);
+            toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
+
+        } catch (error) {
+            console.error("Error generating PDF:", error);
+            toast({ title: "Error", description: "No se pudo generar el PDF. " + (error instanceof Error ? error.message : ''), variant: "destructive" });
+        } finally {
+            setIsDownloadingPdf(false);
+        }
+    }, 500); // 500ms delay to allow for rendering
   };
 
   return (
