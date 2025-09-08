@@ -10,7 +10,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/app/actions';
 import type { UserProfileData } from '@/lib/schema';
-import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 
 interface MenuItem {
@@ -35,7 +35,7 @@ const menuItems: MenuItem[] = [
 ];
 
 const promoImages = [
-    { src: 'https://i.ibb.co/99f33NdZ/descarga-5.png', alt: 'Promo Banner 1' },
+    { src: 'https://i.ibb.co/99f33Nd/descarga-5.png', alt: 'Promo Banner 1' },
     { src: 'https://i.ibb.co/Z6S5BpKJ/descarga-6.png', alt: 'Promo Banner 2' },
     { src: 'https://i.ibb.co/VY36T80X/dell-banner-4.png', alt: 'Promo Banner 3' },
 ];
@@ -80,7 +80,7 @@ export default function MainMenuPage() {
                  <Carousel
                     opts={{ loop: true }}
                     plugins={[Autoplay({ delay: 5000 })]}
-                    className="absolute inset-0 w-full h-full z-0"
+                    className="w-full h-full"
                  >
                     <CarouselContent className="h-full">
                         {promoImages.map((img, index) => (
@@ -97,6 +97,8 @@ export default function MainMenuPage() {
                             </CarouselItem>
                         ))}
                     </CarouselContent>
+                    <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2" />
+                    <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2" />
                 </Carousel>
                  <div className="absolute inset-0 bg-black/50 z-10" />
                 <div className="relative z-20 p-6 rounded-lg bg-black/20 backdrop-blur-sm text-center">
