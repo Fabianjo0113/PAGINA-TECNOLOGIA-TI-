@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useMemo } from 'react';
@@ -46,6 +47,13 @@ export default function LiderDeProcesoPage() {
     );
   }, [searchTerm]);
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      // The filtering is already happening on change, but this prevents form submission if it's in a form
+      event.preventDefault();
+    }
+  };
+
   return (
     <div className="w-full">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
@@ -59,6 +67,7 @@ export default function LiderDeProcesoPage() {
               className="pl-8 w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={handleKeyDown}
             />
           </div>
           <Button variant="outline">

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Search, User, Wrench } from 'lucide-react';
+import { Loader2, Search, Wrench } from 'lucide-react';
 import { findInventarioByCedula, findLatestActaBySerial } from '@/app/actions';
 import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -30,6 +30,7 @@ export default function MantenimientoSearchPage() {
             if (searchType === 'cedula') {
                 if (!cedula.trim()) {
                     toast({ title: "Campo vacío", description: "Por favor ingrese una cédula.", variant: "destructive" });
+                    setIsLoading(false);
                     return;
                 }
                 const result = await findInventarioByCedula(cedula);
@@ -41,6 +42,7 @@ export default function MantenimientoSearchPage() {
             } else {
                  if (!serial.trim()) {
                     toast({ title: "Campo vacío", description: "Por favor ingrese un serial.", variant: "destructive" });
+                    setIsLoading(false);
                     return;
                 }
                 const result = await findLatestActaBySerial(serial);
@@ -55,6 +57,12 @@ export default function MantenimientoSearchPage() {
             toast({ title: "Error", description: "Ocurrió un error durante la búsqueda.", variant: "destructive" });
         } finally {
             setIsLoading(false);
+        }
+    };
+    
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter') {
+            handleSearch();
         }
     };
     
@@ -90,7 +98,7 @@ export default function MantenimientoSearchPage() {
                         </TabsList>
                         <TabsContent value="cedula" className="pt-4">
                             <div className="flex flex-col sm:flex-row gap-2">
-                                <Input placeholder="Nro Doc." value={cedula} onChange={(e) => setCedula(e.target.value)} />
+                                <Input placeholder="Nro Doc." value={cedula} onChange={(e) => setCedula(e.target.value)} onKeyDown={handleKeyDown} />
                                 <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
                                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     <Search className="mr-2 h-4 w-4" /> Buscar
@@ -100,7 +108,7 @@ export default function MantenimientoSearchPage() {
                         </TabsContent>
                         <TabsContent value="serial" className="pt-4">
                             <div className="flex flex-col sm:flex-row gap-2">
-                                <Input placeholder="Nro Serial" value={serial} onChange={(e) => setSerial(e.target.value)} />
+                                <Input placeholder="Nro Serial" value={serial} onChange={(e) => setSerial(e.target.value)} onKeyDown={handleKeyDown} />
                                 <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
                                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     <Search className="mr-2 h-4 w-4" /> Buscar
@@ -125,10 +133,10 @@ export default function MantenimientoSearchPage() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                            <p><strong>Responsable:</strong> {searchResult.responsable || searchResult.nombreUsuario}</p>
+                            <p><strong>Responsable:</strong> {'responsable' in searchResult ? searchResult.responsable : searchResult.nombreUsuario}</p>
                             <p><strong>Cédula:</strong> {searchResult.cedula}</p>
                             <p><strong>Cargo:</strong> {searchResult.cargo}</p>
-                            <p><strong>Ubicación:</strong> {searchResult.ubicacion || searchResult.sede}</p>
+                            <p><strong>Ubicación:</strong> {'ubicacion' in searchResult ? searchResult.ubicacion : searchResult.sede}</p>
                             {'numeroSerie' in searchResult && <p><strong>Equipo:</strong> {searchResult.nombreEquipo}</p>}
                             {'numeroSerie' in searchResult && <p><strong>Serial Principal:</strong> {searchResult.numeroSerie}</p>}
                         </div>
