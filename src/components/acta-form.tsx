@@ -358,35 +358,38 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
                 </Tabs>
             </CardContent>
         </Card>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="flex flex-col">
+                <CardHeader><CardTitle>Observaciones</CardTitle></CardHeader>
+                <CardContent className="flex-grow">
+                    <FormField control={form.control} name="observaciones" render={({ field }) => (
+                        <FormItem className="h-full"><FormLabel>Observaciones adicionales</FormLabel><FormControl><Textarea {...field} rows={4} className="h-[calc(100%-1.5rem)] resize-none" /></FormControl><FormMessage /></FormItem>
+                    )}/>
+                </CardContent>
+            </Card>
 
-        <Card>
-            <CardHeader><CardTitle>Observaciones</CardTitle></CardHeader>
-            <CardContent>
-                <FormField control={form.control} name="observaciones" render={({ field }) => (
-                    <FormItem><FormLabel>Observaciones adicionales</FormLabel><FormControl><Textarea {...field} rows={4} /></FormControl><FormMessage /></FormItem>
-                )}/>
-            </CardContent>
-        </Card>
+            <Card>
+                <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
+                <CardContent className="space-y-4">
+                    <FormField control={form.control} name="firmaRecibiFirma" render={({ field }) => (
+                        <SignatureFieldWithDialog 
+                            label="Recibí a conformidad:"
+                            nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
+                            signatureField={field}
+                        />
+                    )}/>
+                     <FormField control={form.control} name="firmaEntregaFirma" render={({ field }) => (
+                        <SignatureFieldWithDialog 
+                            label="Entregué a conformidad:"
+                            nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
+                            signatureField={field}
+                        />
+                    )}/>
+                </CardContent>
+            </Card>
+        </div>
 
-        <Card>
-            <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField control={form.control} name="firmaRecibiFirma" render={({ field }) => (
-                    <SignatureFieldWithDialog 
-                        label="Recibí a conformidad:"
-                        nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
-                        signatureField={field}
-                    />
-                )}/>
-                 <FormField control={form.control} name="firmaEntregaFirma" render={({ field }) => (
-                    <SignatureFieldWithDialog 
-                        label="Entregué a conformidad:"
-                        nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
-                        signatureField={field}
-                    />
-                )}/>
-            </CardContent>
-        </Card>
 
         <div className="flex justify-end mt-6 print-hide">
             <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50">
