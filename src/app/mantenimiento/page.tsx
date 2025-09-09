@@ -184,14 +184,16 @@ export default function MantenimientoSearchPage() {
             <h1 className="text-3xl font-bold">Portal de Mantenimiento</h1>
             <Card>
                 <CardHeader>
+                  <div className="flex justify-between items-center">
                     <CardTitle>Consultar Equipo</CardTitle>
+                  </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-6 pt-2 bg-muted/50 rounded-b-lg">
                     <CardDescription className="mb-4">
                         Busque por cédula del responsable o por serial del equipo para iniciar un mantenimiento.
                     </CardDescription>
                     
-                    <Button asChild className="mb-6">
+                     <Button asChild className="mb-6">
                         <Link href="/crear-acta">
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Nuevo Mantenimiento
