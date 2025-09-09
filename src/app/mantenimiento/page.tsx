@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Search, User, UserPlus, Wrench } from 'lucide-react';
+import { Loader2, Search, User, Wrench } from 'lucide-react';
 import { findInventarioByCedula, findLatestActaBySerial } from '@/app/actions';
 import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -139,11 +139,10 @@ export default function MantenimientoSearchPage() {
                 </Card>
             ) : !isLoading && (
                 <div className="text-center text-muted-foreground py-12">
-                    <UserPlus className="h-16 w-16 mx-auto mb-4" />
+                    <Wrench className="h-16 w-16 mx-auto mb-4" />
                     <p>Seleccione un filtro y realice una búsqueda para obtener resultados.</p>
                 </div>
             )}
         </div>
     );
 }
-
