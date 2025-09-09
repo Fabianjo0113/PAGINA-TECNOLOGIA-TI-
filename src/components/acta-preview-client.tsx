@@ -378,7 +378,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 20 } }]],
             theme: 'grid', styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
         });
-        yPos = (pdf as any).lastAutoTable.finalY + 10;
+        yPos = (pdf as any).lastAutoTable.finalY + 20;
         
         if (yPos > pageHeight - 70) { pdf.addPage(); addHeaderAndFooter(pdf); yPos = headerHeight + 5; }
         
