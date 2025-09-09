@@ -26,9 +26,9 @@ export default function MainMenuPage() {
                 const profile = await getUserProfile(user.uid);
                 if (profile) {
                     setUserName(profile.displayName || user.displayName || 'Usuario');
-                    // Mantenemos la lógica de redirección para el auxiliar
+                    // Redirigir a los auxiliares a la página de búsqueda de mantenimiento.
                     if (profile.cargo === 'AUXILIAR DE SERVICIO TI') {
-                        router.replace('/crear-acta');
+                        router.replace('/mantenimiento');
                     } else {
                         setLoading(false);
                     }
