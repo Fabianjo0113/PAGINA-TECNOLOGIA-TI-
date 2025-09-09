@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Search, Wrench } from 'lucide-react';
-import { findInventarioByCedula, findLatestActaBySerial } from '@/app/actions';
-import type { InventarioEquipoData, ActaData } from '@/lib/schema';
+import { findInventarioByCedula, findLatestActaBySerial, findUserByCedula } from '@/app/actions';
+import type { InventarioEquipoData, ActaData, UserProfileData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 
-type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string }) | null;
+type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string }) | (UserProfileData & { noEquipment?: boolean }) | null;
+
 
 export default function MantenimientoSearchPage() {
     const [searchType, setSearchType] = useState<'cedula' | 'serial'>('cedula');
@@ -37,7 +38,13 @@ export default function MantenimientoSearchPage() {
                 if (results && results.length > 0) {
                     setSearchResult(results);
                 } else {
-                    toast({ title: "No encontrado", description: "No se encontró ningún equipo asociado a esa cédula en el inventario.", variant: "default" });
+                    // If no equipment found, check if the user exists
+                    const userProfile = await findUserByCedula(cedula);
+                    if (userProfile) {
+                        setSearchResult({ ...userProfile, noEquipment: true });
+                    } else {
+                        toast({ title: "No encontrado", description: "No se encontró ningún usuario o equipo asociado a esa cédula.", variant: "default" });
+                    }
                 }
             } else {
                  if (!serial.trim()) {
@@ -69,6 +76,10 @@ export default function MantenimientoSearchPage() {
     const handleCreateActaFromInventory = (inventarioId: string) => {
         router.push(`/crear-acta?inventarioId=${inventarioId}`);
     };
+    
+    const handleCreateActaForUser = (cedula: string) => {
+        router.push(`/crear-acta?cedula=${cedula}`);
+    };
 
     const handleCreateActaFromActa = (actaId: string) => {
         router.push(`/actas/${actaId}/edit`);
@@ -83,7 +94,32 @@ export default function MantenimientoSearchPage() {
     const renderResult = () => {
         if (!searchResult) return null;
 
-        if (Array.isArray(searchResult)) { // Multiple inventory items for a cedula
+        // Case 1: User found but no equipment
+        if ('noEquipment' in searchResult && searchResult.noEquipment) {
+            const user = searchResult as UserProfileData;
+            return (
+                <Card className="animate-in fade-in-50">
+                    <CardHeader>
+                        <CardTitle>Usuario Encontrado sin Equipo</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm p-4 border rounded-lg bg-muted/30">
+                            <p><strong>Responsable:</strong> {user.displayName}</p>
+                            <p><strong>Cédula:</strong> {user.documentoIdentidad}</p>
+                            <p><strong>Cargo:</strong> {user.cargo}</p>
+                            <p><strong>Ubicación:</strong> {user.location}</p>
+                        </div>
+                        <p className="text-sm text-muted-foreground">Este usuario está registrado pero no tiene equipos asignados en el inventario.</p>
+                        <Button onClick={() => handleCreateActaForUser(user.documentoIdentidad || '')}>
+                          <Wrench className="mr-2 h-4 w-4"/> Crear Mantenimiento para Usuario
+                        </Button>
+                    </CardContent>
+                </Card>
+            )
+        }
+
+        // Case 2: Multiple inventory items for a cedula
+        if (Array.isArray(searchResult)) {
             const firstItem = searchResult[0];
             return (
                  <Card className="animate-in fade-in-50">
@@ -116,8 +152,8 @@ export default function MantenimientoSearchPage() {
             )
         }
         
-        // Single Acta or single inventory item
-        const item = searchResult;
+        // Case 3: Single Acta or single inventory item
+        const item = searchResult as (ActaData & { id: string }) | (InventarioEquipoData & { id: string });
         const isActa = 'fechaCreacion' in item;
 
         return (
@@ -127,12 +163,12 @@ export default function MantenimientoSearchPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                        <p><strong>Responsable:</strong> {isActa ? item.nombreUsuario : item.responsable}</p>
+                        <p><strong>Responsable:</strong> {isActa ? item.nombreUsuario : (item as InventarioEquipoData).responsable}</p>
                         <p><strong>Cédula:</strong> {item.cedula}</p>
                         <p><strong>Cargo:</strong> {item.cargo}</p>
-                        <p><strong>Ubicación:</strong> {isActa ? item.sede : item.ubicacion}</p>
-                        {!isActa && <p><strong>Equipo:</strong> {item.nombreEquipo}</p>}
-                        {!isActa && <p><strong>Serial Principal:</strong> {item.numeroSerie}</p>}
+                        <p><strong>Ubicación:</strong> {isActa ? item.sede : (item as InventarioEquipoData).ubicacion}</p>
+                        {!isActa && <p><strong>Equipo:</strong> {(item as InventarioEquipoData).nombreEquipo}</p>}
+                        {!isActa && <p><strong>Serial Principal:</strong> {(item as InventarioEquipoData).numeroSerie}</p>}
                     </div>
                     <Button onClick={() => isActa ? handleCreateActaFromActa(item.id) : handleCreateActaFromInventory(item.id)}>
                       <Wrench className="mr-2 h-4 w-4"/> Iniciar Mantenimiento

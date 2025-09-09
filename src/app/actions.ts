@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1015,6 +1016,28 @@ export async function getUsers(): Promise<UserProfileData[]> {
     } catch (error) {
         console.error("Error fetching users: ", error);
         return [];
+    }
+}
+
+export async function findUserByCedula(cedula: string): Promise<UserProfileData | null> {
+    if (!cedula?.trim()) return null;
+    try {
+        const usersCollection = collection(db, 'users');
+        const q = query(usersCollection, where("documentoIdentidad", "==", cedula.trim()), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) {
+            return null;
+        }
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
+        } as unknown as UserProfileData;
+    } catch (error) {
+        console.error("Error fetching user by cedula:", error);
+        return null;
     }
 }
 
