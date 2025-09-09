@@ -244,7 +244,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
 
         const signatureCellHeight = 20; 
-        const signatureYPos = signatureTable.lastAutoTable.finalY - signatureCellHeight - 15;
+        const signatureYPos = signatureTable.lastAutoTable.finalY - signatureCellHeight - 5;
         
         if (firmaRecibiBase64) {
           try {
