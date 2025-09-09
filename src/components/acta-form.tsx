@@ -320,18 +320,18 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             id="acta-form-card"
             className="w-full max-w-5xl shadow-2xl rounded-lg bg-white"
           >
-             {readOnly && (
-              <div className="relative">
-                <div
-                  className="h-[120px] w-full bg-cover bg-no-repeat bg-top relative"
-                  style={{ backgroundImage: `url('https://i.ibb.co/DZ4D1TL/ECABEZADO.png')` }}
-                >
-                </div>
+            <div className="relative">
+                <Image 
+                  src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png"
+                  alt="Encabezado del Acta"
+                  width={1200}
+                  height={150}
+                  className="w-full h-auto object-contain"
+                />
                 <div className="p-1 text-center font-bold text-xs bg-gray-100 border-b border-t border-gray-300">
                     FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
                 </div>
-              </div>
-            )}
+            </div>
             <CardContent className="p-3 md:p-6 space-y-3">
               <section className="grid grid-cols-12 gap-x-2 text-xs">
                     {/* LEFT COLUMN */}
