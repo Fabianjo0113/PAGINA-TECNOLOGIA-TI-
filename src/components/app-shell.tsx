@@ -36,7 +36,7 @@ const navConfig = [
     icon: FileText,
     subItems: [
       { href: '/crear-acta', label: 'Nueva Acta', icon: FilePlus },
-      { href: '/actas', label: 'Listado Actas', icon: List, admin: true },
+      { href: '/actas', label: 'Listado Actas', icon: List },
     ]
   },
   {
