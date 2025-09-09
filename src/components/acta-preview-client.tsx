@@ -243,8 +243,8 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             margin: { left: margin, right: margin },
         });
 
-        const signatureCellHeight = 25; // Estimated height for signature image
-        const signatureYPos = signatureTable.lastAutoTable.finalY - signatureCellHeight - 13; 
+        const signatureCellHeight = 20; 
+        const signatureYPos = signatureTable.lastAutoTable.finalY - signatureCellHeight - 15;
         
         if (firmaRecibiBase64) {
           try {
@@ -311,7 +311,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </div>
         </div>
       </div>
-      <div id="acta-form-container">
+      <div id="acta-form-card">
         <ActaForm initialData={acta} readOnly={true} />
       </div>
     </div>
