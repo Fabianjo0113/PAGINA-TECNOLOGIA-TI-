@@ -183,27 +183,29 @@ export default function MantenimientoSearchPage() {
         <div className="w-full space-y-6">
             <h1 className="text-3xl font-bold">Portal de Mantenimiento</h1>
             <Card>
-                <CardHeader>
-                    <CardTitle>Consultar Equipo</CardTitle>
+                 <CardHeader>
+                    <CardTitle className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+                        <span>Consultar Equipo</span>
+                    </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 sm:p-6 rounded-b-lg bg-muted/30">
                     <CardDescription className="mb-4">
                         Busque por cédula del responsable o por serial del equipo para iniciar un mantenimiento.
                     </CardDescription>
                     
-                     <div className="mb-6">
+                    <div className="mb-6">
                         <Button asChild>
                             <Link href="/crear-acta">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Nuevo Mantenimiento
                             </Link>
                         </Button>
-                     </div>
+                    </div>
 
                     <Tabs value={searchType} onValueChange={(value) => setSearchType(value as any)} className="w-full">
-                        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 gap-2 bg-muted/50 p-1">
-                            <TabsTrigger value="cedula">Buscar por Usuario (Cédula)</TabsTrigger>
-                            <TabsTrigger value="serial">Buscar por Equipo (Serial)</TabsTrigger>
+                        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 gap-2 bg-transparent p-0">
+                            <TabsTrigger value="cedula" className="shadow-md data-[state=active]:shadow-inner data-[state=inactive]:hover:shadow-lg data-[state=inactive]:hover:-translate-y-px transition-transform duration-150">Buscar por Usuario (Cédula)</TabsTrigger>
+                            <TabsTrigger value="serial" className="shadow-md data-[state=active]:shadow-inner data-[state=inactive]:hover:shadow-lg data-[state=inactive]:hover:-translate-y-px transition-transform duration-150">Buscar por Equipo (Serial)</TabsTrigger>
                         </TabsList>
                         <TabsContent value="cedula" className="pt-4">
                             <div className="flex flex-col sm:flex-row gap-2">
