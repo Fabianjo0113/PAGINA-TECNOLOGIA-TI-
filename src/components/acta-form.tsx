@@ -46,73 +46,62 @@ const TaskTableComponent = ({
   fieldNamePrefix: keyof ActaData,
 }) => {
   return (
-    <div className="overflow-x-auto border rounded-lg">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
-            <th scope="col" className="px-4 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Aplica</th>
-            <th scope="col" className="px-4 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">No Aplica</th>
-          </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
-          {tasks.map((task) => {
-            const taskKey = sanitizeTaskKey(task) as any;
-            const aplicaPath = `${fieldNamePrefix}.${taskKey}.aplica` as const;
-            const noAplicaPath = `${fieldNamePrefix}.${taskKey}.noAplica` as const;
+    <div className="space-y-2">
+      {tasks.map((task) => {
+        const taskKey = sanitizeTaskKey(task) as any;
+        const aplicaPath = `${fieldNamePrefix}.${taskKey}.aplica` as const;
+        const noAplicaPath = `${fieldNamePrefix}.${taskKey}.noAplica` as const;
 
-            return (
-              <tr key={task}>
-                <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-900">{task}</td>
-                <td className="px-4 py-2 text-center">
-                  <FormField
-                    control={form.control}
-                    name={aplicaPath}
-                    render={({ field }) => (
-                      <FormItem className="flex items-center justify-center">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={(checked) => {
-                              field.onChange(checked);
-                              if (checked) {
-                                form.setValue(noAplicaPath, false);
-                              }
-                            }}
-                            aria-label={`Aplica ${task}`}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </td>
-                <td className="px-4 py-2 text-center">
-                  <FormField
-                    control={form.control}
-                    name={noAplicaPath}
-                    render={({ field }) => (
-                      <FormItem className="flex items-center justify-center">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={(checked) => {
-                              field.onChange(checked);
-                              if (checked) {
-                                form.setValue(aplicaPath, false);
-                              }
-                            }}
-                            aria-label={`No aplica ${task}`}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+        return (
+          <div key={task} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-2 border rounded-md hover:bg-muted/50">
+            <p className="flex-1 text-sm text-gray-900 mb-2 sm:mb-0">{task}</p>
+            <div className="flex gap-4 sm:gap-6 shrink-0">
+              <FormField
+                control={form.control}
+                name={aplicaPath}
+                render={({ field }) => (
+                  <FormItem className="flex items-center space-x-2 space-y-0">
+                     <FormLabel className="text-xs font-normal" htmlFor={`aplica-${taskKey}`}>Aplica</FormLabel>
+                    <FormControl>
+                      <Checkbox
+                        id={`aplica-${taskKey}`}
+                        checked={field.value}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked);
+                          if (checked) {
+                            form.setValue(noAplicaPath, false);
+                          }
+                        }}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={noAplicaPath}
+                render={({ field }) => (
+                  <FormItem className="flex items-center space-x-2 space-y-0">
+                     <FormLabel className="text-xs font-normal" htmlFor={`noAplica-${taskKey}`}>No Aplica</FormLabel>
+                    <FormControl>
+                      <Checkbox
+                        id={`noAplica-${taskKey}`}
+                        checked={field.value}
+                        onCheckedChange={(checked) => {
+                          field.onChange(checked);
+                          if (checked) {
+                            form.setValue(aplicaPath, false);
+                          }
+                        }}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -272,28 +261,30 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
           <CardHeader>
             <CardTitle>Información del Usuario</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
-                  <FormField control={form.control} name="fechaMantenimiento" render={({ field }) => (
-                      <FormItem className="flex flex-col md:col-span-2"><FormLabel>Fecha Mant.</FormLabel>
+          <CardContent>
+             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 gap-4 lg:col-span-2">
+                    <FormField control={form.control} name="fechaMantenimiento" render={({ field }) => (
+                      <FormItem><FormLabel>Fecha Mant.</FormLabel>
                         <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
                       <FormMessage /></FormItem>
-                  )} />
-                  <FormField control={form.control} name="semestre" render={({ field }) => (<FormItem className="md:col-span-1"><FormLabel>Semestre</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <FormField control={form.control} name="nombreUsuario" render={({ field }) => (<FormItem><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                 <FormField control={form.control} name="cedula" render={({ field }) => (<FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <FormField control={form.control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                 <FormField control={form.control} name="nivel" render={({ field }) => (<FormItem><FormLabel>Nivel</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                 <FormField control={form.control} name="tel" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                 <FormField control={form.control} name="sede" render={({ field }) => (<FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                 <FormField control={form.control} name="piso" render={({ field }) => (<FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-              </div>
+                    )} />
+                </div>
+                <FormField control={form.control} name="semestre" render={({ field }) => (<FormItem><FormLabel>Semestre</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+               <FormField control={form.control} name="nombreUsuario" render={({ field }) => (<FormItem><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+               <FormField control={form.control} name="cedula" render={({ field }) => (<FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+               <FormField control={form.control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+               <FormField control={form.control} name="nivel" render={({ field }) => (<FormItem><FormLabel>Nivel</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+               <FormField control={form.control} name="tel" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+               <FormField control={form.control} name="sede" render={({ field }) => (<FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+               <FormField control={form.control} name="piso" render={({ field }) => (<FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+            </div>
           </CardContent>
         </Card>
 
