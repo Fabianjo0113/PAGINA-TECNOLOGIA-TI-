@@ -26,7 +26,12 @@ const FINANCIERA_EMAIL = 'kaluna@mutualser.org';
 
 const navConfig = [
   { href: '/', label: 'Inicio', icon: Home, adminOnly: false },
-  { label: 'Mantenimiento', icon: Wrench, adminOnly: false, subItems: [
+  {
+    href: '/mantenimiento',
+    label: 'Mantenimiento',
+    icon: Wrench,
+    adminOnly: false,
+    subItems: [
       { href: '/inventario/general', label: 'Inventario', icon: Archive, adminOnly: false },
       { href: '/crear-acta', label: 'Acta de Mantenimiento', icon: FilePlus, adminOnly: false },
       { href: '/actas', label: 'Actas y Programación', icon: List, adminOnly: true },
