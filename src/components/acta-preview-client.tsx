@@ -4,7 +4,7 @@
 import type { ActaData } from '@/lib/schema';
 import { ActaForm } from '@/components/acta-form';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2, FileText } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, FileText, CheckCircle, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,8 @@ import 'jspdf-autotable';
 import type { UserOptions } from 'jspdf-autotable';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 import { format } from 'date-fns';
+import Image from 'next/image';
+import { cn } from '@/lib/utils';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -53,6 +55,165 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         console.error("Error fetching or converting image:", error);
         return null;
     }
+};
+
+const ActaPdfPreview = ({ acta }: { acta: ActaData & { id: string } }) => {
+    const renderTasks = (tasks: string[], taskData: any) => {
+        return tasks.map((task) => {
+            const taskKey = sanitizeTaskKey(task);
+            const aplica = taskData?.[taskKey]?.aplica;
+            const noAplica = taskData?.[taskKey]?.noAplica;
+            return (
+                <tr key={taskKey}>
+                    <td className="px-2 py-1 text-xs border-r border-black">{task}</td>
+                    <td className="px-2 py-1 text-xs text-center border-r border-black">{aplica ? 'X' : ''}</td>
+                    <td className="px-2 py-1 text-xs text-center">{noAplica ? 'X' : ''}</td>
+                </tr>
+            );
+        });
+    };
+
+    return (
+        <div className="bg-white p-4 max-w-5xl mx-auto border border-gray-300 shadow-lg">
+            {/* Header */}
+            <div className="w-full">
+                <Image src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" alt="Encabezado" width={1200} height={137} className="w-full h-auto" />
+            </div>
+            
+            {/* Title */}
+             <p className="text-center font-bold text-xs bg-gray-100 border-y border-gray-300 py-1">
+                FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
+             </p>
+
+            {/* User Info Section */}
+            <div className="grid grid-cols-12 gap-0 mt-2 text-[10px]">
+                <div className="col-span-5">
+                    <table className="w-full border-collapse border border-black">
+                        <tbody>
+                            <tr>
+                                <td rowSpan={2} className="w-[30%] border-r border-black text-center font-bold bg-gray-200 p-0.5">FECHA</td>
+                                <td className="w-[23.3%] border-r border-black text-center font-bold bg-gray-200 p-0.5">AÑO</td>
+                                <td className="w-[23.3%] border-r border-black text-center font-bold bg-gray-200 p-0.5">MES</td>
+                                <td className="w-[23.3%] text-center font-bold bg-gray-200 p-0.5">DIA</td>
+                            </tr>
+                            <tr className="h-6">
+                                <td className="border-r border-black text-center p-0.5">{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), "yyyy") : ''}</td>
+                                <td className="border-r border-black text-center p-0.5">{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), "MM") : ''}</td>
+                                <td className="text-center p-0.5">{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), "dd") : ''}</td>
+                            </tr>
+                            <tr className="h-6">
+                                <td className="border-t border-black font-bold bg-gray-200 text-center p-0.5">Semestre</td>
+                                <td colSpan={3} className="border-t border-black text-center p-0.5">{acta.semestre}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div className="col-span-7 pl-1">
+                     <table className="w-full border-collapse border border-black">
+                        <tbody>
+                           <tr className="h-6">
+                                <td className="font-bold bg-gray-200 p-0.5 border-r border-black w-[25%]">Nombre de Usuario:</td>
+                                <td className="p-0.5 border-r border-black w-[50%]">{acta.nombreUsuario}</td>
+                                <td className="font-bold bg-gray-200 p-0.5 border-r border-black w-[10%]">Cédula:</td>
+                                <td className="p-0.5 w-[15%]">{acta.cedula}</td>
+                           </tr>
+                           <tr className="h-6">
+                                <td className="font-bold bg-gray-200 p-0.5 border-r border-black">Cargo:</td>
+                                <td className="p-0.5 border-r border-black">{acta.cargo}</td>
+                                <td className="font-bold bg-gray-200 p-0.5 border-r border-black">Nivel:</td>
+                                <td className="p-0.5">{acta.nivel}</td>
+                           </tr>
+                           <tr className="h-6">
+                                <td className="font-bold bg-gray-200 p-0.5 border-r border-black">Sede:</td>
+                                <td className="p-0.5 border-r border-black">{acta.sede}</td>
+                                <td className="font-bold bg-gray-200 p-0.5 border-r border-black">Piso:</td>
+                                <td className="p-0.5">{acta.piso}</td>
+                           </tr>
+                           <tr className="h-6">
+                                <td className="font-bold bg-gray-200 p-0.5 border-r border-black">Teléfono:</td>
+                                <td colSpan={3} className="p-0.5">{acta.tel}</td>
+                           </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {/* Equipment Section */}
+            <div className="mt-2 border border-black text-[10px]">
+                <h3 className="font-bold text-center bg-gray-200 p-1 border-b border-black">Datos del Equipo y dispositivos</h3>
+                <table className="w-full">
+                    <tbody>
+                        {(acta.equipos || []).map((eq, index) => (
+                            <tr key={index}>
+                                <td className="font-bold p-1 border-r border-black w-[15%]">{eq.tipo.replace(/_/g, ' ')}:</td>
+                                <td className="p-1 border-r border-black w-[35%]">Modelo: {eq.modelo}</td>
+                                <td className="p-1 border-r border-black w-[30%]">Serial: {eq.serial}</td>
+                                <td className="p-1 w-[20%]">Placa: {eq.placa}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                 <h3 className="font-bold text-center bg-gray-200 p-1 border-t border-black">Componentes</h3>
+                 <div className="grid grid-cols-7 gap-1 p-1">
+                    {ComponentesEnum.map(c => (
+                        <div key={c} className="flex items-center gap-1">
+                            <span className="font-semibold">{c}:</span>
+                            <span>{acta.componentes?.[c] ? '[X]' : '[ ]'}</span>
+                        </div>
+                    ))}
+                 </div>
+                 <h3 className="font-bold bg-gray-200 p-1 border-t border-black">NOVEDAD ENCONTRADA:</h3>
+                 <p className="p-1 min-h-[20px] whitespace-pre-wrap">{acta.novedadEncontrada}</p>
+            </div>
+            
+            {/* Task Sections */}
+            {[
+                { title: "HARDWARE - SOFTWARE", tasks: hardwareSoftwareTasksList, data: acta.hardwareSoftwareTasks },
+                { title: "CONECTIVIDAD - DATACENTER", tasks: conectividadTasksList, data: acta.conectividadTasks },
+                { title: "CAPACITACION Y ORIENTACION", tasks: capacitacionTasksList, data: acta.capacitacionTasks },
+                { title: "EVIDENCIAS", tasks: evidenciasTasksList, data: acta.evidenciasTasks },
+            ].map(section => (
+                <div key={section.title} className="mt-2 border border-black">
+                    <h3 className="font-bold text-center bg-gray-200 p-1 border-b border-black text-xs">{section.title}</h3>
+                    <table className="w-full">
+                        <thead className="text-xs bg-gray-200">
+                            <tr>
+                                <th className="p-1 text-left border-r border-black">Descripción</th>
+                                <th className="p-1 w-20 border-r border-black">APLICA</th>
+                                <th className="p-1 w-20">NO APLICA</th>
+                            </tr>
+                        </thead>
+                        <tbody>{renderTasks(section.tasks, section.data)}</tbody>
+                    </table>
+                </div>
+            ))}
+
+            {/* Observations */}
+            <div className="mt-2 border border-black">
+                 <h3 className="font-bold text-left bg-gray-200 p-1 border-b border-black text-xs">OBSERVACIONES</h3>
+                 <p className="p-1 min-h-[40px] text-xs whitespace-pre-wrap">{acta.observaciones}</p>
+            </div>
+
+            {/* Signatures */}
+            <div className="mt-4 grid grid-cols-2 gap-4 text-xs">
+                <div className="border-t border-black pt-1">
+                    {acta.firmaRecibiFirma ? <Image src={acta.firmaRecibiFirma} alt="Firma Recibí" width={200} height={50} className="object-contain mx-auto my-2" /> : <div className="h-[50px] my-2"></div>}
+                    <p className="border-t border-black pt-1 text-center">{acta.firmaRecibiNombre}</p>
+                    <p className="text-center font-bold">Recibí a conformidad</p>
+                </div>
+                <div className="border-t border-black pt-1">
+                    {acta.firmaEntregaFirma ? <Image src={acta.firmaEntregaFirma} alt="Firma Entrega" width={200} height={50} className="object-contain mx-auto my-2" /> : <div className="h-[50px] my-2"></div>}
+                    <p className="border-t border-black pt-1 text-center">{acta.firmaEntregaNombre}</p>
+                    <p className="text-center font-bold">Entregué a conformidad</p>
+                </div>
+            </div>
+
+            {/* Footer */}
+            <div className="mt-4 w-full">
+                <Image src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto" />
+            </div>
+        </div>
+    );
 };
 
 
@@ -222,20 +383,12 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         if (yPos > pageHeight - 70) { pdf.addPage(); addHeaderAndFooter(pdf); yPos = headerHeight + 5; }
         
         const signatureTableY = yPos;
-        const signatureTable = (pdf as any).autoTable({
+        (pdf as any).autoTable({
             startY: signatureTableY,
             body: [
               [
-                { content: 'Recibí a conformidad:', styles: { halign: 'center' } },
-                { content: 'Entregué a conformidad:', styles: { halign: 'center' } }
-              ],
-              [
-                { content: '', styles: { minCellHeight: 20 } },
-                { content: '', styles: { minCellHeight: 20 } }
-              ],
-               [
-                { content: `______________________________\n${acta.firmaRecibiNombre || ''}`, styles: { halign: 'center', valign: 'top' } },
-                { content: `______________________________\n${acta.firmaEntregaNombre || ''}`, styles: { halign: 'center', valign: 'top' } }
+                { content: `______________________________\n${acta.firmaRecibiNombre || ''}\nRecibí a conformidad`, styles: { halign: 'center', valign: 'bottom' } },
+                { content: `______________________________\n${acta.firmaEntregaNombre || ''}\nEntregué a conformidad`, styles: { halign: 'center', valign: 'bottom' } }
               ],
             ],
             theme: 'plain',
@@ -243,8 +396,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             margin: { left: margin, right: margin },
         });
 
-        const signatureCellHeight = 20; 
-        const signatureYPos = signatureTable.lastAutoTable.finalY - signatureCellHeight - 5;
+        const signatureYPos = (pdf as any).lastAutoTable.finalY - 25;
         
         if (firmaRecibiBase64) {
           try {
@@ -274,7 +426,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         setIsDownloadingPdf(false);
     }
   };
-
 
   return (
     <div className="acta-preview-container">
@@ -312,8 +463,9 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         </div>
       </div>
       <div id="acta-form-card">
-        <ActaForm initialData={acta} readOnly={true} />
+        <ActaPdfPreview acta={acta} />
       </div>
     </div>
   );
 }
+
