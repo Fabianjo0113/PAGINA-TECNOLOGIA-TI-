@@ -199,7 +199,7 @@ export default function MantenimientoSearchPage() {
                     </Button>
 
                     <Tabs value={searchType} onValueChange={(value) => setSearchType(value as any)} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
+                        <TabsList className="grid w-full grid-cols-2 gap-2">
                             <TabsTrigger value="cedula">Buscar por Usuario (Cédula)</TabsTrigger>
                             <TabsTrigger value="serial">Buscar por Equipo (Serial)</TabsTrigger>
                         </TabsList>
