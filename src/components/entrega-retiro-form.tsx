@@ -467,8 +467,8 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               
               {!readOnly && onSubmit && (
                 <div className="flex justify-center items-center gap-4 mt-4 print-hide">
-                  <Button type="button" variant="outline" onClick={() => router.push('/actas-entrega-retiro')}>
-                      <Eye className="mr-2 h-4 w-4" /> Ver Actas de Entrega/Retiro
+                  <Button type="button" variant="outline" onClick={() => (window as any).print()}>
+                      <Eye className="mr-2 h-4 w-4" /> Vista Previa
                   </Button>
                   <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
                     {isLoading ? (
