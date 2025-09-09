@@ -6,7 +6,7 @@ import { useForm, Controller, UseFormReturn, useFieldArray } from 'react-hook-fo
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import SignatureCanvas from '@/components/signature-canvas';
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,13 +24,13 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findLatestActaBySerial } from '@/app/actions';
-import type { SignatureCanvasRef } from '@/components/signature-canvas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 
 
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
+  readOnly?: boolean;
   onSubmit?: (data: ActaData) => Promise<void>;
   isLoading?: boolean;
   userNameForSignature?: string;
@@ -40,10 +40,12 @@ const TaskTableComponent = ({
   tasks, 
   form,
   fieldNamePrefix,
+  readOnly,
 }: { 
   tasks: string[], 
   form: UseFormReturn<ActaData>, 
   fieldNamePrefix: keyof ActaData,
+  readOnly?: boolean,
 }) => {
   return (
     <div className="space-y-2">
@@ -63,16 +65,20 @@ const TaskTableComponent = ({
                   <FormItem className="flex items-center space-x-2 space-y-0">
                      <FormLabel className="text-xs font-normal" htmlFor={`aplica-${taskKey}`}>Aplica</FormLabel>
                     <FormControl>
-                      <Checkbox
-                        id={`aplica-${taskKey}`}
-                        checked={field.value}
-                        onCheckedChange={(checked) => {
-                          field.onChange(checked);
-                          if (checked) {
-                            form.setValue(noAplicaPath, false);
-                          }
-                        }}
-                      />
+                      {readOnly ? (
+                          <div className="font-bold">{field.value && 'X'}</div>
+                        ) : (
+                          <Checkbox
+                            id={`aplica-${taskKey}`}
+                            checked={field.value}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked);
+                              if (checked) {
+                                form.setValue(noAplicaPath, false);
+                              }
+                            }}
+                          />
+                        )}
                     </FormControl>
                   </FormItem>
                 )}
@@ -84,16 +90,20 @@ const TaskTableComponent = ({
                   <FormItem className="flex items-center space-x-2 space-y-0">
                      <FormLabel className="text-xs font-normal" htmlFor={`noAplica-${taskKey}`}>No Aplica</FormLabel>
                     <FormControl>
-                      <Checkbox
-                        id={`noAplica-${taskKey}`}
-                        checked={field.value}
-                        onCheckedChange={(checked) => {
-                          field.onChange(checked);
-                          if (checked) {
-                            form.setValue(aplicaPath, false);
-                          }
-                        }}
-                      />
+                      {readOnly ? (
+                          <div className="font-bold">{field.value && 'X'}</div>
+                        ) : (
+                          <Checkbox
+                            id={`noAplica-${taskKey}`}
+                            checked={field.value}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked);
+                              if (checked) {
+                                form.setValue(aplicaPath, false);
+                              }
+                            }}
+                          />
+                        )}
                     </FormControl>
                   </FormItem>
                 )}
@@ -106,15 +116,16 @@ const TaskTableComponent = ({
   );
 };
 
-
 const SignatureFieldWithDialog = ({
   label,
   nameField,
   signatureField,
+  isReadOnly,
 }: {
   label: string,
   nameField: any,
   signatureField: any,
+  isReadOnly?: boolean,
 }) => {
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -136,7 +147,9 @@ const SignatureFieldWithDialog = ({
             <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
                 <FormItem>
                     <FormLabel>{label}</FormLabel>
-                    <FormControl><Input placeholder="Nombre Completo" {...field} /></FormControl>
+                    {isReadOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
+                        <FormControl><Input placeholder="Nombre Completo" {...field} value={field.value || ''} /></FormControl>
+                    }
                     <FormMessage />
                 </FormItem>
             )} />
@@ -146,17 +159,17 @@ const SignatureFieldWithDialog = ({
                 {signatureField.value ? (
                     <div className="relative">
                         <Image src={signatureField.value} alt="Firma" width={200} height={100} className="object-contain" />
-                        <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
-                         <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
+                        {!isReadOnly && <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>}
+                        {!isReadOnly && <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>}
                     </div>
-                ) : (
+                ) : isReadOnly ? <p className="text-xs text-muted-foreground p-1">No hay firma.</p> : (
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
                         Dibujar Firma
                     </Button>
                 )}
             </div>
 
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <Dialog open={!isReadOnly && isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Dibujar Firma</DialogTitle>
@@ -175,7 +188,7 @@ const SignatureFieldWithDialog = ({
 
 const defaultFormValues = ActaDataSchema.parse({});
 
-export function ActaForm({ initialData, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
+export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
     defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -193,11 +206,13 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
   const nombreUsuario = watch('nombreUsuario');
 
   useEffect(() => {
-    setValue('firmaRecibiNombre', nombreUsuario || '', { shouldValidate: true });
-    if (userNameForSignature) {
-      setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
+    if(!readOnly) {
+      setValue('firmaRecibiNombre', nombreUsuario || '', { shouldValidate: true });
+      if (userNameForSignature) {
+        setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
+      }
     }
-  }, [nombreUsuario, userNameForSignature, setValue]);
+  }, [nombreUsuario, userNameForSignature, setValue, readOnly]);
 
   const handleSearchBySerial = async (index: number) => {
     const serial = form.getValues(`equipos.${index}.serial`);
@@ -249,42 +264,67 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
 
-    if (userNameForSignature) {
+    if (!readOnly && userNameForSignature) {
       form.setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
     }
-  }, [initialData, form, userNameForSignature]);
+  }, [initialData, form, readOnly, userNameForSignature]);
   
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Información del Usuario</CardTitle>
+             {readOnly ? (
+                  <div className="relative -m-6 mb-0">
+                    <Image src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" alt="Encabezado" width={1200} height={137} className="w-full h-auto" />
+                    <p className="text-center font-bold text-xs bg-gray-100 border-y border-gray-300 py-1">
+                        FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
+                    </p>
+                  </div>
+                ) : (
+                   <CardTitle>Información del Usuario</CardTitle>
+                )}
           </CardHeader>
-          <CardContent>
-             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="grid grid-cols-1 gap-4 lg:col-span-2">
-                    <FormField control={form.control} name="fechaMantenimiento" render={({ field }) => (
-                      <FormItem><FormLabel>Fecha Mant.</FormLabel>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
+                <FormField control={form.control} name="fechaMantenimiento" render={({ field }) => (
+                  <FormItem><FormLabel>Fecha Mant.</FormLabel>
+                    {readOnly ? (<p className="text-sm pt-2">{field.value ? format(new Date(field.value), "PPP", { locale: es }) : 'N/A'}</p>) : (
                         <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal",!field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
-                      <FormMessage /></FormItem>
-                    )} />
-                </div>
-                <FormField control={form.control} name="semestre" render={({ field }) => (<FormItem><FormLabel>Semestre</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-               <FormField control={form.control} name="nombreUsuario" render={({ field }) => (<FormItem><FormLabel>Nombre del Usuario</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-               <FormField control={form.control} name="cedula" render={({ field }) => (<FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-               <FormField control={form.control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-               <FormField control={form.control} name="nivel" render={({ field }) => (<FormItem><FormLabel>Nivel</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-               <FormField control={form.control} name="tel" render={({ field }) => (<FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-               <FormField control={form.control} name="sede" render={({ field }) => (<FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-               <FormField control={form.control} name="piso" render={({ field }) => (<FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
+                    )}
+                  <FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="semestre" render={({ field }) => (
+                  <FormItem><FormLabel>Semestre</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
+                 <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
+                  <FormItem><FormLabel>Nombre del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+                 <FormField control={form.control} name="cedula" render={({ field }) => (
+                  <FormItem><FormLabel>Cédula</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                )} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
+                  <FormField control={form.control} name="cargo" render={({ field }) => (
+                    <FormItem><FormLabel>Cargo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="nivel" render={({ field }) => (
+                    <FormItem><FormLabel>Nivel</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  )} />
+              </div>
+               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:col-span-2">
+                   <FormField control={form.control} name="tel" render={({ field }) => (
+                    <FormItem className="lg:col-span-1"><FormLabel>Teléfono</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="sede" render={({ field }) => (
+                    <FormItem className="lg:col-span-1"><FormLabel>Sede</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="piso" render={({ field }) => (
+                    <FormItem className="lg:col-span-1"><FormLabel>Piso</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  )} />
+              </div>
           </CardContent>
         </Card>
 
@@ -294,29 +334,33 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
                 <CardDescription>Agregue todos los equipos y dispositivos asociados a este mantenimiento.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
-                        <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
-                        <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{EquiposEnum.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
-                    </Select>
-                    <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
-                </div>
+                {!readOnly && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select onValueChange={(value: typeof EquiposEnum[number]) => setSelectedEquipo(value)} value={selectedEquipo}>
+                            <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Seleccione un tipo de equipo para agregar" /></SelectTrigger>
+                            <SelectContent><SelectGroup><SelectLabel>Tipos de Equipo</SelectLabel>{EquiposEnum.map(equipo => (<SelectItem key={equipo} value={equipo}>{equipo.replace(/_/g, ' ')}</SelectItem>))}</SelectGroup></SelectContent>
+                        </Select>
+                        <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
+                    </div>
+                )}
                 {fields.map((field, index) => (
                     <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (<FormItem><FormLabel>Tipo</FormLabel><Input {...field} disabled /></FormItem>)}/>
-                            <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
+                            <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}</FormItem>)}/>
                             <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
                                 <FormItem><FormLabel>Serial</FormLabel>
+                                  {readOnly ? <p className="text-sm pt-2">{formField.value || 'N/A'}</p> : (
                                     <div className="flex items-center gap-2">
                                         <FormControl><Input {...formField} disabled={isSearchingSerial} /></FormControl>
                                         <Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearchingSerial}>{isSearchingSerial ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
                                     </div>
+                                  )}
                                 </FormItem>
                             )}/>
-                            <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)}/>
+                            <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}</FormItem>)}/>
                         </div>
-                        <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>
+                        {!readOnly && <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
                     </div>
                 ))}
             </CardContent>
@@ -329,13 +373,22 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
                     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 p-4 border rounded-lg">
                         {ComponentesEnum.map(comp => (
                             <FormField key={comp} control={form.control} name={`componentes.${comp}` as any} render={({ field }) => (
-                                <FormItem className="flex items-center gap-2"><FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange}/></FormControl><FormLabel className="font-normal">{comp}</FormLabel></FormItem>
+                                <FormItem className="flex items-center gap-2">
+                                    <FormControl>
+                                        {readOnly ? (
+                                            <div className="font-bold">{field.value && 'X'}</div>
+                                        ) : (
+                                            <Checkbox checked={!!field.value} onCheckedChange={field.onChange} />
+                                        )}
+                                    </FormControl>
+                                    <FormLabel className="font-normal">{comp}</FormLabel>
+                                </FormItem>
                             )}/>
                         ))}
                     </div>
                 </div>
                  <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
-                    <FormItem><FormLabel>Novedad Encontrada</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel>Novedad Encontrada</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} rows={3} /></FormControl>}<FormMessage /></FormItem>
                 )} />
             </CardContent>
         </Card>
@@ -350,10 +403,10 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
                         <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
                         <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
                     </TabsList>
-                    <TabsContent value="hardware"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" /></TabsContent>
-                    <TabsContent value="conectividad"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" /></TabsContent>
-                    <TabsContent value="capacitacion"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" /></TabsContent>
-                    <TabsContent value="evidencias"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" /></TabsContent>
+                    <TabsContent value="hardware"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={readOnly}/></TabsContent>
+                    <TabsContent value="conectividad"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={readOnly}/></TabsContent>
+                    <TabsContent value="capacitacion"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={readOnly}/></TabsContent>
+                    <TabsContent value="evidencias"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={readOnly}/></TabsContent>
                 </Tabs>
             </CardContent>
         </Card>
@@ -367,9 +420,9 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
                     <FormField control={form.control} name="observaciones" render={({ field }) => (
                         <FormItem className="flex-grow flex flex-col">
                             <FormLabel>Observaciones adicionales</FormLabel>
-                            <FormControl>
-                                <Textarea {...field} rows={4} className="flex-grow resize-none" />
-                            </FormControl>
+                             {readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap flex-grow">{field.value || 'N/A'}</p> :
+                                <FormControl><Textarea {...field} rows={4} className="flex-grow resize-none" /></FormControl>
+                             }
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -380,6 +433,7 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
                             label="Recibí a conformidad:"
                             nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
                             signatureField={field}
+                            isReadOnly={readOnly}
                         />
                     )}/>
                      <FormField control={form.control} name="firmaEntregaFirma" render={({ field }) => (
@@ -387,19 +441,27 @@ export function ActaForm({ initialData, onSubmit, isLoading = false, userNameFor
                             label="Entregué a conformidad:"
                             nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
                             signatureField={field}
+                            isReadOnly={readOnly}
                         />
                     )}/>
                 </div>
             </CardContent>
+             {readOnly && (
+                <CardFooter className="mt-4">
+                     <Image src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" layout="responsive" width={1200} height={60} className="w-full object-contain" />
+                </CardFooter>
+            )}
         </Card>
 
-        <div className="flex justify-end mt-6 print-hide">
-            <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50">
-                <Button type="submit" disabled={isLoading} size="lg">
-                    {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
-                </Button>
-            </div>
-        </div>
+        {!readOnly && (
+          <div className="flex justify-end mt-6 print-hide">
+              <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50">
+                  <Button type="submit" disabled={isLoading} size="lg">
+                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
+                  </Button>
+              </div>
+          </div>
+        )}
       </form>
     </Form>
   );
