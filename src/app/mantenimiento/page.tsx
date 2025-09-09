@@ -184,20 +184,20 @@ export default function MantenimientoSearchPage() {
             <h1 className="text-3xl font-bold">Portal de Mantenimiento</h1>
             <Card>
                 <CardHeader>
-                    <div className="flex justify-between items-center">
-                        <div>
-                            <CardTitle>Consultar Equipo</CardTitle>
-                            <CardDescription>Busque por cédula del responsable o por serial del equipo para iniciar un mantenimiento.</CardDescription>
-                        </div>
-                        <Button asChild>
-                            <Link href="/crear-acta">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Nuevo Mantenimiento
-                            </Link>
-                        </Button>
-                    </div>
+                    <CardTitle>Consultar Equipo</CardTitle>
                 </CardHeader>
                 <CardContent>
+                    <CardDescription className="mb-4">
+                        Busque por cédula del responsable o por serial del equipo para iniciar un mantenimiento.
+                    </CardDescription>
+                    
+                    <Button asChild className="mb-6">
+                        <Link href="/crear-acta">
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Nuevo Mantenimiento
+                        </Link>
+                    </Button>
+
                     <Tabs value={searchType} onValueChange={(value) => setSearchType(value as any)} className="w-full">
                         <TabsList className="grid w-full grid-cols-2">
                             <TabsTrigger value="cedula">Buscar por Usuario (Cédula)</TabsTrigger>
