@@ -938,7 +938,7 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
   }
 }
 
-export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[] | null> {
   if (!cedula || cedula.trim() === '') {
     return null;
   }
@@ -946,8 +946,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
     const collectionRef = collection(db, 'inventario');
     const q = query(
       collectionRef,
-      where('cedula', '==', cedula.trim()),
-      limit(1)
+      where('cedula', '==', cedula.trim())
     );
     const querySnapshot = await getDocs(q);
 
@@ -955,18 +954,19 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
       return null;
     }
 
-    const doc = querySnapshot.docs[0];
-    const data = doc.data();
-    return {
-      id: doc.id,
-      ...data,
-      createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-      fechaCompra: (data.fechaCompra as Timestamp)?.toDate().toISOString(),
-      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate().toISOString(),
-    } as unknown as InventarioEquipoData & { id: string };
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
+          fechaCompra: (data.fechaCompra as Timestamp)?.toDate().toISOString(),
+          fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate().toISOString(),
+        } as unknown as InventarioEquipoData & { id: string };
+    });
 
   } catch (error) {
-    console.error("Error fetching inventory item by cedula: ", error);
+    console.error("Error fetching inventory items by cedula: ", error);
     return null;
   }
 }
