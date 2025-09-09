@@ -27,16 +27,12 @@ const navConfig = [
     icon: Home,
   },
   {
-    href: '/mantenimiento',
-    label: 'Mantenimiento',
-    icon: Wrench,
-  },
-  {
-    label: 'Actas Mantenimiento',
+    label: 'Gestión Actas',
     icon: FileText,
     subItems: [
-      { href: '/crear-acta', label: 'Nueva Acta', icon: FilePlus },
-      { href: '/actas', label: 'Listado Actas', icon: List },
+      { href: '/mantenimiento', label: 'Mantenimiento', icon: Wrench },
+      { href: '/crear-acta', label: 'Nueva Acta Mant.', icon: FilePlus },
+      { href: '/actas', label: 'Listado Actas Mant.', icon: List },
     ]
   },
   {
