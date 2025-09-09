@@ -5,7 +5,7 @@ import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, Wrench, Search, Download, PlusCircle, Upload } from 'lucide-react';
+import { Eye, Wrench, Search, Download, PlusCircle, Upload, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import type { InventarioEquipoData } from '@/lib/schema';
@@ -122,7 +122,35 @@ const RegionalInventoryPage = () => {
              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
           </div>
       </div>
-      <Card>
+       <div className="md:hidden space-y-4">
+            {filteredInventory.map((item) => (
+                <Card key={item.id} className="w-full">
+                  <CardContent className="p-4 space-y-2">
+                    <div className="flex justify-between items-start">
+                        <p className="font-bold">{item.nombreEquipo || 'N/A'}</p>
+                        <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
+                            {item.estado || 'N/A'}
+                        </Badge>
+                    </div>
+                     <p className="text-sm"><span className="font-medium">No. Serie:</span> {item.numeroSerie || 'N/A'}</p>
+                     <p className="text-sm"><span className="font-medium">Responsable:</span> {item.responsable || 'N/A'}</p>
+                     <p className="text-sm"><span className="font-medium">Ubicación:</span> {item.ubicacion || 'N/A'}</p>
+                    <div className="flex justify-end gap-2 pt-2">
+                        <Button variant="outline" size="sm" onClick={() => setSelectedItemId(item.id)}>
+                            <Eye className="mr-2 h-4 w-4" /> Ver
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={`/crear-acta?inventarioId=${item.id}`}>
+                                <Wrench className="mr-2 h-4 w-4" /> Mant.
+                            </Link>
+                        </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+            ))}
+            {filteredInventory.length === 0 && <p className="text-center text-muted-foreground py-10">No hay equipos que coincidan con la búsqueda.</p>}
+        </div>
+      <Card className="hidden md:block">
         <CardContent className="p-0">
             {filteredInventory.length === 0 ? (
             <div className="text-center p-12 text-muted-foreground">
