@@ -24,15 +24,16 @@ interface MyUserOptions extends UserOptions {
 }
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
-    if (!url) return null;
+    if (!url || url.trim() === '') return null;
     try {
         if (url.startsWith('data:image')) {
             return url;
         }
+        // Use a CORS proxy for external URLs. weserv.nl is a good option.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         if (!response.ok) {
-            console.error(`Failed to fetch image: ${response.statusText}`);
+            console.error(`Failed to fetch image: ${response.statusText} for URL: ${url}`);
             return null;
         }
         const blob = await response.blob();
@@ -49,10 +50,11 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             reader.readAsDataURL(blob);
         });
     } catch (error) {
-        console.error("Error fetching image:", error);
+        console.error("Error fetching or converting image:", error);
         return null;
     }
 };
+
 
 export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
   const { toast } = useToast();
@@ -78,24 +80,24 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         const margin = 10;
         let headerHeight = 0;
 
-        const addHeaderAndFooter = () => {
+        const addHeaderAndFooter = (doc: jsPDF) => {
             if (headerImgBase64) {
-                const headerProps = pdf.getImageProperties(headerImgBase64);
+                const headerProps = doc.getImageProperties(headerImgBase64);
                 const headerAspectRatio = headerProps.width / headerProps.height;
                 const headerPdfWidth = pageWidth;
                 headerHeight = headerPdfWidth / headerAspectRatio;
-                pdf.addImage(headerImgBase64, 'PNG', 0, 0, headerPdfWidth, headerHeight);
+                doc.addImage(headerImgBase64, 'PNG', 0, 0, headerPdfWidth, headerHeight);
             }
             if (footerImgBase64) {
-                const footerProps = pdf.getImageProperties(footerImgBase64);
+                const footerProps = doc.getImageProperties(footerImgBase64);
                 const footerAspectRatio = footerProps.width / footerProps.height;
                 const footerPdfWidth = pageWidth;
                 const footerPdfHeight = footerPdfWidth / footerAspectRatio;
-                pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerPdfHeight, footerPdfWidth, footerPdfHeight);
+                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerPdfHeight, footerPdfWidth, footerPdfHeight);
             }
         };
         
-        addHeaderAndFooter();
+        addHeaderAndFooter(pdf);
 
         yPos = headerHeight > 0 ? headerHeight + 2 : 15;
 
@@ -179,7 +181,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             const headStyles = { halign: 'center' as const, fillColor: [51, 51, 51], textColor: '#FFFFFF', fontStyle: 'bold' as const, fontSize: 8 };
             if (yPos > pageHeight - 60) {
                 pdf.addPage();
-                addHeaderAndFooter();
+                addHeaderAndFooter(pdf);
                 yPos = headerHeight + 5;
             }
             (pdf as any).autoTable({
@@ -207,7 +209,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         renderTaskTable('CAPACITACION Y ORIENTACION', capacitacionTasksList, acta.capacitacionTasks);
         renderTaskTable('EVIDENCIAS', evidenciasTasksList, acta.evidenciasTasks);
         
-        if (yPos > pageHeight - 60) { pdf.addPage(); addHeaderAndFooter(); yPos = headerHeight + 5; }
+        if (yPos > pageHeight - 60) { pdf.addPage(); addHeaderAndFooter(pdf); yPos = headerHeight + 5; }
 
         (pdf as any).autoTable({
             startY: yPos,
@@ -217,11 +219,10 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
         });
         yPos = (pdf as any).lastAutoTable.finalY + 5;
         
-        if (yPos > pageHeight - 70) { pdf.addPage(); addHeaderAndFooter(); yPos = headerHeight + 5; }
-
-        const signatureTableY = yPos;
+        if (yPos > pageHeight - 70) { pdf.addPage(); addHeaderAndFooter(pdf); yPos = headerHeight + 5; }
         
-        (pdf as any).autoTable({
+        const signatureTableY = yPos;
+        const signatureTable = (pdf as any).autoTable({
             startY: signatureTableY,
             body: [
               [
@@ -240,23 +241,26 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
             theme: 'plain',
             styles: { fontSize: 8, cellPadding: 1 },
             margin: { left: margin, right: margin },
-            didDrawPage: (data: any) => {
-              if (data.pageNumber === pdf.internal.getNumberOfPages()) {
-                  const signatureCellY = signatureTableY + data.cursor.y - 45; 
-                  if (firmaRecibiBase64) {
-                      pdf.addImage(firmaRecibiBase64, 'PNG', margin + 25, signatureCellY, 50, 15);
-                  }
-                  if (firmaEntregaBase64) {
-                      pdf.addImage(firmaEntregaBase64, 'PNG', pageWidth / 2 + 15, signatureCellY, 50, 15);
-                  }
-              }
-            }
         });
+
+        const signatureCellHeight = 25; // Estimated height for signature image
+        const signatureYPos = signatureTable.lastAutoTable.finalY - signatureCellHeight - 13; 
+        
+        if (firmaRecibiBase64) {
+          try {
+            pdf.addImage(firmaRecibiBase64, 'PNG', margin + 25, signatureYPos, 50, 15);
+          } catch(e) { console.error("Error adding firmaRecibi image", e); }
+        }
+        if (firmaEntregaBase64) {
+          try {
+            pdf.addImage(firmaEntregaBase64, 'PNG', pageWidth / 2 + 15, signatureYPos, 50, 15);
+          } catch(e) { console.error("Error adding firmaEntrega image", e); }
+        }
 
         const totalPages = pdf.internal.getNumberOfPages();
         for (let i = 1; i <= totalPages; i++) {
           pdf.setPage(i);
-          if(i > 1) addHeaderAndFooter();
+          if(i > 1) addHeaderAndFooter(pdf);
         }
 
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
@@ -307,7 +311,7 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
           </div>
         </div>
       </div>
-      <div id="acta-form-card">
+      <div id="acta-form-container">
         <ActaForm initialData={acta} readOnly={true} />
       </div>
     </div>
