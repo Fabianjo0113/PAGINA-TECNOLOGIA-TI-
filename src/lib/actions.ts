@@ -892,7 +892,6 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       
       const validData = validation.data;
 
-      // Use numeroSerie as the unique identifier
       if (!validData.numeroSerie) {
           console.warn("Skipping product with no serial number:", validData.nombreEquipo);
           continue;
@@ -915,13 +914,11 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       };
 
       if (querySnapshot.empty) {
-        // New product
         const newDocRef = doc(inventoryRef);
         historyEntry.descripcion = 'Equipo importado y creado por primera vez.';
         batch.set(newDocRef, { ...payload, historial: [historyEntry] });
         importCount++;
       } else {
-        // Existing product, update it
         const existingDoc = querySnapshot.docs[0];
         historyEntry.descripcion = 'Equipo actualizado mediante importación masiva.';
         batch.update(existingDoc.ref, { ...payload, historial: arrayUnion(historyEntry) });
@@ -930,7 +927,6 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
     }
     
     await batch.commit();
-    revalidatePath('/inventario');
     revalidatePath('/inventario/general');
     
     return { success: true, importCount, updateCount };
@@ -1044,7 +1040,6 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
                 fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
                 fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
-                historial: (data.historial || []).map((h: any) => ({ ...h, fecha: (h.fecha as Timestamp)?.toDate() })),
             } as InventarioEquipoData & { id: string };
         });
 
@@ -1738,6 +1733,3 @@ export async function generateIcsFile(event: TelepresenciaEventData) {
         return { error: `Failed to generate .ics file. ${error.message}` };
     }
 }
-
-
-    

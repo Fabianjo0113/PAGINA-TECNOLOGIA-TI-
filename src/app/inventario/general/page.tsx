@@ -140,6 +140,26 @@ export default function GeneralInventoryPage() {
     setImportFileName(file.name);
     setIsImporting(true);
     setImportProgress(0);
+    
+    const parseDate = (dateString: string): Date | undefined => {
+        if (!dateString) return undefined;
+        // Handles formats like DD/MM/YYYY
+        const parts = dateString.split(/[-/]/);
+        if (parts.length === 3) {
+            const [day, month, year] = parts;
+            const parsedDate = new Date(`${year}-${month}-${day}`);
+            if (!isNaN(parsedDate.getTime())) {
+                return parsedDate;
+            }
+        }
+        // Fallback for ISO strings or other formats JS can handle
+        const directParsed = new Date(dateString);
+        if (!isNaN(directParsed.getTime())) {
+            return directParsed;
+        }
+        return undefined;
+    };
+
 
     Papa.parse<any>(file, {
       header: true,
@@ -175,7 +195,8 @@ export default function GeneralInventoryPage() {
             ubicacion: row.ubicacion || '',
             auxiliarTI: row.auxiliarTI || '',
             precioCompra: parseFloat(row.precioCompra) || 0,
-            // Add other fields from CSV here
+            fechaCompra: parseDate(row.fechaCompra),
+            fechaGarantia: parseDate(row.fechaGarantia),
           }));
           
           setImportProgress(50);
