@@ -84,8 +84,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                 children: [
                     new Paragraph({
                         children: [
-                            new TextRun({ text: "REMISION DE ELEMENTOS", bold: true }),
-                            new TextRun({ text: `\t${remisionData.consecutivo || remision.id}`, color: "FF0000", bold: true }),
+                            new TextRun({ text: "GUÍA DE REMISIÓN", bold: true, size: 28 }),
+                            new TextRun({ text: `\t${remisionData.consecutivo || remision.id}`, color: "FF0000", bold: true, size: 28 }),
                         ],
                         alignment: AlignmentType.END,
                     }),

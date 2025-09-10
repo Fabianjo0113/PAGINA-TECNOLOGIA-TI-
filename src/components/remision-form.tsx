@@ -187,7 +187,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 <AccordionItem value="item-1">
                   <AccordionTrigger className="text-lg font-semibold">Información General</AccordionTrigger>
                   <AccordionContent className="pt-4">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
                       <FormField control={form.control} name="fechaSolicitud" render={({ field }) => (
                         <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel>
                           {readOnly ? (<p className="text-sm pt-2">{field.value ? format(new Date(field.value), "PPP", { locale: es }) : 'N/A'}</p>) : (
@@ -197,17 +197,13 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                           )}
                         <FormMessage /></FormItem>
                       )} />
-                       <div className="space-y-1">
-                            <FormLabel className="text-sm">Consecutivo</FormLabel>
-                            <p className="flex items-center h-10 text-sm p-2 border rounded-md bg-muted">{initialData?.consecutivo || "Se asignará al guardar"}</p>
-                        </div>
                       <FormField control={form.control} name="origen" render={({ field }) => (
                         <FormItem><FormLabel>Oficina Origen</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} readOnly className="bg-muted" /></FormControl>}<FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="destino" render={({ field }) => (
                         <FormItem><FormLabel>Destino</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA"/></FormControl>}<FormMessage /></FormItem>
                       )} />
-                      <div className="md:col-span-4">
+                      <div className="md:col-span-3">
                         <FormLabel className="text-sm font-medium">Tipos de Ítems en Remisión</FormLabel>
                         <div className="flex flex-row items-center flex-wrap gap-x-6 gap-y-2 pt-2">
                             <FormField control={form.control} name="tiposItems.equipos" render={({ field }) => (
