@@ -64,6 +64,16 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
           throw new Error("Could not load header image.");
         }
 
+        const selectedTypes = Object.entries(remisionData.tiposItems)
+            .filter(([, value]) => value)
+            .map(([key]) => {
+                if (key === 'equipos') return 'Equipos';
+                if (key === 'facturas') return 'Facturas';
+                if (key === 'otros') return 'Otros';
+                return '';
+            })
+            .filter(Boolean)
+            .join(', ');
 
         const elementosRows = remisionData.elementos.map(el => new TableRow({
             children: [
@@ -93,6 +103,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                     new Paragraph({ text: `Fecha Solicitud: ${remisionData.fechaSolicitud ? new Date(remisionData.fechaSolicitud).toLocaleDateString() : 'N/A'}` }),
                     new Paragraph({ text: `Origen: ${remisionData.origen || 'N/A'}` }),
                     new Paragraph({ text: `Destino: ${remisionData.destino || 'N/A'}` }),
+                    new Paragraph({ text: `Tipos de Ítems: ${selectedTypes || 'N/A'}`, bold: true }),
                     new Paragraph({ text: '' }), // Spacer
                     new Table({
                         width: { size: 100, type: WidthType.PERCENTAGE },
