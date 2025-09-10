@@ -12,55 +12,102 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 
 const flowchartDefinition = `
-graph TD
-    subgraph "Portal de Acceso"
-        A(Inicio) --> B{Login de Usuario};
-        B -->|Auxiliar/Admin| C[Menú Principal];
+graph LR
+    subgraph "Acceso y Roles"
+        A((Inicio)) --> B{Login};
+        B --> C[Menú Principal];
+        C --> R_Admin([Admin]);
+        C --> R_Auxiliar([Auxiliar TI]);
+        C --> R_Usuario([Usuario General]);
     end
 
-    subgraph "Módulo de Mantenimiento"
-        C --> D[Inventario];
-        D --> E{Seleccionar Equipo};
-        E --> F[Crear Acta de Mantenimiento];
-        F --> G[Llenar Checklist y Firmar];
-        G --> H[Guardar y Generar PDF];
-        C --> I[Cronograma de Mantenimiento];
-        I --> J[Programar Tareas por Regional];
+    subgraph "Módulo: Gestión de Activos y Mantenimiento"
+        M1(Inventario General)
+        M2(Cronograma Mant.)
+        
+        R_Admin --> M1;
+        R_Auxiliar --> M1;
+
+        R_Admin --> M2;
+        R_Auxiliar --> M2;
+
+        M1 --> M1_1{Seleccionar Equipo};
+        M1_1 --> M1_2[Crear/Ver Acta de Mantenimiento];
+        
+        M2 --> M2_1{Programar Tareas};
+        M2_1 --> M1_2;
+
+        M1_2 --> M1_3[Llenar Checklist y Firmar];
+        M1_3 --> M1_4(Guardar/Generar PDF);
+        M1_4 --> M1_5((Fin Mant.));
     end
 
-    subgraph "Módulo de Gestión de Actas"
-        C --> K[Gestión de Actas];
-        K --> L[Acta de Entrega/Retiro];
-        K --> M[Informe Técnico];
-        L & M --> H;
+    subgraph "Módulo: Gestión Documental"
+        D1(Gestión de Actas);
+        
+        R_Admin --> D1;
+        R_Auxiliar --> D1;
+
+        D1 --> D1_1[Acta Entrega/Retiro];
+        D1 --> D1_2[Informe Técnico];
+        D1 --> D1_3[Remisiones];
+        
+        D1_1 & D1_2 & D1_3 --> M1_4;
     end
     
-    subgraph "Módulo Financiero"
-        C --> N[Financiera];
-        N --> O[Solicitud de Viáticos];
-        O --> P[Historial y Aprobación];
-        N --> Q[Consultar Tabla de Viáticos];
+    subgraph "Módulo: Financiero (Admin)"
+        F1(Dashboard Financiero);
+        F2(Solicitudes de Viáticos);
+        F3(Tabla de Viáticos);
+
+        R_Admin --> F1;
+        R_Admin --> F2;
+        R_Admin --> F3;
+
+        F2 --> F2_1{Aprobación/Rechazo};
+        F2_1 --> F2_2((Fin Viático));
     end
 
-    subgraph "Tienda Interna e-lab"
-        C -- "Admin" --> R[e-lab];
-        R --> S[Gestionar Productos];
-        R --> T[Ver Pedidos de Auxiliares];
-        T --> U[Actualizar Estado];
-        U -- "Estado: Despachado" --> V[Generar Remisión Automática];
+    subgraph "Módulo: e-lab Tienda Interna"
+        T1(Tienda)
+        T2(Gestión de Productos)
+        T3(Historial de Pedidos)
+
+        R_Admin --> T2;
+        R_Admin --> T3;
+        R_Auxiliar --> T1;
+        R_Auxiliar --> T3;
+        
+        T1 --> T1_1[Solicitar Productos];
+        T1_1 --> T3;
+        
+        T3 --> T3_1{Actualizar Estado Pedido};
+        T3_1 -- "Despachado" --> D1_3;
     end
 
-    subgraph "Capacitación y Soporte"
-        C --> W[Curso de Inducción];
-        C --> X[Base de Conocimiento con IA];
-        C --> Y[Tutoriales];
+    subgraph "Módulo: Capacitación y Soporte"
+        S1(Curso de Inducción);
+        S2(Base de Conocimiento IA);
+        S3(Tutoriales);
+        
+        R_Usuario --> S1;
+        R_Usuario --> S2;
+        R_Usuario --> S3;
     end
     
-    subgraph "Administración"
-        C -- "Admin" --> Z[Admin];
-        Z --> AA[Gestión de Usuarios];
-        Z --> AB[Dashboard de Reportes];
+    subgraph "Módulo: Administración (Admin)"
+        AD1(Gestión de Usuarios);
+        AD2(Dashboard de Reportes);
+        AD3(Configuración General);
+        
+        R_Admin --> AD1;
+        R_Admin --> AD2;
+        R_Admin --> AD3;
     end
+
+    style R_Admin fill:#f9f,stroke:#333,stroke-width:2px
+    style R_Auxiliar fill:#bbf,stroke:#333,stroke-width:2px
+    style R_Usuario fill:#dfd,stroke:#333,stroke-width:2px
 `;
 
 mermaid.initialize({
@@ -193,4 +240,3 @@ export default function GeneralFlowchartPage() {
     </div>
   );
 }
-
