@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Search, Wrench, PlusCircle } from 'lucide-react';
-import { findLatestActaBySerial } from '@/app/actions';
+import { findLatestActaBySerial, findInventarioByCedula } from '@/lib/actions';
 import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { format } from 'date-fns';
 
 type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string }) | null;
 
@@ -30,8 +31,17 @@ export default function MantenimientoSearchPage() {
         setSearchResult(null);
         try {
             if (searchType === 'cedula') {
-                // Placeholder for cedula search logic
-                toast({ title: "Función no implementada", description: "La búsqueda por cédula se implementará pronto.", variant: "default" });
+                 if (!cedula.trim()) {
+                    toast({ title: "Campo vacío", description: "Por favor ingrese un número de cédula.", variant: "destructive" });
+                    setIsLoading(false);
+                    return;
+                }
+                const result = await findInventarioByCedula(cedula);
+                 if (result && result.length > 0) {
+                    setSearchResult(result);
+                } else {
+                    toast({ title: "No encontrado", description: "No se encontraron equipos para esta cédula. Puede crear un acta desde cero.", variant: "default" });
+                }
             } else {
                  if (!serial.trim()) {
                     toast({ title: "Campo vacío", description: "Por favor ingrese un serial.", variant: "destructive" });
@@ -62,6 +72,10 @@ export default function MantenimientoSearchPage() {
     const handleCreateActaFromActa = (actaId: string) => {
         router.push(`/actas/${actaId}/edit`);
     };
+
+    const handleCreateActaFromInventory = (inventarioId: string) => {
+        router.push(`/crear-acta?inventarioId=${inventarioId}`);
+    };
     
     const handleClear = () => {
       setCedula('');
@@ -72,11 +86,35 @@ export default function MantenimientoSearchPage() {
     const renderResult = () => {
         if (!searchResult) return null;
 
-        // The logic here is simplified as we currently only handle ActaData results
-        if (!Array.isArray(searchResult)) {
+        if (Array.isArray(searchResult)) {
+            const items = searchResult as (InventarioEquipoData & { id: string })[];
+             return (
+              <Card className="animate-in fade-in-50 mt-6">
+                  <CardHeader>
+                      <CardTitle>Equipos Encontrados para Cédula: {cedula}</CardTitle>
+                      <CardDescription>Se encontraron {items.length} equipos asignados a este usuario. Seleccione uno para iniciar el mantenimiento.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      {items.map(item => (
+                          <div key={item.id} className="border p-4 rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                              <div>
+                                  <p className="font-bold">{item.nombreEquipo}</p>
+                                  <p className="text-sm text-muted-foreground">Serial: {item.numeroSerie} | Ubicación: {item.ubicacion}</p>
+                              </div>
+                              <Button onClick={() => handleCreateActaFromInventory(item.id)}>
+                                  <Wrench className="mr-2 h-4 w-4"/> Iniciar Mantenimiento
+                              </Button>
+                          </div>
+                      ))}
+                  </CardContent>
+              </Card>
+          );
+        }
+
+        if (typeof searchResult === 'object' && searchResult !== null && 'fechaMantenimiento' in searchResult) {
           const item = searchResult as (ActaData & { id: string });
           return (
-              <Card className="animate-in fade-in-50">
+              <Card className="animate-in fade-in-50 mt-6">
                   <CardHeader>
                       <CardTitle>Resultado de la Búsqueda (Última Acta)</CardTitle>
                   </CardHeader>
@@ -104,17 +142,17 @@ export default function MantenimientoSearchPage() {
             <Card>
                  <CardHeader>
                     <CardTitle className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
-                        <span>Consultar Equipo</span>
+                        <span>Consultar Equipo o Usuario</span>
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 sm:p-6 rounded-b-lg bg-muted/30">
                     <CardDescription className="mb-4">
-                        Busque por cédula del responsable o por serial del equipo para iniciar un mantenimiento.
+                        Busque por cédula del responsable para ver sus equipos o por serial del equipo para ver su última acta.
                     </CardDescription>
                     
                     <div className="mb-6">
                         <Button asChild>
-                            <Link href="/crear-acta">
+                            <Link href={`/crear-acta${cedula ? `?cedula=${cedula}` : ''}`}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Nuevo Mantenimiento
                             </Link>
@@ -150,13 +188,11 @@ export default function MantenimientoSearchPage() {
                 </CardContent>
             </Card>
             
-            {isLoading && (
+            {isLoading ? (
               <div className="text-center p-8">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
               </div>
-            )}
-            
-            {searchResult ? renderResult() : !isLoading && (
+            ) : searchResult ? renderResult() : (
                 <div className="text-center text-muted-foreground py-12">
                     <Wrench className="h-16 w-16 mx-auto mb-4" />
                     <p>Seleccione un filtro y realice una búsqueda para obtener resultados.</p>
@@ -166,4 +202,4 @@ export default function MantenimientoSearchPage() {
     );
 }
 
-  
+    
