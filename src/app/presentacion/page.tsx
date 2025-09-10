@@ -6,16 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-  DialogClose,
-} from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface ProjectPoint {
     icon: LucideIcon;
@@ -237,13 +229,7 @@ const projectPoints: ProjectPoint[] = [
 ];
 
 export default function GeneralPresentationPage() {
-    const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
-
-    const openDialog = (index: number) => {
-        setActiveIndex(index);
-        setOpen(true);
-    };
 
     const goToNext = () => {
         setActiveIndex((prevIndex) => (prevIndex + 1) % projectPoints.length);
@@ -258,65 +244,69 @@ export default function GeneralPresentationPage() {
     return (
         <div className="w-full space-y-6">
             <header className="space-y-1 pb-4 border-b">
-                <h1 className="text-4xl font-bold tracking-tight text-primary">Informe de Proyecto</h1>
+                <h1 className="text-3xl font-bold tracking-tight text-primary">Informe de Proyecto</h1>
                 <p className="text-lg text-muted-foreground">Portal de Gestión Integral de TI - Mutual Ser.</p>
             </header>
             
-            <div className="space-y-6">
-              {projectPoints.map((point, index) => (
-                  <Card className="w-full cursor-pointer hover:bg-muted/50 transition-colors" key={point.title} onClick={() => openDialog(index)}>
-                      <CardHeader>
-                          <div className="flex items-start gap-4">
-                              <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-3">
-                                  <point.icon className="h-6 w-6" />
-                              </div>
-                              <div>
-                                  <CardTitle className="text-xl">{point.title}</CardTitle>
-                              </div>
-                          </div>
-                      </CardHeader>
-                  </Card>
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+                {/* Left side navigator */}
+                <aside className="md:col-span-1">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Secciones</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <nav className="space-y-1">
+                                {projectPoints.map((point, index) => (
+                                    <button
+                                        key={point.title}
+                                        onClick={() => setActiveIndex(index)}
+                                        className={cn(
+                                            "w-full text-left p-2 rounded-md text-sm transition-colors flex items-center gap-3",
+                                            activeIndex === index 
+                                                ? 'bg-primary/10 text-primary font-semibold' 
+                                                : 'hover:bg-muted/50'
+                                        )}
+                                    >
+                                      <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-1.5">
+                                          <point.icon className="h-4 w-4" />
+                                      </div>
+                                      <span>{point.title}</span>
+                                    </button>
+                                ))}
+                            </nav>
+                        </CardContent>
+                    </Card>
+                </aside>
+
+                {/* Right side content */}
+                <main className="md:col-span-3">
+                    <Card className="min-h-[60vh] flex flex-col">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-3 text-2xl">
+                               <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-2">
+                                  <activePoint.icon className="h-5 w-5" />
+                               </div>
+                               {activePoint.title}
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex-grow py-4 pr-6">
+                            {activePoint.content}
+                        </CardContent>
+                        <CardFooter className="justify-between border-t pt-4">
+                             <Button variant="outline" onClick={goToPrevious} disabled={activeIndex === 0}>
+                                 <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
+                             </Button>
+                             <div className="text-sm text-muted-foreground">
+                                {activeIndex + 1} / {projectPoints.length}
+                             </div>
+                             <Button variant="outline" onClick={goToNext} disabled={activeIndex === projectPoints.length - 1}>
+                                Siguiente <ArrowRight className="ml-2 h-4 w-4" />
+                             </Button>
+                        </CardFooter>
+                    </Card>
+                </main>
             </div>
-
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-5xl h-[90vh] flex flex-col">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-3 text-2xl">
-                            <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-2">
-                                <activePoint.icon className="h-5 w-5" />
-                            </div>
-                            {activePoint.title}
-                        </DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4 pr-6 overflow-y-auto flex-grow">
-                        {activePoint.content}
-                    </div>
-                    <DialogFooter className="justify-between">
-                         <Button variant="outline" onClick={goToPrevious}>
-                             <ArrowLeft className="mr-2 h-4 w-4" /> Anterior
-                         </Button>
-                         <Button variant="outline" onClick={goToNext}>
-                            Siguiente <ArrowRight className="ml-2 h-4 w-4" />
-                         </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Card className="mt-8">
-                <CardHeader>
-                    <CardTitle>Resumen Ejecutivo</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-muted-foreground text-base">El Portal de Gestión Integral de TI ha superado con éxito sus fases iniciales de desarrollo, entregando módulos funcionales que ya están transformando las operaciones diarias del departamento. La digitalización de actas, la centralización del inventario y la automatización de viáticos han reducido significativamente la carga administrativa y han mejorado la integridad de los datos.</p>
-                    <p className="mt-4 text-muted-foreground text-base"><strong>Impacto hasta ahora:</strong> Mayor eficiencia, mejor trazabilidad de activos y estandarización de procesos clave.</p>
-                    <p className="mt-2 text-muted-foreground text-base"><strong>Pasos Siguientes:</strong> La hoja de ruta incluye la expansión de las capacidades de reporte del dashboard, la integración de notificaciones avanzadas y la recolección continua de feedback para refinar la experiencia del usuario. El enfoque se mantendrá en consolidar el portal como la herramienta central para todas las operaciones de la Gerencia de TI.</p>
-                </CardContent>
-                <CardFooter>
-                    <p className="text-sm text-muted-foreground">Líderes de Proyecto: Fabian Carbal Gonzalez y Jose Dominguez Madera.</p>
-                </CardFooter>
-            </Card>
         </div>
     );
 }
-
