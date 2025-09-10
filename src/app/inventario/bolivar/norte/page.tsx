@@ -5,7 +5,7 @@ import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, Wrench, Search, Download, PlusCircle, Upload, Pencil } from 'lucide-react';
+import { Eye, Wrench, Search, Download, PlusCircle, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import type { InventarioEquipoData } from '@/lib/schema';

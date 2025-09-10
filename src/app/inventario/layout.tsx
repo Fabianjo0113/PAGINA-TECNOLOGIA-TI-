@@ -1,14 +1,40 @@
 
 "use client";
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardHeader } from '@/components/ui/card';
-import { regions } from '@/lib/regional-data';
+
+const regions = [
+  { slug: 'general', name: 'General', color: 'sky' },
+  { slug: 'atlantico', name: 'Atlantico', color: 'emerald' },
+  { slug: 'magdalena', name: 'Magdalena', color: 'amber' },
+  {
+    slug: 'bolivar',
+    name: 'Bolívar',
+    color: 'rose',
+    subRegions: [
+      { slug: 'bolivar/norte', name: 'Bolívar Norte' },
+      { slug: 'bolivar/centro', name: 'Bolívar Centro' },
+      { slug: 'bolivar/sur', name: 'Bolívar Sur' },
+    ]
+  },
+  {
+    slug: 'cordoba',
+    name: 'Córdoba',
+    color: 'indigo',
+    subRegions: [
+      { slug: 'cordoba/bajo-sinu', name: 'Córdoba Bajo Sinú' },
+      { slug: 'cordoba/alto-sinu', name: 'Córdoba Alto Sinú' },
+    ]
+  },
+  { slug: 'central', name: 'Central', color: 'fuchsia' },
+  { slug: 'sucre', name: 'Sucre', color: 'orange' },
+];
 
 const getRegionButtonColors = (color: string) => {
     switch (color) {

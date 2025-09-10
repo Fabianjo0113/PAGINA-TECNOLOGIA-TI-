@@ -5,8 +5,8 @@ import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format, isPast, differenceInDays } from 'date-fns';
-import { Download, Search, PlusCircle, Upload, Eye, Wrench, Pencil, AlertTriangle } from 'lucide-react';
+import { format } from 'date-fns';
+import { Download, Search, PlusCircle, Upload, Eye, Wrench } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -25,7 +25,6 @@ import {
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
-import { cn } from '@/lib/utils';
 
 
 export default function GeneralInventoryPage() {
@@ -134,24 +133,6 @@ export default function GeneralInventoryPage() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     // Logic for handling file import
   };
-  
-  const getWarrantyStatus = (fechaGarantia: Date | undefined) => {
-    if (!fechaGarantia) {
-      return { text: 'N/A', badgeClass: 'bg-gray-100 text-gray-800' };
-    }
-    const fecha = new Date(fechaGarantia);
-    const hoy = new Date();
-    const diasParaVencer = differenceInDays(fecha, hoy);
-
-    if (isPast(fecha)) {
-      return { text: `Vencida (${format(fecha, 'dd/MM/yy')})`, badgeClass: 'bg-red-100 text-red-800 border-red-200' };
-    }
-    if (diasParaVencer <= 30) {
-      return { text: `Próxima (${format(fecha, 'dd/MM/yy')})`, badgeClass: 'bg-yellow-100 text-yellow-800 border-yellow-200' };
-    }
-    return { text: format(fecha, 'dd/MM/yyyy'), badgeClass: 'bg-green-100 text-green-800 border-green-200' };
-  };
-
 
   if (loading) {
     return <InventoryLoading />;
@@ -201,10 +182,6 @@ export default function GeneralInventoryPage() {
                     <p className="text-sm"><span className="font-medium">No. Serie:</span> {item.numeroSerie || 'N/A'}</p>
                     <p className="text-sm"><span className="font-medium">Responsable:</span> {item.responsable || 'N/A'}</p>
                     <p className="text-sm"><span className="font-medium">Ubicación:</span> {item.ubicacion || 'N/A'}</p>
-                    <div className="flex items-center gap-2 text-sm">
-                      <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-                      <Badge variant="outline" className={getWarrantyStatus(item.fechaGarantia).badgeClass}>{getWarrantyStatus(item.fechaGarantia).text}</Badge>
-                    </div>
                   <div className="flex justify-end gap-2 pt-2">
                       <Button variant="outline" size="sm" onClick={() => setSelectedItemId(item.id)}>
                           <Eye className="mr-2 h-4 w-4" /> Ver
@@ -232,11 +209,13 @@ export default function GeneralInventoryPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nombre Equipo</TableHead>
+                      <TableHead>Activo Fijo</TableHead>
                       <TableHead>No. Serie</TableHead>
+                      <TableHead>Tipo Equipo</TableHead>
                       <TableHead>Responsable</TableHead>
                       <TableHead>Ubicación</TableHead>
+                      <TableHead>Regional</TableHead>
                       <TableHead>Estado</TableHead>
-                      <TableHead>Garantía</TableHead>
                       <TableHead className="text-right">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -244,17 +223,15 @@ export default function GeneralInventoryPage() {
                     {filteredInventory.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.nombreEquipo || 'N/A'}</TableCell>
+                        <TableCell>{item.activoFijo || 'N/A'}</TableCell>
                         <TableCell>{item.numeroSerie || 'N/A'}</TableCell>
+                        <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                         <TableCell>{item.responsable || 'N/A'}</TableCell>
                         <TableCell>{item.ubicacion || 'N/A'}</TableCell>
+                        <TableCell>{item.regional || 'N/A'}</TableCell>
                         <TableCell>
                             <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                                 {item.estado || 'N/A'}
-                            </Badge>
-                        </TableCell>
-                         <TableCell>
-                            <Badge variant="outline" className={getWarrantyStatus(item.fechaGarantia).badgeClass}>
-                              {getWarrantyStatus(item.fechaGarantia).text}
                             </Badge>
                         </TableCell>
                         <TableCell className="text-right">

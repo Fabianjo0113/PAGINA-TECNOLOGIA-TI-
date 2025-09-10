@@ -5,7 +5,7 @@ import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, Wrench, Search, PlusCircle, Upload, Download, Pencil } from 'lucide-react';
+import { Eye, Wrench, Search, PlusCircle, Upload, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import type { InventarioEquipoData } from '@/lib/schema';
@@ -16,22 +16,12 @@ import { Input } from '@/components/ui/input';
 import { saveAs } from 'file-saver';
 import { format } from 'date-fns';
 import { useParams } from 'next/navigation';
-import { atlanticoMunicipios, sucreMunicipios, magdalenaMunicipios } from '@/lib/regional-data';
-import { auxiliaresPorRegional } from '@/lib/viaticos-data';
-
-const regionNameMapping: { [key: string]: string } = {
-    'atlantico': 'ATLANTICO',
-    'magdalena': 'MAGDALENA',
-    'concepcion': 'CONCEPCION',
-    'sucre': 'SUCRE',
-};
 
 export default function RegionalInventoryPage() {
   const params = useParams<{ regional: string }>();
   const [inventory, setInventory] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const regionalSlug = params.regional || '';
-  const regionalName = regionNameMapping[regionalSlug] || regionalSlug.toUpperCase().replace('-', ' ');
+  const regionalName = params.regional || '';
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -49,34 +39,9 @@ export default function RegionalInventoryPage() {
   }, []);
 
   const filteredInventory = useMemo(() => {
-    let regionalInventory = [];
-    const lowerCaseRegionalName = regionalName.trim().toLowerCase();
-
-    if (lowerCaseRegionalName === 'atlantico') {
-        regionalInventory = inventory.filter(item => 
-            (item.regional?.trim().toLowerCase() === 'atlantico') || 
-            atlanticoMunicipios.includes(item.ubicacion?.trim().toUpperCase() || '')
-        );
-    } else if (lowerCaseRegionalName === 'magdalena') {
-        regionalInventory = inventory.filter(item => 
-            (item.regional?.trim().toLowerCase() === 'magdalena') || 
-            magdalenaMunicipios.includes(item.ubicacion?.trim().toUpperCase() || '')
-        );
-    } else if (lowerCaseRegionalName === 'sucre') {
-        regionalInventory = inventory.filter(item => {
-            const itemUbicacion = item.ubicacion?.trim().toUpperCase();
-            return (item.regional?.trim().toLowerCase() === 'sucre') || (itemUbicacion && sucreMunicipios.includes(itemUbicacion));
-        });
-    } else if (lowerCaseRegionalName === 'concepcion') {
-        regionalInventory = inventory.filter(item =>
-          item.regional?.trim().toLowerCase().startsWith('concepcion')
-        );
-    } else {
-        regionalInventory = inventory.filter(item => 
-            item.regional?.trim().toLowerCase() === lowerCaseRegionalName
-        );
-    }
-    
+    let regionalInventory = inventory.filter(item => 
+      item.regional?.trim().toLowerCase() === regionalName.trim().toLowerCase()
+    );
     if (!searchTerm) return regionalInventory;
 
     const lowercasedFilter = searchTerm.toLowerCase();
@@ -143,11 +108,11 @@ export default function RegionalInventoryPage() {
   return (
     <>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-          <h2 className="text-2xl font-bold capitalize">{regionalName.toLowerCase()} ({filteredInventory.length})</h2>
+          <h2 className="text-2xl font-bold capitalize">{regionalName} ({filteredInventory.length})</h2>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <div className="relative flex-grow">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input type="search" placeholder={`Buscar en ${regionalName.toLowerCase()}...`} className="pl-8 w-full" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+              <Input type="search" placeholder={`Buscar en ${regionalName}...`} className="pl-8 w-full" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
             </div>
              <Button asChild variant="outline">
               <Link href="/inventario/nuevo">
@@ -205,7 +170,6 @@ export default function RegionalInventoryPage() {
                         <TableHead>Tipo Equipo</TableHead>
                         <TableHead>Responsable</TableHead>
                         <TableHead>Ubicación</TableHead>
-                        <TableHead>Auxiliar TI</TableHead>
                         <TableHead>Estado</TableHead>
                         <TableHead className="text-right">Acciones</TableHead>
                     </TableRow>
@@ -219,7 +183,6 @@ export default function RegionalInventoryPage() {
                         <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                         <TableCell>{item.responsable || 'N/A'}</TableCell>
                         <TableCell>{item.ubicacion || 'N/A'}</TableCell>
-                        <TableCell>{auxiliaresPorRegional[regionalName.toUpperCase() as keyof typeof auxiliaresPorRegional] || 'No Asignado'}</TableCell>
                         <TableCell>
                             <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                                 {item.estado || 'N/A'}

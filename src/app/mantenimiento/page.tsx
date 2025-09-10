@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Search, Wrench, PlusCircle } from 'lucide-react';
-import { findInventarioByCedula, findLatestActaBySerial, findUserByCedula } from '@/app/actions';
-import type { InventarioEquipoData, ActaData, UserProfileData } from '@/lib/schema';
+import { findLatestActaBySerial } from '@/app/actions';
+import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string }) | (UserProfileData & { id: string, noEquipment?: boolean }) | null;
+type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string }) | null;
 
 
 export default function MantenimientoSearchPage() {
@@ -30,23 +30,8 @@ export default function MantenimientoSearchPage() {
         setSearchResult(null);
         try {
             if (searchType === 'cedula') {
-                if (!cedula.trim()) {
-                    toast({ title: "Campo vacío", description: "Por favor ingrese una cédula.", variant: "destructive" });
-                    setIsLoading(false);
-                    return;
-                }
-                const results = await findInventarioByCedula(cedula);
-                if (results && results.length > 0) {
-                    setSearchResult(results);
-                } else {
-                    // If no equipment found, check if the user exists
-                    const userProfile = await findUserByCedula(cedula);
-                    if (userProfile) {
-                        setSearchResult({ ...userProfile, noEquipment: true });
-                    } else {
-                        toast({ title: "No encontrado", description: "No se encontró ningún usuario o equipo asociado a esa cédula.", variant: "default" });
-                    }
-                }
+                // Placeholder for cedula search logic
+                toast({ title: "Función no implementada", description: "La búsqueda por cédula se implementará pronto.", variant: "default" });
             } else {
                  if (!serial.trim()) {
                     toast({ title: "Campo vacío", description: "Por favor ingrese un serial.", variant: "destructive" });
@@ -73,14 +58,6 @@ export default function MantenimientoSearchPage() {
             handleSearch();
         }
     };
-    
-    const handleCreateActaFromInventory = (inventarioId: string) => {
-        router.push(`/crear-acta?inventarioId=${inventarioId}`);
-    };
-    
-    const handleCreateActaForUser = (cedula: string) => {
-        router.push(`/crear-acta?cedula=${cedula}`);
-    };
 
     const handleCreateActaFromActa = (actaId: string) => {
         router.push(`/actas/${actaId}/edit`);
@@ -95,85 +72,30 @@ export default function MantenimientoSearchPage() {
     const renderResult = () => {
         if (!searchResult) return null;
 
-        // Case 1: User found but no equipment
-        if ('noEquipment' in searchResult && searchResult.noEquipment) {
-            const user = searchResult as UserProfileData & { id: string };
-            return (
-                <Card className="animate-in fade-in-50">
-                    <CardHeader>
-                        <CardTitle>Usuario Encontrado sin Equipo</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm p-4 border rounded-lg bg-muted/30">
-                            <p><strong>Responsable:</strong> {user.displayName}</p>
-                            <p><strong>Cédula:</strong> {user.documentoIdentidad}</p>
-                            <p><strong>Cargo:</strong> {user.cargo}</p>
-                            <p><strong>Ubicación:</strong> {user.location}</p>
-                        </div>
-                        <p className="text-sm text-muted-foreground">Este usuario está registrado pero no tiene equipos asignados en el inventario.</p>
-                        <Button onClick={() => handleCreateActaForUser(user.documentoIdentidad || '')}>
-                          <Wrench className="mr-2 h-4 w-4"/> Crear Mantenimiento para Usuario
-                        </Button>
-                    </CardContent>
-                </Card>
-            )
+        // The logic here is simplified as we currently only handle ActaData results
+        if (!Array.isArray(searchResult)) {
+          const item = searchResult as (ActaData & { id: string });
+          return (
+              <Card className="animate-in fade-in-50">
+                  <CardHeader>
+                      <CardTitle>Resultado de la Búsqueda (Última Acta)</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                          <p><strong>Responsable:</strong> {item.nombreUsuario}</p>
+                          <p><strong>Cédula:</strong> {item.cedula}</p>
+                          <p><strong>Cargo:</strong> {item.cargo}</p>
+                          <p><strong>Sede:</strong> {item.sede}</p>
+                          <p><strong>Último Mantenimiento:</strong> {item.fechaMantenimiento ? new Date(item.fechaMantenimiento).toLocaleDateString() : 'N/A'}</p>
+                      </div>
+                      <Button onClick={() => handleCreateActaFromActa(item.id)}>
+                        <Wrench className="mr-2 h-4 w-4"/> Iniciar Mantenimiento desde esta Acta
+                      </Button>
+                  </CardContent>
+              </Card>
+          );
         }
-
-        // Case 2: Multiple inventory items for a cedula
-        if (Array.isArray(searchResult)) {
-            const firstItem = searchResult[0];
-            return (
-                 <Card className="animate-in fade-in-50">
-                    <CardHeader>
-                        <CardTitle>Resultado de la Búsqueda</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm p-4 border rounded-lg bg-muted/30">
-                            <p><strong>Responsable:</strong> {firstItem.responsable}</p>
-                            <p><strong>Cédula:</strong> {firstItem.documentoIdentidad}</p>
-                            <p><strong>Cargo:</strong> {firstItem.cargo}</p>
-                            <p><strong>Ubicación:</strong> {firstItem.ubicacion}</p>
-                        </div>
-                        <div className="space-y-3">
-                          <h4 className="font-semibold">Equipos Asignados ({searchResult.length}):</h4>
-                          {searchResult.map((item) => (
-                              <div key={item.id} className="flex justify-between items-center p-3 border rounded-md hover:bg-muted/50">
-                                  <div>
-                                      <p className="font-medium">{item.nombreEquipo}</p>
-                                      <p className="text-xs text-muted-foreground">Serial: {item.numeroSerie}</p>
-                                  </div>
-                                  <Button onClick={() => handleCreateActaFromInventory(item.id)}>
-                                    <Wrench className="mr-2 h-4 w-4"/> Iniciar Mantenimiento
-                                  </Button>
-                              </div>
-                          ))}
-                        </div>
-                    </CardContent>
-                </Card>
-            )
-        }
-        
-        // Case 3: Single Acta
-        const item = searchResult as (ActaData & { id: string });
-        return (
-            <Card className="animate-in fade-in-50">
-                <CardHeader>
-                    <CardTitle>Resultado de la Búsqueda (Última Acta)</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                        <p><strong>Responsable:</strong> {item.nombreUsuario}</p>
-                        <p><strong>Cédula:</strong> {item.cedula}</p>
-                        <p><strong>Cargo:</strong> {item.cargo}</p>
-                        <p><strong>Sede:</strong> {item.sede}</p>
-                        <p><strong>Último Mantenimiento:</strong> {item.fechaMantenimiento ? new Date(item.fechaMantenimiento).toLocaleDateString() : 'N/A'}</p>
-                    </div>
-                    <Button onClick={() => handleCreateActaFromActa(item.id)}>
-                      <Wrench className="mr-2 h-4 w-4"/> Iniciar Mantenimiento desde esta Acta
-                    </Button>
-                </CardContent>
-            </Card>
-        )
+        return null;
     }
 
     return (
