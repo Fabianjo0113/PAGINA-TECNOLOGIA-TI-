@@ -59,7 +59,7 @@ export default function MainMenuPage() {
                 style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
             >
                  <div className="absolute inset-0 bg-black/50 z-10" />
-                <div className="relative z-20 p-6 rounded-lg bg-black/20 backdrop-blur-sm text-left">
+                <div className="relative z-20 p-6 text-left">
                     <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
                         Hola, {userName}
                     </h1>
