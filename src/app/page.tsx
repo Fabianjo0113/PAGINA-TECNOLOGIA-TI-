@@ -55,15 +55,15 @@ export default function MainMenuPage() {
     return (
         <div className="w-full space-y-8">
             <header 
-                className="relative w-full overflow-hidden h-64 flex flex-col justify-center items-start text-white p-4 rounded-lg bg-cover bg-center"
+                className="relative w-full overflow-hidden h-64 flex flex-col justify-end items-start text-white p-4 rounded-lg bg-cover bg-center"
                 style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
             >
                  <div className="absolute inset-0 bg-black/50 z-10" />
                 <div className="relative z-20 p-6 text-left">
-                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+                    <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
                         Hola, {userName}
                     </h1>
-                    <p className="mt-2 text-md md:text-lg max-w-2xl">
+                    <p className="mt-2 text-base md:text-lg max-w-2xl">
                         Bienvenido al Portal de Gestión Integral de TI.
                     </p>
                 </div>
