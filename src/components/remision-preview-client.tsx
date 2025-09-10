@@ -3,8 +3,8 @@
 
 import type { RemisionData } from '@/lib/schema';
 import { RemisionForm } from '@/components/remision-form';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Download, Loader2, Mail, Copy, Check } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Download, Loader2, Mail, Copy, Check, Edit } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { uploadPdfAndGetUrl } from '@/app/actions';
+import { RemisionStatusActions } from '@/components/remision-status-actions';
 
 interface RemisionPreviewClientProps {
   remision: RemisionData & { id: string };
@@ -200,6 +201,11 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                   Detalle de Remisión: {remision.consecutivo}
                 </h1>
                 <div className="flex gap-2">
+                    <Button variant="outline" asChild>
+                      <Link href={`/remisiones/${remision.id}/edit`}>
+                        <Edit className="mr-2 h-4 w-4" /> Editar
+                      </Link>
+                    </Button>
                     <Button onClick={handleDownloadDocx} disabled={isDownloading}>
                     {isDownloading ? (
                         <>
@@ -276,6 +282,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                     </Dialog>
                 </div>
             </div>
+            <RemisionStatusActions remisionId={remision.id} currentStatus={remision.estado} />
         </div>
       <RemisionForm initialData={remision} readOnly={true} />
     </div>
