@@ -127,6 +127,7 @@ const defaultFormValues: RemisionData = {
   },
   elementos: [{ serial: '', cantidad: 1, descripcion: '' }],
   observaciones: '',
+  estado: 'Pendiente',
   entregaNombre: '',
   entregaCC: '',
   entregaFirma: '',
@@ -147,7 +148,6 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
   });
   
   useEffect(() => {
-    // Only autofill if it's a new form (no initialData)
     if (!initialData) {
       const unsubscribe = onAuthStateChanged(auth, async (user) => {
         if (user) {
@@ -155,6 +155,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
           if (profile) {
             form.setValue('entregaNombre', profile.displayName || user.displayName || '');
             form.setValue('entregaCC', profile.documentoIdentidad || '');
+            form.setValue('origen', profile.location || '');
           }
         }
       });
@@ -201,7 +202,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                             <p className="flex items-center h-10 text-sm p-2 border rounded-md bg-muted">{initialData?.consecutivo || "Se asignará al guardar"}</p>
                         </div>
                       <FormField control={form.control} name="origen" render={({ field }) => (
-                        <FormItem><FormLabel>Oficina Origen</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: EL CARMEN DE BOLIVAR" /></FormControl>}<FormMessage /></FormItem>
+                        <FormItem><FormLabel>Oficina Origen</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} readOnly className="bg-muted" /></FormControl>}<FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="destino" render={({ field }) => (
                         <FormItem><FormLabel>Destino</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA"/></FormControl>}<FormMessage /></FormItem>
