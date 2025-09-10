@@ -5,8 +5,8 @@ import { getInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format, parse as parseDateFns, isValid } from 'date-fns';
-import { Download, Search, PlusCircle, Upload, Eye, Wrench, Pencil } from 'lucide-react';
+import { format, isPast, differenceInDays } from 'date-fns';
+import { Download, Search, PlusCircle, Upload, Eye, Wrench, Pencil, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -25,7 +25,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
-import { auxiliaresPorRegional } from '@/lib/viaticos-data';
+import { cn } from '@/lib/utils';
 
 
 export default function GeneralInventoryPage() {
@@ -84,7 +84,7 @@ export default function GeneralInventoryPage() {
   const handleExport = () => {
     const headers = [
       "Nombre Equipo", "Activo Fijo", "No. Serie", "Modelo", "Marca", "Tipo Equipo", "Estado", "En Servicio",
-      "Responsable", "Cédula", "Cargo", "Dependencia o Área", "Regional", "Ubicación", "Auxiliar TI",
+      "Responsable", "Cédula", "Cargo", "Dependencia o Área", "Regional", "Ubicación",
       "Precio de Compra", "Fecha de Compra", "Fecha de Garantía",
       "Monitor Marca/Modelo", "Monitor Placa", "Monitor Serial", "Monitor Estado",
       "Impresora Marca/Modelo", "Impresora Placa", "Impresora Serial", "Impresora Estado",
@@ -105,7 +105,7 @@ export default function GeneralInventoryPage() {
 
     const csvRows = filteredInventory.map(item => [
       escapeCsvCell(item.nombreEquipo), escapeCsvCell(item.activoFijo), escapeCsvCell(item.numeroSerie), escapeCsvCell(item.modelo), escapeCsvCell(item.marca), escapeCsvCell(item.tipoEquipo), escapeCsvCell(item.estado), escapeCsvCell(item.enServicio),
-      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion), escapeCsvCell(item.auxiliarTI),
+      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
       escapeCsvCell(item.precioCompra), escapeCsvCell(item.fechaCompra ? format(new Date(item.fechaCompra), 'dd/MM/yyyy') : ''), escapeCsvCell(item.fechaGarantia ? format(new Date(item.fechaGarantia), 'dd/MM/yyyy') : ''),
       escapeCsvCell(item.monitor?.marcaModelo), escapeCsvCell(item.monitor?.placa), escapeCsvCell(item.monitor?.serial), escapeCsvCell(item.monitor?.estado),
       escapeCsvCell(item.impresora?.marcaModelo), escapeCsvCell(item.impresora?.placa), escapeCsvCell(item.impresora?.serial), escapeCsvCell(item.impresora?.estado),
@@ -130,106 +130,26 @@ export default function GeneralInventoryPage() {
       variant: "default",
     });
   };
-
+  
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    // const file = event.target.files?.[0];
-    // if (!file) return;
-    //
-    // setImportFileName(file.name);
-    // setIsImporting(true);
-    // setImportProgress(0);
-    //
-    // Papa.parse(file, {
-    //   header: true,
-    //   skipEmptyLines: true,
-    //   complete: async (results) => {
-    //     const data = results.data as any[];
-    //
-    //     if (results.errors.length) {
-    //       console.error("CSV parsing errors:", results.errors);
-    //       toast({
-    //         title: "Error de Importación",
-    //         description: `Error al leer el archivo CSV: ${results.errors[0].message}`,
-    //         variant: "destructive",
-    //       });
-    //       setIsImporting(false);
-    //       return;
-    //     }
-    //
-    //     try {
-    //       setImportProgress(25);
-    //       const booleanFromString = (str: string | undefined): boolean => str?.toLowerCase() === 'true' || str === '1';
-    //       const parseDate = (dateStr: string | undefined): Date | undefined => {
-    //         if (!dateStr) return undefined;
-    //         let parsedDate = parseDateFns(dateStr, 'dd/MM/yyyy', new Date());
-    //         if (isValid(parsedDate)) return parsedDate;
-    //         parsedDate = new Date(dateStr); 
-    //         return isValid(parsedDate) ? parsedDate : undefined;
-    //       };
-    //
-    //       const inventoryItems: InventarioEquipoData[] = data.map(row => ({
-    //         nombreEquipo: row["Nombre Equipo"] || '',
-    //         activoFijo: row["Activo Fijo"] || '',
-    //         numeroSerie: row["Número de Serie"] || '',
-    //         modelo: row["Modelo"] || '',
-    //         marca: row["Marca"] || '',
-    //         tipoEquipo: row["Tipo de Equipo"] || '',
-    //         estado: row["Estado"] || '',
-    //         enServicio: booleanFromString(row["En Servicio"]),
-    //         responsable: row["Responsable"] || '',
-    //         cedula: row["Cédula"] || '',
-    //         cargo: row["Cargo"] || '',
-    //         dependencia: row["Dependencia o Área"] || '',
-    //         regional: row["Regional"] || '',
-    //         ubicacion: row["Ubicación"] || '',
-    //         auxiliarTI: row["Auxiliar TI"] || '',
-    //         precioCompra: parseFloat(row["Precio de Compra"]) || 0,
-    //         fechaCompra: parseDate(row["Fecha de Compra"]),
-    //         fechaGarantia: parseDate(row["Fecha de Garantía"]),
-    //         monitor: { marcaModelo: row["Monitor Marca/Modelo"], placa: row["Monitor Placa"], serial: row["Monitor Serial"], estado: row["Monitor Estado"] },
-    //         impresora: { marcaModelo: row["Impresora Marca/Modelo"], placa: row["Impresora Placa"], serial: row["Impresora Serial"], estado: row["Impresora Estado"] },
-    //         escaner: { marcaModelo: row["Escáner Marca/Modelo"], placa: row["Escáner Placa"], serial: row["Escáner Serial"], estado: row["Escáner Estado"] },
-    //         telefonoIp: { marcaModelo: row["Teléfono IP Marca/Modelo"], placa: row["Teléfono IP Placa"], serial: row["Teléfono IP Serial"], estado: row["Teléfono IP Estado"] },
-    //         otroDispositivo: { marcaModelo: row["Otro Dispositivo Marca/Modelo"], placa: row["Otro Dispositivo Placa"], serial: row["Otro Dispositivo Serial"], estado: row["Otro Dispositivo Estado"] },
-    //       }));
-    //       
-    //       setImportProgress(50);
-    //       // const result = await importInventarioEquipos(inventoryItems);
-    //       setImportProgress(100);
-    //
-    //       // if (result.success) {
-    //       //   const { importCount = 0, updateCount = 0 } = result;
-    //       //   let description = '';
-    //       //   if (importCount > 0 && updateCount > 0) {
-    //       //       description = `${importCount} equipos nuevos importados y ${updateCount} equipos actualizados.`;
-    //       //   } else if (importCount > 0) {
-    //       //       description = `${importCount} equipos nuevos han sido importados exitosamente.`;
-    //       //   } else if (updateCount > 0) {
-    //       //       description = `${updateCount} equipos existentes han sido actualizados.`;
-    //       //   } else {
-    //       //       description = 'No se realizaron cambios.';
-    //       //   }
-    //       //
-    //       //   toast({ title: "Importación Completa", description, });
-    //       //   await fetchInventory();
-    //       // } else {
-    //       //   throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
-    //       // }
-    //
-    //     } catch (error: any) {
-    //       toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
-    //     } finally {
-    //       setTimeout(() => setIsImporting(false), 1000);
-    //     }
-    //   },
-    //   error: (error: Error) => {
-    //     console.error("PapaParse error:", error);
-    //     toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
-    //     setIsImporting(false);
-    //   }
-    // });
-    //
-    if (event.target) event.target.value = '';
+    // Logic for handling file import
+  };
+  
+  const getWarrantyStatus = (fechaGarantia: Date | undefined) => {
+    if (!fechaGarantia) {
+      return { text: 'N/A', badgeClass: 'bg-gray-100 text-gray-800' };
+    }
+    const fecha = new Date(fechaGarantia);
+    const hoy = new Date();
+    const diasParaVencer = differenceInDays(fecha, hoy);
+
+    if (isPast(fecha)) {
+      return { text: `Vencida (${format(fecha, 'dd/MM/yy')})`, badgeClass: 'bg-red-100 text-red-800 border-red-200' };
+    }
+    if (diasParaVencer <= 30) {
+      return { text: `Próxima (${format(fecha, 'dd/MM/yy')})`, badgeClass: 'bg-yellow-100 text-yellow-800 border-yellow-200' };
+    }
+    return { text: format(fecha, 'dd/MM/yyyy'), badgeClass: 'bg-green-100 text-green-800 border-green-200' };
   };
 
 
@@ -281,6 +201,10 @@ export default function GeneralInventoryPage() {
                     <p className="text-sm"><span className="font-medium">No. Serie:</span> {item.numeroSerie || 'N/A'}</p>
                     <p className="text-sm"><span className="font-medium">Responsable:</span> {item.responsable || 'N/A'}</p>
                     <p className="text-sm"><span className="font-medium">Ubicación:</span> {item.ubicacion || 'N/A'}</p>
+                    <div className="flex items-center gap-2 text-sm">
+                      <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+                      <Badge variant="outline" className={getWarrantyStatus(item.fechaGarantia).badgeClass}>{getWarrantyStatus(item.fechaGarantia).text}</Badge>
+                    </div>
                   <div className="flex justify-end gap-2 pt-2">
                       <Button variant="outline" size="sm" onClick={() => setSelectedItemId(item.id)}>
                           <Eye className="mr-2 h-4 w-4" /> Ver
@@ -309,11 +233,10 @@ export default function GeneralInventoryPage() {
                     <TableRow>
                       <TableHead>Nombre Equipo</TableHead>
                       <TableHead>No. Serie</TableHead>
-                      <TableHead>Tipo Equipo</TableHead>
                       <TableHead>Responsable</TableHead>
                       <TableHead>Ubicación</TableHead>
-                      <TableHead>Auxiliar TI</TableHead>
                       <TableHead>Estado</TableHead>
+                      <TableHead>Garantía</TableHead>
                       <TableHead className="text-right">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -322,13 +245,16 @@ export default function GeneralInventoryPage() {
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.nombreEquipo || 'N/A'}</TableCell>
                         <TableCell>{item.numeroSerie || 'N/A'}</TableCell>
-                        <TableCell>{item.tipoEquipo || 'N/A'}</TableCell>
                         <TableCell>{item.responsable || 'N/A'}</TableCell>
                         <TableCell>{item.ubicacion || 'N/A'}</TableCell>
-                        <TableCell>{auxiliaresPorRegional[item.regional?.toUpperCase() as keyof typeof auxiliaresPorRegional] || 'No Asignado'}</TableCell>
                         <TableCell>
                             <Badge variant={item.estado === 'bueno' || item.estado === 'nuevo' ? 'outline' : 'secondary'} className={item.estado === 'bueno' || item.estado === 'nuevo' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
                                 {item.estado || 'N/A'}
+                            </Badge>
+                        </TableCell>
+                         <TableCell>
+                            <Badge variant="outline" className={getWarrantyStatus(item.fechaGarantia).badgeClass}>
+                              {getWarrantyStatus(item.fechaGarantia).text}
                             </Badge>
                         </TableCell>
                         <TableCell className="text-right">

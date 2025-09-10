@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useForm, useFieldArray, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -20,9 +20,6 @@ import { findInventarioBySerial } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { regions as allRegions } from '@/lib/regional-data';
-import { Combobox } from './ui/combobox';
-import { auxiliaresPorRegional } from '@/lib/viaticos-data';
 
 interface InventarioEquipoFormProps {
   initialData?: Partial<InventarioEquipoData>;
@@ -38,14 +35,15 @@ const dependenciaOptions = [
   "Gerencia TI",
 ].map(d => ({ value: d, label: d }));
 
-
-const regionOptions = allRegions
-  .filter(r => r.slug !== 'general')
-  .flatMap(region =>
-    region.subRegions
-      ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
-      : [{ value: region.name.toUpperCase(), label: region.name }]
-  );
+const regionalOptions = [
+  { value: "ATLANTICO", label: "Atlantico" },
+  { value: "BOLIVAR", label: "Bolivar" },
+  { value: "CORDOBA", label: "Cordoba" },
+  { value: "MAGDALENA", label: "Magdalena" },
+  { value: "SUCRE", label: "Sucre" },
+  { value: "BOGOTA", label: "Bogota" },
+  { value: "CENTRAL", label: "Central" },
+].map(r => ({ value: r.value, label: r.label }));
 
 
 export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false, isEditing = false }: InventarioEquipoFormProps) {
@@ -69,22 +67,6 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
   const { toast } = useToast();
   const router = useRouter();
   const [isSearching, setIsSearching] = useState(false);
-  const regional = useWatch({ control: form.control, name: 'regional' });
-
-  useEffect(() => {
-    if (regional) {
-        // Normalize the regional name by making it uppercase and removing accents
-        const normalizedRegional = regional.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        const auxiliar = auxiliaresPorRegional[normalizedRegional as keyof typeof auxiliaresPorRegional];
-        
-        if (auxiliar) {
-            form.setValue('auxiliarTI', auxiliar);
-        } else {
-             form.setValue('auxiliarTI', '');
-        }
-    }
-  }, [regional, form]);
-
 
   const handleSearchBySerial = async () => {
     const serial = form.getValues('numeroSerie');
@@ -232,33 +214,17 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
               <FormField control={form.control} name="cargo" render={({ field }) => (
                 <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input placeholder="Cargo del responsable" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
-               <FormField control={form.control} name="dependencia" render={({ field }) => (
-                <FormItem><FormLabel>Dependencia o Área</FormLabel>
-                   <Combobox
-                      options={dependenciaOptions}
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder="Seleccionar dependencia"
-                   />
-                  <FormMessage />
-                </FormItem>
+              <FormField control={form.control} name="dependencia" render={({ field }) => (
+                <FormItem><FormLabel>Dependencia o Área</FormLabel><FormControl><Input placeholder="Área de trabajo" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="regional" render={({ field }) => (
-                <FormItem><FormLabel>Regional</FormLabel>
-                   <Combobox
-                      options={regionOptions}
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder="Seleccionar regional"
-                   />
-                  <FormMessage />
-                </FormItem>
+                <FormItem><FormLabel>Regional</FormLabel><FormControl><Input placeholder="Regional del equipo" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="ubicacion" render={({ field }) => (
                 <FormItem><FormLabel>Ubicación</FormLabel><FormControl><Input placeholder="Sede o área específica" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
-              <FormField control={form.control} name="auxiliarTI" render={({ field }) => (
-                 <FormItem><FormLabel>Auxiliar TI</FormLabel><FormControl><Input placeholder="Nombre del auxiliar" {...field} disabled /></FormControl><FormMessage /></FormItem>
+               <FormField control={form.control} name="auxiliarTI" render={({ field }) => (
+                <FormItem><FormLabel>Auxiliar TI Asignado</FormLabel><FormControl><Input placeholder="Nombre del auxiliar" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
             </CardContent>
         </Card>

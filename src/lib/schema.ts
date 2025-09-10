@@ -109,35 +109,6 @@ export const ActaDataSchema = z.object({
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
 
-export const ActaData2Schema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
-  fechaCreacion: z.union([z.date(), z.string()]).optional(),
-  fechaMantenimiento: z.union([z.date(), z.string()]).optional().default(() => new Date().toISOString()),
-  nombreUsuario: z.string().trim().optional().default(''),
-  cedula: z.string().trim().optional().default(''),
-  semestre: z.string().trim().optional().default(''),
-  cargo: z.string().trim().optional().default(''),
-  nivel: z.string().trim().optional().default(''),
-  sede: z.string().trim().optional().default(''),
-  piso: z.string().trim().optional().default(''),
-  tel: z.string().trim().optional().default(''),
-  equipos: z.array(EquipoItemSchema).optional().default([]),
-  componentes: ComponentesSchema,
-  novedadEncontrada: z.string().trim().optional().default(''),
-  hardwareSoftwareTasks: createTasksSchema(hardwareSoftwareTasksList),
-  conectividadTasks: createTasksSchema(conectividadTasksList),
-  capacitacionTasks: createTasksSchema(capacitacionTasksList),
-  evidenciasTasks: createTasksSchema(evidenciasTasksList),
-  observaciones: z.string().trim().optional().default(''),
-  firmaRecibiNombre: z.string().trim().optional().default(''),
-  firmaRecibiFirma: z.string().trim().optional().default(''),
-  firmaEntregaNombre: z.string().trim().optional().default(''),
-  firmaEntregaFirma: z.string().trim().optional().default(''),
-});
-
-export type ActaData2 = z.infer<typeof ActaData2Schema>;
-
 const EquipoEntregaRetiroItemSchema = z.object({
   placa: z.string().optional().default(''),
   sn: z.string().optional().default(''),
@@ -297,6 +268,13 @@ export const DispositivoAsociadoSchema = z.object({
   estado: z.string().optional().default(''),
 });
 
+const HistorialItemSchema = z.object({
+  fecha: z.union([z.date(), z.string()]),
+  usuario: z.string(),
+  descripcion: z.string(),
+});
+export type HistorialItem = z.infer<typeof HistorialItemSchema>;
+
 export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
   nombreEquipo: z.string().optional().default(''),
@@ -323,6 +301,7 @@ export const InventarioEquipoSchema = z.object({
   telefonoIp: DispositivoAsociadoSchema.optional(),
   otroDispositivo: DispositivoAsociadoSchema.optional(),
   createdAt: z.union([z.date(), z.string()]).optional(),
+  historial: z.array(HistorialItemSchema).optional().default([]),
 });
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
@@ -333,137 +312,9 @@ export const UserProfileSchema = z.object({
   photoURL: z.string().url().or(z.literal('')).optional().nullable(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
-  documentoIdentidad: z.string().optional(),
-  dependencia: z.string().optional(),
-  nombreSuperior: z.string().optional(),
-  cargoSuperior: z.string().optional(),
   cargo: z.string().optional(),
-  regional: z.string().optional(),
   phoneNumber: z.string().optional(),
   location: z.string().optional(),
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
-
-// Encuesta de Satisfacción Schema
-export const SatisfaccionMantenimientoSchema = z.object({
-  id: z.string().optional(),
-  actaId: z.string(),
-  actaConsecutivo: z.string(),
-  fechaCreacion: z.union([z.date(), z.string()]).optional(),
-  resuelto: z.enum(['si', 'no', 'sin_respuesta']).default('sin_respuesta').refine(val => val !== 'sin_respuesta', { message: 'Por favor, selecciona una opción.' }),
-  tiempoRespuesta: z.enum(['si', 'no', 'sin_respuesta']).default('sin_respuesta').refine(val => val !== 'sin_respuesta', { message: 'Por favor, selecciona una opción.' }),
-  calidad: z.coerce.number().min(1, { message: 'La calificación es requerida.' }).max(5).default(0),
-  comentarios: z.string().trim().optional().default(''),
-});
-export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
-
-// Mantenimiento Programado Schema
-export const MantenimientoProgramadoSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().min(1, 'El título es requerido.'),
-  date: z.union([z.date(), z.string()]),
-  municipio: z.string().min(1, 'El municipio es requerido.'),
-  status: z.enum(["Pendiente", "Realizado", "Cancelado", "Reprogramado"]).default("Pendiente"),
-  observaciones: z.string().optional().default(''),
-  createdAt: z.union([z.date(), z.string()]).optional(),
-});
-export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
-
-
-// Schema for Informe Técnico
-export const InformeTecnicoDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
-  fechaCreacion: z.union([z.date(), z.string()]).optional(),
-  fechaInforme: z.union([z.date(), z.string()]).optional(),
-  ciudad: z.string().optional(),
-  documentoIdentidad: z.string().optional(),
-  nombreTrabajador: z.string().optional(),
-  cargoTrabajador: z.string().optional(),
-  nombreAuxiliar: z.string().optional(),
-  oficinaTrabajo: z.string().optional(),
-  fechaEntregaEquipo: z.union([z.date(), z.string()]).optional(),
-  tieneActa: z.enum(['si', 'no']).nullable().optional(),
-  lugarEvento: z.string().optional(),
-  fechaHoraEvento: z.union([z.date(), z.string()]).optional(),
-  horaEvento: z.string().optional(),
-  eventos: z.record(z.boolean()).optional(),
-  otroEvento: z.string().optional(),
-  descripcion: z.string().optional(),
-  partesAfectadas: z.record(z.boolean()).optional(),
-  otraParteCual: z.string().optional(),
-  diagnosticoTecnico: z.string().optional(),
-  accionRecomendada: z.string().optional(),
-  fotos: z.array(z.string()).optional(),
-  entregaNombre: z.string().optional(),
-  entregaCargo: z.string().optional(),
-  entregaFirma: z.string().optional(),
-  recibeNombre: z.string().optional(),
-  recibeCargo: z.string().optional(),
-  recibeFirma: z.string().optional(),
-});
-
-export type InformeTecnicoData = z.infer<typeof InformeTecnicoDataSchema>;
-
-
-// Viáticos Schema
-export const ViaticoItemSchema = z.object({
-  fechaSalida: z.union([z.date(), z.string()]).optional(),
-  fechaRetorno: z.union([z.date(), z.string()]).optional(),
-  origen: z.string().optional(),
-  destino: z.string().optional(),
-  transporteIntermunicipal: z.coerce.number().optional().default(0),
-  transporteUrbano: z.coerce.number().optional().default(0),
-  viaticoPernoctado: z.coerce.number().optional().default(0),
-  viaticosSinPernoctar: z.coerce.number().optional().default(0),
-  alimentacion: z.coerce.number().optional().default(0),
-});
-
-export const ViaticosDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
-  fechaCreacion: z.union([z.date(), z.string()]).optional(),
-  fecha: z.union([z.date(), z.string()]).optional(),
-  nombreTrabajador: z.string().min(1, 'Nombre del trabajador es requerido.'),
-  documentoIdentidad: z.string().min(1, 'Documento es requerido.'),
-  cargo: z.string().min(1, 'Cargo es requerido.'),
-  dependencia: z.string().min(1, 'Dependencia es requerida.'),
-  nombreSuperior: z.string().min(1, 'Nombre del superior es requerido.'),
-  cargoSuperior: z.string().min(1, 'Cargo del superior es requerido.'),
-  ciudadMunicipio: z.string().min(1, 'Ciudad/Municipio es requerido.'),
-  regional: z.string().min(1, 'Regional es requerida.'),
-  descripcion: z.string().min(1, 'Descripción es requerida.'),
-  items: z.array(ViaticoItemSchema).min(1, 'Debe haber al menos un tramo.'),
-  valorEnLetras: z.string().min(1, 'El valor en letras es requerido.'),
-  firmaSolicitanteNombre: z.string().optional(),
-  firmaSolicitanteFirma: z.string().optional(),
-  firmaAutorizaNombre: z.string().optional(),
-  firmaAutorizaFirma: z.string().optional(),
-  status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Pagado']).optional().default('Pendiente'),
-  rejectionReason: z.string().optional(),
-});
-export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
-
-
-export const UserCourseProgressSchema = z.object({
-    completedLessons: z.array(z.string()),
-});
-export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;
-
-export const TelepresenciaRoomEnum = ["SALA_TI", "SALA_GERENCIA", "SALA_MAGANGUE", "SALA_EL_CARMEN", "SALA_RONDA_REAL", "SALA_CONCEPCION", "SALA_BARRANQUILLA", "SALA_SANTA_MARTA", "SALA_SINCELEJO", "SALA_MONTERIA", "OTRA", "TODAS"] as const;
-
-export const TelepresenciaEventSchema = z.object({
-  id: z.string().optional(),
-  title: z.string().min(1, { message: "El título es requerido." }),
-  observation: z.string().optional().default(''),
-  user: z.string(),
-  rooms: z.array(z.enum(TelepresenciaRoomEnum)).min(1, "Debe seleccionar al menos una sala."),
-  start: z.union([z.date(), z.string()]),
-  end: z.union([z.date(), z.string()]),
-}).refine(data => new Date(data.end) > new Date(data.start), {
-    message: "La hora de finalización debe ser posterior a la hora de inicio.",
-    path: ["end"],
-});
-
-export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;

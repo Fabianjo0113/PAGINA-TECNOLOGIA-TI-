@@ -1,15 +1,14 @@
 
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, ActaData2Schema, type ActaData2 } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, InventarioEquipoSchema, type InventarioEquipoData, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays, format } from 'date-fns';
+import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -62,7 +61,6 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
           .map(s => s.toLowerCase()),
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
-        fechaMantenimiento: validation.data.fechaMantenimiento ? Timestamp.fromDate(new Date(validation.data.fechaMantenimiento)) : null,
       };
       
       const newActaRef = doc(collection(db, 'actas'));
@@ -120,9 +118,9 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate()?.toISOString(),
-      } as unknown as ActaData & { id: string };
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+      } as ActaData & { id: string };
     });
     return actas;
   } catch (error) {
@@ -141,9 +139,9 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate()?.toISOString(),
-      } as unknown as ActaData & { id: string };
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+      } as ActaData & { id: string };
     } else {
       return null;
     }
@@ -159,6 +157,8 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
   try {
     const actasCollection = collection(db, 'actas');
+    // The query now only filters by the serial, which is more robust
+    // and doesn't require a special composite index in Firestore.
     const q = query(
       actasCollection,
       where('serials', 'array-contains', serial.trim().toLowerCase())
@@ -169,6 +169,8 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
       return null;
     }
 
+    // Since the query can return multiple actas, we sort them here in the code
+    // to find the most recent one based on its creation date.
     const actas = querySnapshot.docs
       .map(doc => {
         const data = doc.data();
@@ -180,11 +182,13 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
         } as ActaData & { id: string };
       })
       .sort((a, b) => {
+        // Defensively get time to avoid errors if fechaCreacion is missing
         const timeA = a.fechaCreacion?.getTime() ?? 0;
         const timeB = b.fechaCreacion?.getTime() ?? 0;
         return timeB - timeA; // Sort descending (newest first)
       });
     
+    // The first element after sorting is the most recent one.
     return actas[0];
 
   } catch (error) {
@@ -276,8 +280,8 @@ export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & 
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-      } as unknown as EntregaRetiroActaData & { id: string };
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as EntregaRetiroActaData & { id: string };
     });
     return actas;
   } catch (error) {
@@ -296,8 +300,8 @@ export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroAc
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-      } as unknown as EntregaRetiroActaData & { id: string };
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as EntregaRetiroActaData & { id: string };
     } else {
       return null;
     }
@@ -361,7 +365,7 @@ export async function saveRemision(data: RemisionData): Promise<{ id?: string; c
         ...validation.data,
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
-        fechaSolicitud: validation.data.fechaSolicitud ? Timestamp.fromDate(new Date(validation.data.fechaSolicitud)) : Timestamp.now(),
+        fechaSolicitud: validation.data.fechaSolicitud ? Timestamp.fromDate(validation.data.fechaSolicitud) : Timestamp.now(),
       };
 
       const newRemisionRef = doc(collection(db, 'remisiones'));
@@ -401,9 +405,9 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString(),
-      } as unknown as RemisionData & { id: string };
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+      } as RemisionData & { id: string };
     });
     return remisiones;
   } catch (error) {
@@ -422,40 +426,15 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString(),
-      } as unknown as RemisionData & { id: string };
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+      } as RemisionData & { id: string };
     } else {
       return null;
     }
   } catch (error) {
     console.error("Error fetching remision: ", error);
     return null;
-  }
-}
-
-export async function updateRemision(id: string, data: RemisionData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-  const validation = RemisionDataSchema.safeParse(data);
-  if (!validation.success) {
-    return { error: "Validation failed", issues: validation.error.issues };
-  }
-
-  const docRef = doc(db, 'remisiones', id);
-  try {
-    const { id: schemaId, consecutivo, fechaCreacion, ...payloadToUpdate } = validation.data;
-    const updatePayloadWithTimestamps = {
-        ...payloadToUpdate,
-        fechaSolicitud: payloadToUpdate.fechaSolicitud ? Timestamp.fromDate(new Date(payloadToUpdate.fechaSolicitud)) : null,
-    };
-    await updateDoc(docRef, updatePayloadWithTimestamps as any);
-
-    revalidatePath('/remisiones/historial');
-    revalidatePath(`/remisiones/${id}`);
-    
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error updating remision: ", error);
-    return { error: `Failed to update remision. Details: ${error.message}` };
   }
 }
 
@@ -471,8 +450,8 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-      } as unknown as ProductData & { id: string };
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as ProductData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching products: ", error);
@@ -489,8 +468,8 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
       return {
         id: docSnap.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-      } as unknown as ProductData & { id: string };
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as ProductData & { id: string };
     }
     return null;
   } catch (error) {
@@ -558,50 +537,6 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
   }
 }
 
-export async function importProducts(products: ProductData[]): Promise<{ success: boolean; error?: string; importCount?: number; updateCount?: number; }> {
-  const productsCollection = collection(db, 'products');
-  const batch = writeBatch(db);
-  let importCount = 0;
-  let updateCount = 0;
-
-  try {
-    for (const product of products) {
-      const validation = ProductSchema.safeParse(product);
-      if (!validation.success) {
-        console.warn("Skipping invalid product row:", validation.error.issues);
-        continue;
-      }
-
-      const q = query(productsCollection, where("name", "==", product.name), limit(1));
-      const querySnapshot = await getDocs(q);
-
-      if (querySnapshot.empty) {
-        // Product doesn't exist, create it
-        const newProductRef = doc(productsCollection);
-        batch.set(newProductRef, {
-          ...validation.data,
-          createdAt: Timestamp.now()
-        });
-        importCount++;
-      } else {
-        // Product exists, update it
-        const docRef = querySnapshot.docs[0].ref;
-        const { id, createdAt, ...payloadToUpdate } = validation.data;
-        batch.update(docRef, payloadToUpdate as any);
-        updateCount++;
-      }
-    }
-
-    await batch.commit();
-    revalidatePath('/admin/elab/products');
-    revalidatePath('/elab');
-    return { success: true, importCount, updateCount };
-  } catch (error: any) {
-    console.error("Error importing products:", error);
-    return { success: false, error: `Failed to import products. Details: ${error.message}` };
-  }
-}
-
 // e-lab Order Actions
 export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNumber?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = OrderSchema.safeParse(data);
@@ -615,26 +550,41 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
   try {
     const newOrderId = await runTransaction(db, async (transaction) => {
       // --- READ PHASE ---
+      // All reads must happen before any writes.
       const counterSnap = await transaction.get(counterRef);
+
       const productRefs = validation.data.items.map(item => doc(db, 'products', item.id));
       const productSnaps = await Promise.all(productRefs.map(ref => transaction.get(ref)));
       
       // --- VALIDATION & PREPARATION PHASE ---
+      // Now that all reads are done, we can prepare the data for writing.
+      
+      // 1. Calculate the next order number
       let nextOrderValue = 1;
       if (counterSnap.exists()) {
         nextOrderValue = (counterSnap.data().currentValue || 0) + 1;
       }
       orderNumberFormatted = `ORD-${String(nextOrderValue).padStart(6, '0')}`;
       
+      // 2. Validate stock for all items
       for (let i = 0; i < productSnaps.length; i++) {
         const productSnap = productSnaps[i];
         const item = validation.data.items[i];
-        if (!productSnap.exists()) throw new Error(`Producto con ID ${item.id} no encontrado.`);
+
+        if (!productSnap.exists()) {
+          throw new Error(`Producto con ID ${item.id} no encontrado.`);
+        }
+        
         const currentStock = productSnap.data().stock;
-        if (currentStock < item.quantity) throw new Error(`Stock insuficiente para el producto ${item.name}.`);
+        if (currentStock < item.quantity) {
+          throw new Error(`Stock insuficiente para el producto ${item.name}.`);
+        }
       }
 
       // --- WRITE PHASE ---
+      // With all reads and validation complete, we can now perform all writes.
+
+      // 1. Write the new order document
       const orderPayload = {
         ...validation.data,
         orderNumber: orderNumberFormatted,
@@ -643,12 +593,14 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
       const newOrderRef = doc(collection(db, 'orders'));
       transaction.set(newOrderRef, orderPayload);
       
+      // 2. Update the order counter
       if (counterSnap.exists()) {
         transaction.update(counterRef, { currentValue: nextOrderValue });
       } else {
         transaction.set(counterRef, { currentValue: nextOrderValue });
       }
       
+      // 3. Update the stock for each product
       for (let i = 0; i < productSnaps.length; i++) {
         const productSnap = productSnaps[i];
         const item = validation.data.items[i];
@@ -671,22 +623,18 @@ export async function saveOrder(data: OrderData): Promise<{ id?: string; orderNu
   }
 }
 
-export async function getOrders(userId?: string): Promise<(OrderData & { id: string })[]> {
+export async function getOrders(): Promise<(OrderData & { id: string })[]> {
   try {
     const ordersCollection = collection(db, 'orders');
-    const constraints = [orderBy('createdAt', 'desc')];
-    if (userId) {
-        constraints.push(where('userId', '==', userId));
-    }
-    const q = query(ordersCollection, ...constraints);
+    const q = query(ordersCollection, orderBy('createdAt', 'desc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-      } as unknown as OrderData & { id: string };
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as OrderData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching orders: ", error);
@@ -703,8 +651,8 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
       return {
         id: docSnap.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-      } as unknown as OrderData & { id: string };
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as OrderData & { id: string };
     }
     return null;
   } catch (error) {
@@ -713,78 +661,31 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
   }
 }
 
-export async function updateOrderStatus(orderId: string, status: OrderData['status'], dispatcherProfile: { name: string; cedula: string }, reason?: string): Promise<{ success: boolean; error?: string; remisionId?: string }> {
-    const validation = OrderSchema.shape.status.safeParse(status);
-    if (!validation.success) {
-      return { success: false, error: `Invalid status: ${status}` };
-    }
-  
-    const orderDocRef = doc(db, 'orders', orderId);
-    const remisionCounterRef = doc(db, 'counters', 'remisionesConsecutivo');
-  
-    try {
-      let remisionId: string | undefined = undefined;
-      await runTransaction(db, async (transaction) => {
-        const orderDoc = await transaction.get(orderDocRef);
-        if (!orderDoc.exists()) throw new Error("Order not found.");
-        
-        const orderData = orderDoc.data() as OrderData;
-        const updatePayload: Partial<OrderData> = { status };
-  
-        if (status === 'cancelled') {
-          updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
-        }
-  
-        transaction.update(orderDocRef, updatePayload);
-  
-        if (status === 'shipped') {
-          const counterSnap = await transaction.get(remisionCounterRef);
-          let nextConsecutivoValue = 1;
-          if (counterSnap.exists()) {
-            nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
-          }
-          const consecutivoFormatted = `REM-${String(nextConsecutivoValue).padStart(5, '0')}`;
-          
-          const remisionPayload: RemisionData = {
-            consecutivo: consecutivoFormatted,
-            fechaSolicitud: orderData.createdAt as Date,
-            origen: 'Bodega Principal',
-            destino: `${orderData.shippingAddress.city}, ${orderData.shippingAddress.department}`,
-            tiposItems: { equipos: true, facturas: false, otros: false },
-            elementos: orderData.items.map(item => ({
-              serial: item.id,
-              cantidad: item.quantity,
-              descripcion: item.name,
-            })),
-            observaciones: `Remisión generada automáticamente para pedido #${orderData.orderNumber}.`,
-            entregaNombre: dispatcherProfile.name,
-            entregaCC: dispatcherProfile.cedula,
-            recibeNombre: orderData.shippingAddress.fullName,
-            recibeCC: orderData.shippingAddress.cedula,
-          };
-  
-          const newRemisionRef = doc(collection(db, 'remisiones'));
-          remisionId = newRemisionRef.id;
-          transaction.set(newRemisionRef, remisionPayload);
-  
-          if (counterSnap.exists()) {
-            transaction.update(remisionCounterRef, { currentValue: nextConsecutivoValue });
-          } else {
-            transaction.set(remisionCounterRef, { currentValue: nextConsecutivoValue });
-          }
-        }
-      });
-  
-      revalidatePath('/admin/elab/orders');
-      revalidatePath(`/admin/elab/orders/${orderId}`);
-      if (status === 'shipped') revalidatePath('/remisiones/historial');
-  
-      return { success: true, remisionId };
-    } catch (error: any) {
-      console.error("Error updating order status:", error);
-      return { success: false, error: `Failed to update order status. Details: ${error.message}` };
-    }
+export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success?: boolean; error?: string }> {
+  const validation = OrderSchema.shape.status.safeParse(status);
+  if (!validation.success) {
+    return { error: `Invalid status: ${status}` };
   }
+
+  const docRef = doc(db, 'orders', id);
+  try {
+    const updatePayload: { status: OrderData['status'], cancellationReason?: string } = { status };
+
+    if (status === 'cancelled') {
+        updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
+    }
+
+    await updateDoc(docRef, updatePayload as any);
+
+    revalidatePath('/admin/elab/orders');
+    revalidatePath(`/admin/elab/orders/${id}`);
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating order status: ", error);
+    return { error: `Failed to update order status. Details: ${error.message}` };
+  }
+}
 
 // Notification count functions
 
@@ -840,7 +741,7 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
 
 // New Inventory Actions
 
-export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveInventarioEquipo(data: InventarioEquipoData, userEmail: string): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = InventarioEquipoSchema.safeParse(data);
   if (!validation.success) {
     return { error: "Validation failed", issues: validation.error.issues };
@@ -850,12 +751,20 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
     const payload = {
       ...validation.data,
       createdAt: Timestamp.now(),
-      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(validation.data.fechaCompra) : null,
+      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(validation.data.fechaGarantia) : null,
+      historial: [
+        {
+          fecha: Timestamp.now(),
+          usuario: userEmail,
+          descripcion: 'Equipo Creado',
+        }
+      ]
     };
     
     const docRef = await addDoc(collection(db, 'inventario'), payload);
-    revalidatePath('/inventario');
+    revalidatePath('/inventario/general');
+    revalidatePath(`/inventario/${data.regional}`);
     return { id: docRef.id };
   } catch (error: any) {
     console.error("Error saving inventory item: ", error);
@@ -873,128 +782,16 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
       return {
         id: doc.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-        fechaCompra: (data.fechaCompra as Timestamp)?.toDate().toISOString(),
-        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate().toISOString(),
-      } as unknown as InventarioEquipoData & { id: string };
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+        historial: (data.historial || []).map((h: any) => ({ ...h, fecha: (h.fecha as Timestamp)?.toDate() })),
+      } as InventarioEquipoData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching inventory items: ", error);
     return [];
   }
-}
-
-
-export async function getInventarioEquipo(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-    try {
-        const docRef = doc(db, 'inventario', id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            return {
-                id: docSnap.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-                fechaCompra: (data.fechaCompra as Timestamp)?.toDate().toISOString(),
-                fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate().toISOString(),
-            } as unknown as InventarioEquipoData & { id: string };
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching inventory item: ", error);
-        return null;
-    }
-}
-
-export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
-  if (!serial || serial.trim() === '') {
-    return null;
-  }
-  try {
-    const inventarioCollection = collection(db, 'inventario');
-    const q = query(
-      inventarioCollection,
-      where('numeroSerie', '==', serial.trim()),
-      limit(1)
-    );
-    const querySnapshot = await getDocs(q);
-
-    if (querySnapshot.empty) {
-      return null;
-    }
-
-    const docSnap = querySnapshot.docs[0];
-    const data = docSnap.data();
-    return {
-      id: docSnap.id,
-      ...data,
-      createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-      fechaCompra: (data.fechaCompra as Timestamp)?.toDate().toISOString(),
-      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate().toISOString(),
-    } as unknown as InventarioEquipoData & { id: string };
-
-  } catch (error) {
-    console.error("Error fetching inventory item by serial: ", error);
-    return null;
-  }
-}
-
-export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[] | null> {
-  if (!cedula || cedula.trim() === '') {
-    return null;
-  }
-  try {
-    const collectionRef = collection(db, 'inventario');
-    const q = query(
-      collectionRef,
-      where('cedula', '==', cedula.trim())
-    );
-    const querySnapshot = await getDocs(q);
-
-    if (querySnapshot.empty) {
-      return null;
-    }
-
-    return querySnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-          fechaCompra: (data.fechaCompra as Timestamp)?.toDate().toISOString(),
-          fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate().toISOString(),
-        } as unknown as InventarioEquipoData & { id: string };
-    });
-
-  } catch (error) {
-    console.error("Error fetching inventory items by cedula: ", error);
-    return null;
-  }
-}
-
-export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-    const validation = InventarioEquipoSchema.safeParse(data);
-    if (!validation.success) {
-        return { error: "Validation failed", issues: validation.error.issues };
-    }
-
-    const docRef = doc(db, 'inventario', id);
-    try {
-        const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
-        const updatePayloadWithTimestamps = {
-            ...payloadToUpdate,
-            fechaCompra: payloadToUpdate.fechaCompra ? Timestamp.fromDate(new Date(payloadToUpdate.fechaCompra)) : null,
-            fechaGarantia: payloadToUpdate.fechaGarantia ? Timestamp.fromDate(new Date(payloadToUpdate.fechaGarantia)) : null,
-        };
-        await updateDoc(docRef, updatePayloadWithTimestamps as any);
-
-        revalidatePath('/inventario');
-        revalidatePath(`/inventario/general`); // Revalidate all possible paths
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating inventory item: ", error);
-        return { error: `Failed to update item. Details: ${error.message}` };
-    }
 }
 
 
@@ -1009,8 +806,8 @@ export async function getUsers(): Promise<UserProfileData[]> {
             return {
                 id: doc.id,
                 ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-            } as unknown as UserProfileData;
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as UserProfileData;
         });
         return users;
     } catch (error) {
@@ -1019,64 +816,25 @@ export async function getUsers(): Promise<UserProfileData[]> {
     }
 }
 
-export async function findUserByCedula(cedula: string): Promise<UserProfileData | null> {
-    if (!cedula?.trim()) return null;
+export async function getUserProfile(uid: string): Promise<UserProfileData | null> {
+    if (!uid) return null;
     try {
-        const usersCollection = collection(db, 'users');
-        const q = query(usersCollection, where("documentoIdentidad", "==", cedula.trim()), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) {
-            return null;
+        const userDocRef = doc(db, 'users', uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (userDocSnap.exists()) {
+            const data = userDocSnap.data();
+            return {
+                id: userDocSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as UserProfileData;
         }
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-        } as unknown as UserProfileData;
+        return null;
     } catch (error) {
-        console.error("Error fetching user by cedula:", error);
+        console.error("Error fetching user profile:", error);
         return null;
     }
 }
-
-export async function getUserProfile(userId: string): Promise<UserProfileData | null> {
-  if (!userId) return null;
-  try {
-    const userDocRef = doc(db, 'users', userId);
-    const userDocSnap = await getDoc(userDocRef);
-    if (userDocSnap.exists()) {
-      const data = userDocSnap.data();
-      return {
-        id: userDocSnap.id,
-        ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-      } as unknown as UserProfileData;
-    }
-    return null;
-  } catch (error) {
-    console.error("Error fetching user profile:", error);
-    return null;
-  }
-}
-
-export async function updateUserProfileByAdmin(userId: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
-    if (!userId) {
-        return { success: false, error: 'User ID is required.' };
-    }
-    try {
-        const userDocRef = doc(db, 'users', userId);
-        await updateDoc(userDocRef, data);
-        revalidatePath(`/admin/users`);
-        revalidatePath(`/admin/users/${userId}`);
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating user profile by admin: ", error);
-        return { success: false, error: `Failed to update profile. Details: ${error.message}` };
-    }
-}
-
 
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
@@ -1114,559 +872,73 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
   }
 }
 
-// ... existing code ...
-
-// Encuesta de Satisfacción Actions
-export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
-  const validation = SatisfaccionMantenimientoSchema.safeParse(data);
-  if (!validation.success) {
-    return { success: false, error: "Validation failed", issues: validation.error.issues };
-  }
-
-  try {
-    const payload = {
-      ...validation.data,
-      fechaCreacion: Timestamp.now(),
-    };
-    
-    // Add the survey data
-    const docRef = await addDoc(collection(db, 'encuestasSatisfaccion'), payload);
-    
-    // Mark the original acta as completed
-    const actaRef = doc(db, 'actas', data.actaId);
-    await updateDoc(actaRef, { encuestaCompletada: true });
-
-    revalidatePath(`/actas/${data.actaId}`);
-    revalidatePath('/admin/reportes/encuestas-satisfaccion');
-
-    return { success: true, id: docRef.id };
-  } catch (error: any) {
-    console.error("Error saving satisfaction survey: ", error);
-    return { success: false, error: `Failed to save survey. Details: ${error.message}` };
-  }
-}
-
-export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimientoData & { id: string })[]> {
-  try {
-    const surveysCollection = collection(db, 'encuestasSatisfaccion');
-    const q = query(surveysCollection, orderBy('fechaCreacion', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-      } as unknown as SatisfaccionMantenimientoData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching satisfaction surveys: ", error);
-    return [];
-  }
-}
-
-export async function getSatisfaccionMantenimiento(actaId: string): Promise<SatisfaccionMantenimientoData | null> {
+export async function getInventarioEquipo(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
     try {
-        const surveysCollection = collection(db, 'encuestasSatisfaccion');
-        const q = query(surveysCollection, where('actaId', '==', actaId), limit(1));
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            return null;
-        }
-
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            ...data,
-            fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-        } as unknown as SatisfaccionMantenimientoData;
-    } catch (error) {
-        console.error("Error fetching satisfaction survey by actaId: ", error);
-        return null;
-    }
-}
-// Cronograma Actions
-export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]): Promise<{ success: boolean; count?: number; error?: string }> {
-    const batch = writeBatch(db);
-    
-    try {
-        tasks.forEach(task => {
-            const validation = MantenimientoProgramadoSchema.omit({ id: true, createdAt: true }).safeParse(task);
-            if (validation.success) {
-                const docRef = doc(collection(db, 'mantenimientosProgramados'));
-                batch.set(docRef, { 
-                    ...validation.data, 
-                    date: Timestamp.fromDate(new Date(validation.data.date)),
-                    createdAt: Timestamp.now() 
-                });
-            } else {
-                console.warn("Skipping invalid task:", validation.error);
-            }
-        });
-        
-        await batch.commit();
-        revalidatePath('/mantenimiento/cronograma');
-        return { success: true, count: tasks.length };
-    } catch (error: any) {
-        console.error("Error saving scheduled maintenance batch:", error);
-        return { success: false, error: `Failed to save batch. Details: ${error.message}` };
-    }
-}
-
-export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
-    try {
-        const collectionRef = collection(db, 'mantenimientosProgramados');
-        const q = query(collectionRef, orderBy('date', 'asc'));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                date: (data.date as Timestamp).toDate().toISOString(),
-                createdAt: (data.createdAt as Timestamp)?.toDate().toISOString(),
-            } as unknown as MantenimientoProgramadoData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching scheduled maintenances: ", error);
-        return [];
-    }
-}
-
-export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean; error?: string }> {
-    const docRef = doc(db, 'mantenimientosProgramados', id);
-    try {
-        const payload = { ...data };
-        if (payload.date) {
-            (payload as any).date = Timestamp.fromDate(new Date(payload.date));
-        }
-        await updateDoc(docRef, payload);
-        revalidatePath('/mantenimiento/cronograma');
-        return { success: true };
-    } catch (error: any) {
-        return { success: false, error: `Failed to update task. Details: ${error.message}` };
-    }
-}
-
-// User Course Progress Actions
-export async function markLessonAsCompleted(userId: string, lessonId: string): Promise<{ success: boolean; error?: string }> {
-    if (!userId) return { success: false, error: "User not authenticated." };
-    
-    const userProgressRef = doc(db, 'userCourseProgress', userId);
-
-    try {
-        // Use arrayUnion to add the lessonId to the completedLessons array, avoiding duplicates.
-        await setDoc(userProgressRef, {
-            completedLessons: arrayUnion(lessonId)
-        }, { merge: true });
-        
-        revalidatePath('/curso-induccion'); // Revalidate the main course page
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error marking lesson as completed:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function getUserCourseProgress(userId: string): Promise<string[]> {
-    if (!userId) return [];
-    try {
-        const userProgressRef = doc(db, 'userCourseProgress', userId);
-        const docSnap = await getDoc(userProgressRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data() as UserCourseProgressData;
-            return data.completedLessons || [];
-        }
-        return [];
-    } catch (error) {
-        console.error("Error fetching user course progress:", error);
-        return [];
-    }
-}
-
-// Informe Tecnico Actions
-
-export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
-    const validation = InformeTecnicoDataSchema.safeParse(data);
-    if (!validation.success) {
-        return { error: "Validation failed", issues: validation.error.issues };
-    }
-
-    const counterRef = doc(db, 'counters', 'informesTecnicosConsecutivo');
-    let consecutivoFormattedForToast = 'N/A';
-
-    try {
-        const newInformeId = await runTransaction(db, async (transaction) => {
-            const counterSnap = await transaction.get(counterRef);
-            let nextValue = 1;
-            if (counterSnap.exists()) {
-                nextValue = (counterSnap.data().currentValue || 0) + 1;
-            }
-
-            const consecutivo = `INF-${String(nextValue).padStart(5, '0')}`;
-            consecutivoFormattedForToast = consecutivo;
-
-            const payload = {
-                ...validation.data,
-                consecutivo,
-                fechaCreacion: Timestamp.now(),
-                fechaInforme: validation.data.fechaInforme ? Timestamp.fromDate(new Date(validation.data.fechaInforme)) : null,
-                fechaEntregaEquipo: validation.data.fechaEntregaEquipo ? Timestamp.fromDate(new Date(validation.data.fechaEntregaEquipo)) : null,
-                fechaHoraEvento: validation.data.fechaHoraEvento ? Timestamp.fromDate(new Date(validation.data.fechaHoraEvento)) : null,
-            };
-
-            const newDocRef = doc(collection(db, 'informesTecnicos'));
-            transaction.set(newDocRef, payload);
-
-            if (counterSnap.exists()) {
-                transaction.update(counterRef, { currentValue: nextValue });
-            } else {
-                transaction.set(counterRef, { currentValue: nextValue });
-            }
-
-            return newDocRef.id;
-        });
-
-        revalidatePath('/gestion-actas/informe-tecnico/historial');
-        return { id: newInformeId, consecutivoPlaceholder: consecutivoFormattedForToast };
-
-    } catch (error: any) {
-        console.error("Error saving informe técnico:", error);
-        return { error: `Failed to save informe. Details: ${error.message}` };
-    }
-}
-
-export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id: string })[]> {
-    try {
-        const collectionRef = collection(db, 'informesTecnicos');
-        const q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-                fechaInforme: (data.fechaInforme as Timestamp)?.toDate().toISOString(),
-                fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate().toISOString(),
-                fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate().toISOString(),
-            } as unknown as InformeTecnicoData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching informes técnicos:", error);
-        return [];
-    }
-}
-
-export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData & { id: string }) | null> {
-    try {
-        const docRef = doc(db, 'informesTecnicos', id);
+        const docRef = doc(db, 'inventario', id);
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
             const data = docSnap.data();
             return {
                 id: docSnap.id,
                 ...data,
-                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-                fechaInforme: (data.fechaInforme as Timestamp)?.toDate().toISOString(),
-                fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate().toISOString(),
-                fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate().toISOString(),
-            } as unknown as InformeTecnicoData & { id: string };
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+                fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+                historial: (data.historial || []).map((h: any) => ({ ...h, fecha: (h.fecha as Timestamp)?.toDate() })),
+            } as InventarioEquipoData & { id: string };
         }
         return null;
     } catch (error) {
-        console.error("Error fetching informe técnico:", error);
+        console.error("Error fetching inventory item: ", error);
         return null;
     }
 }
-// Viaticos Actions
-export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
-    const validation = ViaticosDataSchema.safeParse(data);
+
+export async function updateInventarioEquipo(id: string, data: InventarioEquipoData, userEmail: string): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+    const validation = InventarioEquipoSchema.safeParse(data);
     if (!validation.success) {
         return { error: "Validation failed", issues: validation.error.issues };
     }
 
-    const counterRef = doc(db, 'counters', 'viaticosConsecutivo');
-    let consecutivoFormattedForToast = 'N/A';
-
+    const docRef = doc(db, 'inventario', id);
     try {
-        const newViaticoId = await runTransaction(db, async (transaction) => {
-            const counterSnap = await transaction.get(counterRef);
-            let nextValue = 1;
-            if (counterSnap.exists()) {
-                nextValue = (counterSnap.data().currentValue || 0) + 1;
-            }
-            const consecutivo = `VIAT-${String(nextValue).padStart(5, '0')}`;
-            consecutivoFormattedForToast = consecutivo;
-
-            const payload = {
-                ...validation.data,
-                consecutivo,
-                status: 'Pendiente' as const,
-                fechaCreacion: Timestamp.now(),
-                fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : Timestamp.now(),
-                items: (validation.data.items || []).map(item => ({
-                    ...item,
-                    fechaSalida: item.fechaSalida ? Timestamp.fromDate(new Date(item.fechaSalida)) : null,
-                    fechaRetorno: item.fechaRetorno ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null,
-                }))
-            };
-
-            const newDocRef = doc(collection(db, 'viaticos'));
-            transaction.set(newDocRef, payload);
-
-            if (counterSnap.exists()) {
-                transaction.update(counterRef, { currentValue: nextValue });
-            } else {
-                transaction.set(counterRef, { currentValue: nextValue });
-            }
-
-            return newDocRef.id;
-        });
-
-        revalidatePath('/financiera/viaticos/historial');
-        return { id: newViaticoId, consecutivoPlaceholder: consecutivoFormattedForToast };
-
-    } catch (error: any) {
-        console.error("Error saving viatico:", error);
-        return { error: `Failed to save viatico. Details: ${error.message}` };
-    }
-}
-
-export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> {
-    try {
-        const collectionRef = collection(db, 'viaticos');
-        const q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                fecha: (data.fecha as Timestamp)?.toDate().toISOString(),
-                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-                items: (data.items || []).map((item: any) => ({
-                    ...item,
-                    fechaSalida: (item.fechaSalida as Timestamp)?.toDate().toISOString(),
-                    fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate().toISOString(),
-                }))
-            } as unknown as ViaticosData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching viaticos:", error);
-        return [];
-    }
-}
-
-export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
-    try {
-        const docRef = doc(db, 'viaticos', id);
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            return {
-                id: docSnap.id,
-                ...data,
-                fecha: (data.fecha as Timestamp)?.toDate().toISOString(),
-                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate().toISOString(),
-                items: (data.items || []).map((item: any) => ({
-                    ...item,
-                    fechaSalida: (item.fechaSalida as Timestamp)?.toDate().toISOString(),
-                    fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate().toISOString(),
-                }))
-            } as unknown as ViaticosData & { id: string };
+        if (!docSnap.exists()) {
+            return { error: "Item not found" };
         }
-        return null;
-    } catch (error) {
-        console.error("Error fetching viatico:", error);
-        return null;
-    }
-}
+        const originalData = docSnap.data() as InventarioEquipoData;
 
-export async function updateViaticoStatus(
-    viaticoId: string, 
-    status: NonNullable<ViaticosData['status']>,
-    autorizaNombre?: string,
-    autorizaFirma?: string,
-    rejectionReason?: string
-): Promise<{ success: boolean; error?: string }> {
-    const docRef = doc(db, 'viaticos', viaticoId);
-    try {
-        const updatePayload: Partial<ViaticosData> = { status };
-
-        if (status === 'Aprobado') {
-            updatePayload.firmaAutorizaNombre = autorizaNombre;
-            updatePayload.firmaAutorizaFirma = autorizaFirma;
-        } else if (status === 'Rechazado') {
-            updatePayload.rejectionReason = rejectionReason;
+        const changes: string[] = [];
+        for (const key in data) {
+            const typedKey = key as keyof InventarioEquipoData;
+            if (JSON.stringify(originalData[typedKey]) !== JSON.stringify(data[typedKey])) {
+                changes.push(`'${key}' de '${originalData[typedKey] || ''}' a '${data[typedKey] || ''}'`);
+            }
         }
 
-        await updateDoc(docRef, updatePayload as any);
-        revalidatePath('/financiera/viaticos/historial');
-        revalidatePath(`/financiera/viaticos/${viaticoId}`);
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating viatico status: ", error);
-        return { success: false, error: `Failed to update status. Details: ${error.message}` };
-    }
-}
-
-// ... Telepresencia and Acta2 functions
-export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; error?: string; issues?: ZodIssue[], conflictError?: boolean, conflictingEvent?: TelepresenciaEventData }> {
-  const validation = TelepresenciaEventSchema.safeParse(data);
-  if (!validation.success) {
-    return { success: false, error: "Validation failed", issues: validation.error.issues };
-  }
-
-  const { rooms, start, end } = validation.data;
-  const newStart = new Date(start);
-  const newEnd = new Date(end);
-
-  const eventsCollection = collection(db, 'telepresenciaEvents');
-  const q = query(eventsCollection, where("rooms", "array-contains-any", rooms));
-  
-  const querySnapshot = await getDocs(q);
-  const conflictingEvent = querySnapshot.docs.find(doc => {
-      const event = doc.data() as TelepresenciaEventData;
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
-      return (newStart < eventEnd && newEnd > eventStart);
-  });
-
-  if (conflictingEvent) {
-    const conflictingData = conflictingEvent.data() as TelepresenciaEventData;
-      return { 
-        success: false, 
-        conflictError: true,
-        conflictingEvent: {
-            ...conflictingData,
-            start: new Date(conflictingData.start).toISOString(),
-            end: new Date(conflictingData.end).toISOString(),
-        },
-        error: `La sala ya está reservada de ${format(new Date(conflictingData.start), 'p')} a ${format(new Date(conflictingData.end), 'p')} por ${conflictingData.user}.` 
-      };
-  }
-
-  try {
-    await addDoc(eventsCollection, validation.data);
-    revalidatePath('/utilidades/telepresencia');
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: `Failed to save event. Details: ${error.message}` };
-  }
-}
-
-export async function getTelepresenciaEvents(): Promise<(TelepresenciaEventData & { id: string })[]> {
-    try {
-        const eventsCollection = collection(db, 'telepresenciaEvents');
-        const q = query(eventsCollection, orderBy('start', 'asc'));
-        const querySnapshot = await getDocs(q);
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                start: (data.start as Timestamp).toDate().toISOString(),
-                end: (data.end as Timestamp).toDate().toISOString(),
-            } as unknown as TelepresenciaEventData & { id: string };
-        });
-    } catch (error) {
-        console.error("Error fetching telepresence events:", error);
-        return [];
-    }
-}
-
-export async function updateTelepresenciaEvent(id: string, data: Partial<TelepresenciaEventData>): Promise<{ success: boolean; error?: string }> {
-  try {
-    const docRef = doc(db, 'telepresenciaEvents', id);
-    await updateDoc(docRef, data);
-    revalidatePath('/utilidades/telepresencia');
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
-}
-
-export async function deleteTelepresenciaEvent(id: string): Promise<{ success: boolean; error?: string }> {
-    try {
-        const docRef = doc(db, 'telepresenciaEvents', id);
-        await deleteDoc(docRef);
-        revalidatePath('/utilidades/telepresencia');
-        return { success: true };
-    } catch (error: any) {
-        return { success: false, error: error.message };
-    }
-}
-
-export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ value?: string; error?: string }> {
-    try {
-        const ics = await import('ics');
-        const eventAttributes = {
-            title: event.title,
-            start: new Date(event.start).toISOString().split('.')[0].replace(/[-:]/g, ''),
-            end: new Date(event.end).toISOString().split('.')[0].replace(/[-:]/g, ''),
-            description: event.observation,
-            location: event.rooms.join(', '),
-            organizer: { name: 'Soporte TI', email: 'soporteti.mutualser@gmail.com' },
-            attendees: [{ name: event.user.split('@')[0], email: event.user, rsvp: true }]
+        const historyEntry = {
+            fecha: Timestamp.now(),
+            usuario: userEmail,
+            descripcion: changes.length > 0 ? `Se actualizaron los campos: ${changes.join(', ')}` : 'Se guardaron cambios sin modificaciones.',
         };
 
-        const { error, value } = ics.createEvent(eventAttributes as any); // Cast to any to bypass type issues with ics library
-        if (error) {
-            throw error;
-        }
-        return { value };
-    } catch (e) {
-        console.error("Error generating ICS file:", e);
-        return { error: (e as Error).message };
-    }
-}
-
-export async function saveActa2(data: ActaData2): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
-    const validation = ActaData2Schema.safeParse(data);
-    if (!validation.success) {
-        return { error: "Validation failed", issues: validation.error.issues };
-    }
-
-    const counterRef = doc(db, 'counters', 'actasConsecutivo2');
-    let consecutivoFormattedForToast = 'N/A';
-
-    try {
-        const newActaId = await runTransaction(db, async (transaction) => {
-            const counterSnap = await transaction.get(counterRef);
-            let nextValue = 1;
-            if (counterSnap.exists()) {
-                nextValue = (counterSnap.data().currentValue || 0) + 1;
-            }
-
-            const consecutivo = `ACT2-${String(nextValue).padStart(5, '0')}`;
-            consecutivoFormattedForToast = consecutivo;
-
-            const payload = {
-                ...validation.data,
-                consecutivo,
-                fechaCreacion: Timestamp.now(),
-                fechaMantenimiento: validation.data.fechaMantenimiento ? Timestamp.fromDate(new Date(validation.data.fechaMantenimiento)) : null,
-            };
-
-            const newDocRef = doc(collection(db, 'actas2'));
-            transaction.set(newDocRef, payload);
-
-            if (counterSnap.exists()) {
-                transaction.update(counterRef, { currentValue: nextValue });
-            } else {
-                transaction.set(counterRef, { currentValue: nextValue });
-            }
-
-            return newDocRef.id;
-        });
+        const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
         
-        revalidatePath('/'); // Revalidate where these actas are listed
-        return { id: newActaId, consecutivoPlaceholder: consecutivoFormattedForToast };
+        const updatePayloadWithTimestamps = {
+            ...payloadToUpdate,
+            fechaCompra: payloadToUpdate.fechaCompra ? Timestamp.fromDate(new Date(payloadToUpdate.fechaCompra)) : null,
+            fechaGarantia: payloadToUpdate.fechaGarantia ? Timestamp.fromDate(new Date(payloadToUpdate.fechaGarantia)) : null,
+            historial: arrayUnion(historyEntry),
+        };
+        await updateDoc(docRef, updatePayloadWithTimestamps as any);
 
+        revalidatePath('/inventario/general');
+        revalidatePath(`/inventario/${data.regional}`);
+        return { success: true };
     } catch (error: any) {
-        console.error("Error saving acta2:", error);
-        return { error: `Failed to save acta. Details: ${error.message}` };
+        console.error("Error updating inventory item: ", error);
+        return { error: `Failed to update item. Details: ${error.message}` };
     }
 }
+
+    
