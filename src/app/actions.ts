@@ -959,6 +959,39 @@ export async function getInventarioEquipo(id: string): Promise<(InventarioEquipo
     }
 }
 
+export async function findInventarioBySerial(serial: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+  if (!serial || serial.trim() === '') {
+    return null;
+  }
+  try {
+    const inventarioCollection = collection(db, 'inventario');
+    const q = query(
+      inventarioCollection,
+      where('numeroSerie', '==', serial.trim()),
+      limit(1)
+    );
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const docSnap = querySnapshot.docs[0];
+    const data = docSnap.data();
+    return {
+      id: docSnap.id,
+      ...data,
+      createdAt: (data.createdAt as Timestamp)?.toDate(),
+      fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+      fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+      historial: (data.historial || []).map((h: any) => ({ ...h, fecha: (h.fecha as Timestamp)?.toDate() })),
+    } as InventarioEquipoData & { id: string };
+  } catch (error) {
+    console.error("Error fetching inventory by serial: ", error);
+    return null;
+  }
+}
+
 export async function updateInventarioEquipo(id: string, data: InventarioEquipoData, userEmail: string): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
     const validation = InventarioEquipoSchema.safeParse(data);
     if (!validation.success) {
@@ -1005,7 +1038,3 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
         return { error: `Failed to update item. Details: ${error.message}` };
     }
 }
-
-    
-
-    
