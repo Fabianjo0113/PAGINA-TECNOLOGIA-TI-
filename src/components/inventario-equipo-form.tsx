@@ -239,14 +239,14 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
               <FormField control={form.control} name="fechaCompra" render={({ field }) => (
                 <FormItem><FormLabel>Fecha de Compra</FormLabel>
                   <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className="w-full justify-start text-left font-normal">{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}<CalendarIcon className="ml-auto h-4 w-4" /></Button></FormControl></PopoverTrigger>
-                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent>
                   </Popover><FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="fechaGarantia" render={({ field }) => (
                 <FormItem><FormLabel>Fecha de Garantía</FormLabel>
                    <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className="w-full justify-start text-left font-normal">{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}<CalendarIcon className="ml-auto h-4 w-4" /></Button></FormControl></PopoverTrigger>
-                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent>
+                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent>
                   </Popover><FormMessage />
                 </FormItem>
               )} />
@@ -275,4 +275,3 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
   );
 }
 
-    
