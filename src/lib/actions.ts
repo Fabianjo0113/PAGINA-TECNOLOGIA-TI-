@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -977,6 +978,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
                 fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
                 fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+                historial: (data.historial || []).map((h: any) => ({ ...h, fecha: (h.fecha as Timestamp)?.toDate() })),
             } as InventarioEquipoData & { id: string };
         });
 
@@ -1268,9 +1270,7 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
     }
   }
 
-  
-
-// Acciones para Encuesta de Satisfacción
+  // Acciones para Encuesta de Satisfacción
 export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success?: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = SatisfaccionMantenimientoSchema.safeParse(data);
     if (!validation.success) {
@@ -1672,5 +1672,3 @@ export async function generateIcsFile(event: TelepresenciaEventData) {
         return { error: `Failed to generate .ics file. ${error.message}` };
     }
 }
-
-    
