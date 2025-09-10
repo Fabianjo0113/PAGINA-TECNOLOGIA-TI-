@@ -19,12 +19,37 @@ import { cn } from '@/lib/utils';
 import Fade from "embla-carousel-fade"
 
 
-const carouselImages = [
-    { src: 'https://i.ibb.co/CsKzk6nK/descarga-7.png', alt: 'Banner Image 1' },
-    { src: 'https://i.ibb.co/S4537P7C/descarga-6.png', alt: 'Banner Image 2' },
-    { src: 'https://i.ibb.co/DP6nHQfM/descarga-5.png', alt: 'Banner Image 3' },
-    { src: 'https://i.ibb.co/bjHrKqVG/descarga-4.png', alt: 'Banner Image 4' },
-    { src: 'https://i.ibb.co/BVbLmFzb/descarga-2.png', alt: 'Banner Image 5' },
+const carouselItems = [
+    { 
+      src: 'https://i.ibb.co/CsKzk6nK/descarga-7.png', 
+      alt: 'Bienvenida al portal de TI',
+      title: (name: string) => `Hola, ${name}`,
+      description: 'Bienvenido al Portal de Gestión Integral de TI.'
+    },
+    { 
+      src: 'https://i.ibb.co/S4537P7C/descarga-6.png', 
+      alt: 'Infraestructura de Servidores',
+      title: () => "Infraestructura Robusta y Segura",
+      description: 'Garantizamos la continuidad y seguridad de nuestros servicios con tecnología de punta.'
+    },
+    { 
+      src: 'https://i.ibb.co/DP6nHQfM/descarga-5.png', 
+      alt: 'Equipo de TI colaborando',
+      title: () => "Soporte y Colaboración",
+      description: 'Trabajamos en equipo para brindarte soluciones eficientes y oportunas a tus necesidades.'
+    },
+    { 
+      src: 'https://i.ibb.co/bjHrKqVG/descarga-4.png', 
+      alt: 'Visualización de datos y redes',
+      title: () => "Innovación y Futuro",
+      description: 'Implementando las mejores tecnologías para impulsar el crecimiento y la eficiencia.'
+    },
+    { 
+      src: 'https://i.ibb.co/BVbLmFzb/descarga-2.png', 
+      alt: 'Oficina moderna',
+      title: () => "Un Entorno para Crecer",
+      description: 'Fomentando un espacio de trabajo moderno y colaborativo para el desarrollo profesional.'
+    },
 ];
 
 export default function MainMenuPage() {
@@ -93,17 +118,27 @@ export default function MainMenuPage() {
                     className="w-full"
                 >
                     <CarouselContent>
-                        {carouselImages.map((img, index) => (
+                        {carouselItems.map((item, index) => (
                              <CarouselItem key={index}>
                                 <div className="h-64 w-full relative">
                                     <Image
-                                        src={img.src}
-                                        alt={img.alt}
+                                        src={item.src}
+                                        alt={item.alt}
                                         fill
                                         className="object-cover"
                                         priority={index === 0}
                                     />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent z-10" />
+                                     <div className="absolute inset-0 flex flex-col justify-end items-start text-white p-8 z-20">
+                                         <div className="relative">
+                                            <h1 className="text-2xl md:text-3xl font-bold tracking-tight" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.7)' }}>
+                                                {item.title(userName)}
+                                            </h1>
+                                            <p className="mt-2 text-base md:text-lg max-w-2xl" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
+                                                {item.description}
+                                            </p>
+                                        </div>
+                                    </div>
                                 </div>
                             </CarouselItem>
                         ))}
@@ -120,16 +155,6 @@ export default function MainMenuPage() {
                                     )}
                                 />
                             ))}
-                        </div>
-                    </div>
-                    <div className="absolute inset-0 flex flex-col justify-end items-start text-white p-8 z-20">
-                         <div className="relative">
-                            <h1 className="text-2xl md:text-3xl font-bold tracking-tight" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.7)' }}>
-                                Hola, {userName}
-                            </h1>
-                            <p className="mt-2 text-base md:text-lg max-w-2xl" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
-                                Bienvenido al Portal de Gestión Integral de TI.
-                            </p>
                         </div>
                     </div>
                 </Carousel>
