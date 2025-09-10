@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -273,3 +274,5 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
     </Form>
   );
 }
+
+    

@@ -1672,3 +1672,6 @@ export async function generateIcsFile(event: TelepresenciaEventData) {
         return { error: `Failed to generate .ics file. ${error.message}` };
     }
 }
+
+
+    
