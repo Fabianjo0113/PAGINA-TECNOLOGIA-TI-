@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventario TI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 2rem;
+    }
+    h1 {
+      color: #005f73;
+    }
+    .filters {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    select {
+      padding: 0.5rem;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+    th {
+      background-color: #0a9396;
+      color: white;
+    }
+    .estado-operativo { color: green; font-weight: bold; }
+    .estado-revision { color: orange; font-weight: bold; }
+    .estado-danado { color: red; font-weight: bold; }
+    .acciones button {
+      margin-right: 0.5rem;
+      padding: 0.3rem 0.6rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .ver { background-color: #219ebc; color: white; }
+    .editar { background-color: #ffb703; color: black; }
+    .eliminar { background-color: #e63946; color: white; }
+  </style>
+</head>
+<body>
+  <h1>Inventario de Equipos TI</h1>
+
+  <div class="filters">
+    <select id="estadoFilter">
+      <option value="">Estado</option>
+      <option value="Operativo">Operativo</option>
+      <option value="En revisión">En revisión</option>
+      <option value="Dañado">Dañado</option>
+    </select>
+    <select id="ubicacionFilter">
+      <option value="">Ubicación</option>
+      <option value="Oficina 3">Oficina 3</option>
+      <option value="Sala TIC">Sala TIC</option>
+      <option value="Almacén">Almacén</option>
+    </select>
+    <select id="responsableFilter">
+      <option value="">Responsable</option>
+      <option value="Ana Torres">Ana Torres</option>
+      <option value="Carlos Ruiz">Carlos Ruiz</option>
+    </select>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre del Equipo</th>
+        <th>Ubicación</th>
+        <th>Estado</th>
+        <th>Responsable</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="inventarioBody">
+      <!-- Aquí se insertarán los datos desde Firestore -->
+    </tbody>
+  </table>
+
+  <script type="module">
+    // Aquí iría la conexión con Firebase y Firestore
+    // Ejemplo básico:
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.1/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.3.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "TU_API_KEY",
+      authDomain: "TU_DOMINIO.firebaseapp.com",
+      projectId: "TU_PROJECT_ID",
+      storageBucket: "TU_BUCKET.appspot.com",
+      messagingSenderId: "TU_SENDER_ID",
+      appId: "TU_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const inventarioBody = document.getElementById("inventarioBody");
+
+    async function cargarInventario() {
+      const ref = collection(db, "inventario");
+      const snapshot = await getDocs(ref);
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        const estadoClass = data.estado === "Operativo" ? "estado-operativo" :
+                            data.estado === "En revisión" ? "estado-revision" : "estado-danado";
+        inventarioBody.innerHTML += `
+          <tr>
+            <td>${data.nombreEquipo}</td>
+            <td>${data.ubicacion}</td>
+            <td class="${estadoClass}">${data.estado}</td>
+            <td>${data.responsable}</td>
+            <td class="acciones">
+              <button class="ver">Ver</button>
+              <button class="editar">Editar</button>
+              <button class="eliminar">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    cargarInventario();
+  </script>
+</body>
+</html>
