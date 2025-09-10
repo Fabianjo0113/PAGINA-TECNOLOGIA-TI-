@@ -51,7 +51,7 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
     resolver: zodResolver(InventarioEquipoSchema),
     defaultValues: {
       nombreEquipo: '', numeroSerie: '', activoFijo: '', modelo: '', marca: '', tipoEquipo: '',
-      estado: '', enServicio: false, responsable: '', cedula: '', cargo: '', dependencia: '',
+      estado: '', enServicio: false, responsable: '', documentoIdentidad: '', cargo: '', dependencia: '',
       regional: '', ubicacion: '', auxiliarTI: '', precioCompra: 0,
       monitor: { marcaModelo: '', placa: '', serial: '', estado: '' },
       impresora: { marcaModelo: '', placa: '', serial: '', estado: '' },
@@ -208,7 +208,7 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
               <FormField control={form.control} name="responsable" render={({ field }) => (
                 <FormItem><FormLabel>Responsable</FormLabel><FormControl><Input placeholder="Nombre del responsable" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
-              <FormField control={form.control} name="cedula" render={({ field }) => (
+              <FormField control={form.control} name="documentoIdentidad" render={({ field }) => (
                 <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input placeholder="Cédula del responsable" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="cargo" render={({ field }) => (

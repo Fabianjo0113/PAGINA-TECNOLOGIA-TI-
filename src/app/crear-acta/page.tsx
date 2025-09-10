@@ -60,7 +60,7 @@ function CreateActaPageContent() {
 
           setInitialData({
             nombreUsuario: item.responsable || '',
-            cedula: item.cedula || '',
+            cedula: item.documentoIdentidad || '',
             cargo: item.cargo || '',
             sede: item.ubicacion || '',
             equipos: equiposActa,
