@@ -273,5 +273,3 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
     </Form>
   );
 }
-
-  
