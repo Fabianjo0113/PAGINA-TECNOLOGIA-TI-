@@ -1038,3 +1038,5 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
         return { error: `Failed to update item. Details: ${error.message}` };
     }
 }
+
+    
