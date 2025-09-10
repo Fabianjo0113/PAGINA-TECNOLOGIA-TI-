@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import EditRemisionLoading from './loading';
 
-export default function EditRemisionPage({ params }: { params: { id: string } }) {
+export default function EditRemisionPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const params = useParams<{ id: string }>();
   const id = params.id;
 
   const [isLoading, setIsLoading] = useState(false);
