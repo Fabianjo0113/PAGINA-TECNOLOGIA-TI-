@@ -205,6 +205,7 @@ export const RemisionDataSchema = z.object({
   }).default({ equipos: false, facturas: false, otros: false }),
   elementos: z.array(ItemRemisionSchema).min(1, { message: "Debe haber al menos un elemento en la remisión." }).default([{ serial: '', cantidad: 1, descripcion: '' }]),
   observaciones: z.string().trim().optional().default(''),
+  estado: z.enum(['Pendiente', 'Recibido']).default('Pendiente'),
   entregaNombre: z.string().trim().optional(),
   entregaCC: z.string().trim().optional(),
   entregaFirma: z.string().optional().default(''),
