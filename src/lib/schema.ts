@@ -287,7 +287,7 @@ export const InventarioEquipoSchema = z.object({
   estado: z.string().optional().default(''),
   enServicio: z.boolean().optional().default(false),
   responsable: z.string().optional().default(''),
-  documentoIdentidad: z.string().optional().default(''),
+  documentoIdentidad: z.string().optional().default(''), // Unified field
   cargo: z.string().optional().default(''),
   dependencia: z.string().optional().default(''),
   regional: z.string().optional().default(''),
@@ -444,3 +444,5 @@ export const UserCourseProgressSchema = z.object({
     completedLessons: z.array(z.string()).default([]),
 });
 export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;
+
+  

@@ -1267,3 +1267,5 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
       return { error: `Failed to update status. Details: ${error.message}` };
     }
   }
+
+  

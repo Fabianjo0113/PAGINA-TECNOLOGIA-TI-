@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
-type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string }) | (UserProfileData & { noEquipment?: boolean }) | null;
+type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string }) | (UserProfileData & { id: string, noEquipment?: boolean }) | null;
 
 
 export default function MantenimientoSearchPage() {
@@ -57,7 +57,7 @@ export default function MantenimientoSearchPage() {
                 if (result) {
                     setSearchResult(result);
                 } else {
-                    toast({ title: "No encontrado", description: "No se encontró ningún acta con ese serial.", variant: "default" });
+                    toast({ title: "No encontrado", description: "No se encontró ningún acta anterior con ese serial.", variant: "default" });
                 }
             }
         } catch (error) {
@@ -97,7 +97,7 @@ export default function MantenimientoSearchPage() {
 
         // Case 1: User found but no equipment
         if ('noEquipment' in searchResult && searchResult.noEquipment) {
-            const user = searchResult as UserProfileData;
+            const user = searchResult as UserProfileData & { id: string };
             return (
                 <Card className="animate-in fade-in-50">
                     <CardHeader>
@@ -130,7 +130,7 @@ export default function MantenimientoSearchPage() {
                     <CardContent className="space-y-4">
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm p-4 border rounded-lg bg-muted/30">
                             <p><strong>Responsable:</strong> {firstItem.responsable}</p>
-                            <p><strong>Cédula:</strong> {firstItem.cedula}</p>
+                            <p><strong>Cédula:</strong> {firstItem.documentoIdentidad}</p>
                             <p><strong>Cargo:</strong> {firstItem.cargo}</p>
                             <p><strong>Ubicación:</strong> {firstItem.ubicacion}</p>
                         </div>
@@ -153,26 +153,23 @@ export default function MantenimientoSearchPage() {
             )
         }
         
-        // Case 3: Single Acta or single inventory item
-        const item = searchResult as (ActaData & { id: string }) | (InventarioEquipoData & { id: string });
-        const isActa = 'fechaCreacion' in item;
-
+        // Case 3: Single Acta
+        const item = searchResult as (ActaData & { id: string });
         return (
             <Card className="animate-in fade-in-50">
                 <CardHeader>
-                    <CardTitle>Resultado de la Búsqueda</CardTitle>
+                    <CardTitle>Resultado de la Búsqueda (Última Acta)</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                        <p><strong>Responsable:</strong> {isActa ? item.nombreUsuario : (item as InventarioEquipoData).responsable}</p>
+                        <p><strong>Responsable:</strong> {item.nombreUsuario}</p>
                         <p><strong>Cédula:</strong> {item.cedula}</p>
                         <p><strong>Cargo:</strong> {item.cargo}</p>
-                        <p><strong>Ubicación:</strong> {isActa ? item.sede : (item as InventarioEquipoData).ubicacion}</p>
-                        {!isActa && <p><strong>Equipo:</strong> {(item as InventarioEquipoData).nombreEquipo}</p>}
-                        {!isActa && <p><strong>Serial Principal:</strong> {(item as InventarioEquipoData).numeroSerie}</p>}
+                        <p><strong>Sede:</strong> {item.sede}</p>
+                        <p><strong>Último Mantenimiento:</strong> {item.fechaMantenimiento ? new Date(item.fechaMantenimiento).toLocaleDateString() : 'N/A'}</p>
                     </div>
-                    <Button onClick={() => isActa ? handleCreateActaFromActa(item.id) : handleCreateActaFromInventory(item.id)}>
-                      <Wrench className="mr-2 h-4 w-4"/> Iniciar Mantenimiento
+                    <Button onClick={() => handleCreateActaFromActa(item.id)}>
+                      <Wrench className="mr-2 h-4 w-4"/> Iniciar Mantenimiento desde esta Acta
                     </Button>
                 </CardContent>
             </Card>
@@ -246,3 +243,5 @@ export default function MantenimientoSearchPage() {
         </div>
     );
 }
+
+  

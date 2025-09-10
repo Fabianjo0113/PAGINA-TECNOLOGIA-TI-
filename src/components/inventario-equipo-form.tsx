@@ -209,7 +209,7 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
                 <FormItem><FormLabel>Responsable</FormLabel><FormControl><Input placeholder="Nombre del responsable" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="documentoIdentidad" render={({ field }) => (
-                <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input placeholder="Cédula del responsable" {...field} /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel>Documento de Identidad</FormLabel><FormControl><Input placeholder="Cédula del responsable" {...field} /></FormControl><FormMessage /></FormItem>
               )} />
               <FormField control={form.control} name="cargo" render={({ field }) => (
                 <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input placeholder="Cargo del responsable" {...field} /></FormControl><FormMessage /></FormItem>
@@ -273,3 +273,5 @@ export function InventarioEquipoForm({ initialData, onSubmit, isLoading = false,
     </Form>
   );
 }
+
+  

@@ -23,9 +23,12 @@ function CreateActaPageContent() {
 
   useEffect(() => {
     const inventarioId = searchParams.get('inventarioId');
+    const cedulaParam = searchParams.get('cedula');
 
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       setCurrentUser(user);
+
+      let data: Partial<ActaData> = {};
 
       if (inventarioId) {
         const item = await getInventarioEquipo(inventarioId);
@@ -57,16 +60,25 @@ function CreateActaPageContent() {
           if (item.impresora?.serial) { equiposActa.push({ tipo: 'IMPRESORA', modelo: item.impresora.marcaModelo || '', serial: item.impresora.serial, placa: item.impresora.placa || '' }); }
           if (item.escaner?.serial) { equiposActa.push({ tipo: 'ESCANER', modelo: item.escaner.marcaModelo || '', serial: item.escaner.serial, placa: item.escaner.placa || '' }); }
           if (item.telefonoIp?.serial) { equiposActa.push({ tipo: 'TELEFONO', modelo: item.telefonoIp.marcaModelo || '', serial: item.telefonoIp.serial, placa: item.telefonoIp.placa || '' }); }
-
-          setInitialData({
+          
+          data = {
+            ...data,
             nombreUsuario: item.responsable || '',
             cedula: item.documentoIdentidad || '',
             cargo: item.cargo || '',
             sede: item.ubicacion || '',
             equipos: equiposActa,
-          });
+          };
         }
+      } else if (cedulaParam) {
+        // If coming from the maintenance page for a user without equipment
+        data = {
+          ...data,
+          cedula: cedulaParam,
+        };
       }
+      
+      setInitialData(data);
       setIsDataLoading(false);
     });
 
@@ -129,3 +141,5 @@ export default function CreateActaPage() {
     </Suspense>
   );
 }
+
+  
