@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import { getInventarioEquipos } from '@/app/actions';
+import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -25,6 +26,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
+import { auth } from '@/lib/firebase';
 
 
 export default function GeneralInventoryPage() {
@@ -104,7 +106,7 @@ export default function GeneralInventoryPage() {
 
     const csvRows = filteredInventory.map(item => [
       escapeCsvCell(item.nombreEquipo), escapeCsvCell(item.activoFijo), escapeCsvCell(item.numeroSerie), escapeCsvCell(item.modelo), escapeCsvCell(item.marca), escapeCsvCell(item.tipoEquipo), escapeCsvCell(item.estado), escapeCsvCell(item.enServicio),
-      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
+      escapeCsvCell(item.responsable), escapeCsvCell(item.documentoIdentidad), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
       escapeCsvCell(item.precioCompra), escapeCsvCell(item.fechaCompra ? format(new Date(item.fechaCompra), 'dd/MM/yyyy') : ''), escapeCsvCell(item.fechaGarantia ? format(new Date(item.fechaGarantia), 'dd/MM/yyyy') : ''),
       escapeCsvCell(item.monitor?.marcaModelo), escapeCsvCell(item.monitor?.placa), escapeCsvCell(item.monitor?.serial), escapeCsvCell(item.monitor?.estado),
       escapeCsvCell(item.impresora?.marcaModelo), escapeCsvCell(item.impresora?.placa), escapeCsvCell(item.impresora?.serial), escapeCsvCell(item.impresora?.estado),
@@ -122,17 +124,106 @@ export default function GeneralInventoryPage() {
   };
 
   const handleImportClick = () => {
-    // fileInputRef.current?.click();
-    toast({
-      title: "Función no disponible",
-      description: "La importación de inventario está temporalmente desactivada.",
-      variant: "default",
-    });
+    fileInputRef.current?.click();
   };
   
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    // Logic for handling file import
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      toast({ title: "Error de Autenticación", description: "Debes estar autenticado para importar.", variant: "destructive" });
+      return;
+    }
+
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(0);
+
+    Papa.parse<any>(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        if (results.errors.length) {
+          console.error("CSV parsing errors:", results.errors);
+          toast({
+            title: "Error de Importación",
+            description: `Error al leer el archivo CSV: ${results.errors[0].message}`,
+            variant: "destructive",
+          });
+          setIsImporting(false);
+          return;
+        }
+
+        try {
+          setImportProgress(25);
+          const productsToImport: InventarioEquipoData[] = results.data.map(row => ({
+            nombreEquipo: row.nombreEquipo || '',
+            activoFijo: row.activoFijo || '',
+            numeroSerie: row.numeroSerie || '',
+            modelo: row.modelo || '',
+            marca: row.marca || '',
+            tipoEquipo: row.tipoEquipo || '',
+            estado: row.estado || 'bueno',
+            enServicio: (row.enServicio || 'false').toLowerCase() === 'true',
+            responsable: row.responsable || '',
+            documentoIdentidad: row.documentoIdentidad || '',
+            cargo: row.cargo || '',
+            dependencia: row.dependencia || '',
+            regional: row.regional || '',
+            ubicacion: row.ubicacion || '',
+            auxiliarTI: row.auxiliarTI || '',
+            precioCompra: parseFloat(row.precioCompra) || 0,
+            // Add other fields from CSV here
+          }));
+          
+          setImportProgress(50);
+          const result = await importInventarioEquipos(productsToImport, user.email!);
+          setImportProgress(100);
+
+          if (result.success) {
+            const { importCount = 0, updateCount = 0 } = result;
+            let description = '';
+            if (importCount > 0 && updateCount > 0) {
+              description = `${importCount} equipos nuevos importados y ${updateCount} equipos actualizados.`;
+            } else if (importCount > 0) {
+              description = `${importCount} equipos nuevos han sido importados exitosamente.`;
+            } else if (updateCount > 0) {
+              description = `${updateCount} equipos existentes han sido actualizados.`;
+            } else {
+              description = 'No se realizaron cambios.';
+            }
+
+            toast({
+              title: "Importación Completa",
+              description,
+            });
+            await fetchInventory(); // Refresh list
+          } else {
+            throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
+          }
+
+        } catch (error: any) {
+          toast({
+            title: "Error de Importación",
+            description: error.message || "No se pudo procesar el archivo.",
+            variant: "destructive",
+          });
+        } finally {
+          setTimeout(() => setIsImporting(false), 1000);
+        }
+      },
+      error: (error: Error) => {
+        console.error("PapaParse error:", error);
+        toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
+        setIsImporting(false);
+      }
+    });
+
+    if (event.target) event.target.value = '';
   };
+
 
   if (loading) {
     return <InventoryLoading />;

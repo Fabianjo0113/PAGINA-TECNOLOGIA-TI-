@@ -875,6 +875,72 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
+export async function importInventarioEquipos(products: InventarioEquipoData[], userEmail: string): Promise<{ success: boolean; importCount: number; updateCount: number; error?: string; }> {
+  let importCount = 0;
+  let updateCount = 0;
+  
+  try {
+    const batch = writeBatch(db);
+    const inventoryRef = collection(db, 'inventario');
+
+    for (const product of products) {
+      const validation = InventarioEquipoSchema.safeParse(product);
+      if (!validation.success) {
+        console.warn("Skipping invalid product during import:", validation.error.issues);
+        continue;
+      }
+      
+      const validData = validation.data;
+
+      // Use numeroSerie as the unique identifier
+      if (!validData.numeroSerie) {
+          console.warn("Skipping product with no serial number:", validData.nombreEquipo);
+          continue;
+      }
+      
+      const q = query(inventoryRef, where("numeroSerie", "==", validData.numeroSerie), limit(1));
+      const querySnapshot = await getDocs(q);
+      
+      const historyEntry = {
+        fecha: Timestamp.now(),
+        usuario: userEmail,
+        descripcion: '',
+      };
+      
+      const payload = {
+          ...validData,
+          createdAt: validData.createdAt ? Timestamp.fromDate(new Date(validData.createdAt)) : Timestamp.now(),
+          fechaCompra: validData.fechaCompra ? Timestamp.fromDate(new Date(validData.fechaCompra)) : null,
+          fechaGarantia: validData.fechaGarantia ? Timestamp.fromDate(new Date(validData.fechaGarantia)) : null,
+      };
+
+      if (querySnapshot.empty) {
+        // New product
+        const newDocRef = doc(inventoryRef);
+        historyEntry.descripcion = 'Equipo importado y creado por primera vez.';
+        batch.set(newDocRef, { ...payload, historial: [historyEntry] });
+        importCount++;
+      } else {
+        // Existing product, update it
+        const existingDoc = querySnapshot.docs[0];
+        historyEntry.descripcion = 'Equipo actualizado mediante importación masiva.';
+        batch.update(existingDoc.ref, { ...payload, historial: arrayUnion(historyEntry) });
+        updateCount++;
+      }
+    }
+    
+    await batch.commit();
+    revalidatePath('/inventario');
+    revalidatePath('/inventario/general');
+    
+    return { success: true, importCount, updateCount };
+
+  } catch (error: any) {
+    console.error("Error importing inventory:", error);
+    return { success: false, importCount, updateCount, error: `Failed to import inventory. Details: ${error.message}` };
+  }
+}
+
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
