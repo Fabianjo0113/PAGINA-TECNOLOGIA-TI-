@@ -6,7 +6,7 @@ import { getInventarioEquipos, importInventarioEquipos, deleteAllInventario } fr
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format, parse } from 'date-fns';
+import { format } from 'date-fns';
 import { Download, Search, PlusCircle, Upload, Eye, Wrench, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
@@ -141,27 +141,6 @@ export default function GeneralInventoryPage() {
     fileInputRef.current?.click();
   };
   
-    const parseDate = (dateString: string | null | undefined): Date | null => {
-        if (!dateString) return null;
-        const formats = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd', 'M/d/yy'];
-        for (const fmt of formats) {
-            try {
-                const parsed = parse(dateString, fmt, new Date());
-                if (!isNaN(parsed.getTime())) {
-                    return parsed;
-                }
-            } catch (e) {
-                // Ignore parsing errors and try next format
-            }
-        }
-        // Try direct parsing for ISO-like formats
-        const directParsed = new Date(dateString);
-        if (!isNaN(directParsed.getTime())) {
-            return directParsed;
-        }
-        return null;
-    };
-
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -195,31 +174,27 @@ export default function GeneralInventoryPage() {
         try {
           setImportProgress(25);
           
-          const productsToImport: InventarioEquipoData[] = results.data.map(row => {
-             const enServicioRaw = row['En Servicio'] || row.enServicio;
-             const enServicio = enServicioRaw?.toString().trim().toLowerCase() === 'si' || enServicioRaw?.toString().trim().toLowerCase() === 'true';
-
-            return {
-              nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
-              activoFijo: row['Activo Fijo'] || row.activoFijo || '',
-              numeroSerie: row['No. Serie'] || row.numeroSerie || '',
-              modelo: row.Modelo || row.modelo || '',
-              marca: row.Marca || row.marca || '',
-              tipoEquipo: row['Tipo Equipo'] || row.tipoEquipo || '',
-              estado: row.Estado || row.estado || 'bueno',
-              enServicio: enServicio,
-              responsable: row.Responsable || row.responsable || '',
-              documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
-              cargo: row.Cargo || row.cargo || '',
-              dependencia: row['Dependencia o Área'] || row.dependencia || '',
-              regional: row.Regional || row.regional || '',
-              ubicacion: row.Ubicación || row.ubicacion || '',
-              auxiliarTI: row.auxiliarTI || '',
-              precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
-              fechaCompra: parseDate(row['Fecha de Compra'] || row.fechaCompra),
-              fechaGarantia: parseDate(row['Fecha de Garantía'] || row.fechaGarantia),
-            };
-          });
+          // Send raw text data to the server, let the server handle parsing and conversion.
+          const productsToImport: any[] = results.data.map(row => ({
+            nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
+            activoFijo: row['Activo Fijo'] || row.activoFijo || '',
+            numeroSerie: row['No. Serie'] || row.numeroSerie || '',
+            modelo: row.Modelo || row.modelo || '',
+            marca: row.Marca || row.marca || '',
+            tipoEquipo: row['Tipo Equipo'] || row.tipoEquipo || '',
+            estado: row.Estado || row.estado || 'bueno',
+            enServicio: ['si', 'true'].includes(String(row['En Servicio'] || row.enServicio).toLowerCase()),
+            responsable: row.Responsable || row.responsable || '',
+            documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
+            cargo: row.Cargo || row.cargo || '',
+            dependencia: row['Dependencia o Área'] || row.dependencia || '',
+            regional: row.Regional || row.regional || '',
+            ubicacion: row.Ubicación || row.ubicacion || '',
+            auxiliarTI: row.auxiliarTI || '',
+            precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
+            fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null, // Send as string or null
+            fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null, // Send as string or null
+          }));
           
           setImportProgress(50);
           const result = await importInventarioEquipos(productsToImport, user.email!);
@@ -447,4 +422,5 @@ export default function GeneralInventoryPage() {
 }
 
       
+
 

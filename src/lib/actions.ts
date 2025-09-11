@@ -977,7 +977,7 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
     }
 }
 
-export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[] | null> {
     if (!cedula || cedula.trim() === '') {
         return null;
     }
@@ -994,18 +994,16 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
             return null;
         }
         
-        const data = querySnapshot.docs.map(doc => {
-          const docData = doc.data();
-          return {
-              id: doc.id,
-              ...docData,
-              createdAt: (docData.createdAt as Timestamp)?.toDate(),
-              fechaCompra: (docData.fechaCompra as Timestamp)?.toDate(),
-              fechaGarantia: (docData.fechaGarantia as Timestamp)?.toDate(),
-          }
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+                fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+            } as InventarioEquipoData & { id: string };
         });
-        
-        return data as (InventarioEquipoData & { id: string })[];
 
     } catch (error) {
         console.error("Error fetching inventory by cedula: ", error);
@@ -1731,17 +1729,21 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       
       const payload: any = { ...validData };
       
-      if (validData.createdAt && typeof validData.createdAt !== 'string' && !(validData.createdAt instanceof Timestamp)) {
-        payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
+      // Robust date conversion
+      if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) {
+        const createdAtDate = new Date(validData.createdAt);
+        if (!isNaN(createdAtDate.getTime())) {
+          payload.createdAt = Timestamp.fromDate(createdAtDate);
+        }
       }
-      // Ensure fechaCompra and fechaGarantia are handled correctly
-      payload.fechaCompra = validData.fechaCompra ? Timestamp.fromDate(new Date(validData.fechaCompra)) : null;
-      payload.fechaGarantia = validData.fechaGarantia ? Timestamp.fromDate(new Date(validData.fechaGarantia)) : null;
+      payload.fechaCompra = validData.fechaCompra && !isNaN(new Date(validData.fechaCompra).getTime()) ? Timestamp.fromDate(new Date(validData.fechaCompra)) : null;
+      payload.fechaGarantia = validData.fechaGarantia && !isNaN(new Date(validData.fechaGarantia).getTime()) ? Timestamp.fromDate(new Date(validData.fechaGarantia)) : null;
 
 
       if (querySnapshot.empty) {
         const newDocRef = doc(inventoryRef);
         historyEntry.descripcion = 'Equipo importado y creado por primera vez.';
+        payload.createdAt = payload.createdAt || Timestamp.now(); // Set createdAt if not present
         batch.set(newDocRef, { ...payload, historial: [historyEntry] });
         importCount++;
       } else {
@@ -1775,4 +1777,5 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
     
 
       
+
 
