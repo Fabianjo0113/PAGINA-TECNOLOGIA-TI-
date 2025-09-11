@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays } from 'date-fns';
+import { addMonths, isPast, differenceInDays, parse } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -1082,17 +1082,22 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
         const changes: string[] = [];
         for (const key in data) {
             const typedKey = key as keyof InventarioEquipoData;
-            // A simple JSON.stringify comparison works for most flat objects.
-            // For dates, it's better to compare getTime() or toISOString()
+            
             const originalValue = originalData[typedKey];
             const newValue = data[typedKey];
 
-            if (originalValue instanceof Date && newValue instanceof Date) {
-                 if (originalValue.getTime() !== newValue.getTime()) {
-                     changes.push(`'${key}' de '${originalValue.toISOString()}' a '${newValue.toISOString()}'`);
-                 }
-            } else if (JSON.stringify(originalValue) !== JSON.stringify(newValue)) {
-                changes.push(`'${key}' de '${JSON.stringify(originalValue) || ''}' a '${JSON.stringify(newValue) || ''}'`);
+            const normalize = (value: any) => {
+                if (typeof value === 'string') return value.trim().toLowerCase();
+                if (value instanceof Date) return value.getTime();
+                if (value && typeof value === 'object' && 'toDate' in value) return (value as Timestamp).toDate().getTime();
+                return value;
+            }
+
+            const normalizedOriginal = normalize(originalValue);
+            const normalizedNew = normalize(newValue);
+
+            if (JSON.stringify(normalizedOriginal) !== JSON.stringify(normalizedNew)) {
+                changes.push(`'${key}'`);
             }
         }
 
@@ -1108,13 +1113,27 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
 
         const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
         
-        const updatePayloadWithTimestamps = {
-            ...payloadToUpdate,
-            fechaCompra: payloadToUpdate.fechaCompra ? Timestamp.fromDate(new Date(payloadToUpdate.fechaCompra)) : null,
-            fechaGarantia: payloadToUpdate.fechaGarantia ? Timestamp.fromDate(new Date(payloadToUpdate.fechaGarantia)) : null,
-            historial: arrayUnion(historyEntry),
-        };
-        await updateDoc(docRef, updatePayloadWithTimestamps as any);
+        const updatePayloadWithTimestamps: Record<string, any> = { ...payloadToUpdate };
+        if (payloadToUpdate.fechaCompra) {
+            const fechaCompraDate = new Date(payloadToUpdate.fechaCompra);
+            if (!isNaN(fechaCompraDate.getTime())) {
+                updatePayloadWithTimestamps.fechaCompra = Timestamp.fromDate(fechaCompraDate);
+            } else {
+                updatePayloadWithTimestamps.fechaCompra = null;
+            }
+        }
+        if (payloadToUpdate.fechaGarantia) {
+             const fechaGarantiaDate = new Date(payloadToUpdate.fechaGarantia);
+            if (!isNaN(fechaGarantiaDate.getTime())) {
+                updatePayloadWithTimestamps.fechaGarantia = Timestamp.fromDate(fechaGarantiaDate);
+            } else {
+                updatePayloadWithTimestamps.fechaGarantia = null;
+            }
+        }
+
+        updatePayloadWithTimestamps.historial = arrayUnion(historyEntry);
+        
+        await updateDoc(docRef, updatePayloadWithTimestamps);
 
         revalidatePath('/inventario/general');
         revalidatePath(`/inventario/${data.regional?.toLowerCase()}`);
@@ -1729,15 +1748,35 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       
       const payload: any = { ...validData };
       
-      // Robust date conversion
       if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) {
         const createdAtDate = new Date(validData.createdAt);
         if (!isNaN(createdAtDate.getTime())) {
           payload.createdAt = Timestamp.fromDate(createdAtDate);
+        } else {
+          payload.createdAt = null;
         }
       }
-      payload.fechaCompra = validData.fechaCompra && !isNaN(new Date(validData.fechaCompra).getTime()) ? Timestamp.fromDate(new Date(validData.fechaCompra)) : null;
-      payload.fechaGarantia = validData.fechaGarantia && !isNaN(new Date(validData.fechaGarantia).getTime()) ? Timestamp.fromDate(new Date(validData.fechaGarantia)) : null;
+      if(validData.fechaCompra) {
+          const parsedDate = new Date(validData.fechaCompra);
+          if(!isNaN(parsedDate.getTime())){
+              payload.fechaCompra = Timestamp.fromDate(parsedDate);
+          } else {
+              payload.fechaCompra = null;
+          }
+      } else {
+          payload.fechaCompra = null;
+      }
+
+      if(validData.fechaGarantia) {
+          const parsedDate = new Date(validData.fechaGarantia);
+          if(!isNaN(parsedDate.getTime())){
+              payload.fechaGarantia = Timestamp.fromDate(parsedDate);
+          } else {
+              payload.fechaGarantia = null;
+          }
+      } else {
+          payload.fechaGarantia = null;
+      }
 
 
       if (querySnapshot.empty) {
@@ -1777,5 +1816,6 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
     
 
       
+
 
 

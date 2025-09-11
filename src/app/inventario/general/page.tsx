@@ -174,7 +174,8 @@ export default function GeneralInventoryPage() {
         try {
           setImportProgress(25);
           
-          const productsToImport: InventarioEquipoData[] = results.data.map(row => ({
+          // Simplified: send raw text values, let server handle parsing.
+          const productsToImport: any[] = results.data.map(row => ({
             nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
             activoFijo: row['Activo Fijo'] || row.activoFijo || '',
             numeroSerie: row['No. Serie'] || row.numeroSerie || '',
@@ -182,7 +183,7 @@ export default function GeneralInventoryPage() {
             marca: row.Marca || row.marca || '',
             tipoEquipo: row['Tipo Equipo'] || row.tipoEquipo || '',
             estado: row.Estado || row.estado || 'bueno',
-            enServicio: ['si', 'true'].includes(String(row['En Servicio'] || row.enServicio).toLowerCase()),
+            enServicio: ['si', 'true', '1'].includes(String(row['En Servicio'] || row.enServicio).toLowerCase()),
             responsable: row.Responsable || row.responsable || '',
             documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
             cargo: row.Cargo || row.cargo || '',
@@ -191,8 +192,8 @@ export default function GeneralInventoryPage() {
             ubicacion: row.Ubicación || row.ubicacion || '',
             auxiliarTI: row.auxiliarTI || '',
             precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
-            fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
-            fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
+            fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null, // Send as string or null
+            fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null, // Send as string or null
           }));
           
           setImportProgress(50);
@@ -249,6 +250,7 @@ export default function GeneralInventoryPage() {
     } else {
         toast({ title: "Error", description: result.error || "No se pudo limpiar el inventario.", variant: "destructive" });
     }
+    revalidatePath('/inventario/general');
   };
 
 
@@ -421,6 +423,7 @@ export default function GeneralInventoryPage() {
 }
 
       
+
 
 
 
