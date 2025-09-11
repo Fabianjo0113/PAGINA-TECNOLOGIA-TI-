@@ -62,7 +62,7 @@ export default function CentralInventoryPage() {
   const handleExport = () => {
     const headers = [
       "Nombre Equipo", "Activo Fijo", "No. Serie", "Modelo", "Marca", "Tipo Equipo", "Estado", "En Servicio",
-      "Responsable", "Cédula", "Cargo", "Dependencia o Área", "Regional", "Ubicación",
+      "Responsable", "documentoIdentidad", "Cargo", "Dependencia o Área", "Regional", "Ubicación",
       "Precio de Compra", "Fecha de Compra", "Fecha de Garantía",
       "Monitor Marca/Modelo", "Monitor Placa", "Monitor Serial", "Monitor Estado",
       "Impresora Marca/Modelo", "Impresora Placa", "Impresora Serial", "Impresora Estado",
@@ -83,7 +83,7 @@ export default function CentralInventoryPage() {
 
     const csvRows = filteredInventory.map(item => [
       escapeCsvCell(item.nombreEquipo), escapeCsvCell(item.activoFijo), escapeCsvCell(item.numeroSerie), escapeCsvCell(item.modelo), escapeCsvCell(item.marca), escapeCsvCell(item.tipoEquipo), escapeCsvCell(item.estado), escapeCsvCell(item.enServicio),
-      escapeCsvCell(item.responsable), escapeCsvCell(item.cedula), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
+      escapeCsvCell(item.responsable), escapeCsvCell(item.documentoIdentidad), escapeCsvCell(item.cargo), escapeCsvCell(item.dependencia), escapeCsvCell(item.regional), escapeCsvCell(item.ubicacion),
       escapeCsvCell(item.precioCompra), escapeCsvCell(item.fechaCompra ? format(new Date(item.fechaCompra), 'dd/MM/yyyy') : ''), escapeCsvCell(item.fechaGarantia ? format(new Date(item.fechaGarantia), 'dd/MM/yyyy') : ''),
       escapeCsvCell(item.monitor?.marcaModelo), escapeCsvCell(item.monitor?.placa), escapeCsvCell(item.monitor?.serial), escapeCsvCell(item.monitor?.estado),
       escapeCsvCell(item.impresora?.marcaModelo), escapeCsvCell(item.impresora?.placa), escapeCsvCell(item.impresora?.serial), escapeCsvCell(item.impresora?.estado),

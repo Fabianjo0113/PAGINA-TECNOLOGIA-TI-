@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
@@ -85,7 +84,7 @@ export default function GeneralInventoryPage() {
   const handleExport = () => {
     const headers = [
       "Nombre Equipo", "Activo Fijo", "No. Serie", "Modelo", "Marca", "Tipo Equipo", "Estado", "En Servicio",
-      "Responsable", "Cédula", "Cargo", "Dependencia o Área", "Regional", "Ubicación",
+      "Responsable", "documentoIdentidad", "Cargo", "Dependencia o Área", "Regional", "Ubicación",
       "Precio de Compra", "Fecha de Compra", "Fecha de Garantía",
       "Monitor Marca/Modelo", "Monitor Placa", "Monitor Serial", "Monitor Estado",
       "Impresora Marca/Modelo", "Impresora Placa", "Impresora Serial", "Impresora Estado",
@@ -146,10 +145,15 @@ export default function GeneralInventoryPage() {
         // Handles formats like DD/MM/YYYY
         const parts = dateString.split(/[-/]/);
         if (parts.length === 3) {
-            const [day, month, year] = parts;
-            const parsedDate = new Date(`${year}-${month}-${day}`);
-            if (!isNaN(parsedDate.getTime())) {
-                return parsedDate;
+            const [day, month, year] = parts.map(Number);
+            // Handles both DD/MM/YYYY and MM/DD/YYYY, prioritizing valid dates.
+            const date1 = new Date(year, month - 1, day);
+            if (!isNaN(date1.getTime()) && date1.getMonth() === month - 1) {
+                return date1;
+            }
+            const date2 = new Date(year, day - 1, month);
+             if (!isNaN(date2.getTime()) && date2.getMonth() === day - 1) {
+                return date2;
             }
         }
         // Fallback for ISO strings or other formats JS can handle
@@ -188,7 +192,7 @@ export default function GeneralInventoryPage() {
             estado: row.estado || 'bueno',
             enServicio: (row.enServicio || 'false').toLowerCase() === 'true',
             responsable: row.responsable || '',
-            documentoIdentidad: row.documentoIdentidad || '',
+            documentoIdentidad: row.documentoIdentidad || row.Cédula || '', // Checks both possible headers
             cargo: row.cargo || '',
             dependencia: row.dependencia || '',
             regional: row.regional || '',

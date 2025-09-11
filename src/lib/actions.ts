@@ -906,12 +906,12 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
         descripcion: '',
       };
       
-      const payload = {
-          ...validData,
-          createdAt: validData.createdAt ? Timestamp.fromDate(new Date(validData.createdAt)) : Timestamp.now(),
-          fechaCompra: validData.fechaCompra ? Timestamp.fromDate(new Date(validData.fechaCompra)) : null,
-          fechaGarantia: validData.fechaGarantia ? Timestamp.fromDate(new Date(validData.fechaGarantia)) : null,
-      };
+      // Ensure date fields are correctly formatted for Firestore
+      const payload: any = { ...validData };
+      if (validData.createdAt) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
+      if (validData.fechaCompra) payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
+      if (validData.fechaGarantia) payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
+
 
       if (querySnapshot.empty) {
         const newDocRef = doc(inventoryRef);
