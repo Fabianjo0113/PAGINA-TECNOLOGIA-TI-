@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import { getInventarioEquipos, importInventarioEquipos, deleteAllInventario } from '@/lib/actions';
+import { getInventarioEquipos, importInventarioEquipos, deleteAllInventario } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -138,23 +139,6 @@ export default function GeneralInventoryPage() {
   const handleImportClick = () => {
     fileInputRef.current?.click();
   };
-
-  const parseDate = (dateString: string | undefined): Date | undefined => {
-    if (!dateString) return undefined;
-    const formats = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd'];
-    for (const fmt of formats) {
-        const parsed = new Date(dateString); // Try simple parsing first
-        if (!isNaN(parsed.getTime())) {
-             // Basic check if the format might be right. This is not perfect.
-            if ((fmt.includes('dd') && parsed.getDate() > 12) || (fmt.includes('MM') && parsed.getMonth() + 1 > 12)) {
-                // Heuristic to detect format mismatch, e.g. "13/01/2024" being parsed as Jan 13th.
-                // This is tricky. A library like `date-fns-tz` would be better.
-            }
-            return parsed;
-        }
-    }
-    return undefined;
-  };
   
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -203,15 +187,15 @@ export default function GeneralInventoryPage() {
               estado: row.Estado || row.estado || 'bueno',
               enServicio: enServicio,
               responsable: row.Responsable || row.responsable || '',
-              documentoIdentidad: row.documentoIdentidad || row['Cédula'] || row.documentol || '',
+              documentoIdentidad: row.documentoIdentidad || row['documentol'] || row['Cédula'] || '',
               cargo: row.Cargo || row.cargo || '',
               dependencia: row.Dependencia || row['Dependencia o Área'] || row.dependencia || '',
               regional: row.Regional || row.regional || '',
               ubicacion: row.Ubicación || row.ubicacion || '',
               auxiliarTI: row.auxiliarTI || '',
               precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
-              fechaCompra: parseDate(row['Fecha de Compra'] || row.fechaCompra),
-              fechaGarantia: parseDate(row['Fecha de Garantía'] || row.fechaGarantia),
+              fechaCompra: row['Fecha de Compra'] || row.fechaCompra,
+              fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia,
             };
           });
           
@@ -439,3 +423,4 @@ export default function GeneralInventoryPage() {
     </>
   );
 }
+

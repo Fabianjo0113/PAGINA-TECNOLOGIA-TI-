@@ -1729,22 +1729,8 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       
       const payload: any = { ...validData };
       if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
-      if (validData.fechaCompra && !(validData.fechaCompra instanceof Timestamp)) {
-        const parsedDate = dateFnsParse(validData.fechaCompra as string, 'dd/MM/yyyy', new Date());
-        if (!isNaN(parsedDate.getTime())) {
-          payload.fechaCompra = Timestamp.fromDate(parsedDate);
-        } else {
-          payload.fechaCompra = null; // Or handle error
-        }
-      }
-      if (validData.fechaGarantia && !(validData.fechaGarantia instanceof Timestamp)) {
-         const parsedDate = dateFnsParse(validData.fechaGarantia as string, 'dd/MM/yyyy', new Date());
-         if (!isNaN(parsedDate.getTime())) {
-           payload.fechaGarantia = Timestamp.fromDate(parsedDate);
-         } else {
-            payload.fechaGarantia = null;
-         }
-      }
+      if (validData.fechaCompra && !(validData.fechaCompra instanceof Timestamp)) payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
+      if (validData.fechaGarantia && !(validData.fechaGarantia instanceof Timestamp)) payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
 
 
       if (querySnapshot.empty) {
@@ -1775,3 +1761,4 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
   }
 }
     
+
