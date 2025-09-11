@@ -22,9 +22,11 @@ export interface SignatureCanvasRef {
 }
 
 interface Point {
-    x: number;
-    y: number;
-    time: number;
+  x: number;
+  y: number;
+  time: number;
+  color?: string;
+  width?: number;
 }
 
 const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
@@ -34,8 +36,8 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
     const [isEmpty, setIsEmpty] = useState(true);
     const [context, setContext] = useState<CanvasRenderingContext2D | null>(null);
 
-    const lastPoint = useRef<Point | null>(null);
-    const lastWidth = useRef(2.5);
+    // Instead of just one last point, we'll keep a small history
+    const points = useRef<Point[]>([]);
 
     useEffect(() => {
       if (canvasRef.current) {
@@ -46,83 +48,107 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.scale(ratio, ratio);
-          ctx.lineJoin = 'round';
-          ctx.lineCap = 'round';
-          ctx.lineWidth = 2;
           setContext(ctx);
         }
       }
     }, []);
 
-     useEffect(() => {
-        if (context && initialDataURL) {
-          const img = new Image();
-          img.onload = () => {
-            context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-            context.drawImage(img, 0, 0, context.canvas.width / (window.devicePixelRatio || 1), context.canvas.height / (window.devicePixelRatio || 1));
-            setIsEmpty(false);
-          };
-          img.src = initialDataURL;
-        } else if (context) {
-            context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-            setIsEmpty(true);
-        }
-    }, [context, initialDataURL]);
+    const clearCanvas = useCallback(() => {
+      if (context && canvasRef.current) {
+        context.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+        setIsEmpty(true);
+      }
+    }, [context]);
 
-    const getCoordinates = (event: React.MouseEvent | React.TouchEvent) => {
-      if (!canvasRef.current) return { x: 0, y: 0 };
+     useEffect(() => {
+        if (context) {
+          clearCanvas(); // Clear first
+          if (initialDataURL) {
+            const img = new Image();
+            img.onload = () => {
+              context.drawImage(img, 0, 0, context.canvas.width / (window.devicePixelRatio || 1), context.canvas.height / (window.devicePixelRatio || 1));
+              setIsEmpty(false);
+            };
+            img.src = initialDataURL;
+          }
+        }
+    }, [context, initialDataURL, clearCanvas]);
+
+    const getCoordinates = (event: React.MouseEvent | React.TouchEvent): Point => {
+      if (!canvasRef.current) return { x: 0, y: 0, time: Date.now() };
       const rect = canvasRef.current.getBoundingClientRect();
       const clientX = 'touches' in event ? event.touches[0].clientX : event.clientX;
       const clientY = 'touches' in event ? event.touches[0].clientY : event.clientY;
       return {
         x: clientX - rect.left,
         y: clientY - rect.top,
+        time: Date.now(),
       };
     };
 
     const startDrawing = (event: React.MouseEvent | React.TouchEvent) => {
       if ('touches' in event) event.preventDefault();
       if (!context) return;
-      const { x, y } = getCoordinates(event);
       setIsDrawing(true);
       setIsEmpty(false);
-      lastPoint.current = { x, y, time: Date.now() };
+      points.current = [getCoordinates(event)]; // Start with the first point
+    };
+    
+    // This is the core drawing logic that will be called in the animation frame
+    const renderPath = () => {
+      if (!context || points.current.length < 2) return;
+    
+      context.lineJoin = 'round';
+      context.lineCap = 'round';
+    
+      let p1 = points.current[0];
+      let p2 = points.current[1];
+    
+      context.beginPath();
+      context.moveTo(p1.x, p1.y);
+    
+      for (let i = 1; i < points.current.length; i++) {
+        // Calculate the control point for a smooth bezier curve
+        const midPoint = {
+          x: (p1.x + p2.x) / 2,
+          y: (p1.y + p2.y) / 2
+        };
+        
+        // --- Dynamic Stroke Width ---
+        const time = p2.time - p1.time;
+        const distance = Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
+        const velocity = distance / (time || 1);
+        const newWidth = Math.max(5 - velocity * 1.5, 1); // Adjust multipliers for desired effect
+        context.lineWidth = newWidth;
+        // -------------------------
+
+        context.quadraticCurveTo(p1.x, p1.y, midPoint.x, midPoint.y);
+        
+        p1 = points.current[i];
+        p2 = points.current[i+1];
+      }
+      // The last segment is drawn straight to the final point
+      if (p1) {
+          context.lineTo(p1.x, p1.y);
+      }
+      context.stroke();
     };
 
+
     const draw = (event: React.MouseEvent | React.TouchEvent) => {
-        if (!isDrawing || !context || !lastPoint.current) return;
+        if (!isDrawing || !context) return;
         if ('touches' in event) event.preventDefault();
-
-        const currentPoint = { ...getCoordinates(event), time: Date.now() };
-        const timeDelta = currentPoint.time - lastPoint.current.time;
-        const distance = Math.sqrt(Math.pow(currentPoint.x - lastPoint.current.x, 2) + Math.pow(currentPoint.y - lastPoint.current.y, 2));
-
-        // Velocity based on distance and time
-        const velocity = distance / (timeDelta || 1);
-
-        // A slower velocity means a thicker line
-        const newWidth = Math.max(5 - velocity * 1.5, 1);
         
-        context.lineWidth = (lastWidth.current + newWidth) / 2;
+        points.current.push(getCoordinates(event));
         
-        // Use quadratic curve for smoother lines
-        const midPoint = {
-            x: (lastPoint.current.x + currentPoint.x) / 2,
-            y: (lastPoint.current.y + currentPoint.y) / 2
-        };
-
-        context.beginPath();
-        context.moveTo(lastPoint.current.x, lastPoint.current.y);
-        context.quadraticCurveTo(lastPoint.current.x, lastPoint.current.y, midPoint.x, midPoint.y);
-        context.stroke();
-        
-        lastPoint.current = currentPoint;
-        lastWidth.current = newWidth;
+        // Request an animation frame to draw the path smoothly.
+        // This avoids drawing on every single mouse move event, which can be jerky.
+        window.requestAnimationFrame(renderPath);
     };
 
     const stopDrawing = () => {
       setIsDrawing(false);
-      lastPoint.current = null;
+      points.current = []; // Clear points on mouse up
     };
 
     useImperativeHandle(ref, () => ({
@@ -141,12 +167,7 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
         }
         return canvasRef.current.toDataURL(type, quality);
       },
-      clear: () => {
-        if (context && canvasRef.current) {
-          context.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-          setIsEmpty(true);
-        }
-      },
+      clear: clearCanvas,
       isEmpty: () => isEmpty,
     }));
 
