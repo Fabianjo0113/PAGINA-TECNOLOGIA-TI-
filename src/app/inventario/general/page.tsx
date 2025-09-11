@@ -40,7 +40,7 @@ import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { auth } from '@/lib/firebase';
-import { parse as dateFnsParse } from 'date-fns';
+import type { Timestamp } from 'firebase/firestore';
 
 
 export default function GeneralInventoryPage() {
@@ -190,7 +190,7 @@ export default function GeneralInventoryPage() {
               responsable: row.Responsable || row.responsable || '',
               documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
               cargo: row.Cargo || row.cargo || '',
-              dependencia: row.Dependencia || row['Dependencia o Área'] || row.dependencia || '',
+              dependencia: row['Dependencia o Área'] || row.dependencia || '',
               regional: row.Regional || row.regional || '',
               ubicacion: row.Ubicación || row.ubicacion || '',
               auxiliarTI: row.auxiliarTI || '',

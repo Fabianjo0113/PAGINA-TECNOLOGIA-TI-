@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays } from 'date-fns';
+import { addMonths, isPast, differenceInDays, parse } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -1728,24 +1728,25 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       };
       
       const payload: any = { ...validData };
-      if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
-      
-      if (validData.fechaCompra && typeof validData.fechaCompra === 'string') {
-        payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
-      } else if (validData.fechaCompra instanceof Date) {
-        payload.fechaCompra = Timestamp.fromDate(validData.fechaCompra);
-      } else {
-        payload.fechaCompra = null;
+
+      if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) {
+          payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
       }
 
-      if (validData.fechaGarantia && typeof validData.fechaGarantia === 'string') {
-        payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
-      } else if (validData.fechaGarantia instanceof Date) {
-        payload.fechaGarantia = Timestamp.fromDate(validData.fechaGarantia);
-      } else {
-        payload.fechaGarantia = null;
-      }
+      const parseAndSetDate = (dateValue: any) => {
+        if (!dateValue) return null;
+        if (dateValue instanceof Date) return Timestamp.fromDate(dateValue);
+        if (typeof dateValue === 'string') {
+          const parsedDate = parse(dateValue, 'dd/MM/yyyy', new Date());
+          if (!isNaN(parsedDate.getTime())) {
+            return Timestamp.fromDate(parsedDate);
+          }
+        }
+        return null;
+      };
 
+      payload.fechaCompra = parseAndSetDate(validData.fechaCompra);
+      payload.fechaGarantia = parseAndSetDate(validData.fechaGarantia);
 
       if (querySnapshot.empty) {
         const newDocRef = doc(inventoryRef);
