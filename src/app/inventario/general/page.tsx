@@ -141,19 +141,20 @@ export default function GeneralInventoryPage() {
     setImportProgress(0);
     
     const parseDate = (dateString: string): Date | undefined => {
-        if (!dateString) return undefined;
+        if (!dateString || !dateString.trim()) return undefined;
         // Handles formats like DD/MM/YYYY
         const parts = dateString.split(/[-/]/);
         if (parts.length === 3) {
-            const [day, month, year] = parts.map(Number);
-            // Handles both DD/MM/YYYY and MM/DD/YYYY, prioritizing valid dates.
-            const date1 = new Date(year, month - 1, day);
-            if (!isNaN(date1.getTime()) && date1.getMonth() === month - 1) {
-                return date1;
+            const [part1, part2, year] = parts.map(Number);
+            // Try DD/MM/YYYY first
+            if (part1 > 0 && part1 <= 31 && part2 > 0 && part2 <= 12 && year > 1900) {
+              const date1 = new Date(year, part2 - 1, part1);
+              if (!isNaN(date1.getTime()) && date1.getMonth() === part2 - 1) return date1;
             }
-            const date2 = new Date(year, day - 1, month);
-             if (!isNaN(date2.getTime()) && date2.getMonth() === day - 1) {
-                return date2;
+            // Try MM/DD/YYYY
+             if (part2 > 0 && part2 <= 31 && part1 > 0 && part1 <= 12 && year > 1900) {
+              const date2 = new Date(year, part1 - 1, part2);
+              if (!isNaN(date2.getTime()) && date2.getMonth() === part1 - 1) return date2;
             }
         }
         // Fallback for ISO strings or other formats JS can handle
@@ -185,7 +186,7 @@ export default function GeneralInventoryPage() {
           const productsToImport: InventarioEquipoData[] = results.data.map(row => ({
             nombreEquipo: row.nombreEquipo || '',
             activoFijo: row.activoFijo || '',
-            numeroSerie: row.numeroSerie || '',
+            numeroSerie: row.numeroSerie || row['No. Serie'] || '',
             modelo: row.modelo || '',
             marca: row.marca || '',
             tipoEquipo: row.tipoEquipo || '',
@@ -194,7 +195,7 @@ export default function GeneralInventoryPage() {
             responsable: row.responsable || '',
             documentoIdentidad: row.documentoIdentidad || row.Cédula || '', // Checks both possible headers
             cargo: row.cargo || '',
-            dependencia: row.dependencia || '',
+            dependencia: row.dependencia || row['Dependencia o Área'] || '',
             regional: row.regional || '',
             ubicacion: row.ubicacion || '',
             auxiliarTI: row.auxiliarTI || '',
@@ -398,3 +399,4 @@ export default function GeneralInventoryPage() {
     </>
   );
 }
+

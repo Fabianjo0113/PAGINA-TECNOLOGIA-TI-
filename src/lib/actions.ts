@@ -875,68 +875,6 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
-export async function importInventarioEquipos(products: InventarioEquipoData[], userEmail: string): Promise<{ success: boolean; importCount: number; updateCount: number; error?: string; }> {
-  let importCount = 0;
-  let updateCount = 0;
-  
-  try {
-    const batch = writeBatch(db);
-    const inventoryRef = collection(db, 'inventario');
-
-    for (const product of products) {
-      const validation = InventarioEquipoSchema.safeParse(product);
-      if (!validation.success) {
-        console.warn("Skipping invalid product during import:", validation.error.issues);
-        continue;
-      }
-      
-      const validData = validation.data;
-
-      if (!validData.numeroSerie) {
-          console.warn("Skipping product with no serial number:", validData.nombreEquipo);
-          continue;
-      }
-      
-      const q = query(inventoryRef, where("numeroSerie", "==", validData.numeroSerie), limit(1));
-      const querySnapshot = await getDocs(q);
-      
-      const historyEntry = {
-        fecha: Timestamp.now(),
-        usuario: userEmail,
-        descripcion: '',
-      };
-      
-      // Ensure date fields are correctly formatted for Firestore
-      const payload: any = { ...validData };
-      if (validData.createdAt) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
-      if (validData.fechaCompra) payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
-      if (validData.fechaGarantia) payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
-
-
-      if (querySnapshot.empty) {
-        const newDocRef = doc(inventoryRef);
-        historyEntry.descripcion = 'Equipo importado y creado por primera vez.';
-        batch.set(newDocRef, { ...payload, historial: [historyEntry] });
-        importCount++;
-      } else {
-        const existingDoc = querySnapshot.docs[0];
-        historyEntry.descripcion = 'Equipo actualizado mediante importación masiva.';
-        batch.update(existingDoc.ref, { ...payload, historial: arrayUnion(historyEntry) });
-        updateCount++;
-      }
-    }
-    
-    await batch.commit();
-    revalidatePath('/inventario/general');
-    
-    return { success: true, importCount, updateCount };
-
-  } catch (error: any) {
-    console.error("Error importing inventory:", error);
-    return { success: false, importCount, updateCount, error: `Failed to import inventory. Details: ${error.message}` };
-  }
-}
-
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
@@ -1733,3 +1671,67 @@ export async function generateIcsFile(event: TelepresenciaEventData) {
         return { error: `Failed to generate .ics file. ${error.message}` };
     }
 }
+
+export async function importInventarioEquipos(products: InventarioEquipoData[], userEmail: string): Promise<{ success: boolean; importCount: number; updateCount: number; error?: string; }> {
+  let importCount = 0;
+  let updateCount = 0;
+  
+  try {
+    const batch = writeBatch(db);
+    const inventoryRef = collection(db, 'inventario');
+
+    for (const product of products) {
+      const validation = InventarioEquipoSchema.safeParse(product);
+      if (!validation.success) {
+        console.warn("Skipping invalid product during import:", validation.error.issues);
+        continue;
+      }
+      
+      const validData = validation.data;
+
+      if (!validData.numeroSerie) {
+          console.warn("Skipping product with no serial number:", validData.nombreEquipo);
+          continue;
+      }
+      
+      const q = query(inventoryRef, where("numeroSerie", "==", validData.numeroSerie), limit(1));
+      const querySnapshot = await getDocs(q);
+      
+      const historyEntry = {
+        fecha: Timestamp.now(),
+        usuario: userEmail,
+        descripcion: '',
+      };
+      
+      // Ensure date fields are correctly formatted for Firestore
+      const payload: any = { ...validData };
+      if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
+      if (validData.fechaCompra && !(validData.fechaCompra instanceof Timestamp)) payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
+      if (validData.fechaGarantia && !(validData.fechaGarantia instanceof Timestamp)) payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
+
+      if (querySnapshot.empty) {
+        const newDocRef = doc(inventoryRef);
+        historyEntry.descripcion = 'Equipo importado y creado por primera vez.';
+        batch.set(newDocRef, { ...payload, historial: [historyEntry] });
+        importCount++;
+      } else {
+        const existingDoc = querySnapshot.docs[0];
+        historyEntry.descripcion = 'Equipo actualizado mediante importación masiva.';
+        batch.update(existingDoc.ref, { ...payload, historial: arrayUnion(historyEntry) });
+        updateCount++;
+      }
+    }
+    
+    await batch.commit();
+    revalidatePath('/inventario/general');
+    
+    return { success: true, importCount, updateCount };
+
+  } catch (error: any) {
+    console.error("Error importing inventory:", error);
+    return { success: false, importCount, updateCount, error: `Failed to import inventory. Details: ${error.message}` };
+  }
+}
+    
+
+
