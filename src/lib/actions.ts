@@ -1730,16 +1730,20 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       const payload: any = { ...validData };
       if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
       
-      // Correctly handle nullable dates from CSV (which can be null or empty strings)
-      if (validData.fechaCompra) {
-          payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
+      if (validData.fechaCompra && typeof validData.fechaCompra === 'string') {
+        payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
+      } else if (validData.fechaCompra instanceof Date) {
+        payload.fechaCompra = Timestamp.fromDate(validData.fechaCompra);
       } else {
-          payload.fechaCompra = null;
+        payload.fechaCompra = null;
       }
-      if (validData.fechaGarantia) {
-          payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
+
+      if (validData.fechaGarantia && typeof validData.fechaGarantia === 'string') {
+        payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
+      } else if (validData.fechaGarantia instanceof Date) {
+        payload.fechaGarantia = Timestamp.fromDate(validData.fechaGarantia);
       } else {
-          payload.fechaGarantia = null;
+        payload.fechaGarantia = null;
       }
 
 
@@ -1777,3 +1781,5 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
 
 
     
+
+      

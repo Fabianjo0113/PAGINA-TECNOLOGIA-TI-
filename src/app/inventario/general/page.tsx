@@ -40,6 +40,7 @@ import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
 import { auth } from '@/lib/firebase';
+import { parse as dateFnsParse } from 'date-fns';
 
 
 export default function GeneralInventoryPage() {
@@ -424,4 +425,4 @@ export default function GeneralInventoryPage() {
   );
 }
 
-    
+      
