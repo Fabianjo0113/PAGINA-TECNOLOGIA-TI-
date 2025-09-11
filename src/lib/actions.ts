@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays, parse } from 'date-fns';
+import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -977,7 +977,7 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
     }
 }
 
-export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[] | null> {
+export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
     if (!cedula || cedula.trim() === '') {
         return null;
     }
@@ -994,16 +994,18 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
             return null;
         }
         
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-                fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
-                fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
-            } as InventarioEquipoData & { id: string };
+        const data = querySnapshot.docs.map(doc => {
+          const docData = doc.data();
+          return {
+              id: doc.id,
+              ...docData,
+              createdAt: (docData.createdAt as Timestamp)?.toDate(),
+              fechaCompra: (docData.fechaCompra as Timestamp)?.toDate(),
+              fechaGarantia: (docData.fechaGarantia as Timestamp)?.toDate(),
+          }
         });
+        
+        return data as (InventarioEquipoData & { id: string })[];
 
     } catch (error) {
         console.error("Error fetching inventory by cedula: ", error);
@@ -1728,25 +1730,14 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       };
       
       const payload: any = { ...validData };
-
-      if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) {
-          payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
+      
+      if (validData.createdAt && typeof validData.createdAt !== 'string' && !(validData.createdAt instanceof Timestamp)) {
+        payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
       }
+      // Ensure fechaCompra and fechaGarantia are handled correctly
+      payload.fechaCompra = validData.fechaCompra ? Timestamp.fromDate(new Date(validData.fechaCompra)) : null;
+      payload.fechaGarantia = validData.fechaGarantia ? Timestamp.fromDate(new Date(validData.fechaGarantia)) : null;
 
-      const parseAndSetDate = (dateValue: any) => {
-        if (!dateValue) return null;
-        if (dateValue instanceof Date) return Timestamp.fromDate(dateValue);
-        if (typeof dateValue === 'string') {
-          const parsedDate = parse(dateValue, 'dd/MM/yyyy', new Date());
-          if (!isNaN(parsedDate.getTime())) {
-            return Timestamp.fromDate(parsedDate);
-          }
-        }
-        return null;
-      };
-
-      payload.fechaCompra = parseAndSetDate(validData.fechaCompra);
-      payload.fechaGarantia = parseAndSetDate(validData.fechaGarantia);
 
       if (querySnapshot.empty) {
         const newDocRef = doc(inventoryRef);
@@ -1784,3 +1775,4 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
     
 
       
+

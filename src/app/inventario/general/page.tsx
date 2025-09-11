@@ -6,7 +6,7 @@ import { getInventarioEquipos, importInventarioEquipos, deleteAllInventario } fr
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { Download, Search, PlusCircle, Upload, Eye, Wrench, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
@@ -141,7 +141,28 @@ export default function GeneralInventoryPage() {
     fileInputRef.current?.click();
   };
   
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const parseDate = (dateString: string | null | undefined): Date | null => {
+        if (!dateString) return null;
+        const formats = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd', 'M/d/yy'];
+        for (const fmt of formats) {
+            try {
+                const parsed = parse(dateString, fmt, new Date());
+                if (!isNaN(parsed.getTime())) {
+                    return parsed;
+                }
+            } catch (e) {
+                // Ignore parsing errors and try next format
+            }
+        }
+        // Try direct parsing for ISO-like formats
+        const directParsed = new Date(dateString);
+        if (!isNaN(directParsed.getTime())) {
+            return directParsed;
+        }
+        return null;
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -195,8 +216,8 @@ export default function GeneralInventoryPage() {
               ubicacion: row.Ubicación || row.ubicacion || '',
               auxiliarTI: row.auxiliarTI || '',
               precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
-              fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
-              fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
+              fechaCompra: parseDate(row['Fecha de Compra'] || row.fechaCompra),
+              fechaGarantia: parseDate(row['Fecha de Garantía'] || row.fechaGarantia),
             };
           });
           
@@ -426,3 +447,4 @@ export default function GeneralInventoryPage() {
 }
 
       
+
