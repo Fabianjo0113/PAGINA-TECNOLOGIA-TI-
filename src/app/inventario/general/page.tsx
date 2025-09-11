@@ -174,8 +174,7 @@ export default function GeneralInventoryPage() {
         try {
           setImportProgress(25);
           
-          // Send raw text data to the server, let the server handle parsing and conversion.
-          const productsToImport: any[] = results.data.map(row => ({
+          const productsToImport: InventarioEquipoData[] = results.data.map(row => ({
             nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
             activoFijo: row['Activo Fijo'] || row.activoFijo || '',
             numeroSerie: row['No. Serie'] || row.numeroSerie || '',
@@ -192,8 +191,8 @@ export default function GeneralInventoryPage() {
             ubicacion: row.Ubicación || row.ubicacion || '',
             auxiliarTI: row.auxiliarTI || '',
             precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
-            fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null, // Send as string or null
-            fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null, // Send as string or null
+            fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
+            fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
           }));
           
           setImportProgress(50);
@@ -217,7 +216,7 @@ export default function GeneralInventoryPage() {
               title: "Importación Completa",
               description,
             });
-            await fetchInventory(); // Refresh list
+            await fetchInventory(); // RE-FETCH DATA AFTER IMPORT
           } else {
             throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
           }
@@ -422,5 +421,6 @@ export default function GeneralInventoryPage() {
 }
 
       
+
 
 
