@@ -139,32 +139,6 @@ export default function GeneralInventoryPage() {
     setImportFileName(file.name);
     setIsImporting(true);
     setImportProgress(0);
-    
-    const parseDate = (dateString: string): Date | undefined => {
-        if (!dateString || !dateString.trim()) return undefined;
-        // Handles formats like DD/MM/YYYY
-        const parts = dateString.split(/[-/]/);
-        if (parts.length === 3) {
-            const [part1, part2, year] = parts.map(Number);
-            // Try DD/MM/YYYY first
-            if (part1 > 0 && part1 <= 31 && part2 > 0 && part2 <= 12 && year > 1900) {
-              const date1 = new Date(year, part2 - 1, part1);
-              if (!isNaN(date1.getTime()) && date1.getMonth() === part2 - 1) return date1;
-            }
-            // Try MM/DD/YYYY
-             if (part2 > 0 && part2 <= 31 && part1 > 0 && part1 <= 12 && year > 1900) {
-              const date2 = new Date(year, part1 - 1, part2);
-              if (!isNaN(date2.getTime()) && date2.getMonth() === part1 - 1) return date2;
-            }
-        }
-        // Fallback for ISO strings or other formats JS can handle
-        const directParsed = new Date(dateString);
-        if (!isNaN(directParsed.getTime())) {
-            return directParsed;
-        }
-        return undefined;
-    };
-
 
     Papa.parse<any>(file, {
       header: true,
@@ -183,6 +157,7 @@ export default function GeneralInventoryPage() {
 
         try {
           setImportProgress(25);
+          // The parseDate logic is now handled server-side, so we just pass the strings
           const productsToImport: InventarioEquipoData[] = results.data.map(row => ({
             nombreEquipo: row.nombreEquipo || '',
             activoFijo: row.activoFijo || '',
@@ -200,8 +175,8 @@ export default function GeneralInventoryPage() {
             ubicacion: row.ubicacion || '',
             auxiliarTI: row.auxiliarTI || '',
             precioCompra: parseFloat(row.precioCompra) || 0,
-            fechaCompra: parseDate(row.fechaCompra),
-            fechaGarantia: parseDate(row.fechaGarantia),
+            fechaCompra: row.fechaCompra,
+            fechaGarantia: row.fechaGarantia,
           }));
           
           setImportProgress(50);
@@ -218,7 +193,7 @@ export default function GeneralInventoryPage() {
             } else if (updateCount > 0) {
               description = `${updateCount} equipos existentes han sido actualizados.`;
             } else {
-              description = 'No se realizaron cambios.';
+              description = result.error || 'No se realizaron cambios.';
             }
 
             toast({
@@ -399,4 +374,3 @@ export default function GeneralInventoryPage() {
     </>
   );
 }
-

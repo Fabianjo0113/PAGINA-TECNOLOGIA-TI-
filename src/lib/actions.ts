@@ -1703,11 +1703,11 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
         descripcion: '',
       };
       
-      // Ensure date fields are correctly formatted for Firestore
       const payload: any = { ...validData };
       if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
       if (validData.fechaCompra && !(validData.fechaCompra instanceof Timestamp)) payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
       if (validData.fechaGarantia && !(validData.fechaGarantia instanceof Timestamp)) payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
+
 
       if (querySnapshot.empty) {
         const newDocRef = doc(inventoryRef);
@@ -1722,6 +1722,10 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       }
     }
     
+    if (importCount === 0 && updateCount === 0) {
+        return { success: true, importCount: 0, updateCount: 0, error: 'No se realizaron cambios. Verifica que los números de serie y los datos sean correctos.' };
+    }
+
     await batch.commit();
     revalidatePath('/inventario/general');
     
@@ -1733,5 +1737,6 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
   }
 }
     
+
 
 
