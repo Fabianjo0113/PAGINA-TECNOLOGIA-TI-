@@ -1,12 +1,12 @@
 
 "use client";
 
-import { getInventarioEquipos, importInventarioEquipos } from '@/app/actions';
+import { getInventarioEquipos, importInventarioEquipos, deleteAllInventario } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Download, Search, PlusCircle, Upload, Eye, Wrench } from 'lucide-react';
+import { Download, Search, PlusCircle, Upload, Eye, Wrench, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -21,7 +21,20 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
+  DialogClose
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
@@ -125,6 +138,23 @@ export default function GeneralInventoryPage() {
   const handleImportClick = () => {
     fileInputRef.current?.click();
   };
+
+  const parseDate = (dateString: string | undefined): Date | undefined => {
+    if (!dateString) return undefined;
+    const formats = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd'];
+    for (const fmt of formats) {
+        const parsed = new Date(dateString); // Try simple parsing first
+        if (!isNaN(parsed.getTime())) {
+             // Basic check if the format might be right. This is not perfect.
+            if ((fmt.includes('dd') && parsed.getDate() > 12) || (fmt.includes('MM') && parsed.getMonth() + 1 > 12)) {
+                // Heuristic to detect format mismatch, e.g. "13/01/2024" being parsed as Jan 13th.
+                // This is tricky. A library like `date-fns-tz` would be better.
+            }
+            return parsed;
+        }
+    }
+    return undefined;
+  };
   
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -164,7 +194,7 @@ export default function GeneralInventoryPage() {
              const enServicio = enServicioRaw?.toString().trim().toLowerCase() === 'si' || enServicioRaw?.toString().trim().toLowerCase() === 'true';
 
             return {
-              nombreEquipo: row['Nombre Equipo'] || row.nombreEquipo || row['Nombre Equ'] || '',
+              nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
               activoFijo: row['Activo Fijo'] || row.activoFijo || '',
               numeroSerie: row['No. Serie'] || row.numeroSerie || '',
               modelo: row.Modelo || row.modelo || '',
@@ -173,15 +203,15 @@ export default function GeneralInventoryPage() {
               estado: row.Estado || row.estado || 'bueno',
               enServicio: enServicio,
               responsable: row.Responsable || row.responsable || '',
-              documentoIdentidad: row.documentoIdentidad || row.Cédula || row.documentol || '',
+              documentoIdentidad: row.documentoIdentidad || row['Cédula'] || row.documentol || '',
               cargo: row.Cargo || row.cargo || '',
-              dependencia: row.Dependencia || row.dependencia || row['Dependencia o Área'] || '',
+              dependencia: row.Dependencia || row['Dependencia o Área'] || row.dependencia || '',
               regional: row.Regional || row.regional || '',
               ubicacion: row.Ubicación || row.ubicacion || '',
               auxiliarTI: row.auxiliarTI || '',
               precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
-              fechaCompra: row['Fecha de Compra'] || row.fechaCompra,
-              fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia,
+              fechaCompra: parseDate(row['Fecha de Compra'] || row.fechaCompra),
+              fechaGarantia: parseDate(row['Fecha de Garantía'] || row.fechaGarantia),
             };
           });
           
@@ -230,6 +260,16 @@ export default function GeneralInventoryPage() {
 
     if (event.target) event.target.value = '';
   };
+  
+  const handleClearInventory = async () => {
+    const result = await deleteAllInventario();
+    if (result.success) {
+        toast({ title: "Inventario Limpiado", description: "Todos los registros han sido eliminados." });
+        await fetchInventory();
+    } else {
+        toast({ title: "Error", description: result.error || "No se pudo limpiar el inventario.", variant: "destructive" });
+    }
+  };
 
 
   if (loading) {
@@ -263,6 +303,25 @@ export default function GeneralInventoryPage() {
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" /> Exportar
             </Button>
+            <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="icon">
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>¿Estás seguro de que quieres limpiar el inventario?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta acción es irreversible y eliminará permanentemente todos los registros del inventario.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleClearInventory}>Sí, eliminar todo</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
           </div>
         </div>

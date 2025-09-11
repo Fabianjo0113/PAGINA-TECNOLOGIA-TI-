@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays } from 'date-fns';
+import { addMonths, isPast, differenceInDays, parse as dateFnsParse } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -875,6 +875,30 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
+export async function deleteAllInventario(): Promise<{ success: boolean; error?: string }> {
+  try {
+    const inventarioCollection = collection(db, 'inventario');
+    const querySnapshot = await getDocs(inventarioCollection);
+    
+    if (querySnapshot.empty) {
+      return { success: true };
+    }
+    
+    const batch = writeBatch(db);
+    querySnapshot.docs.forEach(doc => {
+      batch.delete(doc.ref);
+    });
+    
+    await batch.commit();
+    revalidatePath('/inventario/general');
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error deleting all inventory items: ", error);
+    return { success: false, error: `Failed to delete inventory. Details: ${error.message}` };
+  }
+}
+
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
@@ -1705,8 +1729,22 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       
       const payload: any = { ...validData };
       if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
-      if (validData.fechaCompra && !(validData.fechaCompra instanceof Timestamp)) payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
-      if (validData.fechaGarantia && !(validData.fechaGarantia instanceof Timestamp)) payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
+      if (validData.fechaCompra && !(validData.fechaCompra instanceof Timestamp)) {
+        const parsedDate = dateFnsParse(validData.fechaCompra as string, 'dd/MM/yyyy', new Date());
+        if (!isNaN(parsedDate.getTime())) {
+          payload.fechaCompra = Timestamp.fromDate(parsedDate);
+        } else {
+          payload.fechaCompra = null; // Or handle error
+        }
+      }
+      if (validData.fechaGarantia && !(validData.fechaGarantia instanceof Timestamp)) {
+         const parsedDate = dateFnsParse(validData.fechaGarantia as string, 'dd/MM/yyyy', new Date());
+         if (!isNaN(parsedDate.getTime())) {
+           payload.fechaGarantia = Timestamp.fromDate(parsedDate);
+         } else {
+            payload.fechaGarantia = null;
+         }
+      }
 
 
       if (querySnapshot.empty) {
@@ -1737,7 +1775,3 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
   }
 }
     
-
-
-
-
