@@ -144,11 +144,12 @@ export default function GeneralInventoryPage() {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
-        if (results.errors.length) {
-          console.error("CSV parsing errors:", results.errors);
-          toast({
+        if (results.errors.length > 0) {
+           const firstError = results.errors[0];
+           console.error("CSV parsing errors:", results.errors);
+           toast({
             title: "Error de Importación",
-            description: `Error al leer el archivo CSV: ${results.errors[0].message}`,
+            description: `Error en la fila ${firstError.row}: ${firstError.message}`,
             variant: "destructive",
           });
           setIsImporting(false);
@@ -157,27 +158,32 @@ export default function GeneralInventoryPage() {
 
         try {
           setImportProgress(25);
-          // The parseDate logic is now handled server-side, so we just pass the strings
-          const productsToImport: InventarioEquipoData[] = results.data.map(row => ({
-            nombreEquipo: row.nombreEquipo || '',
-            activoFijo: row.activoFijo || '',
-            numeroSerie: row.numeroSerie || row['No. Serie'] || '',
-            modelo: row.modelo || '',
-            marca: row.marca || '',
-            tipoEquipo: row.tipoEquipo || '',
-            estado: row.estado || 'bueno',
-            enServicio: (row.enServicio || 'false').toLowerCase() === 'true',
-            responsable: row.responsable || '',
-            documentoIdentidad: row.documentoIdentidad || row.Cédula || '', // Checks both possible headers
-            cargo: row.cargo || '',
-            dependencia: row.dependencia || row['Dependencia o Área'] || '',
-            regional: row.regional || '',
-            ubicacion: row.ubicacion || '',
-            auxiliarTI: row.auxiliarTI || '',
-            precioCompra: parseFloat(row.precioCompra) || 0,
-            fechaCompra: row.fechaCompra,
-            fechaGarantia: row.fechaGarantia,
-          }));
+          
+          const productsToImport: InventarioEquipoData[] = results.data.map(row => {
+             const enServicioRaw = row['En Servicio'] || row.enServicio;
+             const enServicio = enServicioRaw?.toString().trim().toLowerCase() === 'si' || enServicioRaw?.toString().trim().toLowerCase() === 'true';
+
+            return {
+              nombreEquipo: row['Nombre Equipo'] || row.nombreEquipo || row['Nombre Equ'] || '',
+              activoFijo: row['Activo Fijo'] || row.activoFijo || '',
+              numeroSerie: row['No. Serie'] || row.numeroSerie || '',
+              modelo: row.Modelo || row.modelo || '',
+              marca: row.Marca || row.marca || '',
+              tipoEquipo: row['Tipo Equipo'] || row.tipoEquipo || '',
+              estado: row.Estado || row.estado || 'bueno',
+              enServicio: enServicio,
+              responsable: row.Responsable || row.responsable || '',
+              documentoIdentidad: row.documentoIdentidad || row.Cédula || row.documentol || '',
+              cargo: row.Cargo || row.cargo || '',
+              dependencia: row.Dependencia || row.dependencia || row['Dependencia o Área'] || '',
+              regional: row.Regional || row.regional || '',
+              ubicacion: row.Ubicación || row.ubicacion || '',
+              auxiliarTI: row.auxiliarTI || '',
+              precioCompra: parseFloat(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || 0),
+              fechaCompra: row['Fecha de Compra'] || row.fechaCompra,
+              fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia,
+            };
+          });
           
           setImportProgress(50);
           const result = await importInventarioEquipos(productsToImport, user.email!);
@@ -193,7 +199,7 @@ export default function GeneralInventoryPage() {
             } else if (updateCount > 0) {
               description = `${updateCount} equipos existentes han sido actualizados.`;
             } else {
-              description = result.error || 'No se realizaron cambios.';
+              description = result.error || 'No se realizaron cambios. Verifica que los números de serie y los datos sean correctos.';
             }
 
             toast({
