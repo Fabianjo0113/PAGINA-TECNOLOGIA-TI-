@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays, parse as dateFnsParse } from 'date-fns';
+import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -875,30 +875,6 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
-export async function deleteAllInventario(): Promise<{ success: boolean; error?: string }> {
-  try {
-    const inventarioCollection = collection(db, 'inventario');
-    const querySnapshot = await getDocs(inventarioCollection);
-    
-    if (querySnapshot.empty) {
-      return { success: true };
-    }
-    
-    const batch = writeBatch(db);
-    querySnapshot.docs.forEach(doc => {
-      batch.delete(doc.ref);
-    });
-    
-    await batch.commit();
-    revalidatePath('/inventario/general');
-    
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error deleting all inventory items: ", error);
-    return { success: false, error: `Failed to delete inventory. Details: ${error.message}` };
-  }
-}
-
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
@@ -1761,4 +1737,5 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
   }
 }
     
+
 

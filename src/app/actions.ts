@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays } from 'date-fns';
+import { addMonths, isPast, differenceInDays, parse as dateFnsParse } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 
@@ -875,6 +875,30 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
   }
 }
 
+export async function deleteAllInventario(): Promise<{ success: boolean; error?: string }> {
+  try {
+    const inventarioCollection = collection(db, 'inventario');
+    const querySnapshot = await getDocs(inventarioCollection);
+    
+    if (querySnapshot.empty) {
+      return { success: true };
+    }
+    
+    const batch = writeBatch(db);
+    querySnapshot.docs.forEach(doc => {
+      batch.delete(doc.ref);
+    });
+    
+    await batch.commit();
+    revalidatePath('/inventario/general');
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error deleting all inventory items: ", error);
+    return { success: false, error: `Failed to delete inventory. Details: ${error.message}` };
+  }
+}
+
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
@@ -1689,7 +1713,6 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       
       const validData = validation.data;
 
-      // Use numeroSerie as the unique identifier
       if (!validData.numeroSerie) {
           console.warn("Skipping product with no serial number:", validData.nombreEquipo);
           continue;
@@ -1704,21 +1727,18 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
         descripcion: '',
       };
       
-      const payload = {
-          ...validData,
-          createdAt: validData.createdAt ? Timestamp.fromDate(new Date(validData.createdAt)) : Timestamp.now(),
-          fechaCompra: validData.fechaCompra ? Timestamp.fromDate(new Date(validData.fechaCompra)) : null,
-          fechaGarantia: validData.fechaGarantia ? Timestamp.fromDate(new Date(validData.fechaGarantia)) : null,
-      };
+      const payload: any = { ...validData };
+      if (validData.createdAt && !(validData.createdAt instanceof Timestamp)) payload.createdAt = Timestamp.fromDate(new Date(validData.createdAt));
+      if (validData.fechaCompra && !(validData.fechaCompra instanceof Timestamp)) payload.fechaCompra = Timestamp.fromDate(new Date(validData.fechaCompra));
+      if (validData.fechaGarantia && !(validData.fechaGarantia instanceof Timestamp)) payload.fechaGarantia = Timestamp.fromDate(new Date(validData.fechaGarantia));
+
 
       if (querySnapshot.empty) {
-        // New product
         const newDocRef = doc(inventoryRef);
         historyEntry.descripcion = 'Equipo importado y creado por primera vez.';
         batch.set(newDocRef, { ...payload, historial: [historyEntry] });
         importCount++;
       } else {
-        // Existing product, update it
         const existingDoc = querySnapshot.docs[0];
         historyEntry.descripcion = 'Equipo actualizado mediante importación masiva.';
         batch.update(existingDoc.ref, { ...payload, historial: arrayUnion(historyEntry) });
@@ -1726,8 +1746,11 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
       }
     }
     
+    if (importCount === 0 && updateCount === 0) {
+        return { success: true, importCount: 0, updateCount: 0, error: 'No se realizaron cambios. Verifica que los números de serie y los datos sean correctos.' };
+    }
+
     await batch.commit();
-    revalidatePath('/inventario');
     revalidatePath('/inventario/general');
     
     return { success: true, importCount, updateCount };
@@ -1738,4 +1761,5 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
   }
 }
     
+
 
