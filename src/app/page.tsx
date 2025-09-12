@@ -173,7 +173,7 @@ export default function MainMenuPage() {
 
     return (
         <div className="w-full space-y-8">
-            <HomePageHeader />
+            
             <header className="relative w-full overflow-hidden rounded-lg">
                  <Carousel
                     setApi={setApi}
