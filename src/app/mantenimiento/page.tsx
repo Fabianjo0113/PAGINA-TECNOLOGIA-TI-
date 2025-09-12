@@ -13,8 +13,7 @@ import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { format, es } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string })[] | null;
@@ -52,7 +51,7 @@ export default function MantenimientoSearchPage() {
                 const result = await findLatestActaBySerial(searchTerm);
                 setSearchResult(result ? [result] : null);
                  if (!result) {
-                    toast({ title: "No encontrado", description: "No se encontró ningún acta anterior con ese serial.", variant: "default" });
+                    toast({ title: "No encontrado", description: "No se encontró ningún acta anterior con ese número de serial.", variant: "default" });
                 }
             } else if (searchType === 'actas') {
                 if (!searchTerm.trim()) {
@@ -193,20 +192,6 @@ export default function MantenimientoSearchPage() {
                  <CardHeader>
                     <CardTitle className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
                         <span>Consultar Equipo o Usuario</span>
-                         <div className="flex flex-wrap gap-2 mt-4 sm:mt-0">
-                            <Button asChild>
-                                <Link href={`/crear-acta${searchType === 'cedula' && searchTerm ? `?cedula=${searchTerm}` : ''}`}>
-                                    <PlusCircle className="mr-2 h-4 w-4" />
-                                    Nuevo Mantenimiento
-                                </Link>
-                            </Button>
-                             <Button variant="outline" asChild>
-                                <Link href="/actas">
-                                    <History className="mr-2 h-4 w-4" />
-                                    Historial de Actas
-                                </Link>
-                            </Button>
-                        </div>
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 sm:p-6 rounded-b-lg bg-muted/30">
@@ -262,5 +247,7 @@ export default function MantenimientoSearchPage() {
         </div>
     );
 }
+
+    
 
     
