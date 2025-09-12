@@ -112,7 +112,7 @@ const services = [
     icon: Settings,
     title: "Administración",
     description: "Gestiona usuarios, permisos y accede a reportes avanzados de la plataforma.",
-    imageUrl: 'https://picsum.photos/seed/admin/600/400',
+    imageUrl: 'https://i.ibb.co/gFJbb7mb/image.png',
     dataAiHint: 'dashboard analytics',
     href: "/admin/users",
   },
