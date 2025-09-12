@@ -198,6 +198,59 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
 }
 
+export async function findActas(searchTerm: string): Promise<(ActaData & { id: string })[]> {
+    if (!searchTerm || searchTerm.trim() === '') {
+        return [];
+    }
+    const term = searchTerm.trim().toLowerCase();
+    
+    try {
+        const actasCollection = collection(db, 'actas');
+        const results: Map<string, ActaData & { id: string }> = new Map();
+
+        // Query by serial
+        const serialQuery = query(actasCollection, where('serials', 'array-contains', term));
+        const serialSnapshot = await getDocs(serialQuery);
+        serialSnapshot.forEach(docSnap => {
+            if (!results.has(docSnap.id)) {
+                results.set(docSnap.id, { id: docSnap.id, ...docSnap.data() as ActaData });
+            }
+        });
+        
+        // Query by cedula
+        const cedulaQuery = query(actasCollection, where('cedula', '==', term));
+        const cedulaSnapshot = await getDocs(cedulaQuery);
+        cedulaSnapshot.forEach(docSnap => {
+            if (!results.has(docSnap.id)) {
+                results.set(docSnap.id, { id: docSnap.id, ...docSnap.data() as ActaData });
+            }
+        });
+
+        // Query by consecutivo
+        const consecutivoQuery = query(actasCollection, where('consecutivo', '==', searchTerm.trim().toUpperCase()));
+        const consecutivoSnapshot = await getDocs(consecutivoQuery);
+        consecutivoSnapshot.forEach(docSnap => {
+            if (!results.has(docSnap.id)) {
+                results.set(docSnap.id, { id: docSnap.id, ...docSnap.data() as ActaData });
+            }
+        });
+
+        // Convert map to array and sort by date
+        return Array.from(results.values())
+            .map(data => ({
+                ...data,
+                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+                fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+            }))
+            .sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
+
+    } catch (error) {
+        console.error("Error finding actas:", error);
+        return [];
+    }
+}
+
+
 export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = EntregaRetiroActaDataSchema.safeParse(data);
   if (!validation.success) {
@@ -1816,6 +1869,7 @@ export async function importInventarioEquipos(products: InventarioEquipoData[], 
     
 
       
+
 
 
 
