@@ -1,11 +1,10 @@
-
 "use client";
 
 import React, { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LucideIcon, FilePlus, Landmark, Archive, Loader2 } from 'lucide-react';
+import { LucideIcon, FilePlus, Landmark, Archive, Loader2, Phone, Server, Share2, Lightbulb } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/app/actions';
@@ -21,7 +20,7 @@ import Fade from "embla-carousel-fade"
 
 const carouselItems = [
     { 
-      src: 'https://i.ibb.co/CsKzk6nK/descarga-7.png', 
+      src: 'https://i.ibb.co/L0fT1S0/productos.png', 
       alt: 'Bienvenida al portal de TI',
       title: (name: string) => `Hola, ${name}`,
       description: 'Bienvenido al Portal de Gestión Integral de TI.'
@@ -50,6 +49,37 @@ const carouselItems = [
       title: () => "Un Entorno para Crecer",
       description: 'Fomentando un espacio de trabajo moderno y colaborativo para el desarrollo profesional.'
     },
+];
+
+const services = [
+  {
+    icon: Phone,
+    title: "Telefonía IP",
+    description: "Ahorra hasta un 70% de los costos en telefonía convencional, maximiza la funcionalidad de tus operaciones.",
+    imageUrl: "https://picsum.photos/seed/telephony/600/400",
+    aiHint: "office phone"
+  },
+  {
+    icon: Share2,
+    title: "Redes",
+    description: "Además aumenta la velocidad de transferencia y reducen los costos de estas operaciones.",
+    imageUrl: "https://picsum.photos/seed/networking/600/400",
+    aiHint: "network servers"
+  },
+  {
+    icon: Server,
+    title: "Servidores",
+    description: "Ideales para manejar grandes cargas de trabajo y gran número de aplicaciones. Ayuda a tu empresa a simplificar la infraestructura de TI.",
+    imageUrl: "https://picsum.photos/seed/servers/600/400",
+    aiHint: "server hardware"
+  },
+  {
+    icon: Lightbulb,
+    title: "Ahorro de energía",
+    description: "La eficiencia energética en las empresas es uno de los mayores retos que las empresas enfrentan.",
+    imageUrl: "https://picsum.photos/seed/energy/600/400",
+    aiHint: "modern building"
+  }
 ];
 
 export default function MainMenuPage() {
@@ -168,6 +198,31 @@ export default function MainMenuPage() {
                    <TeamMembersCard />
                 </div>
             </div>
+
+            <section className="py-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {services.map((service, index) => (
+                  <Card key={index} className="overflow-hidden transition-shadow duration-300 hover:shadow-xl">
+                    <CardContent className="p-0">
+                      <div className="flex flex-col items-center text-center p-6">
+                          <div className="relative w-full h-40 mb-4 rounded-md overflow-hidden">
+                               <Image
+                                   src={service.imageUrl}
+                                   alt={service.title}
+                                   fill
+                                   className="object-cover"
+                                   data-ai-hint={service.aiHint}
+                               />
+                          </div>
+                          <h3 className="text-xl font-bold mb-2">{service.title}</h3>
+                          <p className="text-muted-foreground text-sm mb-4 flex-grow">{service.description}</p>
+                          <Button variant="outline">SABER MÁS...</Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </section>
         </div>
     );
 }
