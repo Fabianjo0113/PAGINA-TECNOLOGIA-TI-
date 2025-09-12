@@ -104,7 +104,7 @@ const services = [
     icon: Presentation,
     title: "Presentaciones",
     description: "Accede a presentaciones de proyectos, flujos de trabajo y material de capacitación.",
-    imageUrl: 'https://picsum.photos/seed/pres/600/400',
+    imageUrl: 'https://i.ibb.co/Jj6zMPQx/descarga-33.png',
     dataAiHint: 'presentation slides',
     href: "/presentacion",
   },
