@@ -72,7 +72,7 @@ const services = [
     icon: Truck,
     title: "Remisiones",
     description: "Crea y gestiona guías de remisión para el transporte de equipos y documentos entre sedes.",
-    imageUrl: 'https://picsum.photos/seed/delivery/600/400',
+    imageUrl: 'https://i.ibb.co/W4jRJGbW/descarga-28.png',
     dataAiHint: 'delivery truck',
     href: "/remisiones/historial",
   },
