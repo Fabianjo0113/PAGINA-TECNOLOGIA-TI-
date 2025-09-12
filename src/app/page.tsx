@@ -88,7 +88,7 @@ const services = [
     icon: Landmark,
     title: "Financiera",
     description: "Gestiona solicitudes de viáticos y otros procesos financieros del departamento de TI.",
-    imageUrl: 'https://i.ibb.co/gJFqg6b/tipografia.png',
+    imageUrl: 'https://i.ibb.co/ZRdhRNcr/descarga-31.png',
     dataAiHint: 'financial chart',
     href: "/financiera",
   },
