@@ -46,11 +46,6 @@ export default async function ActasListPage() {
       </header>
       <div className="flex justify-end items-center">
         <div className="flex items-center gap-2">
-           <Button asChild variant="outline">
-              <Link href="/actas/flujo">
-                <Workflow className="mr-2 h-4 w-4" /> Ver Flujo
-              </Link>
-            </Button>
             <Button asChild>
               <Link href="/crear-acta">
                 <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
