@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload, Pencil } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -204,6 +204,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
   const { watch, setValue, getValues } = form;
   const nombreUsuario = watch('nombreUsuario');
+  const router = useRouter();
 
   useEffect(() => {
     if(!readOnly) {
@@ -455,7 +456,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
 
         {!readOnly && (
           <div className="flex justify-end mt-6 print-hide">
-              <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50">
+              <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
+                   <Button type="button" variant="outline" size="lg" onClick={() => router.push('/actas')}>
+                      <X className="mr-2 h-4 w-4" /> Cancelar
+                  </Button>
                   <Button type="submit" disabled={isLoading} size="lg">
                       {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
                   </Button>
