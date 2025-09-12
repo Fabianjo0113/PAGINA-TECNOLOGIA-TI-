@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Search, Wrench, PlusCircle } from 'lucide-react';
+import { Loader2, Search, Wrench, PlusCircle, History } from 'lucide-react';
 import { findLatestActaBySerial, findInventarioByCedula } from '@/lib/actions';
 import type { InventarioEquipoData, ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -151,11 +151,17 @@ export default function MantenimientoSearchPage() {
                         Busque por cédula del responsable para ver sus equipos o por serial del equipo para ver su última acta.
                     </CardDescription>
                     
-                    <div className="mb-6">
+                    <div className="mb-6 flex flex-wrap gap-2">
                         <Button asChild>
                             <Link href={`/crear-acta${cedula ? `?cedula=${cedula}` : ''}`}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Nuevo Mantenimiento
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline">
+                            <Link href="/actas">
+                                <History className="mr-2 h-4 w-4" />
+                                Consultar Historial de Actas
                             </Link>
                         </Button>
                     </div>
