@@ -43,16 +43,14 @@ export default async function ActasListPage() {
                Listado de Actas y Programación
             </h1>
         </div>
-      </header>
-      <div className="flex justify-end items-center">
-        <div className="flex items-center gap-2">
+        <div className="absolute bottom-4 right-4 z-10">
             <Button asChild>
               <Link href="/crear-acta">
                 <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
               </Link>
             </Button>
         </div>
-      </div>
+      </header>
 
       {actas.length === 0 ? (
         <Card>
