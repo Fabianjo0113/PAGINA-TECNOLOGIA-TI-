@@ -5,14 +5,13 @@ import React, { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare } from 'lucide-react';
+import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TeamMembersCard } from '@/components/team-members-card';
-import { QuickAccessCard } from '@/components/quick-access-card';
 import { Carousel, CarouselContent, CarouselItem, CarouselApi } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import { cn } from '@/lib/utils';
@@ -52,40 +51,65 @@ const carouselItems = [
     },
 ];
 
-const services = [
+const mainModules = [
   {
     icon: FileText,
-    title: "Gestión de Actas",
-    description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
-    imageUrl: "https://i.ibb.co/jvDddSLQ/descarga-20.png",
-    aiHint: "team meeting",
+    title: "Gestión Actas",
+    description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital.",
     href: "/actas",
+    color: "blue"
   },
   {
-    icon: Share2,
-    title: "Redes",
-    description: "Además aumenta la velocidad de transferencia y reducen los costos de estas operaciones.",
-    imageUrl: "https://picsum.photos/seed/networking/600/400",
-    aiHint: "network servers",
-    href: "#",
+    icon: Truck,
+    title: "Remisiones",
+    description: "Crea y administra las guías de remisión para el transporte de equipos y documentos.",
+    href: "/remisiones/historial",
+    color: "green"
   },
   {
-    icon: Server,
-    title: "Servidores",
-    description: "Ideales para manejar grandes cargas de trabajo y gran número de aplicaciones. Ayuda a tu empresa a simplificar la infraestructura de TI.",
-    imageUrl: "https://picsum.photos/seed/servers/600/400",
-    aiHint: "server hardware",
-    href: "#",
+    icon: Archive,
+    title: "Inventario",
+    description: "Consulta y gestiona el inventario de activos tecnológicos de la organización por regionales.",
+    href: "/inventario",
+    color: "yellow"
   },
   {
-    icon: Lightbulb,
-    title: "Ahorro de energía",
-    description: "La eficiencia energética en las empresas es uno de los mayores retos que las empresas enfrentan.",
-    imageUrl: "https://picsum.photos/seed/energy/600/400",
-    aiHint: "modern building",
-    href: "#",
+    icon: Landmark,
+    title: "Financiera",
+    description: "Gestiona solicitudes de viáticos, consulta tablas de tarifas y accede a reportes financieros.",
+    href: "/financiera",
+    color: "purple"
+  },
+  {
+    icon: ShoppingCart,
+    title: "e-lab Tienda",
+    description: "Solicita componentes y periféricos a través de la tienda interna para el personal de TI.",
+    href: "/elab",
+    color: "red"
+  },
+  {
+    icon: Wand2,
+    title: "Utilidades",
+    description: "Herramientas adicionales como el generador de nomenclaturas y la agenda de telepresencia.",
+    href: "/utilidades/generador-nomenclatura",
+    color: "indigo"
+  },
+  {
+    icon: Presentation,
+    title: "Presentaciones",
+    description: "Accede a las presentaciones del proyecto, flujogramas y guías de procesos.",
+    href: "/presentacion",
+    color: "pink"
+  },
+  {
+    icon: Settings,
+    title: "Administración",
+    description: "Gestiona usuarios, consulta reportes y configura los parámetros generales del portal.",
+    href: "/admin/users",
+    color: "gray"
   }
 ];
+
 
 export default function MainMenuPage() {
     const router = useRouter();
@@ -196,39 +220,30 @@ export default function MainMenuPage() {
                 </Carousel>
             </header>
             
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2">
-                    <QuickAccessCard />
-                </div>
-                <div>
-                   <TeamMembersCard />
-                </div>
-            </div>
-
             <section className="py-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {services.map((service, index) => (
-                  <Card key={index} className="overflow-hidden transition-shadow duration-300 hover:shadow-xl">
-                    <CardContent className="p-0">
-                      <div className="flex flex-col items-center text-center p-6">
-                          <div className="relative w-full h-40 mb-4 rounded-md overflow-hidden">
-                               <Image
-                                   src={service.imageUrl}
-                                   alt={service.title}
-                                   fill
-                                   className="object-cover"
-                                   data-ai-hint={service.aiHint}
-                               />
+              <CardHeader className="text-center pb-8">
+                  <CardTitle className="text-3xl font-bold">Módulos del Portal</CardTitle>
+                  <CardDescription className="text-lg text-muted-foreground">Accede a todas las funcionalidades del sistema desde un solo lugar.</CardDescription>
+              </CardHeader>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {mainModules.map((module, index) => (
+                    <Card key={index} className="flex flex-col group hover:shadow-lg transition-shadow duration-300">
+                        <CardHeader className="flex-grow">
+                          <div className={cn("p-3 rounded-full w-fit mb-4", 
+                            `bg-${module.color}-100 text-${module.color}-600`
+                          )}>
+                            <module.icon className="h-7 w-7"/>
                           </div>
-                          <h3 className="text-xl font-bold mb-2">{service.title}</h3>
-                          <p className="text-muted-foreground text-sm mb-4 flex-grow">{service.description}</p>
-                           <Button asChild variant="outline">
-                              <Link href={service.href}>SABER MÁS...</Link>
+                          <CardTitle className="text-lg font-semibold">{module.title}</CardTitle>
+                          <CardDescription className="text-sm">{module.description}</CardDescription>
+                        </CardHeader>
+                        <CardContent className="mt-auto">
+                           <Button asChild variant="outline" className="w-full">
+                              <Link href={module.href}>Acceder</Link>
                             </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                        </CardContent>
+                    </Card>
+                  ))}
               </div>
             </section>
             
