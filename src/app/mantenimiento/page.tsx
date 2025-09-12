@@ -158,25 +158,30 @@ export default function MantenimientoSearchPage() {
                             <TableRow>
                                 <TableHead>Consecutivo</TableHead>
                                 <TableHead>Fecha</TableHead>
+                                <TableHead>Serial Principal</TableHead>
                                 <TableHead>Usuario</TableHead>
                                 <TableHead>Sede</TableHead>
                                 <TableHead className="text-right">Acción</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {items.map(item => (
-                                <TableRow key={item.id}>
-                                    <TableCell className="font-medium">{item.consecutivo}</TableCell>
-                                    <TableCell>{item.fechaMantenimiento ? format(new Date(item.fechaMantenimiento), "PPP", { locale: es }) : 'N/A'}</TableCell>
-                                    <TableCell>{item.nombreUsuario}</TableCell>
-                                    <TableCell>{item.sede}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Button size="sm" onClick={() => handleCreateActaFromActa(item.id)}>
-                                            <Wrench className="mr-2 h-4 w-4"/> Crear desde esta Acta
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
+                            {items.map(item => {
+                                const mainEquipment = item.equipos?.find(e => e.tipo === 'ESCRITORIO' || e.tipo === 'PORTATIL');
+                                return (
+                                    <TableRow key={item.id}>
+                                        <TableCell className="font-medium">{item.consecutivo}</TableCell>
+                                        <TableCell>{item.fechaMantenimiento ? format(new Date(item.fechaMantenimiento), "PPP", { locale: es }) : 'N/A'}</TableCell>
+                                        <TableCell>{mainEquipment?.serial || 'N/A'}</TableCell>
+                                        <TableCell>{item.nombreUsuario}</TableCell>
+                                        <TableCell>{item.sede}</TableCell>
+                                        <TableCell className="text-right">
+                                            <Button size="sm" onClick={() => handleCreateActaFromActa(item.id)}>
+                                                <Wrench className="mr-2 h-4 w-4"/> Crear desde esta Acta
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                )
+                            })}
                         </TableBody>
                      </Table>
                   </CardContent>
@@ -252,3 +257,4 @@ export default function MantenimientoSearchPage() {
     
 
     
+
