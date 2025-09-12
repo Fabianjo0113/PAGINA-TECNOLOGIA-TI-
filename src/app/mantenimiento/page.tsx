@@ -158,11 +158,9 @@ export default function MantenimientoSearchPage() {
                                 Nuevo Mantenimiento
                             </Link>
                         </Button>
-                        <Button asChild variant="outline">
-                            <Link href="/actas">
-                                <History className="mr-2 h-4 w-4" />
-                                Consultar Historial de Actas
-                            </Link>
+                        <Button variant="outline" onClick={async () => { setSearchType('serial'); await handleSearch(); }}>
+                            <History className="mr-2 h-4 w-4" />
+                            Buscar en Historial
                         </Button>
                     </div>
 
