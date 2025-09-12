@@ -17,6 +17,7 @@ import Autoplay from "embla-carousel-autoplay";
 import { cn } from '@/lib/utils';
 import { FloatingChat } from '@/components/floating-chat';
 import { AdminCard } from '@/components/admin-card';
+import { HomePageHeader } from '@/components/home-page-header';
 
 
 const carouselItems = [
@@ -143,7 +144,8 @@ export default function MainMenuPage() {
                 if (profile) {
                     setUserName(profile.displayName || user.displayName || 'Usuario');
                     if (profile.cargo === 'AUXILIAR DE SERVICIO TI') {
-                        router.replace('/mantenimiento');
+                        // For non-admins, stay on the main page.
+                        setLoading(false);
                     } else {
                         setLoading(false);
                     }
@@ -152,7 +154,9 @@ export default function MainMenuPage() {
                     setLoading(false);
                 }
             } else {
-                router.replace('/login');
+                // If not logged in, show the public main page
+                setUserName('Invitado');
+                setLoading(false);
             }
         });
 
@@ -169,6 +173,7 @@ export default function MainMenuPage() {
 
     return (
         <div className="w-full space-y-8">
+            <HomePageHeader />
             <header className="relative w-full overflow-hidden rounded-lg">
                  <Carousel
                     setApi={setApi}

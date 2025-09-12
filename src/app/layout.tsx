@@ -7,6 +7,10 @@ import AppShell from '@/components/app-shell';
 import { CartProvider } from '@/context/cart-context';
 import { usePathname } from 'next/navigation';
 import { CartSidePanel } from '@/components/cart-side-panel';
+import { HomePageHeader } from '@/components/home-page-header';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import React, { useEffect, useState } from 'react';
 
 export default function RootLayout({
   children,
@@ -14,9 +18,34 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const pathname = usePathname();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
   const publicRoutes = ['/login', '/signup', '/forgot-password'];
   const isPublicRoute = publicRoutes.includes(pathname);
   const isHomePage = pathname === '/';
+
+  if (loading) {
+      return (
+          <html lang="es">
+              <body className="font-body antialiased">
+                  <div className="flex items-center justify-center min-h-screen">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                  </div>
+              </body>
+          </html>
+      );
+  }
+
+  const shouldShowAppShell = !isPublicRoute && !isHomePage;
 
   return (
     <html lang="es">
@@ -27,12 +56,13 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <CartProvider>
-          {isPublicRoute || isHomePage ? (
-            children
+          {shouldShowAppShell ? (
+            <AppShell>{children}</AppShell>
           ) : (
-            <AppShell>
+            <>
+              {isHomePage && !user && <HomePageHeader />}
               {children}
-            </AppShell>
+            </>
           )}
           <CartSidePanel />
         </CartProvider>
