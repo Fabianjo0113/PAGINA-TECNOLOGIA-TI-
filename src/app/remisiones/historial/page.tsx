@@ -20,14 +20,24 @@ export default async function RemisionesHistorialPage() {
 
   return (
     <div className="w-full">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Historial de Remisiones</h1>
-        <Button asChild>
-          <Link href="/remisiones">
-            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Remisión
-          </Link>
-        </Button>
-      </div>
+      <header
+        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white mb-8"
+        style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+        <div className="relative z-10 text-center">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+               Historial de Remisiones
+            </h1>
+        </div>
+        <div className="absolute bottom-4 right-4 z-10">
+            <Button asChild>
+              <Link href="/remisiones">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nueva Remisión
+              </Link>
+            </Button>
+        </div>
+      </header>
 
       {remisiones.length === 0 ? (
         <Card>
