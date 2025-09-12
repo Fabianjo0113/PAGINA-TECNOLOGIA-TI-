@@ -57,7 +57,7 @@ const services = [
     icon: FileText,
     title: "Gestión de Actas",
     description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
-    imageUrl: "https://picsum.photos/seed/telephony/600/400",
+    imageUrl: "https://picsum.photos/seed/documents/600/400",
     aiHint: "documents records",
     href: "/actas",
   },
@@ -255,3 +255,5 @@ export default function MainMenuPage() {
         </div>
     );
 }
+
+    
