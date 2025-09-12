@@ -24,13 +24,13 @@ export default function MantenimientoSearchPage() {
     const [searchType, setSearchType] = useState<'cedula' | 'serial' | 'actas'>('cedula');
     const [searchTerm, setSearchTerm] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [searchResult, setSearchResult] = useState<SearchResult>(null);
+    const [searchResult, setSearchResult] = useState<SearchResult | undefined>(undefined); // Use undefined to distinguish from empty results
     const { toast } = useToast();
     const router = useRouter();
 
     const handleSearch = async () => {
         setIsLoading(true);
-        setSearchResult(null);
+        setSearchResult(undefined);
         try {
             if (searchType === 'cedula') {
                  if (!searchTerm.trim()) {
@@ -39,10 +39,9 @@ export default function MantenimientoSearchPage() {
                     return;
                 }
                 const result = await findInventarioByCedula(searchTerm);
-                 if (result && result.length > 0) {
-                    setSearchResult(result);
-                } else {
-                    toast({ title: "No encontrado", description: "No se encontraron equipos para esta cédula. Puede crear un acta desde cero.", variant: "default" });
+                setSearchResult(result);
+                 if (!result || result.length === 0) {
+                    toast({ title: "No encontrado", description: "No se encontraron equipos para esta cédula.", variant: "default" });
                 }
             } else if (searchType === 'serial') {
                  if (!searchTerm.trim()) {
@@ -51,9 +50,8 @@ export default function MantenimientoSearchPage() {
                     return;
                 }
                 const result = await findLatestActaBySerial(searchTerm);
-                if (result) {
-                    setSearchResult([result]); // Wrap in array to be consistent
-                } else {
+                setSearchResult(result ? [result] : null);
+                 if (!result) {
                     toast({ title: "No encontrado", description: "No se encontró ningún acta anterior con ese serial.", variant: "default" });
                 }
             } else if (searchType === 'actas') {
@@ -63,9 +61,8 @@ export default function MantenimientoSearchPage() {
                     return;
                 }
                 const results = await findActas(searchTerm);
-                 if (results && results.length > 0) {
-                    setSearchResult(results);
-                } else {
+                setSearchResult(results);
+                 if (!results || results.length === 0) {
                     toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
                 }
             }
@@ -93,11 +90,34 @@ export default function MantenimientoSearchPage() {
     
     const handleClear = () => {
       setSearchTerm('');
-      setSearchResult(null);
+      setSearchResult(undefined);
     };
     
     const renderResult = () => {
-        if (!searchResult || searchResult.length === 0) return null;
+        if (searchResult === undefined) {
+             return (
+                <div className="text-center text-muted-foreground py-12">
+                    <Wrench className="h-16 w-16 mx-auto mb-4" />
+                    <p>Seleccione un filtro y realice una búsqueda para obtener resultados.</p>
+                </div>
+            );
+        }
+
+        if (searchResult === null || searchResult.length === 0) {
+            return (
+                <Card className="animate-in fade-in-50 mt-6">
+                     <CardContent className="text-center py-10">
+                        <p className="text-muted-foreground mb-4">No se encontraron resultados para su búsqueda.</p>
+                        <Button asChild>
+                            <Link href={`/crear-acta${searchType === 'cedula' && searchTerm ? `?cedula=${searchTerm}` : ''}`}>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Crear Nueva Acta
+                            </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            );
+        }
 
         if (searchType === 'cedula' && 'numeroSerie' in searchResult[0]) {
             const items = searchResult as (InventarioEquipoData & { id: string })[];
@@ -180,9 +200,11 @@ export default function MantenimientoSearchPage() {
                                     Nuevo Mantenimiento
                                 </Link>
                             </Button>
-                            <Button variant="outline" onClick={() => router.push('/actas')}>
-                                <History className="mr-2 h-4 w-4" />
-                                Historial de Actas
+                             <Button variant="outline" asChild>
+                                <Link href="/actas">
+                                    <History className="mr-2 h-4 w-4" />
+                                    Historial de Actas
+                                </Link>
                             </Button>
                         </div>
                     </CardTitle>
@@ -236,12 +258,7 @@ export default function MantenimientoSearchPage() {
               <div className="text-center p-8">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
               </div>
-            ) : searchResult ? renderResult() : (
-                <div className="text-center text-muted-foreground py-12">
-                    <Wrench className="h-16 w-16 mx-auto mb-4" />
-                    <p>Seleccione un filtro y realice una búsqueda para obtener resultados.</p>
-                </div>
-            )}
+            ) : renderResult()}
         </div>
     );
 }
