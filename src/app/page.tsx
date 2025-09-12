@@ -5,7 +5,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings } from 'lucide-react';
+import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings, Phone } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/app/actions';
@@ -20,13 +20,13 @@ import { FloatingChat } from '@/components/floating-chat';
 
 const carouselItems = [
     { 
-      src: 'https://i.ibb.co/L0fT1S0/productos.png', 
-      alt: 'Bienvenida al portal de TI',
+      src: 'https://i.ibb.co/PZKJC6VM/descarga-13.png', 
+      alt: 'Banner de bienvenida',
       title: (name: string) => `Hola, ${name}`,
       description: 'Bienvenido al Portal de Gestión Integral de TI.'
     },
     { 
-      src: 'https://i.ibb.co/S4537P7C/descarga-6.png', 
+      src: 'https://i.ibb.co/jvDddSLQ/descarga-20.png', 
       alt: 'Infraestructura de Servidores',
       title: () => "Infraestructura Robusta y Segura",
       description: 'Garantizamos la continuidad y seguridad de nuestros servicios con tecnología de punta.'
@@ -51,63 +51,39 @@ const carouselItems = [
     },
 ];
 
-const mainModules = [
+const services = [
   {
     icon: FileText,
-    title: "Gestión Actas",
-    description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital.",
+    title: "Gestión de Actas",
+    description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
+    imageUrl: 'https://i.ibb.co/jvDddSLQ/descarga-20.png',
+    dataAiHint: "team meeting",
     href: "/actas",
-    color: "blue"
   },
   {
-    icon: Truck,
-    title: "Remisiones",
-    description: "Crea y administra las guías de remisión para el transporte de equipos y documentos.",
-    href: "/remisiones/historial",
-    color: "green"
+    icon: Phone,
+    title: "Telefonía IP",
+    description: "Ahorra hasta un 70% de los costos en telefonía convencional, maximiza la funcionalidad de tus operaciones.",
+    imageUrl: 'https://picsum.photos/seed/telephony/600/400',
+    dataAiHint: 'office phone',
+    href: "#",
   },
   {
-    icon: Archive,
-    title: "Inventario",
-    description: "Consulta y gestiona el inventario de activos tecnológicos de la organización por regionales.",
-    href: "/inventario",
-    color: "yellow"
+    icon: Server,
+    title: "Redes",
+    description: "Además aumenta la velocidad de transferencia y reducen los costos de estas operaciones.",
+    imageUrl: 'https://picsum.photos/seed/servers/600/400',
+    dataAiHint: 'server room',
+    href: "#",
   },
   {
-    icon: Landmark,
-    title: "Financiera",
-    description: "Gestiona solicitudes de viáticos, consulta tablas de tarifas y accede a reportes financieros.",
-    href: "/financiera",
-    color: "purple"
+    icon: Share2,
+    title: "Conectividad",
+    description: "Soluciones de conectividad robustas y seguras para mantener tus operaciones siempre en línea.",
+    imageUrl: 'https://picsum.photos/seed/connectivity/600/400',
+    dataAiHint: 'network cables',
+    href: "#",
   },
-  {
-    icon: ShoppingCart,
-    title: "e-lab Tienda",
-    description: "Solicita componentes y periféricos a través de la tienda interna para el personal de TI.",
-    href: "/elab",
-    color: "red"
-  },
-  {
-    icon: Wand2,
-    title: "Utilidades",
-    description: "Herramientas adicionales como el generador de nomenclaturas y la agenda de telepresencia.",
-    href: "/utilidades/generador-nomenclatura",
-    color: "indigo"
-  },
-  {
-    icon: Presentation,
-    title: "Presentaciones",
-    description: "Accede a las presentaciones del proyecto, flujogramas y guías de procesos.",
-    href: "/presentacion",
-    color: "pink"
-  },
-  {
-    icon: Settings,
-    title: "Administración",
-    description: "Gestiona usuarios, consulta reportes y configura los parámetros generales del portal.",
-    href: "/admin/users",
-    color: "gray"
-  }
 ];
 
 
@@ -220,33 +196,33 @@ export default function MainMenuPage() {
                 </Carousel>
             </header>
             
-            <section className="py-8">
-              <CardHeader className="text-center pb-8">
-                  <CardTitle className="text-3xl font-bold">Módulos del Portal</CardTitle>
-                  <CardDescription className="text-lg text-muted-foreground">Accede a todas las funcionalidades del sistema desde un solo lugar.</CardDescription>
-              </CardHeader>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {mainModules.map((module, index) => (
-                    <Card key={index} className="flex flex-col group hover:shadow-lg transition-shadow duration-300">
-                        <CardHeader className="flex-grow">
-                          <div className={cn("p-3 rounded-full w-fit mb-4", 
-                            `bg-${module.color}-100 text-${module.color}-600`
-                          )}>
-                            <module.icon className="h-7 w-7"/>
-                          </div>
-                          <CardTitle className="text-lg font-semibold">{module.title}</CardTitle>
-                          <CardDescription className="text-sm">{module.description}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="mt-auto">
-                           <Button asChild variant="outline" className="w-full">
-                              <Link href={module.href}>Acceder</Link>
+             <section className="py-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    {services.map((service) => (
+                        <div key={service.title} className="group flex flex-col items-center">
+                             <div className="relative w-full h-40 mb-4 rounded-md overflow-hidden">
+                                <Image
+                                    src={service.imageUrl}
+                                    alt={service.title}
+                                    fill
+                                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                    data-ai-hint={service.dataAiHint}
+                                />
+                            </div>
+                            <h3 className="text-xl font-semibold text-gray-800">{service.title}</h3>
+                            <p className="text-sm text-muted-foreground mt-2 text-center flex-grow">{service.description}</p>
+                             <Button asChild variant="outline" className="mt-4 bg-black text-white hover:bg-black/80">
+                                <Link href={service.href}>SABER MÁS...</Link>
                             </Button>
-                        </CardContent>
-                    </Card>
-                  ))}
-              </div>
+                        </div>
+                    ))}
+                </div>
             </section>
             
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <TeamMembersCard />
+            </div>
+
             <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3">
                  <button
                     onClick={() => setIsChatOpen(true)}
