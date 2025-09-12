@@ -57,8 +57,8 @@ const services = [
     icon: FileText,
     title: "Gestión de Actas",
     description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
-    imageUrl: "https://picsum.photos/seed/archive/600/400",
-    aiHint: "digital archive",
+    imageUrl: "https://i.ibb.co/jvDddSLQ/descarga-20.png",
+    aiHint: "team meeting",
     href: "/actas",
   },
   {
