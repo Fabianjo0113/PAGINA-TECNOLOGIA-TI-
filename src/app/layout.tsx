@@ -16,7 +16,6 @@ export default function RootLayout({
   const pathname = usePathname();
   const publicRoutes = ['/login', '/signup', '/forgot-password'];
   const isPublicRoute = publicRoutes.includes(pathname);
-  const isHomePage = pathname === '/';
 
   return (
     <html lang="es">
@@ -27,7 +26,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <CartProvider>
-          {isPublicRoute || isHomePage ? (
+          {isPublicRoute ? (
             children
           ) : (
             <AppShell>
