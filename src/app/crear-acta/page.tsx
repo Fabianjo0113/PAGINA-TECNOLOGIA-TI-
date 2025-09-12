@@ -125,12 +125,25 @@ function CreateActaPageContent() {
   }
 
   return (
-    <ActaForm 
-      onSubmit={handleSubmit} 
-      isLoading={isLoading} 
-      userNameForSignature={currentUser?.displayName || ''} 
-      initialData={initialData || undefined}
-    />
+    <div className="space-y-6">
+      <header
+        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
+        style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+        <div className="relative z-10 text-center">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+               Crear Nueva Acta de Mantenimiento
+            </h1>
+        </div>
+      </header>
+      <ActaForm 
+        onSubmit={handleSubmit} 
+        isLoading={isLoading} 
+        userNameForSignature={currentUser?.displayName || ''} 
+        initialData={initialData || undefined}
+      />
+    </div>
   );
 }
 
@@ -141,5 +154,3 @@ export default function CreateActaPage() {
     </Suspense>
   );
 }
-
-  
