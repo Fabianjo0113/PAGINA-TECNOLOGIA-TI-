@@ -100,6 +100,22 @@ const services = [
     dataAiHint: 'online store',
     href: "/elab",
   },
+  {
+    icon: Presentation,
+    title: "Presentaciones",
+    description: "Accede a presentaciones de proyectos, flujos de trabajo y material de capacitación.",
+    imageUrl: 'https://picsum.photos/seed/pres/600/400',
+    dataAiHint: 'presentation slides',
+    href: "/presentacion",
+  },
+  {
+    icon: Settings,
+    title: "Administración",
+    description: "Gestiona usuarios, permisos y accede a reportes avanzados de la plataforma.",
+    imageUrl: 'https://picsum.photos/seed/admin/600/400',
+    dataAiHint: 'dashboard analytics',
+    href: "/admin/users",
+  },
 ];
 
 
