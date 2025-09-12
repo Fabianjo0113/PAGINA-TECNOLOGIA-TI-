@@ -58,28 +58,32 @@ const services = [
     title: "Gestión de Actas",
     description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
     imageUrl: "https://picsum.photos/seed/telephony/600/400",
-    aiHint: "documents records"
+    aiHint: "documents records",
+    href: "/actas",
   },
   {
     icon: Share2,
     title: "Redes",
     description: "Además aumenta la velocidad de transferencia y reducen los costos de estas operaciones.",
     imageUrl: "https://picsum.photos/seed/networking/600/400",
-    aiHint: "network servers"
+    aiHint: "network servers",
+    href: "#",
   },
   {
     icon: Server,
     title: "Servidores",
     description: "Ideales para manejar grandes cargas de trabajo y gran número de aplicaciones. Ayuda a tu empresa a simplificar la infraestructura de TI.",
     imageUrl: "https://picsum.photos/seed/servers/600/400",
-    aiHint: "server hardware"
+    aiHint: "server hardware",
+    href: "#",
   },
   {
     icon: Lightbulb,
     title: "Ahorro de energía",
     description: "La eficiencia energética en las empresas es uno de los mayores retos que las empresas enfrentan.",
     imageUrl: "https://picsum.photos/seed/energy/600/400",
-    aiHint: "modern building"
+    aiHint: "modern building",
+    href: "#",
   }
 ];
 
@@ -140,7 +144,7 @@ export default function MainMenuPage() {
 
     return (
         <div className="w-full space-y-8">
-            <header className="relative w-full overflow-hidden rounded-lg -mx-4 sm:-mx-6 md:-mx-8 -mt-4 sm:-mt-6 md:-mt-8">
+            <header className="relative w-full overflow-hidden rounded-lg">
                  <Carousel
                     setApi={setApi}
                     plugins={[
@@ -218,7 +222,9 @@ export default function MainMenuPage() {
                           </div>
                           <h3 className="text-xl font-bold mb-2">{service.title}</h3>
                           <p className="text-muted-foreground text-sm mb-4 flex-grow">{service.description}</p>
-                          <Button variant="outline">SABER MÁS...</Button>
+                           <Button asChild variant="outline">
+                              <Link href={service.href}>SABER MÁS...</Link>
+                            </Button>
                       </div>
                     </CardContent>
                   </Card>
