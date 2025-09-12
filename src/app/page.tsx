@@ -5,7 +5,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings, Phone } from 'lucide-react';
+import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings, Phone, Package } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/app/actions';
@@ -61,12 +61,12 @@ const services = [
     href: "/actas",
   },
   {
-    icon: Phone,
-    title: "Telefonía IP",
-    description: "Ahorra hasta un 70% de los costos en telefonía convencional, maximiza la funcionalidad de tus operaciones.",
-    imageUrl: 'https://picsum.photos/seed/telephony/600/400',
-    dataAiHint: 'office phone',
-    href: "#",
+    icon: Package,
+    title: "Actas de Entregas y Retiro",
+    description: "Registra y controla la asignación y devolución de equipos tecnológicos de forma segura y digital.",
+    imageUrl: 'https://picsum.photos/seed/delivery/600/400',
+    dataAiHint: 'package delivery',
+    href: "/actas-entrega-retiro",
   },
   {
     icon: Server,
