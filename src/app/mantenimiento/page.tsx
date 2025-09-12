@@ -19,7 +19,7 @@ type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id
 
 
 export default function MantenimientoSearchPage() {
-    const [searchType, setSearchType] = useState<'cedula' | 'serial'>('cedula');
+    const [searchType, setSearchType] = useState<'cedula' | 'serial' | 'actas'>('cedula');
     const [cedula, setCedula] = useState('');
     const [serial, setSerial] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +43,7 @@ export default function MantenimientoSearchPage() {
                 } else {
                     toast({ title: "No encontrado", description: "No se encontraron equipos para esta cédula. Puede crear un acta desde cero.", variant: "default" });
                 }
-            } else {
+            } else { // Handles 'serial' and 'actas'
                  if (!serial.trim()) {
                     toast({ title: "Campo vacío", description: "Por favor ingrese un serial.", variant: "destructive" });
                     setIsLoading(false);
@@ -165,9 +165,10 @@ export default function MantenimientoSearchPage() {
                     </div>
 
                     <Tabs value={searchType} onValueChange={(value) => setSearchType(value as any)} className="w-full">
-                        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 gap-2 bg-transparent p-0">
+                        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-2 bg-transparent p-0">
                             <TabsTrigger value="cedula" className="shadow-md data-[state=active]:shadow-inner data-[state=inactive]:hover:shadow-lg data-[state=inactive]:hover:-translate-y-px transition-transform duration-150">Buscar por Usuario (Cédula)</TabsTrigger>
                             <TabsTrigger value="serial" className="shadow-md data-[state=active]:shadow-inner data-[state=inactive]:hover:shadow-lg data-[state=inactive]:hover:-translate-y-px transition-transform duration-150">Buscar por Equipo (Serial)</TabsTrigger>
+                            <TabsTrigger value="actas" className="shadow-md data-[state=active]:shadow-inner data-[state=inactive]:hover:shadow-lg data-[state=inactive]:hover:-translate-y-px transition-transform duration-150">Actas</TabsTrigger>
                         </TabsList>
                         <TabsContent value="cedula" className="pt-4">
                             <div className="flex flex-col sm:flex-row gap-2">
@@ -180,6 +181,16 @@ export default function MantenimientoSearchPage() {
                             </div>
                         </TabsContent>
                         <TabsContent value="serial" className="pt-4">
+                            <div className="flex flex-col sm:flex-row gap-2">
+                                <Input placeholder="Nro Serial" value={serial} onChange={(e) => setSerial(e.target.value)} onKeyDown={handleKeyDown} />
+                                <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
+                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    <Search className="mr-2 h-4 w-4" /> Buscar
+                                </Button>
+                                <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto">Limpiar</Button>
+                            </div>
+                        </TabsContent>
+                         <TabsContent value="actas" className="pt-4">
                             <div className="flex flex-col sm:flex-row gap-2">
                                 <Input placeholder="Nro Serial" value={serial} onChange={(e) => setSerial(e.target.value)} onKeyDown={handleKeyDown} />
                                 <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
