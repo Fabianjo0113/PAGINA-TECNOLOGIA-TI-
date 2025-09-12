@@ -59,7 +59,7 @@ const services = [
     description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
     imageUrl: 'https://i.ibb.co/jvDddSLQ/descarga-20.png',
     dataAiHint: "team meeting",
-    href: "/actas",
+    href: "/mantenimiento",
   },
   {
     icon: Package,
