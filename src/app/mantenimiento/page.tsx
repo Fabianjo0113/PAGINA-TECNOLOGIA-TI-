@@ -160,7 +160,7 @@ export default function MantenimientoSearchPage() {
                         </Button>
                         <Button variant="outline" onClick={async () => { setSearchType('serial'); await handleSearch(); }}>
                             <History className="mr-2 h-4 w-4" />
-                            Buscar en Historial
+                            Buscar Actas
                         </Button>
                     </div>
 
