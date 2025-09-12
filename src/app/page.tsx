@@ -84,6 +84,22 @@ const services = [
     dataAiHint: 'network servers',
     href: "/inventario",
   },
+   {
+    icon: Landmark,
+    title: "Financiera",
+    description: "Gestiona solicitudes de viáticos y otros procesos financieros del departamento de TI.",
+    imageUrl: 'https://i.ibb.co/gJFqg6b/tipografia.png',
+    dataAiHint: 'financial chart',
+    href: "/financiera",
+  },
+  {
+    icon: ShoppingCart,
+    title: "e-lab Tienda",
+    description: "Solicita componentes y periféricos de TI a través de nuestra tienda interna.",
+    imageUrl: 'https://i.ibb.co/1qK9fcz/paleta-colores.png',
+    dataAiHint: 'online store',
+    href: "/elab",
+  },
 ];
 
 
