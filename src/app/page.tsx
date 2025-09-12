@@ -64,8 +64,8 @@ const services = [
     icon: Package,
     title: "Actas de Entregas y Retiro",
     description: "Registra y controla la asignación y devolución de equipos tecnológicos de forma segura y digital.",
-    imageUrl: 'https://i.ibb.co/h1nZkM1/descarga-29.png',
-    dataAiHint: 'work team',
+    imageUrl: 'https://i.ibb.co/bjB11Xcv/descarga-27.png',
+    dataAiHint: 'document management',
     href: "/actas-entrega-retiro",
   },
    {
