@@ -1,4 +1,3 @@
-
 "use client";
 
 import './globals.css';
@@ -60,7 +59,7 @@ export default function RootLayout({
             <AppShell>{children}</AppShell>
           ) : (
             <>
-              {isHomePage && !user && <HomePageHeader />}
+              {isHomePage && <HomePageHeader />}
               {children}
             </>
           )}
