@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type SearchResult = (InventarioEquipoData & { id: string })[] | (ActaData & { id: string })[] | null;
@@ -179,9 +180,9 @@ export default function MantenimientoSearchPage() {
                                     Nuevo Mantenimiento
                                 </Link>
                             </Button>
-                            <Button variant="outline" onClick={() => { setSearchType('actas'); handleSearch(); }}>
+                            <Button variant="outline" onClick={() => router.push('/actas')}>
                                 <History className="mr-2 h-4 w-4" />
-                                Buscar Actas
+                                Historial de Actas
                             </Button>
                         </div>
                     </CardTitle>
