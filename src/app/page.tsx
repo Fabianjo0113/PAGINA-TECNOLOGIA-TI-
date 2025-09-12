@@ -80,8 +80,8 @@ const services = [
     icon: Archive,
     title: "Inventario",
     description: "Consulta y administra el inventario de activos tecnológicos de la organización.",
-    imageUrl: 'https://picsum.photos/seed/warehouse/600/400',
-    dataAiHint: 'warehouse inventory',
+    imageUrl: 'https://i.ibb.co/YFwy3rzp/1654526700570.jpg',
+    dataAiHint: 'network servers',
     href: "/inventario",
   },
 ];
