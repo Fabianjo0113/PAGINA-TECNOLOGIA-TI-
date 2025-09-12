@@ -96,7 +96,7 @@ const services = [
     icon: ShoppingCart,
     title: "e-lab Tienda",
     description: "Solicita componentes y periféricos de TI a través de nuestra tienda interna.",
-    imageUrl: 'https://i.ibb.co/1qK9fcz/paleta-colores.png',
+    imageUrl: 'https://i.ibb.co/8nWRnZKQ/image.png',
     dataAiHint: 'online store',
     href: "/elab",
   },
