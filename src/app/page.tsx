@@ -16,6 +16,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselApi } from "@/componen
 import Autoplay from "embla-carousel-autoplay";
 import { cn } from '@/lib/utils';
 import { FloatingChat } from '@/components/floating-chat';
+import { AdminCard } from '@/components/admin-card';
 
 
 const carouselItems = [
@@ -107,14 +108,6 @@ const services = [
     imageUrl: 'https://i.ibb.co/Jj6zMPQx/descarga-33.png',
     dataAiHint: 'presentation slides',
     href: "/presentacion",
-  },
-  {
-    icon: Settings,
-    title: "Administración",
-    description: "Gestiona usuarios, permisos y accede a reportes avanzados de la plataforma.",
-    imageUrl: 'https://i.ibb.co/gFJbb7mb/image.png',
-    dataAiHint: 'dashboard analytics',
-    href: "/admin/users",
   },
 ];
 
@@ -248,6 +241,7 @@ export default function MainMenuPage() {
                             </Button>
                         </div>
                     ))}
+                    <AdminCard />
                 </div>
             </section>
             
