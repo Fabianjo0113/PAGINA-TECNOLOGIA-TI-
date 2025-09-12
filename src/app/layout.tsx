@@ -27,12 +27,8 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <CartProvider>
-          {isPublicRoute ? (
+          {isPublicRoute || isHomePage ? (
             children
-          ) : isHomePage ? (
-            <AppShell>
-              {children}
-            </AppShell>
           ) : (
             <AppShell>
               {children}
