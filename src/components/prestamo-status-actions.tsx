@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { updatePrestamoStatus, getUserProfile } from '@/lib/actions';
 import type { PrestamoEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
@@ -34,11 +34,12 @@ import { getPrestamoEquipo } from '@/lib/actions';
 interface PrestamoStatusActionsProps {
   prestamoId: string;
   currentStatus: NonNullable<PrestamoEquipoData['status']>;
+  onActionSuccess?: () => void;
 }
 
 const statusOrder: PrestamoEquipoData['status'][] = ['Pendiente', 'Aprobado', 'Entregado', 'Devuelto'];
 
-export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoStatusActionsProps) {
+export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSuccess }: PrestamoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -136,7 +137,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
     
     switch (dialogContent) {
         case 'approve':
-            result = await updatePrestamoStatus(prestamoId, 'Aprobado', { aprobadoPorNombre: nombre, aprobadoPorFirma: firmaFinal });
+            result = await updatePrestamoStatus(prestamoId, 'Aprobado', { aprobadoPorNombre: nombre, aprobadoPorFirma: firmaFinal, fechaAprobacion: new Date() });
             break;
         case 'deliver':
             result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal });
@@ -162,6 +163,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
 
     if (result.success) {
       toast({ title: "Estado Actualizado", description: `La solicitud ha sido actualizada.` });
+      onActionSuccess?.();
     } else {
       toast({ title: "Error", description: result.error || "No se pudo actualizar el estado.", variant: "destructive" });
     }

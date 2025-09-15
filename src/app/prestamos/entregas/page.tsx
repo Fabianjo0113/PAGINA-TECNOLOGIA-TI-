@@ -17,6 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import PrestamosEntregasLoading from './loading';
 import Link from 'next/link';
+import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -38,9 +40,9 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
         return { text: "Vencido", color: 'bg-red-500 text-white', daysLeft, icon: AlertTriangle };
     }
     if (daysLeft === 0) {
-        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft };
+        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft, icon: Clock };
     }
-    if (daysLeft < 3) { // Changed from <= 3 to < 3
+    if (daysLeft < 3) {
         return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft, icon: Clock };
     }
     return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft, icon: Clock };
@@ -60,7 +62,8 @@ export default function GestionEntregasPage() {
     const [prestamos, setPrestamos] = useState<(PrestamoEquipoData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedPrestamo, setSelectedPrestamo] = useState<(PrestamoEquipoData & { id: string }) | null>(null);
-    const [actionLoading, setActionLoading] = useState<string | null>(null);
+    const [isManagementDialogOpen, setIsManagementDialogOpen] = useState(false);
+    
     const { toast } = useToast();
     const router = useRouter();
 
@@ -75,9 +78,14 @@ export default function GestionEntregasPage() {
         fetchPrestamos();
     }, []);
 
-    const handleReturnSuccess = () => {
-        setSelectedPrestamo(null);
-        fetchPrestamos(); // Re-fetch the data to update the list
+    const handleOpenManagementDialog = (prestamo: PrestamoEquipoData & { id: string }) => {
+        setSelectedPrestamo(prestamo);
+        setIsManagementDialogOpen(true);
+    };
+    
+    const handleActionSuccess = () => {
+        fetchPrestamos();
+        setIsManagementDialogOpen(false);
     };
 
     if (loading) {
@@ -129,11 +137,9 @@ export default function GestionEntregasPage() {
                                             )}
                                        </CardContent>
                                        <div className="p-4 pt-0">
-                                            <Button size="sm" className="w-full" asChild>
-                                                <Link href={`/prestamos/${prestamo.id}`}>
+                                            <Button size="sm" className="w-full" onClick={() => handleOpenManagementDialog(prestamo)}>
                                                    <Wrench className="mr-2 h-4 w-4" />
                                                    Gestionar
-                                                </Link>
                                             </Button>
                                        </div>
                                    </Card>
@@ -144,14 +150,24 @@ export default function GestionEntregasPage() {
                 </CardContent>
             </Card>
 
-            {selectedPrestamo && (
-                <PrestamoReturnDialog
-                    isOpen={!!selectedPrestamo}
-                    onClose={() => setSelectedPrestamo(null)}
-                    onReturnSuccess={handleReturnSuccess}
-                    prestamo={selectedPrestamo}
-                />
-            )}
+            <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
+                <DialogContent className="sm:max-w-xl">
+                    <DialogHeader>
+                        <DialogTitle>Gestionar Préstamo #{selectedPrestamo?.consecutivo}</DialogTitle>
+                        <DialogDescription>
+                            Realiza la acción correspondiente para esta solicitud.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {selectedPrestamo && (
+                         <PrestamoStatusActions 
+                            prestamoId={selectedPrestamo.id} 
+                            currentStatus={selectedPrestamo.status}
+                            onActionSuccess={handleActionSuccess}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
         </div>
     );
 }

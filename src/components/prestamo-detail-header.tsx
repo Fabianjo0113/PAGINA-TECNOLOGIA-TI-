@@ -3,8 +3,9 @@
 
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { Printer, ArrowLeft } from 'lucide-react';
 import type { PrestamoEquipoData } from '@/lib/schema';
+import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -14,18 +15,33 @@ interface PrestamoDetailHeaderProps {
 }
 
 export function PrestamoDetailHeader({ prestamo }: PrestamoDetailHeaderProps) {
-  
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
-      <div className="flex justify-between items-center">
-        <div>
-            <h1 className="text-2xl font-bold">Detalle de Préstamo #{prestamo.consecutivo}</h1>
-            <p className="text-sm text-muted-foreground">Solicitado el {prestamo.fechaSolicitud ? format(new Date(prestamo.fechaSolicitud), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</p>
-        </div>
+    <>
+      <div className="flex justify-between items-center mb-6">
         <Button asChild variant="outline">
           <Link href="/prestamos/historial">
             <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Historial
           </Link>
         </Button>
+        <Button onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir</Button>
       </div>
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+            <div>
+              <CardTitle>Solicitud de Préstamo #{prestamo.consecutivo}</CardTitle>
+              <CardDescription>
+                Solicitado por: {prestamo.solicitanteNombre}
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        {/* The actions component is no longer needed here as it's in the modal */}
+      </Card>
+    </>
   );
 }
