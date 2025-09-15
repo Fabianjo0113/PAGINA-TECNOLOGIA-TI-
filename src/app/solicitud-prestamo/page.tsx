@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -19,7 +18,7 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { savePrestamoEquipo, getUserProfile } from '@/app/actions';
+import { savePrestamoEquipo, getUserProfile } from '@/lib/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
@@ -36,7 +35,16 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   ubicacion: '',
   casoZonaTic: '',
   observacionesPrestamo: '',
-  equipos: [{ tipo: '', cantidad: 1, accesorios: '' }],
+  portatiles: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
+  desktops: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
+  impresoras: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
+  escaneres: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
+  otrosDispositivos: {},
+  escenarioPrestamo: {},
+  datosFuncionario: {
+    entrega: { nombre: '' },
+    recibe: { nombre: '' },
+  },
   status: 'Pendiente',
 };
 
@@ -49,11 +57,6 @@ export default function SolicitudPrestamoPage() {
   const form = useForm<PrestamoEquipoData>({
     resolver: zodResolver(PrestamoEquipoDataSchema),
     defaultValues: defaultFormValues,
-  });
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "equipos",
   });
   
   useEffect(() => {
@@ -186,33 +189,6 @@ export default function SolicitudPrestamoPage() {
                   </FormItem>
                 )} />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Equipos Solicitados</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {fields.map((field, index) => (
-                <div key={field.id} className="flex flex-col md:flex-row gap-4 p-4 border rounded-md relative">
-                  <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (
-                    <FormItem className="flex-1"><FormLabel>Tipo de Equipo</FormLabel><FormControl><Input {...field} placeholder="Ej: Laptop, Proyector..." /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <FormField control={form.control} name={`equipos.${index}.cantidad`} render={({ field }) => (
-                    <FormItem className="w-full md:w-24"><FormLabel>Cantidad</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} min="1" /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <FormField control={form.control} name={`equipos.${index}.accesorios`} render={({ field }) => (
-                    <FormItem className="flex-1"><FormLabel>Accesorios Requeridos</FormLabel><FormControl><Input {...field} placeholder="Ej: Mouse, Adaptador HDMI..." /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
-              <Button type="button" variant="outline" onClick={() => append({ tipo: '', cantidad: 1, accesorios: '' })}>
-                <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
-              </Button>
             </CardContent>
           </Card>
            <Card>
