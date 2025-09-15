@@ -366,7 +366,7 @@ export async function saveRemision(data: RemisionData): Promise<{ id?: string; c
         ...validation.data,
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
-        fechaSolicitud: validation.data.fechaSolicitud ? Timestamp.fromDate(validation.data.fechaSolicitud) : Timestamp.now(),
+        fechaSolicitud: validation.data.fechaSolicitud ? Timestamp.fromDate(new Date(validation.data.fechaSolicitud)) : Timestamp.now(),
       };
 
       const newRemisionRef = doc(collection(db, 'remisiones'));
@@ -752,8 +752,8 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
     const payload = {
       ...validation.data,
       createdAt: Timestamp.now(),
-      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(validation.data.fechaCompra) : null,
-      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(validation.data.fechaGarantia) : null,
+      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
     };
     
     const docRef = await addDoc(collection(db, 'inventario'), payload);
@@ -808,73 +808,6 @@ export async function getUsers(): Promise<UserProfileData[]> {
     }
 }
 
-export async function getUserProfile(uid: string): Promise<UserProfileData | null> {
-    if (!uid) return null;
-    try {
-        const userDocRef = doc(db, 'users', uid);
-        const userDocSnap = await getDoc(userDocRef);
-        if (userDocSnap.exists()) {
-            const data = userDocSnap.data();
-            return {
-                id: userDocSnap.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-            } as UserProfileData;
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching user profile:", error);
-        return null;
-    }
-}
-
-export async function updateUserProfileByAdmin(uid: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
-    if (!uid) return { success: false, error: 'User ID is required.' };
-    const userDocRef = doc(db, 'users', uid);
-    try {
-        await updateDoc(userDocRef, data);
-        revalidatePath(`/admin/users/${uid}`);
-        revalidatePath(`/admin/users/${uid}/edit`);
-        revalidatePath('/admin/users');
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating user profile by admin:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
-    if (!cedula || cedula.trim() === '') {
-        return null;
-    }
-    try {
-        const usersCollection = collection(db, 'users');
-        const q = query(
-            usersCollection,
-            where('documentoIdentidad', '==', cedula.trim()),
-            limit(1)
-        );
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            return null;
-        }
-
-        const userDoc = querySnapshot.docs[0];
-        const data = userDoc.data();
-        
-        return {
-            id: userDoc.id,
-            ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-        } as UserProfileData & { id: string };
-
-    } catch (error) {
-        console.error("Error fetching user by cedula: ", error);
-        return null;
-    }
-}
-
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
     const userDocRef = doc(db, 'users', user.uid);
@@ -911,44 +844,7 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
   }
 }
 
-// Course Progress Actions
-export async function markLessonAsCompleted(userId: string, lessonId: string): Promise<{ success: boolean; error?: string }> {
-    if (!userId || !lessonId) {
-        return { success: false, error: "User ID and Lesson ID are required." };
-    }
-    const userProgressRef = doc(db, 'courseProgress', userId);
-    try {
-        await setDoc(userProgressRef, {
-            completedLessons: arrayUnion(lessonId)
-        }, { merge: true });
-        revalidatePath('/curso-induccion');
-        revalidatePath(`/curso-induccion/${lessonId}`);
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error marking lesson as completed:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function getUserCourseProgress(userId: string): Promise<string[]> {
-    if (!userId) return [];
-    try {
-        const userProgressRef = doc(db, 'courseProgress', userId);
-        const docSnap = await getDoc(userProgressRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data() as UserCourseProgressData;
-            return data.completedLessons || [];
-        }
-        return [];
-    } catch (error) {
-        console.error("Error fetching user course progress:", error);
-        return [];
-    }
-}
-
-
 // Prestamo de Equipos Actions
-
 export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = PrestamoEquipoDataSchema.safeParse(data);
     if (!validation.success) {
@@ -1041,4 +937,39 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
     }
 }
 
-    
+export async function updatePrestamoStatus(
+  id: string,
+  status: PrestamoEquipoData['status'],
+  details?: Partial<Pick<PrestamoEquipoData, 'aprobadoPorNombre' | 'aprobadoPorFirma' | 'entregaFirma' | 'devolucionFirma' | 'devueltoPorNombre' | 'devueltoPorCedula' | 'recibidoPorNombre' | 'recibidoPorFirma' | 'fechaDevolucion' | 'motivoRechazo'>>
+): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'prestamosEquipos', id);
+  try {
+    const updatePayload: any = { status };
+    if (status === 'Aprobado' && details) {
+      updatePayload.aprobadoPorNombre = details.aprobadoPorNombre;
+      updatePayload.aprobadoPorFirma = details.aprobadoPorFirma;
+      updatePayload.fechaAprobacion = Timestamp.now();
+    }
+    if (status === 'Rechazado' && details) {
+      updatePayload.motivoRechazo = details.motivoRechazo;
+    }
+    if (status === 'Entregado' && details) {
+      updatePayload.entregaFirma = details.entregaFirma;
+    }
+    if (status === 'Devuelto' && details) {
+      updatePayload.devolucionFirma = details.devolucionFirma;
+      updatePayload.devueltoPorNombre = details.devueltoPorNombre;
+      updatePayload.devueltoPorCedula = details.devueltoPorCedula;
+      updatePayload.recibidoPorNombre = details.recibidoPorNombre;
+      updatePayload.recibidoPorFirma = details.recibidoPorFirma;
+      updatePayload.fechaDevolucion = Timestamp.now();
+    }
+    await updateDoc(docRef, updatePayload);
+    revalidatePath('/prestamos/historial');
+    revalidatePath(`/prestamos/${id}`);
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating prestamo status:", error);
+    return { error: `Failed to update status. Details: ${error.message}` };
+  }
+}

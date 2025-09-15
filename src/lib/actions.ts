@@ -1365,6 +1365,41 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
     }
 }
 
+export async function updatePrestamoStatus(
+  id: string,
+  status: PrestamoEquipoData['status'],
+  details?: Partial<Pick<PrestamoEquipoData, 'aprobadoPorNombre' | 'aprobadoPorFirma' | 'entregaFirma' | 'devolucionFirma' | 'devueltoPorNombre' | 'devueltoPorCedula' | 'recibidoPorNombre' | 'recibidoPorFirma' | 'fechaDevolucion' | 'motivoRechazo'>>
+): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'prestamosEquipos', id);
+  try {
+    const updatePayload: any = { status };
+    if (status === 'Aprobado' && details) {
+      updatePayload.aprobadoPorNombre = details.aprobadoPorNombre;
+      updatePayload.aprobadoPorFirma = details.aprobadoPorFirma;
+      updatePayload.fechaAprobacion = Timestamp.now();
+    }
+    if (status === 'Rechazado' && details) {
+      updatePayload.motivoRechazo = details.motivoRechazo;
+    }
+    if (status === 'Entregado' && details) {
+      updatePayload.entregaFirma = details.entregaFirma;
+    }
+    if (status === 'Devuelto' && details) {
+      updatePayload.devolucionFirma = details.devolucionFirma;
+      updatePayload.devueltoPorNombre = details.devueltoPorNombre;
+      updatePayload.devueltoPorCedula = details.devueltoPorCedula;
+      updatePayload.recibidoPorNombre = details.recibidoPorNombre;
+      updatePayload.recibidoPorFirma = details.recibidoPorFirma;
+      updatePayload.fechaDevolucion = Timestamp.now();
+    }
+    await updateDoc(docRef, updatePayload);
+    revalidatePath('/prestamos/historial');
+    revalidatePath(`/prestamos/${id}`);
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating prestamo status:", error);
+    return { error: `Failed to update status. Details: ${error.message}` };
+  }
+}
+
     
-
-
