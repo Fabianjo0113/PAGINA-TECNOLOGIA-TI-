@@ -36,7 +36,7 @@ const getReturnStatus = (returnDate: Date): { text: string; color: string; daysL
     if (daysLeft === 0) {
         return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft };
     }
-    if (daysLeft <= 3) {
+    if (daysLeft < 3) { // Changed from <= 3 to < 3
         return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft };
     }
     return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft };
