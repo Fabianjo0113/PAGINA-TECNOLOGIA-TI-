@@ -1,4 +1,3 @@
-
 import { getPrestamoEquipo } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,12 +32,12 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
 
   // Ensure all date fields are converted to ISO strings to be serializable
   const serializablePrestamo = {
-      ...prestamo,
-      fechaSolicitud: prestamo.fechaSolicitud ? new Date(prestamo.fechaSolicitud).toISOString() : '',
-      fechaInicio: prestamo.fechaInicio ? new Date(prestamo.fechaInicio).toISOString() : '',
-      fechaFin: prestamo.fechaFin ? new Date(prestamo.fechaFin).toISOString() : '',
-      fechaAprobacion: prestamo.fechaAprobacion ? new Date(prestamo.fechaAprobacion).toISOString() : undefined,
-      fechaDevolucion: prestamo.fechaDevolucion ? new Date(prestamo.fechaDevolucion).toISOString() : undefined,
+    ...prestamo,
+    fechaSolicitud: prestamo.fechaSolicitud ? new Date(prestamo.fechaSolicitud).toISOString() : undefined,
+    fechaInicio: prestamo.fechaInicio ? new Date(prestamo.fechaInicio).toISOString() : undefined,
+    fechaFin: prestamo.fechaFin ? new Date(prestamo.fechaFin).toISOString() : undefined,
+    fechaAprobacion: prestamo.fechaAprobacion ? new Date(prestamo.fechaAprobacion).toISOString() : undefined,
+    fechaDevolucion: prestamo.fechaDevolucion ? new Date(prestamo.fechaDevolucion).toISOString() : undefined,
   } as unknown as PrestamoEquipoData & { id: string };
 
 
@@ -63,13 +62,19 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
           </div>
           <div className="space-y-4">
             <h4 className="font-semibold">Detalles del Préstamo</h4>
-            <p className="text-sm"><strong>Desde:</strong> {format(new Date(serializablePrestamo.fechaInicio), "PPP", { locale: es })}</p>
-            <p className="text-sm"><strong>Hasta:</strong> {format(new Date(serializablePrestamo.fechaFin), "PPP", { locale: es })}</p>
+            <p className="text-sm"><strong>Desde:</strong> {serializablePrestamo.fechaInicio ? format(new Date(serializablePrestamo.fechaInicio), "PPP", { locale: es }) : 'N/A'}</p>
+            <p className="text-sm"><strong>Hasta:</strong> {serializablePrestamo.fechaFin ? format(new Date(serializablePrestamo.fechaFin), "PPP", { locale: es }) : 'N/A'}</p>
           </div>
           <div className="md:col-span-2 space-y-2">
             <h4 className="font-semibold">Justificación</h4>
             <p className="text-sm text-muted-foreground p-3 border rounded-md bg-muted/50">{serializablePrestamo.justificacion}</p>
           </div>
+           {serializablePrestamo.status === 'Rechazado' && serializablePrestamo.motivoRechazo && (
+              <div className="md:col-span-2 space-y-2">
+                <h4 className="font-semibold text-destructive">Motivo del Rechazo</h4>
+                <p className="text-sm text-destructive-foreground p-3 border rounded-md bg-destructive/10">{serializablePrestamo.motivoRechazo}</p>
+              </div>
+            )}
         </CardContent>
       </Card>
       
