@@ -452,37 +452,25 @@ const PrestamoDispositivoSchema = z.object({
   placa: z.string().optional().default(''),
 });
 
+export const OtrosDispositivosEnum = [
+  'discoExt', 'memoriaUsb', 'teclado', 'mouse', 'diadema', 'camaraWeb',
+  'extension', 'pantalla', 'videobeam', 'convertidor', 'cargador', 'cables', 'bases', 'adaptador', 'otros'
+] as const;
+
 const OtrosDispositivosSchema = z.object({
-  discoExt: z.boolean().default(false),
-  memoriaUsb: z.boolean().default(false),
-  teclado: z.boolean().default(false),
-  mouse: z.boolean().default(false),
-  diadema: z.boolean().default(false),
-  camaraWeb: z.boolean().default(false),
-  extension: z.boolean().default(false),
-  pantalla: z.boolean().default(false),
-  videobeam: z.boolean().default(false),
-  convertidor: z.boolean().default(false),
-  cargador: z.boolean().default(false),
-  cables: z.boolean().default(false),
-  bases: z.boolean().default(false),
-  adaptador: z.boolean().default(false),
-  otros: z.boolean().default(false),
+  ...Object.fromEntries(OtrosDispositivosEnum.map(key => [key, z.boolean().default(false)])),
   cuales: z.string().optional().default(''),
   serial: z.string().optional().default(''),
-});
+}).default({});
+
+export const EscenarioPrestamoEnum = [
+    'reunionConferencia', 'pruebasSeleccion', 'danoRoboSiniestro', 'contingencia', 
+    'eventosExternos', 'prestamosTerceros', 'capacitacion', 'otros', 'viajeComision'
+] as const;
 
 const EscenarioPrestamoSchema = z.object({
-  reunionConferencia: z.boolean().default(false),
-  pruebasSeleccion: z.boolean().default(false),
-  danoRoboSiniestro: z.boolean().default(false),
-  contingencia: z.boolean().default(false),
-  eventosExternos: z.boolean().default(false),
-  prestamosTerceros: z.boolean().default(false),
-  capacitacion: z.boolean().default(false),
-  otros: z.boolean().default(false),
-  viajeComision: z.boolean().default(false),
-});
+  ...Object.fromEntries(EscenarioPrestamoEnum.map(key => [key, z.boolean().default(false)]))
+}).default({});
 
 export const PrestamoEquipoDataSchema = z.object({
   id: z.string().optional(),
@@ -503,14 +491,14 @@ export const PrestamoEquipoDataSchema = z.object({
   tel: z.string().optional().default(''),
   ubicacion: z.string().optional().default(''),
   
-  portatiles: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
-  desktops: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
-  impresoras: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
-  escaneres: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
+  portatiles: z.array(PrestamoDispositivoSchema).optional().default([]),
+  desktops: z.array(PrestamoDispositivoSchema).optional().default([]),
+  impresoras: z.array(PrestamoDispositivoSchema).optional().default([]),
+  escaneres: z.array(PrestamoDispositivoSchema).optional().default([]),
   
-  otrosDispositivos: OtrosDispositivosSchema.optional().default({}),
+  otrosDispositivos: OtrosDispositivosSchema,
   
-  escenarioPrestamo: EscenarioPrestamoSchema.optional().default({}),
+  escenarioPrestamo: EscenarioPrestamoSchema,
   
   observacionesPrestamo: z.string().optional().default(''),
   observacionesDevolucion: z.string().optional().default(''),
@@ -527,6 +515,19 @@ export const PrestamoEquipoDataSchema = z.object({
   }).optional(),
 
   status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Entregado', 'Devuelto']).default('Pendiente'),
+  motivoRechazo: z.string().optional(),
+  aprobadoPorNombre: z.string().optional(),
+  aprobadoPorFirma: z.string().optional(),
+  fechaAprobacion: z.union([z.date(), z.string()]).optional().nullable(),
+  entregaFirma: z.string().optional(),
+  devueltoPorNombre: z.string().optional(),
+  devueltoPorCedula: z.string().optional(),
+  devolucionFirma: z.string().optional(),
+  recibidoPorNombre: z.string().optional(),
+  recibidoPorFirma: z.string().optional(),
+  equipoEntregadoSerial: z.string().optional(),
+  observacionesEntrega: z.string().optional(),
+
 }).refine(data => !data.fechaPrestamo || !data.fechaDevolucion || new Date(data.fechaDevolucion) >= new Date(data.fechaPrestamo), {
   message: "La fecha de devolución no puede ser anterior a la fecha de préstamo.",
   path: ["fechaDevolucion"],

@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { PrestamoEquipoDataSchema, type PrestamoEquipoData } from '@/lib/schema';
+import { PrestamoEquipoDataSchema, type PrestamoEquipoData, OtrosDispositivosEnum, EscenarioPrestamoEnum } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { savePrestamoEquipo, getUserProfile } from '@/lib/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const defaultFormValues: Partial<PrestamoEquipoData> = {
   fechaPrestamo: new Date(),
@@ -35,6 +36,7 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   ubicacion: '',
   casoZonaTic: '',
   observacionesPrestamo: '',
+  observacionesDevolucion: '',
   portatiles: [],
   desktops: [],
   impresoras: [],
@@ -55,7 +57,7 @@ const DeviceSection = ({ control, name, title, readOnly }: { control: any, name:
     });
 
     return (
-        <div className="space-y-2 border-t pt-4">
+        <div className="space-y-2 pt-4">
             <h4 className="font-semibold">{title}</h4>
             {fields.map((item, index) => (
                 <div key={item.id} className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end border p-2 rounded-md relative">
@@ -232,12 +234,54 @@ export default function SolicitudPrestamoPage() {
                 )} />
               </div>
             </CardContent>
-          </Card>
+           </Card>
+           
+           <Card>
+             <CardHeader>
+                <CardTitle>Otros Dispositivos y Escenario</CardTitle>
+             </CardHeader>
+             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <FormLabel>Otros Dispositivos</FormLabel>
+                   <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2 p-4 border rounded-md">
+                      {OtrosDispositivosEnum.map((item) => (
+                        <FormField key={item} control={form.control} name={`otrosDispositivos.${item}`} render={({ field }) => (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                <FormLabel className="font-normal capitalize text-sm">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
+                            </FormItem>
+                        )} />
+                      ))}
+                   </div>
+                   <div className="grid grid-cols-2 gap-4 mt-2">
+                       <FormField control={form.control} name="otrosDispositivos.cuales" render={({ field }) => (<FormItem><FormLabel className="text-xs">Cuáles (Otros)</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                       <FormField control={form.control} name="otrosDispositivos.serial" render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial (Otros)</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
+                   </div>
+                </div>
+                 <div>
+                  <FormLabel>Escenario del Préstamo</FormLabel>
+                   <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-2 p-4 border rounded-md">
+                      {EscenarioPrestamoEnum.map((item) => (
+                        <FormField key={item} control={form.control} name={`escenarioPrestamo.${item}`} render={({ field }) => (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                <FormLabel className="font-normal capitalize text-sm">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
+                            </FormItem>
+                        )} />
+                      ))}
+                   </div>
+                </div>
+             </CardContent>
+           </Card>
+
            <Card>
                 <CardHeader><CardTitle>Observaciones</CardTitle></CardHeader>
-                <CardContent>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                      <FormField control={form.control} name="observacionesPrestamo" render={({ field }) => (
                         <FormItem><FormLabel>Observaciones de Préstamo</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Describe el motivo del préstamo y cualquier otra observación relevante..." /></FormControl><FormMessage /></FormItem>
+                      )} />
+                      <FormField control={form.control} name="observacionesDevolucion" render={({ field }) => (
+                        <FormItem><FormLabel>Observaciones de Devolución</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Este campo se llena al momento de la devolución..." /></FormControl><FormMessage /></FormItem>
                       )} />
                 </CardContent>
            </Card>
