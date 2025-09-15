@@ -32,6 +32,13 @@ export default function RootLayout({
   const publicRoutes = ['/login', '/signup', '/forgot-password'];
   const isPublicRoute = publicRoutes.includes(pathname);
   const isHomePage = pathname === '/';
+  
+  // Define routes that should NOT use the main AppShell
+  const noShellRoutes = [
+    '/curso-induccion',
+    '/tutoriales',
+  ];
+  const isNoShellRoute = noShellRoutes.some(route => pathname.startsWith(route));
 
   if (loading) {
       return (
@@ -45,7 +52,7 @@ export default function RootLayout({
       );
   }
 
-  const shouldShowAppShell = !isPublicRoute && !isHomePage;
+  const shouldShowAppShell = !isPublicRoute && !isHomePage && !isNoShellRoute;
 
   return (
     <html lang="es">
