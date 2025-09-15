@@ -445,4 +445,46 @@ export const UserCourseProgressSchema = z.object({
 });
 export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;
 
+export const EquipoPrestamoItemSchema = z.object({
+  tipo: z.string().min(1, "El tipo de equipo es requerido."),
+  cantidad: z.coerce.number().int().min(1, "La cantidad debe ser al menos 1."),
+  accesorios: z.string().optional().default(''),
+});
+export type EquipoPrestamoItem = z.infer<typeof EquipoPrestamoItemSchema>;
+
+export const PrestamoEquipoDataSchema = z.object({
+  id: z.string().optional(),
+  consecutivo: z.string().optional(),
+  fechaSolicitud: z.union([z.date(), z.string()]),
+  
+  // Solicitante
+  solicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido."),
+  solicitanteCedula: z.string().min(1, "La cédula del solicitante es requerida."),
+  solicitanteCargo: z.string().min(1, "El cargo del solicitante es requerido."),
+  
+  // Préstamo
+  fechaInicio: z.union([z.date(), z.string()]),
+  fechaFin: z.union([z.date(), z.string()]),
+  justificacion: z.string().min(10, "La justificación es requerida y debe tener al menos 10 caracteres."),
+  
+  // Equipos
+  equipos: z.array(EquipoPrestamoItemSchema).min(1, "Debe solicitar al menos un equipo."),
+  
+  // Estado y Aprobación
+  status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Entregado', 'Devuelto']).default('Pendiente'),
+  aprobadoPorNombre: z.string().optional(),
+  aprobadoPorFirma: z.string().optional(),
+  fechaAprobacion: z.union([z.date(), z.string()]).optional(),
+  motivoRechazo: z.string().optional(),
+  
+  // Entrega y Devolución (Firmas)
+  entregaFirma: z.string().optional(),
+  devolucionFirma: z.string().optional(),
+
+  observaciones: z.string().optional().default(''),
+}).refine(data => new Date(data.fechaFin) >= new Date(data.fechaInicio), {
+  message: "La fecha de finalización no puede ser anterior a la fecha de inicio.",
+  path: ["fechaFin"],
+});
+export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   

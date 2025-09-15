@@ -44,6 +44,14 @@ const navConfig = [
       { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List, admin: true },
     ]
   },
+   {
+    label: 'Préstamo de Equipos',
+    icon: Package,
+    subItems: [
+      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
+      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
+    ]
+  },
   {
     label: 'Remisiones',
     icon: Truck,
