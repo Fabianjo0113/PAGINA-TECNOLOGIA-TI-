@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 interface PrestamoPreviewProps {
   data: Partial<PrestamoEquipoData>;
@@ -28,17 +29,23 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
             }).filter(Boolean);
 
         return (
-            <div>
+            <div className="space-y-1">
                 <h4 className="font-semibold text-center mb-1">{title}</h4>
                 <div className="flex flex-wrap gap-x-2">
-                    {selectedItems.join(' ')}
+                    {selectedItems.map((item, index) => <span key={index}>{item}</span>)}
                 </div>
+                 {(items.cuales || items.serial) && (
+                    <div className="mt-1 text-xxs grid grid-cols-2 gap-x-2">
+                        {items.cuales && <p><span className="font-bold">Cuales:</span> {items.cuales}</p>}
+                        {items.serial && <p><span className="font-bold">Serial:</span> {items.serial}</p>}
+                    </div>
+                )}
             </div>
         );
     };
-
+    
     const renderDeviceTable = () => {
-        const validDevices = data.equipos?.filter(d => d.tipo && d.cantidad > 0) || [];
+        const validDevices = data.equipos?.filter(d => d.selected) || [];
         if (validDevices.length === 0) return null;
 
         return (
@@ -109,10 +116,6 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
         <div className="mt-1 grid grid-cols-2 gap-2">
             <div className="space-y-1">
               {renderCheckboxList("Otros Dispositivos", data.otrosDispositivos)}
-              <div className="mt-1 text-xxs grid grid-cols-2 gap-x-2">
-                  <p><span className="font-bold">Cuales:</span> {data.otrosDispositivos?.cuales}</p>
-                  <p><span className="font-bold">Serial:</span> {data.otrosDispositivos?.serial}</p>
-              </div>
             </div>
              <div>
               {renderCheckboxList("Escenario del Préstamo", data.escenarioPrestamo)}

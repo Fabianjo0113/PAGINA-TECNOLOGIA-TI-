@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PrestamoEquipoDataSchema, type PrestamoEquipoData, OtrosDispositivosEnum, EscenarioPrestamoEnum } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, PlusCircle, Save, Trash2, Loader2 } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Laptop, Monitor, Printer, Scan, Projector, Phone } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { savePrestamoEquipo, getUserProfile } from '@/lib/actions';
+import { savePrestamoEquipo, getUserProfile } from '@/app/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -47,7 +47,15 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   status: 'Pendiente',
 };
 
-const equipoTipos = ["Portátil", "Desktop", "Impresora", "Escaner", "Video Beam", "Teléfono IP"];
+const equipoTipos = [
+    { id: "Portátil", label: "Portátil", icon: Laptop },
+    { id: "Desktop", label: "Desktop", icon: Monitor },
+    { id: "Impresora", label: "Impresora", icon: Printer },
+    { id: "Escaner", label: "Escaner", icon: Scan },
+    { id: "Video Beam", label: "Video Beam", icon: Projector },
+    { id: "Teléfono IP", label: "Teléfono IP", icon: Phone }
+] as const;
+
 
 export default function SolicitudPrestamoPage() {
   const { toast } = useToast();
@@ -57,10 +65,13 @@ export default function SolicitudPrestamoPage() {
 
   const form = useForm<PrestamoEquipoData>({
     resolver: zodResolver(PrestamoEquipoDataSchema),
-    defaultValues: defaultFormValues,
+    defaultValues: {
+        ...defaultFormValues,
+        equipos: equipoTipos.map(eq => ({ tipo: eq.id, selected: false, cantidad: 1, accesorios: '' })),
+    },
   });
   
-  const { fields, append, remove } = useFieldArray({
+  const { fields, update } = useFieldArray({
     control: form.control,
     name: "equipos",
   });
@@ -87,7 +98,24 @@ export default function SolicitudPrestamoPage() {
 
   const onSubmit = async (data: PrestamoEquipoData) => {
     setIsLoading(true);
-    const result = await savePrestamoEquipo(data);
+    
+    // Filtrar solo los equipos seleccionados antes de enviar
+    const dataToSubmit = {
+        ...data,
+        equipos: data.equipos.filter(eq => eq.selected),
+    };
+
+    if (dataToSubmit.equipos.length === 0) {
+        toast({
+            title: "Error de validación",
+            description: "Debe seleccionar al menos un equipo para solicitar.",
+            variant: "destructive",
+        });
+        setIsLoading(false);
+        return;
+    }
+    
+    const result = await savePrestamoEquipo(dataToSubmit);
     setIsLoading(false);
 
     if (result.id) {
@@ -162,52 +190,63 @@ export default function SolicitudPrestamoPage() {
             </CardContent>
           </Card>
           
-           <Card>
-            <CardHeader>
-                <CardTitle>Equipos Solicitados</CardTitle>
-                <CardDescription>Detalla los equipos que necesitas para el préstamo.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                 {fields.map((item, index) => (
-                    <div key={item.id} className="grid grid-cols-12 gap-x-4 gap-y-2 items-end border p-4 rounded-md relative">
-                        <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (
-                            <FormItem className="col-span-12 sm:col-span-4">
-                                <FormLabel>Tipo de Equipo</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
-                                    <SelectContent>
-                                        {equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name={`equipos.${index}.cantidad`} render={({ field }) => (
-                            <FormItem className="col-span-6 sm:col-span-2">
-                                <FormLabel>Cantidad</FormLabel>
-                                <FormControl><Input type="number" min={1} {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <FormField control={form.control} name={`equipos.${index}.accesorios`} render={({ field }) => (
-                            <FormItem className="col-span-6 sm:col-span-6">
-                                <FormLabel>Accesorios (Opcional)</FormLabel>
-                                <FormControl><Input {...field} placeholder="Ej: Cargador, Guaya, Mouse..." /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )} />
-                        <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-6 w-6" onClick={() => remove(index)}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Equipos Solicitados</CardTitle>
+                    <CardDescription>Selecciona los equipos que necesitas y especifica la cantidad.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {fields.map((item, index) => {
+                            const Icon = equipoTipos.find(eq => eq.id === item.tipo)?.icon || Laptop;
+                            return (
+                                <div key={item.id} className={cn("border rounded-lg transition-all", form.watch(`equipos.${index}.selected`) ? 'border-primary shadow-lg' : 'border-border')}>
+                                    <FormField
+                                        control={form.control}
+                                        name={`equipos.${index}.selected`}
+                                        render={({ field }) => (
+                                            <FormItem className="flex flex-row items-center justify-between p-3 cursor-pointer">
+                                                <div className="flex items-center gap-2">
+                                                    <Icon className="h-5 w-5 text-muted-foreground" />
+                                                    <FormLabel className="font-medium cursor-pointer">{item.tipo}</FormLabel>
+                                                </div>
+                                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                            </FormItem>
+                                        )}
+                                    />
+                                    {form.watch(`equipos.${index}.selected`) && (
+                                        <div className="p-3 border-t bg-muted/50 space-y-2">
+                                             <FormField
+                                                control={form.control}
+                                                name={`equipos.${index}.cantidad`}
+                                                render={({ field }) => (
+                                                    <FormItem className="space-y-1">
+                                                        <FormLabel className="text-xs">Cantidad</FormLabel>
+                                                        <FormControl><Input type="number" min={1} {...field} className="h-8" /></FormControl>
+                                                    </FormItem>
+                                                )}
+                                            />
+                                             <FormField
+                                                control={form.control}
+                                                name={`equipos.${index}.accesorios`}
+                                                render={({ field }) => (
+                                                    <FormItem className="space-y-1">
+                                                        <FormLabel className="text-xs">Accesorios (Opcional)</FormLabel>
+                                                        <FormControl><Input {...field} className="h-8" placeholder="Ej: Cargador, Guaya..." /></FormControl>
+                                                    </FormItem>
+                                                )}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
-                ))}
-                <Button type="button" variant="outline" onClick={() => append({ tipo: '', cantidad: 1, accesorios: '' })}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
-                </Button>
-            </CardContent>
-           </Card>
+                </CardContent>
+            </Card>
 
-          <Card>
+
+           <Card>
             <CardHeader>
               <CardTitle>Detalles del Préstamo</CardTitle>
             </CardHeader>

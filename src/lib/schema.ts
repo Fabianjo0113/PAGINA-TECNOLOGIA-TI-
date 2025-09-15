@@ -493,7 +493,12 @@ export const PrestamoEquipoDataSchema = z.object({
   piso: z.string().optional().default(''),
   tel: z.string().optional().default(''),
   
-  equipos: z.array(z.object({ tipo: z.string(), cantidad: z.coerce.number().min(1).default(1), accesorios: z.string().optional() })).optional().default([]),
+  equipos: z.array(z.object({ 
+    tipo: z.string(), 
+    selected: z.boolean(),
+    cantidad: z.coerce.number().min(1).default(1), 
+    accesorios: z.string().optional().default('') 
+  })).default([]),
   
   otrosDispositivos: OtrosDispositivosSchema,
   escenarioPrestamo: EscenarioPrestamoSchema,
