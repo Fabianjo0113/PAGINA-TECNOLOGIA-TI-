@@ -41,7 +41,8 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
       fechaFin: prestamo.fechaFin ? new Date(prestamo.fechaFin).toISOString() : '',
       fechaAprobacion: prestamo.fechaAprobacion ? new Date(prestamo.fechaAprobacion).toISOString() : undefined,
       fechaDevolucion: prestamo.fechaDevolucion ? new Date(prestamo.fechaDevolucion).toISOString() : undefined,
-  } as PrestamoEquipoData & { id: string };
+  } as unknown as PrestamoEquipoData & { id: string };
+
 
   return (
     <div className="space-y-6">
