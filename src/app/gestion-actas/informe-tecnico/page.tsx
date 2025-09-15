@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { type InformeTecnicoData } from "@/lib/schema";
-import { saveInformeTecnico } from "@/app/actions";
+import { saveInformeTecnico } from "@/lib/actions";
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
 
 export default function CreateInformeTecnicoPage() {

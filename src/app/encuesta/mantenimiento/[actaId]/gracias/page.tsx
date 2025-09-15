@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, notFound, useRouter } from 'next/navigation';
-import { getSatisfaccionMantenimiento } from '@/app/actions';
+import { getSatisfaccionMantenimiento } from '@/lib/actions';
 import type { SatisfaccionMantenimientoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -113,4 +113,3 @@ export default function GraciasPage() {
         </div>
     );
 }
-

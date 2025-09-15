@@ -11,6 +11,7 @@ import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays, parse as dateFnsParse } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import { createEvents } from 'ics';
 
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -495,6 +496,20 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
     return null;
   }
 }
+
+export async function updateRemision(id: string, data: Partial<RemisionData>): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'remisiones', id);
+  try {
+      await updateDoc(docRef, data);
+      revalidatePath(`/remisiones/historial`);
+      revalidatePath(`/remisiones/${id}`);
+      return { success: true };
+  } catch (error: any) {
+      console.error("Error updating remision:", error);
+      return { success: false, error: error.message };
+  }
+}
+
 
 // e-lab Product Actions
 
@@ -1402,4 +1417,480 @@ export async function updatePrestamoStatus(
   }
 }
 
+// Telepresencia Actions
+
+export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; error?: string, conflictError?: boolean, conflictingEvent?: Evento }> {
+  const validation = TelepresenciaEventSchema.safeParse(data);
+  if (!validation.success) {
+    return { success: false, error: validation.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ') };
+  }
+  const { start, end, rooms } = validation.data;
+
+  // Check for conflicts
+  const eventsCollection = collection(db, 'telepresencia');
+  const q = query(eventsCollection, 
+    where('rooms', 'array-contains-any', rooms),
+    where('end', '>', Timestamp.fromDate(start)) // Efficiently filter potential conflicts
+  );
+  
+  const querySnapshot = await getDocs(q);
+  const conflictingEvent = querySnapshot.docs.find(doc => {
+      const event = doc.data() as TelepresenciaEventData;
+      const eventStart = new Date(event.start);
+      const eventEnd = new Date(event.end);
+      // Check for overlap: (StartA < EndB) and (EndA > StartB)
+      return start < eventEnd && end > eventStart;
+  });
+
+  if (conflictingEvent) {
+    const conflictData = conflictingEvent.data() as TelepresenciaEventData;
+    return { 
+        success: false, 
+        error: `Conflicto de horario. La sala ya está reservada para "${conflictData.title}" en ese horario.`,
+        conflictError: true,
+        conflictingEvent: { 
+            ...conflictData,
+            id: conflictingEvent.id, 
+            start: conflictData.start, 
+            end: conflictData.end 
+        } as unknown as Evento
+    };
+  }
+
+  try {
+    const payload = { ...validation.data, createdAt: Timestamp.now() };
+    await addDoc(eventsCollection, payload);
+    revalidatePath('/utilidades/telepresencia');
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+
+export async function getTelepresenciaEvents(): Promise<(TelepresenciaEventData & { id: string })[]> {
+  try {
+    const q = query(collection(db, 'telepresencia'), orderBy('start', 'asc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            id: doc.id,
+            ...data,
+            start: (data.start as Timestamp).toDate(),
+            end: (data.end as Timestamp).toDate(),
+        } as TelepresenciaEventData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching telepresencia events:", error);
+    return [];
+  }
+}
+
+export async function updateTelepresenciaEvent(id: string, data: Partial<TelepresenciaEventData>): Promise<{ success: boolean; error?: string }> {
+    try {
+        const docRef = doc(db, 'telepresencia', id);
+        await updateDoc(docRef, data);
+        revalidatePath('/utilidades/telepresencia');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function deleteTelepresenciaEvent(id: string): Promise<{ success: boolean; error?: string }> {
+    try {
+        const docRef = doc(db, 'telepresencia', id);
+        await deleteDoc(docRef);
+        revalidatePath('/utilidades/telepresencia');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function generateIcsFile(event: TelepresenciaEventData): Promise<{ value: string | null; error: string | null }> {
+  const start = new Date(event.start);
+  const end = new Date(event.end);
+  const startArray: [number, number, number, number, number] = [start.getFullYear(), start.getMonth() + 1, start.getDate(), start.getHours(), start.getMinutes()];
+  const endArray: [number, number, number, number, number] = [end.getFullYear(), end.getMonth() + 1, end.getDate(), end.getHours(), end.getMinutes()];
+
+  const eventDetails = {
+    title: event.title,
+    description: event.observation || '',
+    start: startArray,
+    end: endArray,
+    location: event.rooms.join(', '),
+    organizer: { name: 'Mutual Ser', email: event.user },
+  };
+
+  return new Promise((resolve) => {
+    createEvents([eventDetails], (error, value) => {
+      if (error) {
+        console.error(error);
+        resolve({ error: "No se pudo generar el archivo .ics", value: null });
+        return;
+      }
+      resolve({ value, error: null });
+    });
+  });
+}
+
+
+// SATISFACCION ENCUESTA
+export async function saveSatisfaccionMantenimiento(data: SatisfaccionMantenimientoData): Promise<{ success: boolean, id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = SatisfaccionMantenimientoSchema.safeParse(data);
+  if (!validation.success) {
+    return { success: false, error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const actaRef = doc(db, 'actas', data.actaId);
+  const surveyRef = doc(collection(db, 'encuestasSatisfaccion'));
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const actaDoc = await transaction.get(actaRef);
+      if (!actaDoc.exists() || actaDoc.data().encuestaCompletada) {
+        throw new Error("Acta no encontrada o la encuesta ya ha sido completada.");
+      }
+
+      transaction.set(surveyRef, { ...validation.data, fechaCreacion: Timestamp.now() });
+      transaction.update(actaRef, { encuestaCompletada: true });
+    });
     
+    revalidatePath(`/encuesta/mantenimiento/${data.actaId}`);
+    revalidatePath('/admin/reportes/encuestas-satisfaccion');
+    return { success: true, id: surveyRef.id };
+  } catch (error: any) {
+    console.error("Error saving satisfaction survey:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function getSatisfaccionSurveys(): Promise<(SatisfaccionMantenimientoData & { id: string })[]> {
+  try {
+    const surveysCollection = collection(db, 'encuestasSatisfaccion');
+    const q = query(surveysCollection, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as SatisfaccionMantenimientoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching satisfaction surveys: ", error);
+    return [];
+  }
+}
+
+export async function getSatisfaccionMantenimiento(actaId: string): Promise<SatisfaccionMantenimientoData | null> {
+    const q = query(collection(db, 'encuestasSatisfaccion'), where('actaId', '==', actaId), limit(1));
+    try {
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) {
+            return null;
+        }
+        const doc = querySnapshot.docs[0];
+        const data = doc.data();
+        return {
+            ...data,
+            fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        } as SatisfaccionMantenimientoData;
+    } catch (error) {
+        console.error("Error fetching satisfaction survey by actaId: ", error);
+        return null;
+    }
+}
+
+// CRONOGRAMA DE MANTENIMIENTO
+export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]): Promise<{ success: boolean; error?: string; count?: number }> {
+    const batch = writeBatch(db);
+    let count = 0;
+
+    tasks.forEach(task => {
+        const validation = MantenimientoProgramadoSchema.omit({ id: true, createdAt: true }).safeParse(task);
+        if (validation.success) {
+            const docRef = doc(collection(db, 'mantenimientosProgramados'));
+            batch.set(docRef, { ...validation.data, createdAt: Timestamp.now() });
+            count++;
+        } else {
+            console.warn("Skipping invalid task data:", validation.error);
+        }
+    });
+
+    try {
+        await batch.commit();
+        revalidatePath('/mantenimiento/cronograma');
+        return { success: true, count };
+    } catch (error: any) {
+        console.error("Error saving maintenance batch:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
+    try {
+        const q = query(collection(db, 'mantenimientosProgramados'), orderBy('date', 'asc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                date: (data.date as Timestamp).toDate(),
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as MantenimientoProgramadoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching scheduled maintenances:", error);
+        return [];
+    }
+}
+
+export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean, error?: string }> {
+    try {
+        const docRef = doc(db, 'mantenimientosProgramados', id);
+        await updateDoc(docRef, data);
+        revalidatePath('/mantenimiento/cronograma');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating scheduled maintenance:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function deleteMantenimientoProgramado(id: string): Promise<{ success: boolean, error?: string }> {
+    try {
+        const docRef = doc(db, 'mantenimientosProgramados', id);
+        await deleteDoc(docRef);
+        revalidatePath('/mantenimiento/cronograma');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error deleting scheduled maintenance:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+    const validation = InformeTecnicoDataSchema.safeParse(data);
+    if (!validation.success) {
+        return { error: "Validation failed", issues: validation.error.issues };
+    }
+
+    const counterRef = doc(db, 'counters', 'informesTecnicosConsecutivo');
+    let consecutivoFormattedForToast = 'N/A';
+
+    try {
+        const newInformeId = await runTransaction(db, async (transaction) => {
+            const counterSnap = await transaction.get(counterRef);
+            let nextValue = 1;
+            if (counterSnap.exists()) {
+                nextValue = (counterSnap.data().currentValue || 0) + 1;
+            }
+
+            const consecutivo = `INF-TEC-${String(nextValue).padStart(5, '0')}`;
+            consecutivoFormattedForToast = consecutivo;
+
+            const payload = {
+                ...validation.data,
+                consecutivo: consecutivo,
+                fechaCreacion: Timestamp.now(),
+            };
+
+            const newInformeRef = doc(collection(db, 'informesTecnicos'));
+            transaction.set(newInformeRef, payload);
+
+            if (counterSnap.exists()) {
+                transaction.update(counterRef, { currentValue: nextValue });
+            } else {
+                transaction.set(counterRef, { currentValue: nextValue });
+            }
+
+            return newInformeRef.id;
+        });
+
+        revalidatePath('/gestion-actas/informe-tecnico/historial');
+        return { id: newInformeId, consecutivoPlaceholder: consecutivoFormattedForToast };
+
+    } catch (error: any) {
+        console.error("Error saving informe tecnico:", error);
+        return { error: `Failed to save informe. Details: ${error.message}` };
+    }
+}
+
+export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id: string })[]> {
+  try {
+    const collectionRef = collection(db, 'informesTecnicos');
+    const q = query(collectionRef, orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
+        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as InformeTecnicoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching informes tecnicos: ", error);
+    return [];
+  }
+}
+
+export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'informesTecnicos', id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        fechaInforme: (data.fechaInforme as Timestamp)?.toDate(),
+        fechaEntregaEquipo: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaHoraEvento: (data.fechaHoraEvento as Timestamp)?.toDate(),
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as InformeTecnicoData & { id: string };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching informe tecnico: ", error);
+    return null;
+  }
+}
+
+
+export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = ViaticosDataSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const counterRef = doc(db, 'counters', 'viaticosConsecutivo');
+  let consecutivoPlaceholder = 'N/A';
+
+  try {
+    const newViaticoId = await runTransaction(db, async (transaction) => {
+      const counterSnap = await transaction.get(counterRef);
+      let nextValue = 1;
+      if (counterSnap.exists()) {
+        nextValue = (counterSnap.data().currentValue || 0) + 1;
+      }
+      const consecutivo = `VIAT-${String(nextValue).padStart(5, '0')}`;
+      consecutivoPlaceholder = consecutivo;
+      
+      const payload = {
+        ...validation.data,
+        consecutivo: consecutivo,
+        fecha: Timestamp.fromDate(new Date(validation.data.fecha!)),
+        fechaCreacion: Timestamp.now(),
+        items: validation.data.items.map(item => ({
+          ...item,
+          fechaSalida: item.fechaSalida ? Timestamp.fromDate(new Date(item.fechaSalida)) : null,
+          fechaRetorno: item.fechaRetorno ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null,
+        }))
+      };
+      
+      const newViaticoRef = doc(collection(db, 'viaticos'));
+      transaction.set(newViaticoRef, payload);
+      
+      if (counterSnap.exists()) {
+        transaction.update(counterRef, { currentValue: nextValue });
+      } else {
+        transaction.set(counterRef, { currentValue: nextValue });
+      }
+      
+      return newViaticoRef.id;
+    });
+
+    revalidatePath('/financiera/viaticos/historial');
+    revalidatePath(`/financiera/viaticos/${newViaticoId}`);
+    return { id: newViaticoId, consecutivoPlaceholder };
+
+  } catch (error: any) {
+    console.error("Error saving viatico:", error);
+    return { error: `Failed to save viatico. Details: ${error.message}` };
+  }
+}
+
+export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> {
+  try {
+    const q = query(collection(db, 'viaticos'), orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fecha: (data.fecha as Timestamp)?.toDate(),
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        items: (data.items || []).map((item: any) => ({
+          ...item,
+          fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
+          fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
+        })),
+      } as ViaticosData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching viaticos:", error);
+    return [];
+  }
+}
+
+export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'viaticos', id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        fecha: (data.fecha as Timestamp)?.toDate(),
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        items: (data.items || []).map((item: any) => ({
+          ...item,
+          fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
+          fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
+        })),
+      } as ViaticosData & { id: string };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching viatico:", error);
+    return null;
+  }
+}
+
+export async function updateViaticoStatus(
+  id: string,
+  status: ViaticosData['status'],
+  autorizaNombre: string,
+  autorizaFirma: string,
+  rejectionReason?: string
+): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'viaticos', id);
+  try {
+    const payload: any = { status };
+    if (status === 'Aprobado') {
+      payload.firmaAutorizaNombre = autorizaNombre;
+      payload.firmaAutorizaFirma = autorizaFirma;
+    }
+    if (status === 'Rechazado') {
+      payload.rejectionReason = rejectionReason;
+    }
+    await updateDoc(docRef, payload);
+    revalidatePath('/financiera/viaticos/historial');
+    revalidatePath(`/financiera/viaticos/${id}`);
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating viatico status:", error);
+    return { error: `Failed to update status. Details: ${error.message}` };
+  }
+}

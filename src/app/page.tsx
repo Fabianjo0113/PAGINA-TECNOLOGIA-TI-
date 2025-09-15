@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings, Phone, Package } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile } from '@/app/actions';
+import { getUserProfile } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TeamMembersCard } from '@/components/team-members-card';

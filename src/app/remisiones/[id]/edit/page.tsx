@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getRemision, updateRemision } from '@/app/actions'; 
+import { getRemision, updateRemision } from '@/lib/actions'; 
 import { RemisionForm } from '@/components/remision-form';
 import type { RemisionData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -53,9 +53,6 @@ export default function EditRemisionPage() {
         description: result.error || "No se pudo actualizar la remisión.",
         variant: "destructive",
       });
-      if (result.issues) {
-        console.error("Validation Issues for Remision:", result.issues);
-      }
     }
   };
   

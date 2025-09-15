@@ -1,5 +1,5 @@
 
-import { getInformeTecnico } from '@/app/actions';
+import { getInformeTecnico } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import { InformeTecnicoView } from '@/components/informe-tecnico-view';
 

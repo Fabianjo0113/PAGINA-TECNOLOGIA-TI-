@@ -6,7 +6,7 @@ import type { InventarioEquipoData } from '@/lib/schema';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
-import { saveInventarioEquipo } from '@/app/actions';
+import { saveInventarioEquipo } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getInventarioEquipo, updateInventarioEquipo } from '@/app/actions';
+import { getInventarioEquipo, updateInventarioEquipo } from '@/lib/actions';
 import { InventarioEquipoForm } from '@/components/inventario-equipo-form';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";

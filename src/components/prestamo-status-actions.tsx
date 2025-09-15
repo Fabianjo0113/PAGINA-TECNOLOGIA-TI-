@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { updatePrestamoStatus } from '@/app/actions';
+import { updatePrestamoStatus, getUserProfile } from '@/lib/actions';
 import type { PrestamoEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -55,9 +55,17 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
   const { toast } = useToast();
   
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => setUser(currentUser));
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+        setUser(currentUser);
+        if (currentUser) {
+            const profile = await getUserProfile(currentUser.uid);
+            if(profile && (dialogContent === 'approve' || dialogContent === 'return')) {
+                setNombre(profile.displayName || currentUser.displayName || '');
+            }
+        }
+    });
     return () => unsubscribe();
-  }, []);
+  }, [dialogContent]);
 
   const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === 'soporteti.mutualser@gmail.com', [user]);
 

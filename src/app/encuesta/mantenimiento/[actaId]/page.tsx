@@ -6,7 +6,7 @@ import { useParams, useRouter, notFound } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData } from '@/lib/schema';
-import { getActa, saveSatisfaccionMantenimiento } from '@/app/actions';
+import { getActa, saveSatisfaccionMantenimiento } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -179,4 +179,3 @@ export default function EncuestaPage() {
         </div>
     );
 }
-

@@ -263,9 +263,3 @@ export default function MantenimientoSearchPage() {
         </div>
     );
 }
-
-    
-
-    
-
-

@@ -18,7 +18,7 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { savePrestamoEquipo, getUserProfile } from '@/app/actions';
+import { savePrestamoEquipo, getUserProfile } from '@/lib/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 

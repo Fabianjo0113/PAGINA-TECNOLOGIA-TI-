@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { getUserProfile, updateUserProfileByAdmin } from '@/app/actions';
+import { getUserProfile, updateUserProfileByAdmin } from '@/lib/actions';
 import type { UserProfileData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams, notFound } from 'next/navigation';

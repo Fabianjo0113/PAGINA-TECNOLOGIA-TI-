@@ -1,5 +1,5 @@
 
-import { getPrestamoEquipo } from '@/app/actions';
+import { getPrestamoEquipo } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { format } from 'date-fns';

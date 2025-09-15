@@ -1,5 +1,5 @@
 
-import { getUsers } from '@/app/actions';
+import { getUsers } from '@/lib/actions';
 import type { UserProfileData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
