@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight, Package } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -228,6 +228,13 @@ const projectPoints: ProjectPoint[] = [
   }
 ];
 
+const presentationCards = [
+    { title: "Flujo de Proceso de Mantenimiento", href: "/actas/flujo", description: "Diagrama de flujo que detalla el ciclo de vida de un acta de mantenimiento." },
+    { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
+    { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
+    { title: "App de Préstamo de Equipos", href: "/presentacion/prestamo-equipo", description: "Propuesta de valor para la nueva aplicación de gestión de préstamos." },
+];
+
 export default function GeneralPresentationPage() {
     const [activeIndex, setActiveIndex] = useState(0);
 
@@ -243,10 +250,37 @@ export default function GeneralPresentationPage() {
 
     return (
         <div className="w-full space-y-6">
-            <header className="space-y-1 pb-4 border-b">
-                <h1 className="text-3xl font-bold tracking-tight text-primary">Informe de Proyecto</h1>
-                <p className="text-lg text-muted-foreground">Portal de Gestión Integral de TI - Mutual Ser.</p>
+             <header
+                className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
+                style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+            >
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+                <div className="relative z-10 text-center">
+                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+                       Centro de Presentaciones
+                    </h1>
+                </div>
             </header>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {presentationCards.map((card) => (
+                    <Link key={card.href} href={card.href}>
+                        <Card className="hover:bg-muted/50 transition-colors h-full">
+                            <CardHeader>
+                                <CardTitle>{card.title}</CardTitle>
+                                <CardDescription>{card.description}</CardDescription>
+                            </CardHeader>
+                        </Card>
+                    </Link>
+                ))}
+            </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-2xl font-bold tracking-tight text-primary">Informe Detallado del Proyecto</CardTitle>
+                    <CardDescription>Explora cada sección del proyecto para entender su alcance y objetivos.</CardDescription>
+                </CardHeader>
+            </Card>
             
             <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
                 {/* Left side navigator */}
