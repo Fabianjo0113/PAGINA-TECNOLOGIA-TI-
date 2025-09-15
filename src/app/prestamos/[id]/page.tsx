@@ -33,10 +33,20 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
     notFound();
   }
 
+  // Convert Date/Timestamp objects to serializable strings (ISO format)
+  const serializablePrestamo = {
+      ...prestamo,
+      fechaSolicitud: prestamo.fechaSolicitud ? new Date(prestamo.fechaSolicitud).toISOString() : '',
+      fechaInicio: prestamo.fechaInicio ? new Date(prestamo.fechaInicio).toISOString() : '',
+      fechaFin: prestamo.fechaFin ? new Date(prestamo.fechaFin).toISOString() : '',
+      fechaAprobacion: prestamo.fechaAprobacion ? new Date(prestamo.fechaAprobacion).toISOString() : undefined,
+      fechaDevolucion: prestamo.fechaDevolucion ? new Date(prestamo.fechaDevolucion).toISOString() : undefined,
+  } as PrestamoEquipoData & { id: string };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Detalle de Préstamo #{prestamo.consecutivo}</h1>
+        <h1 className="text-3xl font-bold">Detalle de Préstamo #{serializablePrestamo.consecutivo}</h1>
         <Button asChild variant="outline">
           <Link href="/prestamos/historial">
             <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Historial
@@ -47,29 +57,29 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
       <Card>
         <CardHeader>
           <div className="flex justify-between items-center">
-            <CardTitle>Solicitud de {prestamo.solicitanteNombre}</CardTitle>
-            <Badge variant="outline" className={cn("text-base", statusColors[prestamo.status])}>
-              {prestamo.status}
+            <CardTitle>Solicitud de {serializablePrestamo.solicitanteNombre}</CardTitle>
+            <Badge variant="outline" className={cn("text-base", statusColors[serializablePrestamo.status])}>
+              {serializablePrestamo.status}
             </Badge>
           </div>
           <CardDescription>
-            Solicitado el {format(new Date(prestamo.fechaSolicitud), "dd 'de' MMMM, yyyy", { locale: es })}
+            Solicitado el {format(new Date(serializablePrestamo.fechaSolicitud), "dd 'de' MMMM, yyyy", { locale: es })}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <h4 className="font-semibold">Información del Solicitante</h4>
-            <p className="text-sm"><strong>Cédula:</strong> {prestamo.solicitanteCedula}</p>
-            <p className="text-sm"><strong>Cargo:</strong> {prestamo.solicitanteCargo}</p>
+            <p className="text-sm"><strong>Cédula:</strong> {serializablePrestamo.solicitanteCedula}</p>
+            <p className="text-sm"><strong>Cargo:</strong> {serializablePrestamo.solicitanteCargo}</p>
           </div>
           <div className="space-y-4">
             <h4 className="font-semibold">Detalles del Préstamo</h4>
-            <p className="text-sm"><strong>Desde:</strong> {format(new Date(prestamo.fechaInicio), "PPP", { locale: es })}</p>
-            <p className="text-sm"><strong>Hasta:</strong> {format(new Date(prestamo.fechaFin), "PPP", { locale: es })}</p>
+            <p className="text-sm"><strong>Desde:</strong> {format(new Date(serializablePrestamo.fechaInicio), "PPP", { locale: es })}</p>
+            <p className="text-sm"><strong>Hasta:</strong> {format(new Date(serializablePrestamo.fechaFin), "PPP", { locale: es })}</p>
           </div>
           <div className="md:col-span-2 space-y-2">
             <h4 className="font-semibold">Justificación</h4>
-            <p className="text-sm text-muted-foreground p-3 border rounded-md bg-muted/50">{prestamo.justificacion}</p>
+            <p className="text-sm text-muted-foreground p-3 border rounded-md bg-muted/50">{serializablePrestamo.justificacion}</p>
           </div>
         </CardContent>
       </Card>
@@ -80,7 +90,7 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
         </CardHeader>
         <CardContent>
           <ul className="space-y-3">
-            {prestamo.equipos.map((equipo, index) => (
+            {serializablePrestamo.equipos.map((equipo, index) => (
               <li key={index} className="flex justify-between p-3 border rounded-md">
                 <div>
                   <p className="font-semibold">{equipo.tipo} <span className="font-normal text-muted-foreground"> (x{equipo.cantidad})</span></p>
@@ -92,7 +102,7 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
         </CardContent>
       </Card>
 
-      <PrestamoStatusActions prestamoId={prestamo.id} currentStatus={prestamo.status} />
+      <PrestamoStatusActions prestamoId={serializablePrestamo.id} currentStatus={serializablePrestamo.status} />
     </div>
   );
 }

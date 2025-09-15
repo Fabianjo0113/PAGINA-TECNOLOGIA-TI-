@@ -125,7 +125,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
             result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal });
             break;
         case 'return':
-            result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: firmaFinal, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: firmaFinal /* Placeholder */, fechaDevolucion: new Date() });
+            result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: firmaFinal, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: firmaFinal, fechaDevolucion: new Date() });
             break;
         case 'reject':
              if (!rejectionReason.trim()) {
@@ -222,8 +222,8 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
                          <Label>Firma de {dialogContent === 'approve' ? 'quien autoriza' : dialogContent === 'deliver' ? 'quien recibe' : 'quien devuelve'}</Label>
                          <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
                             <TabsList className="grid w-full grid-cols-2 h-9">
-                              <TabsTrigger value="draw" className="text-xs px-2">Dibujar</TabsTrigger>
-                              <TabsTrigger value="upload" className="text-xs px-2">Subir</TabsTrigger>
+                              <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
+                              <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
                             </TabsList>
                             <TabsContent value="draw">
                                <div className="bg-muted border rounded-md p-1 mt-1">
