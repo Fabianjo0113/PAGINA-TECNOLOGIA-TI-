@@ -75,6 +75,13 @@ export function PrestamoReturnDialog({ isOpen, onClose, onReturnSuccess, prestam
             toast({ title: "Firma Requerida", description: "Por favor, proporciona una firma.", variant: "destructive" });
             return;
         }
+        form.setValue('recibidoPorFirma', firmaFinal);
+
+        // Re-validate before submitting
+        const validationResult = await form.trigger();
+        if (!validationResult) {
+            return;
+        }
 
         setIsLoading(true);
         const result = await updatePrestamoStatus(prestamo.id, 'Devuelto', {
@@ -130,7 +137,7 @@ export function PrestamoReturnDialog({ isOpen, onClose, onReturnSuccess, prestam
                                   {uploadedSignature ? (
                                     <div className="relative">
                                       <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                                      <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => setUploadedSignature(null)}><Trash2 className="h-3 w-3"/></Button>
+                                      <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); form.setValue('recibidoPorFirma', '');}}><Trash2 className="h-3 w-3"/></Button>
                                     </div>
                                   ) : (
                                     <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">

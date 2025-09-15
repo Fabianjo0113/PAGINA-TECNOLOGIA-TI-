@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { PackageCheck, Clock, AlertTriangle, Wrench, Package } from 'lucide-react';
 import { PrestamoReturnDialog } from '@/components/prestamo-return-dialog';
+import PrestamosEntregasLoading from './loading';
 
 const getReturnStatus = (returnDate: Date | null): { text: string; color: string; daysLeft: number } => {
     if (!returnDate) {
@@ -56,6 +57,10 @@ export default function GestionEntregasPage() {
         fetchPrestamos(); // Re-fetch the data to update the list
     };
 
+    if (loading) {
+        return <PrestamosEntregasLoading />;
+    }
+
     return (
         <div className="w-full">
             <Card>
@@ -64,9 +69,7 @@ export default function GestionEntregasPage() {
                     <CardDescription>Administra y registra la devolución de los equipos actualmente en préstamo.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {loading ? (
-                        <p>Cargando...</p>
-                    ) : prestamos.length === 0 ? (
+                    {prestamos.length === 0 ? (
                         <div className="text-center py-10">
                             <Package className="mx-auto h-12 w-12 text-muted-foreground" />
                             <p className="mt-4 text-muted-foreground">No hay equipos actualmente en estado "Entregado".</p>
