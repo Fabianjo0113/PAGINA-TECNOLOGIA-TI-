@@ -210,7 +210,7 @@ export const RemisionDataSchema = z.object({
   entregaCC: z.string().trim().optional(),
   entregaFirma: z.string().optional().default(''),
   recibeNombre: z.string().trim().optional().default(''),
-  recibeCC: z.string().trim().optional().default(''),
+  recibeCC: z.string().trim().optional(),
   recibeFirma: z.string().optional().default(''),
 });
 export type RemisionData = z.infer<typeof RemisionDataSchema>;
@@ -445,53 +445,94 @@ export const UserCourseProgressSchema = z.object({
 });
 export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;
 
-export const EquipoPrestamoItemSchema = z.object({
-  tipo: z.string().min(1, "El tipo de equipo es requerido."),
-  cantidad: z.coerce.number().int().min(1, "La cantidad debe ser al menos 1."),
-  accesorios: z.string().optional().default(''),
+const PrestamoDispositivoSchema = z.object({
+  marca: z.string().optional().default(''),
+  modelo: z.string().optional().default(''),
+  serial: z.string().optional().default(''),
+  placa: z.string().optional().default(''),
 });
-export type EquipoPrestamoItem = z.infer<typeof EquipoPrestamoItemSchema>;
+
+const OtrosDispositivosSchema = z.object({
+  discoExt: z.boolean().default(false),
+  memoriaUsb: z.boolean().default(false),
+  teclado: z.boolean().default(false),
+  mouse: z.boolean().default(false),
+  diadema: z.boolean().default(false),
+  camaraWeb: z.boolean().default(false),
+  extension: z.boolean().default(false),
+  pantalla: z.boolean().default(false),
+  videobeam: z.boolean().default(false),
+  convertidor: z.boolean().default(false),
+  cargador: z.boolean().default(false),
+  cables: z.boolean().default(false),
+  bases: z.boolean().default(false),
+  adaptador: z.boolean().default(false),
+  otros: z.boolean().default(false),
+  cuales: z.string().optional().default(''),
+  serial: z.string().optional().default(''),
+});
+
+const EscenarioPrestamoSchema = z.object({
+  reunionConferencia: z.boolean().default(false),
+  pruebasSeleccion: z.boolean().default(false),
+  danoRoboSiniestro: z.boolean().default(false),
+  contingencia: z.boolean().default(false),
+  eventosExternos: z.boolean().default(false),
+  prestamosTerceros: z.boolean().default(false),
+  capacitacion: z.boolean().default(false),
+  otros: z.boolean().default(false),
+  viajeComision: z.boolean().default(false),
+});
 
 export const PrestamoEquipoDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
-  fechaSolicitud: z.union([z.date(), z.string()]),
+  fechaCreacion: z.union([z.date(), z.string()]).optional(),
   
-  // Solicitante
-  solicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido."),
-  solicitanteCedula: z.string().min(1, "La cédula del solicitante es requerida."),
-  solicitanteCargo: z.string().min(1, "El cargo del solicitante es requerido."),
+  fechaPrestamo: z.union([z.date(), z.string()]).optional(),
+  fechaDevolucion: z.union([z.date(), z.string()]).optional(),
+  casoZonaTic: z.string().optional().default(''),
+
+  usuarioSolicitante: z.string().optional().default(''),
+  cargo: z.string().optional().default(''),
+  usuarioResponsable: z.string().optional().default(''),
+  area: z.string().optional().default(''),
+  sede: z.string().optional().default(''),
+  puesto: z.string().optional().default(''),
+  piso: z.string().optional().default(''),
+  tel: z.string().optional().default(''),
+  ubicacion: z.string().optional().default(''),
+
+  portatiles: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
+  desktops: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
+  impresoras: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
+  escaneres: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
   
-  // Préstamo
-  fechaInicio: z.union([z.date(), z.string()]),
-  fechaFin: z.union([z.date(), z.string()]),
-  justificacion: z.string().min(10, "La justificación es requerida y debe tener al menos 10 caracteres."),
+  otrosDispositivos: OtrosDispositivosSchema.optional().default({}),
   
-  // Equipos
-  equipos: z.array(EquipoPrestamoItemSchema).min(1, "Debe solicitar al menos un equipo."),
+  escenarioPrestamo: EscenarioPrestamoSchema.optional().default({}),
   
-  // Estado y Aprobación
+  observacionesPrestamo: z.string().optional().default(''),
+  observacionesDevolucion: z.string().optional().default(''),
+  
+  datosFuncionario: z.object({
+    entrega: z.object({
+      nombre: z.string().optional().default(''),
+      firma: z.string().optional().default(''),
+    }).optional(),
+    recibe: z.object({
+      nombre: z.string().optional().default(''),
+      firma: z.string().optional().default(''),
+    }).optional(),
+  }).optional(),
+
   status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Entregado', 'Devuelto']).default('Pendiente'),
-  aprobadoPorNombre: z.string().optional().nullable(),
-  aprobadoPorFirma: z.string().optional().nullable(),
-  fechaAprobacion: z.union([z.date(), z.string()]).optional().nullable(),
-  motivoRechazo: z.string().optional().nullable(),
-  
-  // Entrega
-  entregaFirma: z.string().optional().nullable(), // Firma de quien recibe el equipo
-  
-  // Devolución
-  devueltoPorNombre: z.string().optional().nullable(), // Nombre del usuario que devuelve
-  devueltoPorCedula: z.string().optional().nullable(), // Cédula del usuario que devuelve
-  devolucionFirma: z.string().optional().nullable(), // Firma del usuario que devuelve
-  recibidoPorNombre: z.string().optional().nullable(), // Nombre del técnico que recibe la devolución
-  recibidoPorFirma: z.string().optional().nullable(), // Firma del técnico que recibe la devolución
-  fechaDevolucion: z.union([z.date(), z.string()]).optional().nullable(),
-  
-  observaciones: z.string().optional().default(''),
-}).refine(data => new Date(data.fechaFin) >= new Date(data.fechaInicio), {
-  message: "La fecha de finalización no puede ser anterior a la fecha de inicio.",
-  path: ["fechaFin"],
+}).refine(data => !data.fechaPrestamo || !data.fechaDevolucion || new Date(data.fechaDevolucion) >= new Date(data.fechaPrestamo), {
+  message: "La fecha de devolución no puede ser anterior a la fecha de préstamo.",
+  path: ["fechaDevolucion"],
 });
+
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
+  
+    
