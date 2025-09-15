@@ -35,10 +35,10 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   ubicacion: '',
   casoZonaTic: '',
   observacionesPrestamo: '',
-  portatiles: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
-  desktops: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
-  impresoras: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
-  escaneres: Array(7).fill({ placa: '', serial: '', marca: '', modelo: '' }),
+  portatiles: [],
+  desktops: [],
+  impresoras: [],
+  escaneres: [],
   otrosDispositivos: {},
   escenarioPrestamo: {},
   datosFuncionario: {
@@ -47,6 +47,35 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   },
   status: 'Pendiente',
 };
+
+const DeviceSection = ({ control, name, title, readOnly }: { control: any, name: "portatiles" | "desktops" | "impresoras" | "escaneres", title: string, readOnly: boolean }) => {
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name
+    });
+
+    return (
+        <div className="space-y-2 border-t pt-4">
+            <h4 className="font-semibold">{title}</h4>
+            {fields.map((item, index) => (
+                <div key={item.id} className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end border p-2 rounded-md relative">
+                     <FormField control={control} name={`${name}.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Placa</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
+                     <FormField control={control} name={`${name}.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">S/N</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
+                     <FormField control={control} name={`${name}.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Marca</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
+                     <FormField control={control} name={`${name}.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Modelo</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
+                    {!readOnly && (
+                        <Button type="button" variant="ghost" size="icon" className="absolute -top-2 -right-2 h-6 w-6" onClick={() => remove(index)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
+                    )}
+                </div>
+            ))}
+            {!readOnly && fields.length < 7 && (
+                <Button type="button" variant="outline" size="sm" onClick={() => append({ placa: '', serial: '', marca: '', modelo: '' })} className="text-xs">
+                    <PlusCircle className="mr-2 h-3 w-3" /> Agregar {title.slice(0,-1)}
+                </Button>
+            )}
+        </div>
+    );
+}
 
 export default function SolicitudPrestamoPage() {
   const { toast } = useToast();
@@ -158,6 +187,19 @@ export default function SolicitudPrestamoPage() {
               )}
             </CardContent>
           </Card>
+          
+           <Card>
+            <CardHeader>
+                <CardTitle>Equipos Solicitados</CardTitle>
+                <CardDescription>Detalla los equipos que necesitas para el préstamo.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <DeviceSection control={form.control} name="portatiles" title="Portátiles" readOnly={false} />
+                <DeviceSection control={form.control} name="desktops" title="Desktops" readOnly={false} />
+                <DeviceSection control={form.control} name="impresoras" title="Impresoras" readOnly={false} />
+                <DeviceSection control={form.control} name="escaneres" title="Escáneres" readOnly={false} />
+            </CardContent>
+           </Card>
 
           <Card>
             <CardHeader>
