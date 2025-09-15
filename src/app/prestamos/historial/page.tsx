@@ -1,4 +1,3 @@
-
 import { getPrestamosEquipos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,15 +19,8 @@ const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
 };
 
 export default async function PrestamosHistorialPage() {
-  const prestamosData = await getPrestamosEquipos();
+  const prestamos = await getPrestamosEquipos();
   
-  // Serialize dates before rendering
-  const prestamos = prestamosData.map(p => ({
-    ...p,
-    fechaSolicitud: p.fechaSolicitud ? new Date(p.fechaSolicitud).toISOString() : '',
-    fechaInicio: p.fechaInicio ? new Date(p.fechaInicio).toISOString() : '',
-  }));
-
   return (
     <div className="w-full">
       <header

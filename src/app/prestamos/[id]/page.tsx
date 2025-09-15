@@ -30,16 +30,8 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
     notFound();
   }
 
-  // Ensure all date fields are converted to ISO strings to be serializable
-  const serializablePrestamo = {
-    ...prestamo,
-    fechaSolicitud: prestamo.fechaSolicitud ? new Date(prestamo.fechaSolicitud).toISOString() : undefined,
-    fechaInicio: prestamo.fechaInicio ? new Date(prestamo.fechaInicio).toISOString() : undefined,
-    fechaFin: prestamo.fechaFin ? new Date(prestamo.fechaFin).toISOString() : undefined,
-    fechaAprobacion: prestamo.fechaAprobacion ? new Date(prestamo.fechaAprobacion).toISOString() : undefined,
-    fechaDevolucion: prestamo.fechaDevolucion ? new Date(prestamo.fechaDevolucion).toISOString() : undefined,
-  } as unknown as PrestamoEquipoData & { id: string };
-
+  // The data is already serialized in the action, so we can pass it directly.
+  const serializablePrestamo = prestamo as unknown as PrestamoEquipoData & { id: string };
 
   return (
     <div className="space-y-6">

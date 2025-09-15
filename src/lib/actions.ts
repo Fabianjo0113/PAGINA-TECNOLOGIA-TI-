@@ -1348,10 +1348,10 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
             return {
                 id: doc.id,
                 ...data,
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
-                fechaInicio: (data.fechaInicio as Timestamp)?.toDate(),
-                fechaFin: (data.fechaFin as Timestamp)?.toDate(),
-            } as PrestamoEquipoData & { id: string };
+                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString(),
+                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString(),
+                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString(),
+            } as unknown as PrestamoEquipoData & { id: string };
         });
     } catch (error) {
         console.error("Error fetching prestamos: ", error);
@@ -1368,12 +1368,12 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
             return {
                 id: docSnap.id,
                 ...data,
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
-                fechaInicio: (data.fechaInicio as Timestamp)?.toDate(),
-                fechaFin: (data.fechaFin as Timestamp)?.toDate(),
-                fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate() || null,
-                fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate() || null,
-            } as PrestamoEquipoData & { id: string };
+                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString(),
+                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString(),
+                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString(),
+                fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
+                fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
+            } as unknown as PrestamoEquipoData & { id: string };
         }
         return null;
     } catch (error) {
