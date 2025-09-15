@@ -141,8 +141,8 @@ export default function GestionEntregasPage() {
                                                 </Badge>
                                             )}
                                        </CardContent>
-                                       <div className="p-2 bg-gray-50 border-t">
-                                            <Button size="sm" className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleOpenManagementDialog(prestamo)}>
+                                       <div className="p-2 bg-green-500">
+                                            <Button size="sm" className="w-full bg-transparent hover:bg-green-600 text-white shadow-none" onClick={() => router.push(`/prestamos/${prestamo.id}`)}>
                                                    <Wrench className="mr-2 h-4 w-4" />
                                                    Gestionar
                                             </Button>
@@ -176,3 +176,5 @@ export default function GestionEntregasPage() {
         </div>
     );
 }
+
+    
