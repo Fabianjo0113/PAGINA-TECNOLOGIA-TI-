@@ -109,40 +109,39 @@ export default function GestionEntregasPage() {
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                            {prestamos.map((prestamo) => {
                                 const returnStatus = getReturnStatus(prestamo.fechaFin ? new Date(prestamo.fechaFin) : null);
-                                const EquipoIcon = getEquipoIcon(prestamo.equipos[0]?.tipo || '');
+                                const totalEquipos = prestamo.equipos.reduce((acc, eq) => acc + (eq.cantidad || 0), 0);
+
                                 return (
-                                   <Card key={prestamo.id} className="flex flex-col">
-                                       <CardHeader className="pb-2">
-                                           <div className="flex justify-between items-start">
-                                                <CardTitle className="text-base">{prestamo.consecutivo}</CardTitle>
+                                   <Card key={prestamo.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                       <CardContent className="p-4 flex-grow space-y-3">
+                                            <div className="flex justify-between items-start">
+                                                <p className="font-bold text-gray-800">{prestamo.consecutivo}</p>
                                                 <Badge variant="outline" className={cn(statusColors[prestamo.status])}>
                                                     {prestamo.status}
                                                 </Badge>
                                            </div>
-                                       </CardHeader>
-                                       <CardContent className="flex-grow space-y-3">
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <User className="h-5 w-5" />
+                                                <User className="h-4 w-4 shrink-0" />
                                                 <span className="font-medium truncate">{prestamo.solicitanteNombre}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                <EquipoIcon className="h-5 w-5" />
-                                                <span>{prestamo.equipos.map(e => `${e.cantidad}x ${e.tipo}`).join(', ')}</span>
+                                                <Package className="h-4 w-4 shrink-0" />
+                                                <span>{totalEquipos}x {prestamo.equipos.length > 0 ? prestamo.equipos[0].tipo.replace('_', ' ') : 'Equipo'}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                               <Clock className="h-5 w-5" />
+                                               <Clock className="h-4 w-4 shrink-0" />
                                                <span>
                                                     {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}
                                                </span>
                                             </div>
                                             {prestamo.status === 'Entregado' && (
-                                                <Badge className={cn("w-full justify-center", returnStatus.color)}>
-                                                    <returnStatus.icon className="mr-2 h-3 w-3" />
+                                                <Badge className={cn("w-full justify-center text-xs", returnStatus.color)}>
+                                                    <returnStatus.icon className="mr-1.5 h-3 w-3" />
                                                     {returnStatus.text}
                                                 </Badge>
                                             )}
                                        </CardContent>
-                                       <div className="p-4 pt-0">
+                                       <div className="p-2 bg-gray-50 border-t">
                                             <Button size="sm" className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleOpenManagementDialog(prestamo)}>
                                                    <Wrench className="mr-2 h-4 w-4" />
                                                    Gestionar
