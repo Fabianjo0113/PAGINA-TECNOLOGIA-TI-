@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, ArrowLeft, Loader2 } from 'lucide-react';
-import { sendPasswordResetLink } from '@/app/actions';
+import { sendPasswordResetLink } from '@/lib/actions';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email({ message: "Por favor ingrese un correo válido." }),
@@ -99,3 +99,5 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+
+    
