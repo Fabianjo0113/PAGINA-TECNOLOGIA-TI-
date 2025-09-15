@@ -1372,7 +1372,7 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
 export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { id: string })[]> {
     try {
         const prestamosCollection = collection(db, 'prestamosEquipos');
-        const q = query(prestamosCollection, where('status', '==', 'Entregado'), orderBy('fechaFin', 'asc'));
+        const q = query(prestamosCollection, where('status', 'in', ['Pendiente', 'Aprobado', 'Entregado']), orderBy('fechaFin', 'asc'));
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map(doc => {
             const data = doc.data();
@@ -1388,7 +1388,7 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
             } as unknown as PrestamoEquipoData & { id: string };
         });
     } catch (error) {
-        console.error("Error fetching delivered prestamos: ", error);
+        console.error("Error fetching active loans: ", error);
         return [];
     }
 }
