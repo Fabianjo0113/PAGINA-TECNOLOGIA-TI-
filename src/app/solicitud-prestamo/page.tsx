@@ -193,14 +193,15 @@ export default function SolicitudPrestamoPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Equipos Solicitados</CardTitle>
-                    <CardDescription>Selecciona los equipos que necesitas.</CardDescription>
+                    <CardDescription>Selecciona los equipos que necesitas y especifica la cantidad y accesorios.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {fields.map((item, index) => {
                             const Icon = equipoTipos.find(eq => eq.id === item.tipo)?.icon || Laptop;
+                            const isSelected = form.watch(`equipos.${index}.selected`);
                             return (
-                                <div key={item.id} className={cn("border rounded-lg transition-all", form.watch(`equipos.${index}.selected`) ? 'border-primary shadow-lg' : 'border-border')}>
+                                <div key={item.id} className={cn("border rounded-lg transition-all", isSelected ? 'border-primary shadow-lg bg-primary/5' : 'border-border')}>
                                     <FormField
                                         control={form.control}
                                         name={`equipos.${index}.selected`}
@@ -214,6 +215,22 @@ export default function SolicitudPrestamoPage() {
                                             </FormItem>
                                         )}
                                     />
+                                    {isSelected && (
+                                        <div className="p-3 border-t bg-muted/50 space-y-2">
+                                            <FormField control={form.control} name={`equipos.${index}.cantidad`} render={({ field }) => (
+                                                <FormItem className="flex items-center gap-2">
+                                                    <FormLabel className="text-xs">Cantidad</FormLabel>
+                                                    <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} className="h-8 w-20 text-xs" /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                            <FormField control={form.control} name={`equipos.${index}.accesorios`} render={({ field }) => (
+                                                <FormItem>
+                                                    <FormLabel className="text-xs">Accesorios (Opcional)</FormLabel>
+                                                    <FormControl><Input {...field} placeholder="Ej: Cargador, maletín" className="h-8 text-xs" /></FormControl>
+                                                </FormItem>
+                                            )} />
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}

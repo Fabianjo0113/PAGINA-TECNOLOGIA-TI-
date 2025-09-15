@@ -496,6 +496,8 @@ export const PrestamoEquipoDataSchema = z.object({
   equipos: z.array(z.object({ 
     tipo: z.string(), 
     selected: z.boolean(),
+    cantidad: z.coerce.number().min(1).default(1),
+    accesorios: z.string().optional().default(''),
   })).default([]),
   
   otrosDispositivos: OtrosDispositivosSchema,
