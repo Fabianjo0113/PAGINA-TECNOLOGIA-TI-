@@ -109,7 +109,7 @@ export default function GestionEntregasPage() {
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                            {prestamos.map((prestamo) => {
                                 const returnStatus = getReturnStatus(prestamo.fechaFin ? new Date(prestamo.fechaFin) : null);
-                                const totalEquipos = prestamo.equipos.reduce((acc, eq) => acc + (eq.cantidad || 0), 0);
+                                const totalEquipos = Array.isArray(prestamo.equipos) ? prestamo.equipos.reduce((acc, eq) => acc + (eq.cantidad || 0), 0) : 0;
 
                                 return (
                                    <Card key={prestamo.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
@@ -126,7 +126,7 @@ export default function GestionEntregasPage() {
                                             </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                 <Package className="h-4 w-4 shrink-0" />
-                                                <span>{totalEquipos}x {prestamo.equipos.length > 0 ? prestamo.equipos[0].tipo.replace('_', ' ') : 'Equipo'}</span>
+                                                <span>{totalEquipos}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos[0].tipo.replace('_', ' ') : 'Equipo'}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                <Clock className="h-4 w-4 shrink-0" />
@@ -142,7 +142,7 @@ export default function GestionEntregasPage() {
                                             )}
                                        </CardContent>
                                        <div className="p-2 bg-green-500">
-                                            <Button size="sm" className="w-full bg-transparent hover:bg-green-600 text-white shadow-none" onClick={() => router.push(`/prestamos/${prestamo.id}`)}>
+                                            <Button size="sm" className="w-full bg-transparent hover:bg-green-600 text-white shadow-none" onClick={() => handleOpenManagementDialog(prestamo)}>
                                                    <Wrench className="mr-2 h-4 w-4" />
                                                    Gestionar
                                             </Button>
@@ -176,5 +176,3 @@ export default function GestionEntregasPage() {
         </div>
     );
 }
-
-    
