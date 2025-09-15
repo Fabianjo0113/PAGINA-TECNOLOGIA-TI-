@@ -808,6 +808,73 @@ export async function getUsers(): Promise<UserProfileData[]> {
     }
 }
 
+export async function getUserProfile(uid: string): Promise<UserProfileData | null> {
+    if (!uid) return null;
+    try {
+        const userDocRef = doc(db, 'users', uid);
+        const userDocSnap = await getDoc(userDocRef);
+        if (userDocSnap.exists()) {
+            const data = userDocSnap.data();
+            return {
+                id: userDocSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as UserProfileData;
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching user profile:", error);
+        return null;
+    }
+}
+
+export async function updateUserProfileByAdmin(uid: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
+    if (!uid) return { success: false, error: 'User ID is required.' };
+    const userDocRef = doc(db, 'users', uid);
+    try {
+        await updateDoc(userDocRef, data);
+        revalidatePath(`/admin/users/${uid}`);
+        revalidatePath(`/admin/users/${uid}/edit`);
+        revalidatePath('/admin/users');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating user profile by admin:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
+    if (!cedula || cedula.trim() === '') {
+        return null;
+    }
+    try {
+        const usersCollection = collection(db, 'users');
+        const q = query(
+            usersCollection,
+            where('documentoIdentidad', '==', cedula.trim()),
+            limit(1)
+        );
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            return null;
+        }
+
+        const userDoc = querySnapshot.docs[0];
+        const data = userDoc.data();
+        
+        return {
+            id: userDoc.id,
+            ...data,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+        } as UserProfileData & { id: string };
+
+    } catch (error) {
+        console.error("Error fetching user by cedula: ", error);
+        return null;
+    }
+}
+
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
     const userDocRef = doc(db, 'users', user.uid);
@@ -879,72 +946,6 @@ export async function getUserCourseProgress(userId: string): Promise<string[]> {
     }
 }
 
-export async function getUserProfile(uid: string): Promise<UserProfileData | null> {
-    if (!uid) return null;
-    try {
-        const userDocRef = doc(db, 'users', uid);
-        const userDocSnap = await getDoc(userDocRef);
-        if (userDocSnap.exists()) {
-            const data = userDocSnap.data();
-            return {
-                id: userDocSnap.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-            } as UserProfileData;
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching user profile:", error);
-        return null;
-    }
-}
-
-export async function updateUserProfileByAdmin(uid: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
-    if (!uid) return { success: false, error: 'User ID is required.' };
-    const userDocRef = doc(db, 'users', uid);
-    try {
-        await updateDoc(userDocRef, data);
-        revalidatePath(`/admin/users/${uid}`);
-        revalidatePath(`/admin/users/${uid}/edit`);
-        revalidatePath('/admin/users');
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating user profile by admin:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
-    if (!cedula || cedula.trim() === '') {
-        return null;
-    }
-    try {
-        const usersCollection = collection(db, 'users');
-        const q = query(
-            usersCollection,
-            where('documentoIdentidad', '==', cedula.trim()),
-            limit(1)
-        );
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            return null;
-        }
-
-        const userDoc = querySnapshot.docs[0];
-        const data = userDoc.data();
-        
-        return {
-            id: userDoc.id,
-            ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-        } as UserProfileData & { id: string };
-
-    } catch (error) {
-        console.error("Error fetching user by cedula: ", error);
-        return null;
-    }
-}
 
 // Prestamo de Equipos Actions
 
@@ -1039,3 +1040,5 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
         return null;
     }
 }
+
+    
