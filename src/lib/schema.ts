@@ -493,20 +493,16 @@ export const PrestamoEquipoDataSchema = z.object({
   piso: z.string().optional().default(''),
   tel: z.string().optional().default(''),
   
-  portatiles: z.array(PrestamoDispositivoSchema).optional().default([]),
-  desktops: z.array(PrestamoDispositivoSchema).optional().default([]),
-  impresoras: z.array(PrestamoDispositivoSchema).optional().default([]),
-  escaneres: z.array(PrestamoDispositivoSchema).optional().default([]),
+  equipos: z.array(z.object({ tipo: z.string(), cantidad: z.coerce.number().min(1).default(1), accesorios: z.string().optional() })).optional().default([]),
   
   otrosDispositivos: OtrosDispositivosSchema,
   escenarioPrestamo: EscenarioPrestamoSchema,
   
-  justificacion: z.string().optional().default(''), // This was missing in the new structure
-  equipos: z.array(z.object({ tipo: z.string(), cantidad: z.number(), accesorios: z.string().optional() })).optional().default([]), // Kept for some compatibility, but new structure is preferred
+  justificacion: z.string().optional().default(''),
   
   observacionesPrestamo: z.string().optional().default(''),
   observacionesDevolucion: z.string().optional().default(''),
-  observacionesEntrega: z.string().optional(), // New field for delivery
+  observacionesEntrega: z.string().optional(),
   
   datosFuncionario: z.object({
     entrega: z.object({
@@ -525,7 +521,7 @@ export const PrestamoEquipoDataSchema = z.object({
   aprobadoPorFirma: z.string().optional(),
   fechaAprobacion: z.union([z.date(), z.string()]).optional().nullable(),
   entregaFirma: z.string().optional(),
-  equipoEntregadoSerial: z.string().optional(), // New field for delivery
+  equipoEntregadoSerial: z.string().optional(),
   devueltoPorNombre: z.string().optional(),
   devueltoPorCedula: z.string().optional(),
   devolucionFirma: z.string().optional(),
@@ -546,5 +542,3 @@ export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
   
     
-
-

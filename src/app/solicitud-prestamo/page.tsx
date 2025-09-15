@@ -22,6 +22,7 @@ import { savePrestamoEquipo, getUserProfile } from '@/lib/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const defaultFormValues: Partial<PrestamoEquipoData> = {
   fechaPrestamo: new Date(),
@@ -36,10 +37,7 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   casoZonaTic: '',
   observacionesPrestamo: '',
   observacionesDevolucion: '',
-  portatiles: [],
-  desktops: [],
-  impresoras: [],
-  escaneres: [],
+  equipos: [],
   otrosDispositivos: {},
   escenarioPrestamo: {},
   datosFuncionario: {
@@ -49,34 +47,7 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   status: 'Pendiente',
 };
 
-const DeviceSection = ({ control, name, title, readOnly }: { control: any, name: "portatiles" | "desktops" | "impresoras" | "escaneres", title: string, readOnly: boolean }) => {
-    const { fields, append, remove } = useFieldArray({
-        control,
-        name
-    });
-
-    return (
-        <div className="space-y-2 pt-4">
-            <h4 className="font-semibold">{title}</h4>
-            {fields.map((item, index) => (
-                <div key={item.id} className="grid grid-cols-2 md:grid-cols-4 gap-2 items-end border p-2 rounded-md relative">
-                     <FormField control={control} name={`${name}.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Placa</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                     <FormField control={control} name={`${name}.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">S/N</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                     <FormField control={control} name={`${name}.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Marca</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                     <FormField control={control} name={`${name}.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel className="text-xxs">Modelo</FormLabel><FormControl><Input {...field} className="h-7 text-xs"/></FormControl></FormItem>)} />
-                    {!readOnly && (
-                        <Button type="button" variant="ghost" size="icon" className="absolute -top-2 -right-2 h-6 w-6" onClick={() => remove(index)}><Trash2 className="h-3 w-3 text-destructive" /></Button>
-                    )}
-                </div>
-            ))}
-            {!readOnly && fields.length < 7 && (
-                <Button type="button" variant="outline" size="sm" onClick={() => append({ placa: '', serial: '', marca: '', modelo: '' })} className="text-xs">
-                    <PlusCircle className="mr-2 h-3 w-3" /> Agregar {title.slice(0,-1)}
-                </Button>
-            )}
-        </div>
-    );
-}
+const equipoTipos = ["Portátil", "Desktop", "Impresora", "Escaner", "Video Beam", "Teléfono IP"];
 
 export default function SolicitudPrestamoPage() {
   const { toast } = useToast();
@@ -89,6 +60,11 @@ export default function SolicitudPrestamoPage() {
     defaultValues: defaultFormValues,
   });
   
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "equipos",
+  });
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -192,10 +168,42 @@ export default function SolicitudPrestamoPage() {
                 <CardDescription>Detalla los equipos que necesitas para el préstamo.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <DeviceSection control={form.control} name="portatiles" title="Portátiles" readOnly={false} />
-                <DeviceSection control={form.control} name="desktops" title="Desktops" readOnly={false} />
-                <DeviceSection control={form.control} name="impresoras" title="Impresoras" readOnly={false} />
-                <DeviceSection control={form.control} name="escaneres" title="Escáneres" readOnly={false} />
+                 {fields.map((item, index) => (
+                    <div key={item.id} className="grid grid-cols-12 gap-x-4 gap-y-2 items-end border p-4 rounded-md relative">
+                        <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (
+                            <FormItem className="col-span-12 sm:col-span-4">
+                                <FormLabel>Tipo de Equipo</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        {equipoTipos.map(tipo => <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name={`equipos.${index}.cantidad`} render={({ field }) => (
+                            <FormItem className="col-span-6 sm:col-span-2">
+                                <FormLabel>Cantidad</FormLabel>
+                                <FormControl><Input type="number" min={1} {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <FormField control={form.control} name={`equipos.${index}.accesorios`} render={({ field }) => (
+                            <FormItem className="col-span-6 sm:col-span-6">
+                                <FormLabel>Accesorios (Opcional)</FormLabel>
+                                <FormControl><Input {...field} placeholder="Ej: Cargador, Guaya, Mouse..." /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+                        <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-6 w-6" onClick={() => remove(index)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                    </div>
+                ))}
+                <Button type="button" variant="outline" onClick={() => append({ tipo: '', cantidad: 1, accesorios: '' })}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
+                </Button>
             </CardContent>
            </Card>
 

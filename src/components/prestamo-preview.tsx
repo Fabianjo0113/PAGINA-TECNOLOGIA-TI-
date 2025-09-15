@@ -18,53 +18,54 @@ const formatDate = (date: Date | string | undefined) => {
 }
 
 export function PrestamoPreview({ data }: PrestamoPreviewProps) {
-  const renderDeviceTable = (title: string, devices: any[] = []) => {
-    const validDevices = devices.filter(d => d.placa || d.serial || d.marca || d.modelo);
-    if (validDevices.length === 0) return null;
+    const renderCheckboxList = (title: string, items: { [key: string]: boolean | undefined } | undefined) => {
+        if (!items) return null;
+        const selectedItems = Object.entries(items)
+            .filter(([, value]) => value)
+            .map(([key]) => {
+                if (key === 'cuales' || key === 'serial') return null;
+                return `[X] ${key.replace(/([A-Z])/g, ' $1').toLowerCase()}`;
+            }).filter(Boolean);
 
-    return (
-        <div className="space-y-1">
-        <h4 className="font-semibold">{title}</h4>
-        <Table className="border">
-            <TableHeader>
-            <TableRow className="bg-gray-100 text-xxs">
-                <TableHead className="p-1 border-r">Placa</TableHead>
-                <TableHead className="p-1 border-r">S/N</TableHead>
-                <TableHead className="p-1 border-r">Marca</TableHead>
-                <TableHead className="p-1">Modelo</TableHead>
-            </TableRow>
-            </TableHeader>
-            <TableBody>
-            {validDevices.map((device, index) => (
-                <TableRow key={index} className="text-xxs">
-                <TableCell className="p-1 border-r">{device.placa}</TableCell>
-                <TableCell className="p-1 border-r">{device.serial}</TableCell>
-                <TableCell className="p-1 border-r">{device.marca}</TableCell>
-                <TableCell className="p-1">{device.modelo}</TableCell>
-                </TableRow>
-            ))}
-            </TableBody>
-        </Table>
-        </div>
-    );
-  };
+        return (
+            <div>
+                <h4 className="font-semibold text-center mb-1">{title}</h4>
+                <div className="flex flex-wrap gap-x-2">
+                    {selectedItems.join(' ')}
+                </div>
+            </div>
+        );
+    };
 
-  const renderCheckboxList = (title: string, items: { [key: string]: boolean | undefined }) => (
-    <div>
-        <h4 className="font-semibold text-center mb-1">{title}</h4>
-        <div className="flex flex-wrap gap-x-2">
-            {Object.entries(items).map(([key, value]) => {
-                if (key === 'cuales' || key === 'serial') return null; // Exclude these specific keys from being rendered as a checkbox.
-                return (
-                    <div key={key} className="flex items-center gap-1">
-                        <span className="font-bold">[{value ? 'X' : ' '}]</span>
-                        <span className="capitalize text-xxs">{key.replace(/([A-Z])/g, ' $1').toLowerCase()}</span>
-                    </div>
-                )
-            })}
-        </div>
-    </div>
-  );
+    const renderDeviceTable = () => {
+        const validDevices = data.equipos?.filter(d => d.tipo && d.cantidad > 0) || [];
+        if (validDevices.length === 0) return null;
+
+        return (
+            <div className="space-y-1">
+                <h4 className="font-semibold">Equipos Solicitados</h4>
+                <Table className="border">
+                    <TableHeader>
+                        <TableRow className="bg-gray-100 text-xxs">
+                            <TableHead className="p-1 border-r">Tipo</TableHead>
+                            <TableHead className="p-1 border-r text-center">Cantidad</TableHead>
+                            <TableHead className="p-1">Accesorios</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {validDevices.map((device, index) => (
+                            <TableRow key={index} className="text-xxs">
+                                <TableCell className="p-1 border-r">{device.tipo}</TableCell>
+                                <TableCell className="p-1 border-r text-center">{device.cantidad}</TableCell>
+                                <TableCell className="p-1">{device.accesorios}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+        );
+    };
+
 
   return (
     <div className="bg-white rounded-lg shadow-md p-4 border border-gray-300 text-[10px]/[12px]">
@@ -101,23 +102,20 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
 
         {/* Devices */}
         <div className="mt-1 space-y-1">
-            {renderDeviceTable("PORTATIL", data.portatiles)}
-            {renderDeviceTable("DESKTOP", data.desktops)}
-            {renderDeviceTable("IMPRESORA", data.impresoras)}
-            {renderDeviceTable("ESCANER", data.escaneres)}
+            {renderDeviceTable()}
         </div>
         
         {/* Other Devices & Scenario */}
         <div className="mt-1 grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              {data.otrosDispositivos && renderCheckboxList("Otros Dispositivos", data.otrosDispositivos)}
+              {renderCheckboxList("Otros Dispositivos", data.otrosDispositivos)}
               <div className="mt-1 text-xxs grid grid-cols-2 gap-x-2">
                   <p><span className="font-bold">Cuales:</span> {data.otrosDispositivos?.cuales}</p>
                   <p><span className="font-bold">Serial:</span> {data.otrosDispositivos?.serial}</p>
               </div>
             </div>
              <div>
-              {data.escenarioPrestamo && renderCheckboxList("Escenario del Préstamo", data.escenarioPrestamo)}
+              {renderCheckboxList("Escenario del Préstamo", data.escenarioPrestamo)}
             </div>
         </div>
 
