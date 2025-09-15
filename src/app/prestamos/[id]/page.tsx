@@ -33,7 +33,7 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
     notFound();
   }
 
-  // Convert Date/Timestamp objects to serializable strings (ISO format)
+  // Ensure all date fields are converted to ISO strings to be serializable
   const serializablePrestamo = {
       ...prestamo,
       fechaSolicitud: prestamo.fechaSolicitud ? new Date(prestamo.fechaSolicitud).toISOString() : '',
