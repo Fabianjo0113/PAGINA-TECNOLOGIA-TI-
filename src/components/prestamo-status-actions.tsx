@@ -76,7 +76,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
     async function fetchPrestamoDetails() {
         if (isDialogOpen && prestamoId) {
             const details = await getPrestamoEquipo(prestamoId);
-            setPrestamoDetails(details);
+            setPrestamoDetails(details as PrestamoEquipoData);
         }
     }
     fetchPrestamoDetails();
@@ -139,7 +139,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
             result = await updatePrestamoStatus(prestamoId, 'Aprobado', { aprobadoPorNombre: nombre, aprobadoPorFirma: firmaFinal });
             break;
         case 'deliver':
-            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal, equipoEntregadoSerial: equipoSerial, observacionesEntrega: entregaObservaciones });
+            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal });
             break;
         case 'return':
             result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: firmaFinal, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: firmaFinal, fechaDevolucion: new Date() });
@@ -226,11 +226,6 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
                 {dialogContent === 'approve' && prestamoDetails && (
                     <div className="space-y-2">
                         <Label>Equipos Solicitados</Label>
-                        <ul className="list-disc list-inside text-sm text-muted-foreground border p-2 rounded-md">
-                           {prestamoDetails.equipos.map((eq, i) => (
-                              <li key={i}>{eq.cantidad}x {eq.tipo} {eq.accesorios && `(${eq.accesorios})`}</li>
-                            ))}
-                        </ul>
                     </div>
                 )}
 
