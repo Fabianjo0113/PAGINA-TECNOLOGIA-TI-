@@ -53,13 +53,16 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
   const renderCheckboxList = (title: string, items: { [key: string]: boolean | undefined }) => (
     <div>
         <h4 className="font-semibold text-center mb-1">{title}</h4>
-        <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-            {Object.entries(items).map(([key, value]) => (
-                <div key={key} className="flex items-center gap-1">
-                    <div className={`w-3 h-3 border border-black flex items-center justify-center ${value ? 'bg-black' : ''}`}></div>
-                    <span className="capitalize text-xxs">{key.replace(/([A-Z])/g, ' $1').toLowerCase()}</span>
-                </div>
-            ))}
+        <div className="flex flex-wrap gap-x-2">
+            {Object.entries(items).map(([key, value]) => {
+                if (key === 'cuales' || key === 'serial') return null; // Exclude these specific keys from being rendered as a checkbox.
+                return (
+                    <div key={key} className="flex items-center gap-1">
+                        <span className="font-bold">[{value ? 'X' : ' '}]</span>
+                        <span className="capitalize text-xxs">{key.replace(/([A-Z])/g, ' $1').toLowerCase()}</span>
+                    </div>
+                )
+            })}
         </div>
     </div>
   );
@@ -108,9 +111,9 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
         
         {/* Other Devices & Scenario */}
         <div className="mt-1 grid grid-cols-2 gap-2">
-            <div>
+            <div className="space-y-1">
               {data.otrosDispositivos && renderCheckboxList("Otros Dispositivos", data.otrosDispositivos)}
-              <div className="mt-1 text-xxs">
+              <div className="mt-1 text-xxs grid grid-cols-2 gap-x-2">
                   <p><span className="font-bold">Cuales:</span> {data.otrosDispositivos?.cuales}</p>
                   <p><span className="font-bold">Serial:</span> {data.otrosDispositivos?.serial}</p>
               </div>
