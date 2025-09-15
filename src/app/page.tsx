@@ -110,6 +110,14 @@ const services = [
     dataAiHint: 'presentation slides',
     href: "/presentacion",
   },
+  {
+    icon: Package,
+    title: "Préstamo de Equipo",
+    description: "Solicita y gestiona el préstamo de equipos tecnológicos para eventos o necesidades temporales.",
+    imageUrl: 'https://i.ibb.co/xSCfT7qv/hardware1.png',
+    dataAiHint: 'laptop loan',
+    href: "/entrega-retiro-equipos",
+  },
 ];
 
 
