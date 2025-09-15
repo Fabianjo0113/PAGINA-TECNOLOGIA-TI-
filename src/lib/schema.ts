@@ -475,10 +475,13 @@ const EscenarioPrestamoSchema = z.object({
 export const PrestamoEquipoDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
+  fechaSolicitud: z.union([z.date(), z.string()]).optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
+  fechaInicio: z.union([z.date(), z.string()]).optional(),
+  fechaFin: z.union([z.date(), z.string()]).optional(),
   
   fechaPrestamo: z.union([z.date(), z.string()]).optional(),
-  fechaDevolucion: z.union([z.date(), z.string()]).optional(),
+  fechaDevolucion: z.union([z.date(), z.string()]).optional().nullable(),
   casoZonaTic: z.string().optional().default(''),
 
   usuarioSolicitante: z.string().optional().default(''),
@@ -497,11 +500,14 @@ export const PrestamoEquipoDataSchema = z.object({
   escaneres: z.array(PrestamoDispositivoSchema).optional().default([]),
   
   otrosDispositivos: OtrosDispositivosSchema,
-  
   escenarioPrestamo: EscenarioPrestamoSchema,
+  
+  justificacion: z.string().optional().default(''), // This was missing in the new structure
+  equipos: z.array(z.object({ tipo: z.string(), cantidad: z.number(), accesorios: z.string().optional() })).optional().default([]), // Kept for some compatibility, but new structure is preferred
   
   observacionesPrestamo: z.string().optional().default(''),
   observacionesDevolucion: z.string().optional().default(''),
+  observacionesEntrega: z.string().optional(), // New field for delivery
   
   datosFuncionario: z.object({
     entrega: z.object({
@@ -520,20 +526,25 @@ export const PrestamoEquipoDataSchema = z.object({
   aprobadoPorFirma: z.string().optional(),
   fechaAprobacion: z.union([z.date(), z.string()]).optional().nullable(),
   entregaFirma: z.string().optional(),
+  equipoEntregadoSerial: z.string().optional(), // New field for delivery
   devueltoPorNombre: z.string().optional(),
   devueltoPorCedula: z.string().optional(),
   devolucionFirma: z.string().optional(),
   recibidoPorNombre: z.string().optional(),
   recibidoPorFirma: z.string().optional(),
-  equipoEntregadoSerial: z.string().optional(),
-  observacionesEntrega: z.string().optional(),
 
-}).refine(data => !data.fechaPrestamo || !data.fechaDevolucion || new Date(data.fechaDevolucion) >= new Date(data.fechaPrestamo), {
-  message: "La fecha de devolución no puede ser anterior a la fecha de préstamo.",
-  path: ["fechaDevolucion"],
+}).refine(data => {
+  if (data.fechaInicio && data.fechaFin) {
+    return new Date(data.fechaFin) >= new Date(data.fechaInicio);
+  }
+  return true;
+}, {
+  message: "La fecha de fin no puede ser anterior a la fecha de inicio.",
+  path: ["fechaFin"],
 });
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
   
     
+

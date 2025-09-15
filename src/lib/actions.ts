@@ -1311,9 +1311,11 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
         const payload = {
           ...validation.data,
           consecutivo: consecutivo,
-          fechaSolicitud: Timestamp.fromDate(new Date(validation.data.fechaSolicitud)),
-          fechaInicio: Timestamp.fromDate(new Date(validation.data.fechaInicio)),
-          fechaFin: Timestamp.fromDate(new Date(validation.data.fechaFin)),
+          fechaSolicitud: Timestamp.now(),
+          fechaPrestamo: validation.data.fechaPrestamo ? Timestamp.fromDate(new Date(validation.data.fechaPrestamo)) : null,
+          fechaDevolucion: validation.data.fechaDevolucion ? Timestamp.fromDate(new Date(validation.data.fechaDevolucion)) : null,
+          fechaInicio: validation.data.fechaInicio ? Timestamp.fromDate(new Date(validation.data.fechaInicio)) : null,
+          fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin)) : null,
         };
   
         const newPrestamoRef = doc(collection(db, 'prestamosEquipos'));
@@ -1330,6 +1332,7 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
   
       revalidatePath('/prestamos/historial');
       revalidatePath(`/prestamos/${newPrestamoId}`);
+      revalidatePath('/prestamos/entregas');
       return { id: newPrestamoId, consecutivoPlaceholder: consecutivoFormattedForToast };
   
     } catch (error: any) {
@@ -1348,15 +1351,38 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
             return {
                 id: doc.id,
                 ...data,
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString(),
-                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString(),
-                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString(),
+                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString() || null,
+                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString() || null,
+                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString() || null,
                 fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
                 fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
             } as unknown as PrestamoEquipoData & { id: string };
         });
     } catch (error) {
         console.error("Error fetching prestamos: ", error);
+        return [];
+    }
+}
+
+export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { id: string })[]> {
+    try {
+        const prestamosCollection = collection(db, 'prestamosEquipos');
+        const q = query(prestamosCollection, where('status', '==', 'Entregado'), orderBy('fechaFin', 'asc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString() || null,
+                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString() || null,
+                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString() || null,
+                fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
+                fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
+            } as unknown as PrestamoEquipoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching delivered prestamos: ", error);
         return [];
     }
 }
@@ -1370,9 +1396,9 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
             return {
                 id: docSnap.id,
                 ...data,
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString(),
-                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString(),
-                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString(),
+                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString() || null,
+                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString() || null,
+                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString() || null,
                 fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
                 fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
             } as unknown as PrestamoEquipoData & { id: string };
@@ -1387,33 +1413,30 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
 export async function updatePrestamoStatus(
   id: string,
   status: PrestamoEquipoData['status'],
-  details?: Partial<Pick<PrestamoEquipoData, 'aprobadoPorNombre' | 'aprobadoPorFirma' | 'entregaFirma' | 'devolucionFirma' | 'devueltoPorNombre' | 'devueltoPorCedula' | 'recibidoPorNombre' | 'recibidoPorFirma' | 'fechaDevolucion' | 'motivoRechazo'>>
+  details?: Partial<PrestamoEquipoData>
 ): Promise<{ success: boolean; error?: string }> {
   const docRef = doc(db, 'prestamosEquipos', id);
   try {
     const updatePayload: any = { status };
-    if (status === 'Aprobado' && details) {
-      updatePayload.aprobadoPorNombre = details.aprobadoPorNombre;
-      updatePayload.aprobadoPorFirma = details.aprobadoPorFirma;
-      updatePayload.fechaAprobacion = Timestamp.now();
+
+    if (details) {
+      for (const [key, value] of Object.entries(details)) {
+        if (value !== undefined) {
+          if (['fechaAprobacion', 'fechaDevolucion'].includes(key) && value instanceof Date) {
+            updatePayload[key] = Timestamp.fromDate(value);
+          } else {
+            updatePayload[key] = value;
+          }
+        }
+      }
     }
-    if (status === 'Rechazado' && details) {
-      updatePayload.motivoRechazo = details.motivoRechazo;
-    }
-    if (status === 'Entregado' && details) {
-      updatePayload.entregaFirma = details.entregaFirma;
-    }
-    if (status === 'Devuelto' && details) {
-      updatePayload.devolucionFirma = details.devolucionFirma;
-      updatePayload.devueltoPorNombre = details.devueltoPorNombre;
-      updatePayload.devueltoPorCedula = details.devueltoPorCedula;
-      updatePayload.recibidoPorNombre = details.recibidoPorNombre;
-      updatePayload.recibidoPorFirma = details.recibidoPorFirma;
-      updatePayload.fechaDevolucion = Timestamp.now();
-    }
+    
     await updateDoc(docRef, updatePayload);
+
     revalidatePath('/prestamos/historial');
     revalidatePath(`/prestamos/${id}`);
+    revalidatePath('/prestamos/entregas');
+    
     return { success: true };
   } catch (error: any) {
     console.error("Error updating prestamo status:", error);
