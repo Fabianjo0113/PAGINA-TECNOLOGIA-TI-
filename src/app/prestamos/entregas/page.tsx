@@ -16,6 +16,7 @@ import { PrestamoReturnDialog } from '@/components/prestamo-return-dialog';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import PrestamosEntregasLoading from './loading';
+import Link from 'next/link';
 
 const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -36,11 +37,15 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
     if (daysLeft < 0) {
         return { text: "Vencido", color: 'bg-red-500 text-white', daysLeft, icon: AlertTriangle };
     }
-    if (daysLeft <= 3) {
+    if (daysLeft === 0) {
+        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft };
+    }
+    if (daysLeft < 3) { // Changed from <= 3 to < 3
         return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft, icon: Clock };
     }
     return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft, icon: Clock };
 };
+
 
 const getEquipoIcon = (equipo: string) => {
     const lowerCaseEquipo = equipo.toLowerCase();
@@ -73,28 +78,6 @@ export default function GestionEntregasPage() {
     const handleReturnSuccess = () => {
         setSelectedPrestamo(null);
         fetchPrestamos(); // Re-fetch the data to update the list
-    };
-
-    const handleAction = async (prestamo: PrestamoEquipoData & { id: string }) => {
-      setActionLoading(prestamo.id);
-      if (prestamo.status === 'Pendiente') {
-          const result = await updatePrestamoStatus(prestamo.id, 'Aprobado');
-          if (result.success) {
-              toast({ title: 'Aprobado', description: 'La solicitud ha sido aprobada.' });
-              fetchPrestamos();
-          }
-      } else if (prestamo.status === 'Aprobado') {
-          // In a real scenario, a dialog would open to assign a serial number.
-          // For now, we simulate it.
-          const result = await updatePrestamoStatus(prestamo.id, 'Entregado', { equipoEntregadoSerial: 'ASIGNAR-SERIAL' });
-          if (result.success) {
-              toast({ title: 'Entregado', description: 'El equipo ha sido marcado como entregado.' });
-              fetchPrestamos();
-          }
-      } else if (prestamo.status === 'Entregado') {
-          setSelectedPrestamo(prestamo);
-      }
-      setActionLoading(null);
     };
 
     if (loading) {
@@ -146,9 +129,11 @@ export default function GestionEntregasPage() {
                                             )}
                                        </CardContent>
                                        <div className="p-4 pt-0">
-                                            <Button size="sm" className="w-full" onClick={() => handleAction(prestamo)} disabled={actionLoading === prestamo.id}>
-                                                {actionLoading === prestamo.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Wrench className="mr-2 h-4 w-4" />}
-                                                Gestionar
+                                            <Button size="sm" className="w-full" asChild>
+                                                <Link href={`/prestamos/${prestamo.id}`}>
+                                                   <Wrench className="mr-2 h-4 w-4" />
+                                                   Gestionar
+                                                </Link>
                                             </Button>
                                        </div>
                                    </Card>
