@@ -1,12 +1,12 @@
 
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PrestamoEquipoDataSchema, type PrestamoEquipoData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -18,7 +18,9 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { savePrestamoEquipo } from '@/app/actions';
+import { savePrestamoEquipo, getUserProfile } from '@/app/actions';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
 const defaultFormValues: Partial<PrestamoEquipoData> = {
   fechaSolicitud: new Date(),
@@ -36,6 +38,7 @@ export default function SolicitudPrestamoPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isUserLoading, setIsUserLoading] = useState(true);
 
   const form = useForm<PrestamoEquipoData>({
     resolver: zodResolver(PrestamoEquipoDataSchema),
@@ -46,6 +49,23 @@ export default function SolicitudPrestamoPage() {
     control: form.control,
     name: "equipos",
   });
+  
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const profile = await getUserProfile(user.uid);
+        if (profile) {
+          form.setValue('solicitanteNombre', profile.displayName || user.displayName || '');
+          form.setValue('solicitanteCedula', profile.documentoIdentidad || '');
+          form.setValue('solicitanteCargo', profile.cargo || '');
+        } else {
+          form.setValue('solicitanteNombre', user.displayName || '');
+        }
+      }
+      setIsUserLoading(false);
+    });
+    return () => unsubscribe();
+  }, [form]);
 
   const onSubmit = async (data: PrestamoEquipoData) => {
     setIsLoading(true);
@@ -86,17 +106,28 @@ export default function SolicitudPrestamoPage() {
           <Card>
             <CardHeader>
               <CardTitle>Información del Solicitante</CardTitle>
+              <CardDescription>Tus datos se cargan automáticamente desde tu perfil.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <FormField control={form.control} name="solicitanteNombre" render={({ field }) => (
-                <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="solicitanteCedula" render={({ field }) => (
-                <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="solicitanteCargo" render={({ field }) => (
-                <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
+              {isUserLoading ? (
+                <>
+                    <div className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
+                    <div className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
+                    <div className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
+                </>
+              ) : (
+                <>
+                  <FormField control={form.control} name="solicitanteNombre" render={({ field }) => (
+                    <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="solicitanteCedula" render={({ field }) => (
+                    <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="solicitanteCargo" render={({ field }) => (
+                    <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -144,7 +175,7 @@ export default function SolicitudPrestamoPage() {
                     <FormItem className="flex-1"><FormLabel>Tipo de Equipo</FormLabel><FormControl><Input {...field} placeholder="Ej: Laptop, Proyector..." /></FormControl><FormMessage /></FormItem>
                   )} />
                   <FormField control={form.control} name={`equipos.${index}.cantidad`} render={({ field }) => (
-                    <FormItem className="w-full md:w-24"><FormLabel>Cantidad</FormLabel><FormControl><Input type="number" {...field} min="1" /></FormControl><FormMessage /></FormItem>
+                    <FormItem className="w-full md:w-24"><FormLabel>Cantidad</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))} min="1" /></FormControl><FormMessage /></FormItem>
                   )} />
                   <FormField control={form.control} name={`equipos.${index}.accesorios`} render={({ field }) => (
                     <FormItem className="flex-1"><FormLabel>Accesorios Requeridos</FormLabel><FormControl><Input {...field} placeholder="Ej: Mouse, Adaptador HDMI..." /></FormControl><FormMessage /></FormItem>
