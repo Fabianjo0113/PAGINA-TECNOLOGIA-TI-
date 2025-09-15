@@ -4,11 +4,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getPrestamosEquipos } from '@/lib/actions';
 import type { PrestamoEquipoData } from '@/lib/schema';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameMonth, isSameDay } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, isSameMonth, isSameDay, differenceInCalendarDays, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, AlertTriangle, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -25,47 +25,90 @@ const statusColors: { [key in NonNullable<PrestamoEquipoData['status']>]: string
   Devuelto: 'bg-green-100 text-green-800 border-green-300',
 };
 
-const EventoCard = ({ evento }: { evento: EventoPrestamo }) => (
-  <Dialog>
-    <DialogTrigger asChild>
-      <div className={cn("p-1.5 rounded-md text-xs cursor-pointer truncate", statusColors[evento.status])}>
-        <p className="font-semibold">{evento.solicitanteNombre}</p>
-        <p className="truncate">{evento.equipos.map(e => e.tipo).join(', ')}</p>
-      </div>
-    </DialogTrigger>
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>Detalle del Préstamo #{evento.consecutivo}</DialogTitle>
-        <DialogDescription>Solicitado por {evento.solicitanteNombre}</DialogDescription>
-      </DialogHeader>
-      <div className="space-y-4 py-4">
-        <div className="flex justify-between items-center">
-          <span className="text-sm font-medium">Estado:</span>
-          <Badge variant="outline" className={cn(statusColors[evento.status])}>
-            {evento.status}
-          </Badge>
-        </div>
-        <Separator />
-        <p><strong>Cédula:</strong> {evento.solicitanteCedula}</p>
-        <p><strong>Cargo:</strong> {evento.solicitanteCargo}</p>
-        <p><strong>Desde:</strong> {format(new Date(evento.fechaInicio), 'PPP', { locale: es })}</p>
-        <p><strong>Hasta:</strong> {format(new Date(evento.fechaFin), 'PPP', { locale: es })}</p>
-        <div>
-          <h4 className="font-semibold mb-2">Equipos Solicitados:</h4>
-          <ul className="list-disc list-inside space-y-1 text-sm">
-            {evento.equipos.map((eq, i) => (
-              <li key={i}>{eq.cantidad}x {eq.tipo} {eq.accesorios && `(${eq.accesorios})`}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-            <h4 className="font-semibold">Justificación:</h4>
-            <p className="text-sm text-muted-foreground mt-1">{evento.justificacion}</p>
-        </div>
-      </div>
-    </DialogContent>
-  </Dialog>
-);
+const getReturnStatus = (returnDate: Date): { text: string; color: string; daysLeft: number } => {
+    const today = startOfDay(new Date());
+    const endDate = startOfDay(returnDate);
+    const daysLeft = differenceInCalendarDays(endDate, today);
+
+    if (daysLeft < 0) {
+        return { text: "Vencido", color: 'bg-red-500 text-white', daysLeft };
+    }
+    if (daysLeft === 0) {
+        return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft };
+    }
+    if (daysLeft <= 3) {
+        return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft };
+    }
+    return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft };
+};
+
+
+const EventoCard = ({ evento }: { evento: EventoPrestamo }) => {
+    const returnStatus = getReturnStatus(new Date(evento.fechaFin));
+    
+    return (
+      <Dialog>
+        <DialogTrigger asChild>
+          <div className={cn("p-1.5 rounded-md text-xs cursor-pointer truncate", statusColors[evento.status])}>
+            <div className="flex justify-between items-center">
+              <p className="font-semibold truncate">{evento.solicitanteNombre}</p>
+              {evento.status !== 'Devuelto' && (
+                <Badge className={cn("px-1.5 py-0.5 text-[10px] h-fit", returnStatus.color)}>
+                  {returnStatus.text}
+                </Badge>
+              )}
+            </div>
+            <p className="truncate text-black/60">{evento.equipos.map(e => e.tipo).join(', ')}</p>
+          </div>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Detalle del Préstamo #{evento.consecutivo}</DialogTitle>
+            <DialogDescription>Solicitado por {evento.solicitanteNombre}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="flex justify-between items-center">
+              <span className="text-sm font-medium">Estado del Préstamo:</span>
+              <Badge variant="outline" className={cn(statusColors[evento.status])}>
+                {evento.status}
+              </Badge>
+            </div>
+
+            {evento.status !== 'Devuelto' && (
+                 <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium">Estado de Devolución:</span>
+                    <Badge className={cn("text-xs", returnStatus.color)}>
+                        {returnStatus.daysLeft < 0
+                            ? `Vencido por ${Math.abs(returnStatus.daysLeft)} día(s)`
+                            : returnStatus.daysLeft === 0
+                            ? "Vence Hoy"
+                            : `Faltan ${returnStatus.daysLeft} día(s)`}
+                    </Badge>
+                </div>
+            )}
+
+            <Separator />
+            <p><strong>Cédula:</strong> {evento.solicitanteCedula}</p>
+            <p><strong>Cargo:</strong> {evento.solicitanteCargo}</p>
+            <p><strong>Desde:</strong> {format(new Date(evento.fechaInicio), 'PPP', { locale: es })}</p>
+            <p><strong>Hasta:</strong> {format(new Date(evento.fechaFin), 'PPP', { locale: es })}</p>
+            <div>
+              <h4 className="font-semibold mb-2">Equipos Solicitados:</h4>
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                {evento.equipos.map((eq, i) => (
+                  <li key={i}>{eq.cantidad}x {eq.tipo} {eq.accesorios && `(${eq.accesorios})`}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+                <h4 className="font-semibold">Justificación:</h4>
+                <p className="text-sm text-muted-foreground mt-1">{evento.justificacion}</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+};
 
 
 export default function CalendarioPrestamosPage() {
