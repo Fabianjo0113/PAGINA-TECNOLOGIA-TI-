@@ -11,7 +11,7 @@ import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { PackageCheck, Clock, AlertTriangle, Wrench, Package, Loader2, Laptop, Monitor, Printer, Scan } from 'lucide-react';
+import { PackageCheck, Clock, AlertTriangle, Wrench, Package, Loader2, Laptop, Monitor, Printer, Scan, User } from 'lucide-react';
 import { PrestamoReturnDialog } from '@/components/prestamo-return-dialog';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
@@ -119,25 +119,31 @@ export default function GestionEntregasPage() {
                                                     {prestamo.status}
                                                 </Badge>
                                            </div>
-                                           <CardDescription className="line-clamp-1">{prestamo.solicitanteNombre}</CardDescription>
                                        </CardHeader>
                                        <CardContent className="flex-grow space-y-3">
+                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                <User className="h-5 w-5" />
+                                                <span className="font-medium truncate">{prestamo.solicitanteNombre}</span>
+                                            </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                 <EquipoIcon className="h-5 w-5" />
                                                 <span>{prestamo.equipos.map(e => `${e.cantidad}x ${e.tipo}`).join(', ')}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                               {returnStatus.icon && <returnStatus.icon className={cn("h-5 w-5", returnStatus.color.includes('red') ? 'text-red-500' : returnStatus.color.includes('yellow') ? 'text-yellow-500' : 'text-green-500')} />}
-                                               <span>Devolución: {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'PPP', { locale: es }) : 'N/A'}</span>
+                                               <Clock className="h-5 w-5" />
+                                               <span>
+                                                    {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}
+                                               </span>
                                             </div>
                                             {prestamo.status === 'Entregado' && (
                                                 <Badge className={cn("w-full justify-center", returnStatus.color)}>
+                                                    <returnStatus.icon className="mr-2 h-3 w-3" />
                                                     {returnStatus.text}
                                                 </Badge>
                                             )}
                                        </CardContent>
                                        <div className="p-4 pt-0">
-                                            <Button size="sm" className="w-full" onClick={() => handleOpenManagementDialog(prestamo)}>
+                                            <Button size="sm" className="w-full bg-green-600 hover:bg-green-700" onClick={() => handleOpenManagementDialog(prestamo)}>
                                                    <Wrench className="mr-2 h-4 w-4" />
                                                    Gestionar
                                             </Button>
