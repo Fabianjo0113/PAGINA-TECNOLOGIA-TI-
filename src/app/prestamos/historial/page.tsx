@@ -20,7 +20,14 @@ const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
 };
 
 export default async function PrestamosHistorialPage() {
-  const prestamos = await getPrestamosEquipos();
+  const prestamosData = await getPrestamosEquipos();
+  
+  // Serialize dates before rendering
+  const prestamos = prestamosData.map(p => ({
+    ...p,
+    fechaSolicitud: p.fechaSolicitud ? new Date(p.fechaSolicitud).toISOString() : '',
+    fechaInicio: p.fechaInicio ? new Date(p.fechaInicio).toISOString() : '',
+  }));
 
   return (
     <div className="w-full">

@@ -1,16 +1,14 @@
 
 import { getPrestamoEquipo } from '@/lib/actions';
 import { notFound } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { PrestamoEquipoData } from '@/lib/schema';
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
 import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
+import { PrestamoDetailHeader } from '@/components/prestamo-detail-header';
 
 const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -46,14 +44,7 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Detalle de Préstamo #{serializablePrestamo.consecutivo}</h1>
-        <Button asChild variant="outline">
-          <Link href="/prestamos/historial">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Historial
-          </Link>
-        </Button>
-      </div>
+      <PrestamoDetailHeader prestamo={serializablePrestamo} />
 
       <Card>
         <CardHeader>
@@ -63,9 +54,6 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
               {serializablePrestamo.status}
             </Badge>
           </div>
-          <CardDescription>
-            Solicitado el {format(new Date(serializablePrestamo.fechaSolicitud), "dd 'de' MMMM, yyyy", { locale: es })}
-          </CardDescription>
         </CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-6">
           <div className="space-y-4">
