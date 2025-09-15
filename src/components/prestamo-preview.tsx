@@ -55,16 +55,14 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
                     <TableHeader>
                         <TableRow className="bg-gray-100 text-xxs">
                             <TableHead className="p-1 border-r">Tipo</TableHead>
-                            <TableHead className="p-1 border-r text-center">Cantidad</TableHead>
-                            <TableHead className="p-1">Accesorios</TableHead>
+                            <TableHead className="p-1 text-center">Seleccionado</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {validDevices.map((device, index) => (
                             <TableRow key={index} className="text-xxs">
                                 <TableCell className="p-1 border-r">{device.tipo}</TableCell>
-                                <TableCell className="p-1 border-r text-center">{device.cantidad}</TableCell>
-                                <TableCell className="p-1">{device.accesorios}</TableCell>
+                                <TableCell className="p-1 text-center">X</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>

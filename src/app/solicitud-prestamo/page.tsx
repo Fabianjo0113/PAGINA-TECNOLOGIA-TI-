@@ -156,7 +156,7 @@ export default function SolicitudPrestamoPage() {
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {isUserLoading ? (
-                Array.from({ length: 9 }).map((_, i) => (
+                Array.from({ length: 8 }).map((_, i) => (
                     <div key={i} className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
                 ))
               ) : (
@@ -193,7 +193,7 @@ export default function SolicitudPrestamoPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Equipos Solicitados</CardTitle>
-                    <CardDescription>Selecciona los equipos que necesitas y especifica la cantidad.</CardDescription>
+                    <CardDescription>Selecciona los equipos que necesitas.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -214,30 +214,6 @@ export default function SolicitudPrestamoPage() {
                                             </FormItem>
                                         )}
                                     />
-                                    {form.watch(`equipos.${index}.selected`) && (
-                                        <div className="p-3 border-t bg-muted/50 space-y-2">
-                                             <FormField
-                                                control={form.control}
-                                                name={`equipos.${index}.cantidad`}
-                                                render={({ field }) => (
-                                                    <FormItem className="space-y-1">
-                                                        <FormLabel className="text-xs">Cantidad</FormLabel>
-                                                        <FormControl><Input type="number" min={1} {...field} className="h-8" /></FormControl>
-                                                    </FormItem>
-                                                )}
-                                            />
-                                             <FormField
-                                                control={form.control}
-                                                name={`equipos.${index}.accesorios`}
-                                                render={({ field }) => (
-                                                    <FormItem className="space-y-1">
-                                                        <FormLabel className="text-xs">Accesorios (Opcional)</FormLabel>
-                                                        <FormControl><Input {...field} className="h-8" placeholder="Ej: Cargador, Guaya..." /></FormControl>
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        </div>
-                                    )}
                                 </div>
                             );
                         })}
