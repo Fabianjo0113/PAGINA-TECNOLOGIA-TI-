@@ -6,7 +6,7 @@ import { updatePrestamoStatus, getUserProfile } from '@/lib/actions';
 import type { PrestamoEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ShieldCheck, ShieldX, Check, Upload, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldX, Check, Upload, ArrowRight, ArrowLeft, PlusCircle } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -252,7 +252,10 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                         <div className="space-y-4">
                             <Label className="font-semibold">Detallar Equipos a Entregar</Label>
                             {fields.map((field, index) => (
-                                <div key={field.id} className="border p-3 rounded-lg space-y-2">
+                                <div key={field.id} className="border p-3 rounded-lg space-y-2 relative">
+                                     <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-6 w-6" onClick={() => remove(index)}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
                                      <p className="font-medium text-sm">Equipo #{index + 1}: {field.tipo}</p>
                                      <div className="grid grid-cols-2 gap-2">
                                          <FormField control={control} name={`equiposEntregados.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
@@ -262,6 +265,9 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                                      </div>
                                 </div>
                             ))}
+                            <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: '', marca: '', modelo: '', serial: '', placa: '' })}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Agregar Otro Equipo
+                            </Button>
                         </div>
                     </FormProvider>
                 )}
