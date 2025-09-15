@@ -472,15 +472,22 @@ export const PrestamoEquipoDataSchema = z.object({
   
   // Estado y Aprobación
   status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Entregado', 'Devuelto']).default('Pendiente'),
-  aprobadoPorNombre: z.string().optional(),
-  aprobadoPorFirma: z.string().optional(),
-  fechaAprobacion: z.union([z.date(), z.string()]).optional(),
-  motivoRechazo: z.string().optional(),
+  aprobadoPorNombre: z.string().optional().nullable(),
+  aprobadoPorFirma: z.string().optional().nullable(),
+  fechaAprobacion: z.union([z.date(), z.string()]).optional().nullable(),
+  motivoRechazo: z.string().optional().nullable(),
   
-  // Entrega y Devolución (Firmas)
-  entregaFirma: z.string().optional(),
-  devolucionFirma: z.string().optional(),
-
+  // Entrega
+  entregaFirma: z.string().optional().nullable(), // Firma de quien recibe el equipo
+  
+  // Devolución
+  devueltoPorNombre: z.string().optional().nullable(), // Nombre del usuario que devuelve
+  devueltoPorCedula: z.string().optional().nullable(), // Cédula del usuario que devuelve
+  devolucionFirma: z.string().optional().nullable(), // Firma del usuario que devuelve
+  recibidoPorNombre: z.string().optional().nullable(), // Nombre del técnico que recibe la devolución
+  recibidoPorFirma: z.string().optional().nullable(), // Firma del técnico que recibe la devolución
+  fechaDevolucion: z.union([z.date(), z.string()]).optional().nullable(),
+  
   observaciones: z.string().optional().default(''),
 }).refine(data => new Date(data.fechaFin) >= new Date(data.fechaInicio), {
   message: "La fecha de finalización no puede ser anterior a la fecha de inicio.",

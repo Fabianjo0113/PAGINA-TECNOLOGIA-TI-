@@ -10,7 +10,7 @@ import type { PrestamoEquipoData } from '@/lib/schema';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
-// import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
+import { PrestamoStatusActions } from '@/components/prestamo-status-actions';
 
 const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -92,8 +92,7 @@ export default async function PrestamoDetailPage({ params }: PrestamoDetailPageP
         </CardContent>
       </Card>
 
-      {/* Placeholder for status actions */}
-      {/* <PrestamoStatusActions prestamoId={prestamo.id} currentStatus={prestamo.status} /> */}
+      <PrestamoStatusActions prestamoId={prestamo.id} currentStatus={prestamo.status} />
     </div>
   );
 }
