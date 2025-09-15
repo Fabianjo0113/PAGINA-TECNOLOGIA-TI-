@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -18,18 +19,23 @@ import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { savePrestamoEquipo, getUserProfile } from '@/lib/actions';
+import { savePrestamoEquipo, getUserProfile } from '@/app/actions';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 
 const defaultFormValues: Partial<PrestamoEquipoData> = {
-  fechaSolicitud: new Date(),
-  solicitanteNombre: '',
-  solicitanteCedula: '',
-  solicitanteCargo: '',
-  fechaInicio: undefined,
-  fechaFin: undefined,
-  justificacion: '',
+  fechaPrestamo: new Date(),
+  usuarioSolicitante: '',
+  cargo: '',
+  usuarioResponsable: '',
+  area: '',
+  sede: '',
+  puesto: '',
+  piso: '',
+  tel: '',
+  ubicacion: '',
+  casoZonaTic: '',
+  observacionesPrestamo: '',
   equipos: [{ tipo: '', cantidad: 1, accesorios: '' }],
   status: 'Pendiente',
 };
@@ -55,11 +61,14 @@ export default function SolicitudPrestamoPage() {
       if (user) {
         const profile = await getUserProfile(user.uid);
         if (profile) {
-          form.setValue('solicitanteNombre', profile.displayName || user.displayName || '');
-          form.setValue('solicitanteCedula', profile.documentoIdentidad || '');
-          form.setValue('solicitanteCargo', profile.cargo || '');
+          form.setValue('usuarioSolicitante', profile.displayName || user.displayName || '');
+          form.setValue('cargo', profile.cargo || '');
+          form.setValue('usuarioResponsable', profile.displayName || user.displayName || '');
+          form.setValue('area', profile.dependencia || '');
+          form.setValue('sede', profile.location || '');
+          form.setValue('tel', profile.phoneNumber || '');
         } else {
-          form.setValue('solicitanteNombre', user.displayName || '');
+          form.setValue('usuarioSolicitante', user.displayName || '');
         }
       }
       setIsUserLoading(false);
@@ -108,23 +117,39 @@ export default function SolicitudPrestamoPage() {
               <CardTitle>Información del Solicitante</CardTitle>
               <CardDescription>Tus datos se cargan automáticamente desde tu perfil.</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {isUserLoading ? (
-                <>
-                    <div className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
-                    <div className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
-                    <div className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
-                </>
+                Array.from({ length: 9 }).map((_, i) => (
+                    <div key={i} className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
+                ))
               ) : (
                 <>
-                  <FormField control={form.control} name="solicitanteNombre" render={({ field }) => (
-                    <FormItem><FormLabel>Nombre Completo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  <FormField control={form.control} name="usuarioSolicitante" render={({ field }) => (
+                    <FormItem><FormLabel>Usuario Solicitante</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
                   )} />
-                  <FormField control={form.control} name="solicitanteCedula" render={({ field }) => (
-                    <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <FormField control={form.control} name="solicitanteCargo" render={({ field }) => (
+                   <FormField control={form.control} name="cargo" render={({ field }) => (
                     <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="usuarioResponsable" render={({ field }) => (
+                    <FormItem><FormLabel>Usuario Responsable</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="area" render={({ field }) => (
+                    <FormItem><FormLabel>Área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="sede" render={({ field }) => (
+                    <FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="ubicacion" render={({ field }) => (
+                    <FormItem><FormLabel>Ubicación</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="puesto" render={({ field }) => (
+                    <FormItem><FormLabel>Puesto</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="piso" render={({ field }) => (
+                    <FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="tel" render={({ field }) => (
+                    <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
                   )} />
                 </>
               )}
@@ -136,9 +161,12 @@ export default function SolicitudPrestamoPage() {
               <CardTitle>Detalles del Préstamo</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField control={form.control} name="fechaInicio" render={({ field }) => (
-                  <FormItem className="flex flex-col"><FormLabel>Fecha de Inicio</FormLabel>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                 <FormField control={form.control} name="casoZonaTic" render={({ field }) => (
+                    <FormItem><FormLabel>Caso Zona Tic</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                <FormField control={form.control} name="fechaPrestamo" render={({ field }) => (
+                  <FormItem className="flex flex-col"><FormLabel>Fecha de Préstamo</FormLabel>
                     <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
@@ -147,7 +175,7 @@ export default function SolicitudPrestamoPage() {
                     </Popover><FormMessage />
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="fechaFin" render={({ field }) => (
+                <FormField control={form.control} name="fechaDevolucion" render={({ field }) => (
                   <FormItem className="flex flex-col"><FormLabel>Fecha de Devolución</FormLabel>
                     <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                       <CalendarIcon className="mr-2 h-4 w-4" />
@@ -158,9 +186,6 @@ export default function SolicitudPrestamoPage() {
                   </FormItem>
                 )} />
               </div>
-              <FormField control={form.control} name="justificacion" render={({ field }) => (
-                <FormItem><FormLabel>Justificación de la Solicitud</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Describe el motivo del préstamo..." /></FormControl><FormMessage /></FormItem>
-              )} />
             </CardContent>
           </Card>
 
@@ -190,6 +215,14 @@ export default function SolicitudPrestamoPage() {
               </Button>
             </CardContent>
           </Card>
+           <Card>
+                <CardHeader><CardTitle>Observaciones</CardTitle></CardHeader>
+                <CardContent>
+                     <FormField control={form.control} name="observacionesPrestamo" render={({ field }) => (
+                        <FormItem><FormLabel>Observaciones de Préstamo</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Describe el motivo del préstamo y cualquier otra observación relevante..." /></FormControl><FormMessage /></FormItem>
+                      )} />
+                </CardContent>
+           </Card>
 
           <div className="flex justify-end">
             <Button type="submit" size="lg" disabled={isLoading}>

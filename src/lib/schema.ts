@@ -502,7 +502,7 @@ export const PrestamoEquipoDataSchema = z.object({
   piso: z.string().optional().default(''),
   tel: z.string().optional().default(''),
   ubicacion: z.string().optional().default(''),
-
+  
   portatiles: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
   desktops: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),
   impresoras: z.array(PrestamoDispositivoSchema).optional().default(Array(7).fill({})),

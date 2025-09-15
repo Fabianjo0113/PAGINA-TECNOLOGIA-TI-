@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React from 'react';
@@ -18,31 +19,36 @@ const formatDate = (date: Date | string | undefined) => {
 }
 
 export function PrestamoPreview({ data }: PrestamoPreviewProps) {
-  const renderDeviceTable = (title: string, devices: any[] = []) => (
-    <div className="space-y-1">
-      <h4 className="font-semibold">{title}</h4>
-      <Table className="border">
-        <TableHeader>
-          <TableRow className="bg-gray-100 text-xxs">
-            <TableHead className="p-1 border-r">Placa</TableHead>
-            <TableHead className="p-1 border-r">S/N</TableHead>
-            <TableHead className="p-1 border-r">Marca</TableHead>
-            <TableHead className="p-1">Modelo</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {devices.map((device, index) => (
-            <TableRow key={index} className="text-xxs">
-              <TableCell className="p-1 border-r">{device.placa}</TableCell>
-              <TableCell className="p-1 border-r">{device.serial}</TableCell>
-              <TableCell className="p-1 border-r">{device.marca}</TableCell>
-              <TableCell className="p-1">{device.modelo}</TableCell>
+  const renderDeviceTable = (title: string, devices: any[] = []) => {
+    const validDevices = devices.filter(d => d.placa || d.serial || d.marca || d.modelo);
+    if (validDevices.length === 0) return null;
+
+    return (
+        <div className="space-y-1">
+        <h4 className="font-semibold">{title}</h4>
+        <Table className="border">
+            <TableHeader>
+            <TableRow className="bg-gray-100 text-xxs">
+                <TableHead className="p-1 border-r">Placa</TableHead>
+                <TableHead className="p-1 border-r">S/N</TableHead>
+                <TableHead className="p-1 border-r">Marca</TableHead>
+                <TableHead className="p-1">Modelo</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
+            </TableHeader>
+            <TableBody>
+            {validDevices.map((device, index) => (
+                <TableRow key={index} className="text-xxs">
+                <TableCell className="p-1 border-r">{device.placa}</TableCell>
+                <TableCell className="p-1 border-r">{device.serial}</TableCell>
+                <TableCell className="p-1 border-r">{device.marca}</TableCell>
+                <TableCell className="p-1">{device.modelo}</TableCell>
+                </TableRow>
+            ))}
+            </TableBody>
+        </Table>
+        </div>
+    );
+  };
 
   const renderCheckboxList = (title: string, items: { [key: string]: boolean | undefined }) => (
     <div>
