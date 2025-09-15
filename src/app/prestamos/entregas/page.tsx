@@ -79,8 +79,7 @@ export default function GestionEntregasPage() {
     }, []);
 
     const handleOpenManagementDialog = (prestamo: PrestamoEquipoData & { id: string }) => {
-        setSelectedPrestamo(prestamo);
-        setIsManagementDialogOpen(true);
+        router.push(`/prestamos/${prestamo.id}`);
     };
     
     const handleActionSuccess = () => {
@@ -109,7 +108,7 @@ export default function GestionEntregasPage() {
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                            {prestamos.map((prestamo) => {
                                 const returnStatus = getReturnStatus(prestamo.fechaFin ? new Date(prestamo.fechaFin) : null);
-                                const totalEquipos = Array.isArray(prestamo.equipos) ? prestamo.equipos.reduce((acc, eq) => acc + (eq.cantidad || 0), 0) : 0;
+                                const totalEquipos = Array.isArray(prestamo.equipos) ? prestamo.equipos.filter(e => e.selected).reduce((acc, eq) => acc + (eq.cantidad || 0), 0) : 0;
 
                                 return (
                                    <Card key={prestamo.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
@@ -122,11 +121,11 @@ export default function GestionEntregasPage() {
                                            </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                 <User className="h-4 w-4 shrink-0" />
-                                                <span className="font-medium truncate">{prestamo.solicitanteNombre}</span>
+                                                <span className="font-medium truncate">{prestamo.solicitanteNombre || 'N/A'}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                 <Package className="h-4 w-4 shrink-0" />
-                                                <span>{totalEquipos}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos[0].tipo.replace('_', ' ') : 'Equipo'}</span>
+                                                <span>{totalEquipos || 0}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos.find(e=>e.selected)?.tipo.replace('_', ' ') : 'Equipo'}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                <Clock className="h-4 w-4 shrink-0" />
