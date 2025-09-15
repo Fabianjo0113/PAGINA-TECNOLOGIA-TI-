@@ -55,14 +55,16 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
                     <TableHeader>
                         <TableRow className="bg-gray-100 text-xxs">
                             <TableHead className="p-1 border-r">Tipo</TableHead>
-                            <TableHead className="p-1 text-center">Seleccionado</TableHead>
+                            <TableHead className="p-1 border-r text-center">Cantidad</TableHead>
+                            <TableHead className="p-1">Accesorios</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {validDevices.map((device, index) => (
                             <TableRow key={index} className="text-xxs">
                                 <TableCell className="p-1 border-r">{device.tipo}</TableCell>
-                                <TableCell className="p-1 text-center">X</TableCell>
+                                <TableCell className="p-1 border-r text-center">{device.cantidad}</TableCell>
+                                <TableCell className="p-1">{device.accesorios}</TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
@@ -70,6 +72,37 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
             </div>
         );
     };
+    
+    const renderDeliveredEquipmentTable = () => {
+        if (!data.equiposEntregados || data.equiposEntregados.length === 0) return null;
+        return (
+            <div className="mt-2">
+                <h4 className="font-bold text-center bg-gray-100 p-1 border-y border-black">Equipos Entregados</h4>
+                <Table className="border border-black">
+                    <TableHeader>
+                        <TableRow className="text-xxs bg-gray-100">
+                            <TableHead className="p-1 border-r border-black">Tipo</TableHead>
+                            <TableHead className="p-1 border-r border-black">Marca</TableHead>
+                            <TableHead className="p-1 border-r border-black">Modelo</TableHead>
+                            <TableHead className="p-1 border-r border-black">Serial</TableHead>
+                            <TableHead className="p-1">Placa</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {data.equiposEntregados.map((eq, index) => (
+                            <TableRow key={index} className="text-xxs">
+                                <TableCell className="p-1 border-r border-black">{eq.tipo}</TableCell>
+                                <TableCell className="p-1 border-r border-black">{eq.marca}</TableCell>
+                                <TableCell className="p-1 border-r border-black">{eq.modelo}</TableCell>
+                                <TableCell className="p-1 border-r border-black">{eq.serial}</TableCell>
+                                <TableCell className="p-1">{eq.placa}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+        )
+    }
 
 
   return (
@@ -109,6 +142,8 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
         <div className="mt-1 space-y-1">
             {renderDeviceTable()}
         </div>
+
+        {renderDeliveredEquipmentTable()}
         
         {/* Other Devices & Scenario */}
         <div className="mt-1 grid grid-cols-2 gap-2">

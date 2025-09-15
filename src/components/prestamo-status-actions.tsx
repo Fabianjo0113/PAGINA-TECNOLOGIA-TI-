@@ -29,6 +29,8 @@ import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Trash2, Pencil } from 'lucide-react';
 import { getPrestamoEquipo } from '@/lib/actions';
+import { useFieldArray, useForm, FormProvider } from 'react-hook-form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 
 
 interface PrestamoStatusActionsProps {
@@ -50,9 +52,18 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
   const [signature, setSignature] = useState('');
   const [nombre, setNombre] = useState('');
   const [cedula, setCedula] = useState('');
-  const [equipoSerial, setEquipoSerial] = useState('');
-  const [entregaObservaciones, setEntregaObservaciones] = useState('');
+  
+  const form = useForm({
+    defaultValues: {
+      equiposEntregados: [] as { tipo: string; marca: string; modelo: string; serial: string; placa: string }[]
+    }
+  });
 
+  const { control, getValues, register } = form;
+  const { fields, append, remove } = useFieldArray({
+      control,
+      name: "equiposEntregados"
+  });
 
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -78,10 +89,22 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
         if (isDialogOpen && prestamoId) {
             const details = await getPrestamoEquipo(prestamoId);
             setPrestamoDetails(details as PrestamoEquipoData);
+            if (details && details.equipos && dialogContent === 'deliver') {
+                const equiposParaEntregar = details.equipos
+                    .filter(e => e.selected)
+                    .flatMap(e => Array(e.cantidad || 1).fill({
+                        tipo: e.tipo,
+                        marca: '',
+                        modelo: '',
+                        serial: '',
+                        placa: ''
+                    }));
+                form.reset({ equiposEntregados: equiposParaEntregar });
+            }
         }
     }
     fetchPrestamoDetails();
-  }, [isDialogOpen, prestamoId]);
+  }, [isDialogOpen, prestamoId, dialogContent, form]);
 
   const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === 'soporteti.mutualser@gmail.com', [user]);
 
@@ -94,8 +117,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
     setSignature('');
     setNombre('');
     setCedula('');
-    setEquipoSerial('');
-    setEntregaObservaciones('');
+    form.reset({ equiposEntregados: [] });
     signatureCanvasRef.current?.clear();
   };
 
@@ -140,7 +162,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
             result = await updatePrestamoStatus(prestamoId, 'Aprobado', { aprobadoPorNombre: nombre, aprobadoPorFirma: firmaFinal, fechaAprobacion: new Date() });
             break;
         case 'deliver':
-            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal });
+            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal, equiposEntregados: getValues('equiposEntregados') });
             break;
         case 'return':
             result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: firmaFinal, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: firmaFinal, fechaDevolucion: new Date() });
@@ -210,14 +232,14 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
       </Card>
       
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <AlertDialogContent>
+          <AlertDialogContent className="max-w-3xl">
               <AlertDialogHeader>
                   <AlertDialogTitle>Confirmar Acción: {dialogContent?.charAt(0).toUpperCase() + (dialogContent?.slice(1) || '')}</AlertDialogTitle>
                   <AlertDialogDescription>
                     {dialogContent === 'reject' ? 'Por favor, especifica el motivo del rechazo.' : 'Se requiere firma y datos de la persona correspondiente.'}
                   </AlertDialogDescription>
               </AlertDialogHeader>
-              <div className="py-4 space-y-4">
+              <div className="py-4 space-y-4 max-h-[60vh] overflow-y-auto pr-2">
                 {dialogContent === 'reject' && (
                     <div className="space-y-2">
                         <Label htmlFor="rejection-reason">Motivo del Rechazo</Label>
@@ -225,11 +247,25 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                     </div>
                 )}
                 
-                {dialogContent === 'approve' && prestamoDetails && (
-                    <div className="space-y-2">
-                        <Label>Equipos Solicitados</Label>
-                    </div>
+                {dialogContent === 'deliver' && (
+                    <FormProvider {...form}>
+                        <div className="space-y-4">
+                            <Label className="font-semibold">Detallar Equipos a Entregar</Label>
+                            {fields.map((field, index) => (
+                                <div key={field.id} className="border p-3 rounded-lg space-y-2">
+                                     <p className="font-medium text-sm">Equipo #{index + 1}: {field.tipo}</p>
+                                     <div className="grid grid-cols-2 gap-2">
+                                         <FormField control={control} name={`equiposEntregados.${index}.marca`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Marca</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                         <FormField control={control} name={`equiposEntregados.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Modelo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                         <FormField control={control} name={`equiposEntregados.${index}.serial`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Serial</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                         <FormField control={control} name={`equiposEntregados.${index}.placa`} render={({ field }) => (<FormItem><FormLabel className="text-xs">Placa</FormLabel><FormControl><Input {...field}/></FormControl></FormItem>)} />
+                                     </div>
+                                </div>
+                            ))}
+                        </div>
+                    </FormProvider>
                 )}
+
 
                 {(dialogContent === 'approve' || dialogContent === 'return') && (
                      <div className="space-y-2">
@@ -242,18 +278,6 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                         <Label htmlFor="cedula">Cédula</Label>
                         <Input id="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)} />
                     </div>
-                )}
-                 {dialogContent === 'deliver' && (
-                    <>
-                        <div className="space-y-2">
-                            <Label htmlFor="equipo-serial">Serial o Activo Fijo del Equipo</Label>
-                            <Input id="equipo-serial" value={equipoSerial} onChange={(e) => setEquipoSerial(e.target.value)} placeholder="Ej: ABC-123" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="entrega-observaciones">Observaciones de Entrega (Opcional)</Label>
-                            <Textarea id="entrega-observaciones" value={entregaObservaciones} onChange={(e) => setEntregaObservaciones(e.target.value)} placeholder="Ej: Se entrega con cargador y maletín." />
-                        </div>
-                    </>
                 )}
 
                 {(dialogContent === 'approve' || dialogContent === 'deliver' || dialogContent === 'return') && (

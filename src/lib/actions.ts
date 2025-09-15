@@ -1372,8 +1372,6 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
 export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { id: string })[]> {
     try {
         const prestamosCollection = collection(db, 'prestamosEquipos');
-        // Firestore limitation: Cannot have inequality filters on multiple fields.
-        // We filter for active statuses and then sort by date on the client if needed.
         const q = query(prestamosCollection, where('status', 'in', ['Pendiente', 'Aprobado', 'Entregado']));
         const querySnapshot = await getDocs(q);
         const prestamos = querySnapshot.docs.map(doc => {
@@ -1389,8 +1387,7 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
                 fechaDevolucion: toISOorNull(data.fechaDevolucion),
             } as unknown as PrestamoEquipoData & { id: string };
         });
-        // Sort manually after fetching
-        return prestamos.sort((a, b) => (new Date(b.fechaSolicitud!).getTime()) - (new Date(a.fechaSolicitud!).getTime()));
+        return prestamos.sort((a, b) => new Date(b.fechaSolicitud!).getTime() - new Date(a.fechaSolicitud!).getTime());
     } catch (error) {
         console.error("Error fetching active loans: ", error);
         return [];
@@ -1423,7 +1420,7 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
 
 export async function updatePrestamoStatus(
   id: string,
-  status: PrestamoEquipoData['status'],
+  status: NonNullable<PrestamoEquipoData['status']>,
   details?: Partial<PrestamoEquipoData>
 ): Promise<{ success: boolean; error?: string }> {
   const docRef = doc(db, 'prestamosEquipos', id);

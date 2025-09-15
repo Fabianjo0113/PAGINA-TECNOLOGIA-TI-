@@ -445,6 +445,21 @@ export const UserCourseProgressSchema = z.object({
 });
 export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;
 
+const EquipoPrestamoSolicitadoSchema = z.object({ 
+  tipo: z.string(), 
+  selected: z.boolean(),
+  cantidad: z.coerce.number().min(1).default(1),
+  accesorios: z.string().optional().default(''),
+});
+
+const EquipoEntregadoSchema = z.object({
+    tipo: z.string(),
+    marca: z.string().optional().default(''),
+    modelo: z.string().optional().default(''),
+    serial: z.string().optional().default(''),
+    placa: z.string().optional().default(''),
+});
+
 const PrestamoDispositivoSchema = z.object({
   marca: z.string().optional().default(''),
   modelo: z.string().optional().default(''),
@@ -493,12 +508,7 @@ export const PrestamoEquipoDataSchema = z.object({
   piso: z.string().optional().default(''),
   tel: z.string().optional().default(''),
   
-  equipos: z.array(z.object({ 
-    tipo: z.string(), 
-    selected: z.boolean(),
-    cantidad: z.coerce.number().min(1).default(1),
-    accesorios: z.string().optional().default(''),
-  })).default([]),
+  equipos: z.array(EquipoPrestamoSolicitadoSchema).default([]),
   
   otrosDispositivos: OtrosDispositivosSchema,
   escenarioPrestamo: EscenarioPrestamoSchema,
@@ -525,8 +535,10 @@ export const PrestamoEquipoDataSchema = z.object({
   aprobadoPorNombre: z.string().optional(),
   aprobadoPorFirma: z.string().optional(),
   fechaAprobacion: z.union([z.date(), z.string(), z.null()]).optional(),
+  
   entregaFirma: z.string().optional(),
-  equipoEntregadoSerial: z.string().optional(),
+  equiposEntregados: z.array(EquipoEntregadoSchema).optional(),
+  
   devueltoPorNombre: z.string().optional(),
   devueltoPorCedula: z.string().optional(),
   devolucionFirma: z.string().optional(),
