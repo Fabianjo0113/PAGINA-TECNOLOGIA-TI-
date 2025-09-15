@@ -193,7 +193,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <AlertDialogContent>
               <AlertDialogHeader>
-                  <AlertDialogTitle>Confirmar Acción: {dialogContent?.charAt(0).toUpperCase() + dialogContent!.slice(1)}</AlertDialogTitle>
+                  <AlertDialogTitle>Confirmar Acción: {dialogContent ? dialogContent.charAt(0).toUpperCase() + dialogContent.slice(1) : ''}</AlertDialogTitle>
                   <AlertDialogDescription>
                     {dialogContent === 'reject' ? 'Por favor, especifica el motivo del rechazo.' : 'Se requiere firma y datos de la persona correspondiente.'}
                   </AlertDialogDescription>
