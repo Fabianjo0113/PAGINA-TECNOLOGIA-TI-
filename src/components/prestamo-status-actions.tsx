@@ -28,6 +28,7 @@ import type { User } from 'firebase/auth';
 import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Trash2, Pencil } from 'lucide-react';
+import { getPrestamoEquipo } from '@/lib/actions';
 
 
 interface PrestamoStatusActionsProps {
@@ -42,11 +43,15 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogContent, setDialogContent] = useState<'approve' | 'deliver' | 'return' | 'reject' | null>(null);
+  const [prestamoDetails, setPrestamoDetails] = useState<PrestamoEquipoData | null>(null);
 
   const [rejectionReason, setRejectionReason] = useState('');
   const [signature, setSignature] = useState('');
   const [nombre, setNombre] = useState('');
   const [cedula, setCedula] = useState('');
+  const [equipoSerial, setEquipoSerial] = useState('');
+  const [entregaObservaciones, setEntregaObservaciones] = useState('');
+
 
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -67,6 +72,16 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
     return () => unsubscribe();
   }, [dialogContent]);
 
+  useEffect(() => {
+    async function fetchPrestamoDetails() {
+        if (isDialogOpen && prestamoId) {
+            const details = await getPrestamoEquipo(prestamoId);
+            setPrestamoDetails(details);
+        }
+    }
+    fetchPrestamoDetails();
+  }, [isDialogOpen, prestamoId]);
+
   const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === 'soporteti.mutualser@gmail.com', [user]);
 
   if (!isAdmin) {
@@ -78,6 +93,8 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
     setSignature('');
     setNombre('');
     setCedula('');
+    setEquipoSerial('');
+    setEntregaObservaciones('');
     signatureCanvasRef.current?.clear();
   };
 
@@ -122,7 +139,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
             result = await updatePrestamoStatus(prestamoId, 'Aprobado', { aprobadoPorNombre: nombre, aprobadoPorFirma: firmaFinal });
             break;
         case 'deliver':
-            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal });
+            result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal, equipoEntregadoSerial: equipoSerial, observacionesEntrega: entregaObservaciones });
             break;
         case 'return':
             result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: firmaFinal, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: firmaFinal, fechaDevolucion: new Date() });
@@ -193,7 +210,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <AlertDialogContent>
               <AlertDialogHeader>
-                  <AlertDialogTitle>Confirmar Acción: {dialogContent ? dialogContent.charAt(0).toUpperCase() + dialogContent.slice(1) : ''}</AlertDialogTitle>
+                  <AlertDialogTitle>Confirmar Acción: {dialogContent?.charAt(0).toUpperCase() + (dialogContent?.slice(1) || '')}</AlertDialogTitle>
                   <AlertDialogDescription>
                     {dialogContent === 'reject' ? 'Por favor, especifica el motivo del rechazo.' : 'Se requiere firma y datos de la persona correspondiente.'}
                   </AlertDialogDescription>
@@ -205,6 +222,18 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
                         <Textarea id="rejection-reason" value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} />
                     </div>
                 )}
+                
+                {dialogContent === 'approve' && prestamoDetails && (
+                    <div className="space-y-2">
+                        <Label>Equipos Solicitados</Label>
+                        <ul className="list-disc list-inside text-sm text-muted-foreground border p-2 rounded-md">
+                           {prestamoDetails.equipos.map((eq, i) => (
+                              <li key={i}>{eq.cantidad}x {eq.tipo} {eq.accesorios && `(${eq.accesorios})`}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
                 {(dialogContent === 'approve' || dialogContent === 'return') && (
                      <div className="space-y-2">
                         <Label htmlFor="nombre">Nombre</Label>
@@ -217,6 +246,19 @@ export function PrestamoStatusActions({ prestamoId, currentStatus }: PrestamoSta
                         <Input id="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)} />
                     </div>
                 )}
+                 {dialogContent === 'deliver' && (
+                    <>
+                        <div className="space-y-2">
+                            <Label htmlFor="equipo-serial">Serial o Activo Fijo del Equipo</Label>
+                            <Input id="equipo-serial" value={equipoSerial} onChange={(e) => setEquipoSerial(e.target.value)} placeholder="Ej: ABC-123" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="entrega-observaciones">Observaciones de Entrega (Opcional)</Label>
+                            <Textarea id="entrega-observaciones" value={entregaObservaciones} onChange={(e) => setEntregaObservaciones(e.target.value)} placeholder="Ej: Se entrega con cargador y maletín." />
+                        </div>
+                    </>
+                )}
+
                 {(dialogContent === 'approve' || dialogContent === 'deliver' || dialogContent === 'return') && (
                   <div className="space-y-2">
                          <Label>Firma de {dialogContent === 'approve' ? 'quien autoriza' : dialogContent === 'deliver' ? 'quien recibe' : 'quien devuelve'}</Label>
