@@ -1351,6 +1351,8 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
                 fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString(),
                 fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString(),
                 fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString(),
+                fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
+                fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
             } as unknown as PrestamoEquipoData & { id: string };
         });
     } catch (error) {

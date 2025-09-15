@@ -24,14 +24,11 @@ interface PrestamoDetailPageProps {
 }
 
 export default async function PrestamoDetailPage({ params }: PrestamoDetailPageProps) {
-  const prestamo = await getPrestamoEquipo(params.id);
+  const serializablePrestamo = await getPrestamoEquipo(params.id);
 
-  if (!prestamo) {
+  if (!serializablePrestamo) {
     notFound();
   }
-
-  // The data is already serialized in the action, so we can pass it directly.
-  const serializablePrestamo = prestamo as unknown as PrestamoEquipoData & { id: string };
 
   return (
     <div className="space-y-6">
