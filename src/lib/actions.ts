@@ -198,6 +198,63 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
 }
 
+export async function findActas(searchTerm: string): Promise<(ActaData & { id: string })[]> {
+    if (!searchTerm || searchTerm.trim() === '') {
+        return [];
+    }
+    
+    const trimmedSearchTerm = searchTerm.trim();
+    const lowercasedSearchTerm = trimmedSearchTerm.toLowerCase();
+
+    try {
+        const actasCollection = collection(db, 'actas');
+
+        // Create queries for each field
+        const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
+        const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
+        const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
+
+        // Execute all queries in parallel
+        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot] = await Promise.all([
+            getDocs(consecutivoQuery),
+            getDocs(cedulaQuery),
+            getDocs(serialQuery),
+        ]);
+
+        const resultsMap = new Map<string, ActaData & { id: string }>();
+
+        const processSnapshot = (snapshot: any) => {
+            snapshot.docs.forEach((doc: any) => {
+                if (!resultsMap.has(doc.id)) {
+                    const data = doc.data();
+                    resultsMap.set(doc.id, {
+                        id: doc.id,
+                        ...data,
+                        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+                        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+                    } as ActaData & { id: string });
+                }
+            });
+        };
+
+        processSnapshot(consecutivoSnapshot);
+        processSnapshot(cedulaSnapshot);
+        processSnapshot(serialSnapshot);
+
+        const allActas = Array.from(resultsMap.values());
+        
+        // Sort by creation date descending
+        allActas.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
+        
+        return allActas;
+
+    } catch (error) {
+        console.error("Error finding actas:", error);
+        return [];
+    }
+}
+
+
 export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = EntregaRetiroActaDataSchema.safeParse(data);
   if (!validation.success) {
@@ -1042,3 +1099,4 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
 }
 
     
+
