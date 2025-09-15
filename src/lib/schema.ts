@@ -475,12 +475,12 @@ const EscenarioPrestamoSchema = z.object({
 export const PrestamoEquipoDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
-  fechaSolicitud: z.union([z.date(), z.string()]).optional(),
-  fechaCreacion: z.union([z.date(), z.string()]).optional(),
-  fechaInicio: z.union([z.date(), z.string()]).optional(),
-  fechaFin: z.union([z.date(), z.string()]).optional(),
+  fechaSolicitud: z.union([z.date(), z.string(), z.null()]).optional(),
+  fechaCreacion: z.union([z.date(), z.string(), z.null()]).optional(),
+  fechaInicio: z.union([z.date(), z.string(), z.null()]).optional(),
+  fechaFin: z.union([z.date(), z.string(), z.null()]).optional(),
   
-  fechaPrestamo: z.union([z.date(), z.string()]).optional(),
+  fechaPrestamo: z.union([z.date(), z.string(), z.null()]).optional(),
   fechaDevolucion: z.union([z.date(), z.string()]).optional().nullable(),
   casoZonaTic: z.string().optional().default(''),
 
@@ -519,7 +519,7 @@ export const PrestamoEquipoDataSchema = z.object({
   motivoRechazo: z.string().optional(),
   aprobadoPorNombre: z.string().optional(),
   aprobadoPorFirma: z.string().optional(),
-  fechaAprobacion: z.union([z.date(), z.string()]).optional().nullable(),
+  fechaAprobacion: z.union([z.date(), z.string(), z.null()]).optional(),
   entregaFirma: z.string().optional(),
   equipoEntregadoSerial: z.string().optional(),
   devueltoPorNombre: z.string().optional(),

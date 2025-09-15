@@ -1341,6 +1341,10 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
     }
 }
 
+const toISOorNull = (date: Timestamp | null | undefined): string | null => {
+    return date ? date.toDate().toISOString() : null;
+};
+
 export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id: string })[]> {
     try {
         const prestamosCollection = collection(db, 'prestamosEquipos');
@@ -1351,11 +1355,12 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
             return {
                 id: doc.id,
                 ...data,
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString() || null,
-                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString() || null,
-                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString() || null,
-                fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
-                fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
+                fechaSolicitud: toISOorNull(data.fechaSolicitud),
+                fechaPrestamo: toISOorNull(data.fechaPrestamo),
+                fechaInicio: toISOorNull(data.fechaInicio),
+                fechaFin: toISOorNull(data.fechaFin),
+                fechaAprobacion: toISOorNull(data.fechaAprobacion),
+                fechaDevolucion: toISOorNull(data.fechaDevolucion),
             } as unknown as PrestamoEquipoData & { id: string };
         });
     } catch (error) {
@@ -1374,11 +1379,12 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
             return {
                 id: doc.id,
                 ...data,
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString() || null,
-                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString() || null,
-                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString() || null,
-                fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
-                fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
+                fechaSolicitud: toISOorNull(data.fechaSolicitud),
+                fechaPrestamo: toISOorNull(data.fechaPrestamo),
+                fechaInicio: toISOorNull(data.fechaInicio),
+                fechaFin: toISOorNull(data.fechaFin),
+                fechaAprobacion: toISOorNull(data.fechaAprobacion),
+                fechaDevolucion: toISOorNull(data.fechaDevolucion),
             } as unknown as PrestamoEquipoData & { id: string };
         });
     } catch (error) {
@@ -1396,11 +1402,12 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
             return {
                 id: docSnap.id,
                 ...data,
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate().toISOString() || null,
-                fechaInicio: (data.fechaInicio as Timestamp)?.toDate().toISOString() || null,
-                fechaFin: (data.fechaFin as Timestamp)?.toDate().toISOString() || null,
-                fechaAprobacion: (data.fechaAprobacion as Timestamp)?.toDate()?.toISOString() || null,
-                fechaDevolucion: (data.fechaDevolucion as Timestamp)?.toDate()?.toISOString() || null,
+                fechaSolicitud: toISOorNull(data.fechaSolicitud),
+                fechaPrestamo: toISOorNull(data.fechaPrestamo),
+                fechaInicio: toISOorNull(data.fechaInicio),
+                fechaFin: toISOorNull(data.fechaFin),
+                fechaAprobacion: toISOorNull(data.fechaAprobacion),
+                fechaDevolucion: toISOorNull(data.fechaDevolucion),
             } as unknown as PrestamoEquipoData & { id: string };
         }
         return null;
