@@ -33,7 +33,6 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   puesto: '',
   piso: '',
   tel: '',
-  ubicacion: '',
   casoZonaTic: '',
   observacionesPrestamo: '',
   observacionesDevolucion: '',
@@ -172,9 +171,6 @@ export default function SolicitudPrestamoPage() {
                   )} />
                    <FormField control={form.control} name="sede" render={({ field }) => (
                     <FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
-                  )} />
-                  <FormField control={form.control} name="ubicacion" render={({ field }) => (
-                    <FormItem><FormLabel>Ubicación</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="puesto" render={({ field }) => (
                     <FormItem><FormLabel>Puesto</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>

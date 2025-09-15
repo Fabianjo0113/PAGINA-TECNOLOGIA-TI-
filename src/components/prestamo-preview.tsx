@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React from 'react';
@@ -99,7 +98,6 @@ export function PrestamoPreview({ data }: PrestamoPreviewProps) {
             <div className="col-span-1 p-1"><span className="font-bold">PISO:</span> {data.piso}</div>
             <div className="col-span-1 p-1"><span className="font-bold">TEL:</span> {data.tel}</div>
         </div>
-        <div className="p-1 border-b border-black"><span className="font-bold">UBICACIÓN:</span> {data.ubicacion}</div>
 
         {/* Devices */}
         <div className="mt-1 space-y-1">
