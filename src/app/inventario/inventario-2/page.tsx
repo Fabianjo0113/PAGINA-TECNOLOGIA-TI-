@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Download, Search, PlusCircle, Upload, Eye, Wrench, Trash2 } from 'lucide-react';
+import { Download, Search, PlusCircle, Upload, Eye, Wrench, Trash2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -25,17 +25,6 @@ import {
   DialogFooter,
   DialogClose
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { InventarioDetailModal } from '@/components/inventario-detail-modal';
@@ -97,10 +86,10 @@ export default function Inventario2Page() {
 
   const handleExport = () => {
     const headers = [
-      "Usuario", "Cédula", "Regional", "Localizacion", "Area", "Name Equipo", "Tipo", "Manufacturer", "Modelo", "Serial_no", "Placa", "Estado", "Fecha de Compra", "Garantia", "Memory", "S.O", "Processor Type",
+      "Usuario", "Cédula", "regional", "localizacion", "area", "name equipo", "Tipo", "manufacturer", "modelo", "serial_no", "placa", "Estado", "Fecha de Compra", "Garantia", "Memory", "S.O", "Processor Type",
       "Monitor Modelo", "Monitor Serial", "Monitor Placa",
       "Impresora Modelo", "Impresora Serial", "Impresora Placa",
-      "Escaner Modelo", "Escáner Placa", "Escáner Serial",
+      "Escaner Modelo", "Escáner placa", "Escáner serial",
       "Teléfono IP", "Teléfono IP Placa", "Teléfono IP Serial",
       "Observaciones", "NOTAS"
     ];
@@ -160,7 +149,102 @@ export default function Inventario2Page() {
   };
   
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    // ... import logic remains the same
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      toast({ title: "Error de Autenticación", description: "Debes estar autenticado para importar.", variant: "destructive" });
+      return;
+    }
+
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(0);
+
+    Papa.parse<any>(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        if (results.errors.length > 0) {
+           const firstError = results.errors[0];
+           console.error("CSV parsing errors:", results.errors);
+           toast({
+            title: "Error de Importación",
+            description: `Error en la fila ${firstError.row}: ${firstError.message}`,
+            variant: "destructive",
+          });
+          setIsImporting(false);
+          return;
+        }
+
+        try {
+          setImportProgress(25);
+          
+          const productsToImport: any[] = results.data.map(row => ({
+            nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
+            activoFijo: row['Activo Fijo'] || row.activoFijo || '',
+            numeroSerie: row['No. Serie'] || row.numeroSerie || '',
+            modelo: row.Modelo || row.modelo || '',
+            marca: row.Marca || row.marca || '',
+            tipoEquipo: row['Tipo Equipo'] || row.tipoEquipo || '',
+            estado: row.Estado || row.estado || 'bueno',
+            enServicio: ['si', 'true', '1'].includes(String(row['En Servicio'] || row.enServicio).toLowerCase()),
+            responsable: row.Responsable || row.responsable || '',
+            documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
+            cargo: row.Cargo || row.cargo || '',
+            dependencia: row['Dependencia o Área'] || row.dependencia || '',
+            regional: row.Regional || row.regional || '',
+            ubicacion: row.Ubicación || row.ubicacion || '',
+            auxiliarTI: row.auxiliarTI || '',
+            precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^0-9.-]+/g,"")),
+            fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
+            fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
+          }));
+          
+          setImportProgress(50);
+          const result = await importInventarioEquipos(productsToImport, user.email!);
+          setImportProgress(100);
+
+          if (result.success) {
+            const { importCount = 0, updateCount = 0 } = result;
+            let description = '';
+            if (importCount > 0 && updateCount > 0) {
+              description = `${importCount} equipos nuevos importados y ${updateCount} equipos actualizados.`;
+            } else if (importCount > 0) {
+              description = `${importCount} equipos nuevos han sido importados exitosamente.`;
+            } else if (updateCount > 0) {
+              description = `${updateCount} equipos existentes han sido actualizados.`;
+            } else {
+              description = result.error || 'No se realizaron cambios. Verifica que los números de serie y los datos sean correctos.';
+            }
+
+            toast({
+              title: "Importación Completa",
+              description,
+            });
+            await fetchInventory(); // RE-FETCH DATA AFTER IMPORT
+          } else {
+            throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
+          }
+
+        } catch (error: any) {
+          toast({
+            title: "Error de Importación",
+            description: error.message || "No se pudo procesar el archivo.",
+            variant: "destructive",
+          });
+        } finally {
+          setTimeout(() => setIsImporting(false), 1000);
+        }
+      },
+      error: (error: Error) => {
+        console.error("PapaParse error:", error);
+        toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
+        setIsImporting(false);
+      }
+    });
+    if (event.target) event.target.value = '';
   };
   
   const handleClearInventory = async () => {
@@ -188,6 +272,16 @@ export default function Inventario2Page() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
+            <Button variant="outline" onClick={handleImportClick}>
+              <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
+              accept=".csv"
+            />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" /> Exportar
             </Button>
@@ -281,7 +375,22 @@ export default function Inventario2Page() {
           </CardContent>
         </Card>
       </div>
+      <Dialog open={isImporting} onOpenChange={setIsImporting}>
+          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
+              <DialogHeader>
+                  <DialogTitle>Importando Archivo</DialogTitle>
+                  <DialogDescription>
+                      Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2 py-4">
+                  <Progress value={importProgress} className="w-full" />
+                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+              </div>
+          </DialogContent>
+      </Dialog>
     </>
   );
 }
+
 
