@@ -9,7 +9,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { addMonths, isPast, differenceInDays, parse as dateFnsParse } from 'date-fns';
+import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { createEvents } from 'ics';
 
@@ -1027,7 +1027,7 @@ export async function importInventarioEquipos(
   items: any[],
   userEmail: string
 ): Promise<{ success: boolean; error?: string; importCount?: number; updateCount?: number; }> {
-    const BATCH_SIZE = 400; // Firestore batch limit is 500 operations
+    const BATCH_SIZE = 400;
     let importCount = 0;
     let updateCount = 0;
 
@@ -1063,9 +1063,9 @@ export async function importInventarioEquipos(
                     regional: row.Regional || row.regional || '',
                     ubicacion: row.Ubicación || row.ubicacion || '',
                     auxiliarTI: row.auxiliarTI || '',
-                    precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.-]/g, '')) || 0,
-                    fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
-                    fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
+                    precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || '0').replace(/[^\d.-]/g, '')) || 0,
+                    fechaCompra: row['Fecha de Compra'] || row.fechaCompra,
+                    fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia,
                 };
                 
                 const validation = InventarioEquipoSchema.safeParse(rowData);
@@ -1075,31 +1075,42 @@ export async function importInventarioEquipos(
                 }
 
                 const validatedData = validation.data;
-                const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie) : undefined;
                 
-                const historyEntry = {
-                    fecha: Timestamp.now(),
-                    usuario: userEmail,
-                    descripcion: existingDocId ? "Equipo actualizado desde importación masiva." : "Equipo creado desde importación masiva."
-                };
+                // Robust date parsing
+                const fechaCompraDate = validatedData.fechaCompra && !isNaN(new Date(validatedData.fechaCompra as string).getTime()) ? new Date(validatedData.fechaCompra as string) : null;
+                const fechaGarantiaDate = validatedData.fechaGarantia && !isNaN(new Date(validatedData.fechaGarantia as string).getTime()) ? new Date(validatedData.fechaGarantia as string) : null;
 
                 const payload = {
                     ...validatedData,
-                    fechaCompra: validatedData.fechaCompra ? Timestamp.fromDate(new Date(validatedData.fechaCompra as string)) : null,
-                    fechaGarantia: validatedData.fechaGarantia ? Timestamp.fromDate(new Date(validatedData.fechaGarantia as string)) : null,
+                    fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
+                    fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
                 };
+
+                const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie) : undefined;
                 
                 if (existingDocId) {
                     const docRef = doc(db, 'inventario', existingDocId);
                     const { createdAt, ...updatePayload } = payload;
                     batch.update(docRef, {
                         ...updatePayload,
-                        historial: arrayUnion(historyEntry)
+                        historial: arrayUnion({
+                            fecha: Timestamp.now(),
+                            usuario: userEmail,
+                            descripcion: "Equipo actualizado desde importación masiva."
+                        })
                     });
                     updateCount++;
                 } else {
                     const docRef = doc(collection(db, 'inventario'));
-                    batch.set(docRef, { ...payload, createdAt: Timestamp.now(), historial: [historyEntry] });
+                    batch.set(docRef, { 
+                        ...payload, 
+                        createdAt: Timestamp.now(), 
+                        historial: [{
+                            fecha: Timestamp.now(),
+                            usuario: userEmail,
+                            descripcion: "Equipo creado desde importación masiva."
+                        }]
+                    });
                     importCount++;
                 }
             }
@@ -1121,7 +1132,6 @@ export async function deleteAllInventario(): Promise<{ success: boolean, error?:
         const inventarioRef = collection(db, 'inventario');
         const querySnapshot = await getDocs(inventarioRef);
         
-        // Firestore limits batches to 500 operations
         const BATCH_SIZE = 500;
         for (let i = 0; i < querySnapshot.docs.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
@@ -1473,6 +1483,7 @@ export async function updatePrestamoStatus(
 
 // Telepresencia Actions
 
+type Evento = TelepresenciaEventData & { id: string };
 export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; error?: string, conflictError?: boolean, conflictingEvent?: Evento }> {
   const validation = TelepresenciaEventSchema.safeParse(data);
   if (!validation.success) {
