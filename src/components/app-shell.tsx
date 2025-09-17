@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -69,7 +70,7 @@ const navConfig = [
     subItems: [
       { href: '/inventario', label: 'Listado de Inventario', icon: List },
       { href: '/inventario/nuevo', label: 'Nuevo Equipo', icon: FilePlus },
-      { href: '/inventario/inventario-2', label: 'Inventario 2', icon: List },
+      { href: '/inventario/inventario-2', label: 'Vista Completa (Inv.)', icon: List },
     ]
   },
   {
