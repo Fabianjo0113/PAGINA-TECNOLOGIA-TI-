@@ -17,8 +17,6 @@ import Autoplay from "embla-carousel-autoplay";
 import { cn } from '@/lib/utils';
 import { FloatingChat } from '@/components/floating-chat';
 import { AdminCard } from '@/components/admin-card';
-import { HomePageHeader } from '@/components/home-page-header';
-
 
 const carouselItems = [
     { 

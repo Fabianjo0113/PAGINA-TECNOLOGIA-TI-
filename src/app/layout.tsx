@@ -80,7 +80,10 @@ export default function RootLayout({
           ) : shouldShowAppShell ? (
             <AppShell>{children}</AppShell>
           ) : (
-            <main className="p-4 sm:p-6 md:p-8">{children}</main>
+            <>
+              {pathname === '/' && <HomePageHeader />}
+              <main className="p-4 sm:p-6 md:p-8">{children}</main>
+            </>
           )}
           <CartSidePanel />
         </CartProvider>
