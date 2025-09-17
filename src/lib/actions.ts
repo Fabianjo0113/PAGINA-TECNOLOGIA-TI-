@@ -1030,23 +1030,26 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
 const parseDate = (dateString: string | undefined | null): Timestamp | null => {
     if (!dateString) return null;
     try {
+        // First, try parsing dd/MM/yyyy
         const parsedDate = dateFnsParse(dateString, 'dd/MM/yyyy', new Date());
-        if (isNaN(parsedDate.getTime())) {
-            // Try parsing as ISO string if first format fails
-            const isoDate = new Date(dateString);
-            if (!isNaN(isoDate.getTime())) {
-                return Timestamp.fromDate(isoDate);
-            }
-            return null;
+        if (!isNaN(parsedDate.getTime())) {
+            return Timestamp.fromDate(parsedDate);
         }
-        return Timestamp.fromDate(parsedDate);
+
+        // If that fails, try parsing as an ISO string (which Date constructor handles)
+        const isoDate = new Date(dateString);
+        if (!isNaN(isoDate.getTime())) {
+            return Timestamp.fromDate(isoDate);
+        }
+
+        return null; // Return null if all parsing attempts fail
     } catch {
         return null;
     }
-}
+};
 
 export async function importInventarioEquipos(
-  items: InventarioEquipoData[],
+  items: any[],
   userEmail: string
 ): Promise<{ success: boolean; error?: string; importCount?: number; updateCount?: number; }> {
   const batch = writeBatch(db);
@@ -1054,7 +1057,29 @@ export async function importInventarioEquipos(
   let updateCount = 0;
 
   try {
-    for (const item of items) {
+    for (const rawItem of items) {
+      // Map CSV headers to schema fields
+      const item: Partial<InventarioEquipoData> = {
+        nombreEquipo: rawItem['Nombre Equipo'] || rawItem.nombreEquipo || '',
+        activoFijo: rawItem['Activo Fijo'] || rawItem.activoFijo || '',
+        numeroSerie: rawItem['No. Serie'] || rawItem.numeroSerie || '',
+        modelo: rawItem.Modelo || rawItem.modelo || '',
+        marca: rawItem.Marca || rawItem.marca || '',
+        tipoEquipo: rawItem['Tipo Equipo'] || rawItem.tipoEquipo || '',
+        estado: rawItem.Estado || rawItem.estado || 'bueno',
+        enServicio: ['si', 'true', '1'].includes(String(rawItem['En Servicio'] || rawItem.enServicio || 'false').toLowerCase()),
+        responsable: rawItem.Responsable || rawItem.responsable || '',
+        documentoIdentidad: rawItem.documentoIdentidad || rawItem.Cédula || '',
+        cargo: rawItem.Cargo || rawItem.cargo || '',
+        dependencia: rawItem['Dependencia o Área'] || rawItem.dependencia || '',
+        regional: rawItem.Regional || rawItem.regional || '',
+        ubicacion: rawItem.Ubicación || rawItem.ubicacion || '',
+        auxiliarTI: rawItem.auxiliarTI || '',
+        precioCompra: parseFloat(rawItem['Precio de Compra'] || rawItem.precioCompra || '0'),
+        fechaCompra: rawItem['Fecha de Compra'] || rawItem.fechaCompra,
+        fechaGarantia: rawItem['Fecha de Garantía'] || rawItem.fechaGarantia,
+      };
+      
       const validation = InventarioEquipoSchema.safeParse(item);
       if (!validation.success) {
         console.warn(`Skipping invalid item: ${JSON.stringify(item)}`, validation.error.issues);
@@ -1063,7 +1088,6 @@ export async function importInventarioEquipos(
 
       const validatedData = validation.data;
 
-      // Find existing item by serial number
       let existingDocId: string | null = null;
       if (validatedData.numeroSerie) {
         const q = query(collection(db, 'inventario'), where('numeroSerie', '==', validatedData.numeroSerie), limit(1));
@@ -1086,12 +1110,10 @@ export async function importInventarioEquipos(
       };
 
       if (existingDocId) {
-        // Update existing document
         const docRef = doc(db, 'inventario', existingDocId);
         batch.update(docRef, { ...payload, historial: arrayUnion(historyEntry) });
         updateCount++;
       } else {
-        // Create new document
         const docRef = doc(collection(db, 'inventario'));
         batch.set(docRef, { ...payload, createdAt: Timestamp.now(), historial: [historyEntry] });
         importCount++;
