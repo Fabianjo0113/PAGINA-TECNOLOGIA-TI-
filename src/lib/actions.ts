@@ -1033,7 +1033,6 @@ export async function importInventarioEquipos(
 
     const inventarioRef = collection(db, 'inventario');
     
-    // 1. Fetch all existing serials in one go
     const existingSerialsSnapshot = await getDocs(inventarioRef);
     const existingSerialsMap = new Map<string, string>();
     existingSerialsSnapshot.forEach(doc => {
@@ -1044,13 +1043,11 @@ export async function importInventarioEquipos(
     });
 
     try {
-        // 2. Process items in chunks (client-side data)
         for (let i = 0; i < items.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
             const chunk = items.slice(i, i + BATCH_SIZE);
 
             for (const row of chunk) {
-                // 3. Robust data mapping and cleaning
                 const rowData = {
                     nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
                     activoFijo: row['Activo Fijo'] || row.activoFijo || '',
@@ -1076,50 +1073,44 @@ export async function importInventarioEquipos(
 
                 if (!validation.success) {
                     console.warn(`Skipping invalid item (row data: ${JSON.stringify(rowData)}). Validation errors:`, validation.error.issues);
-                    continue; // Skip this row and continue with the next
+                    continue;
                 }
 
                 const validatedData = validation.data;
+                const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie.trim().toLowerCase()) : undefined;
+                
+                const historyEntry = {
+                    fecha: Timestamp.now(),
+                    usuario: userEmail,
+                    descripcion: existingDocId ? "Equipo actualizado desde importación masiva." : "Equipo creado desde importación masiva."
+                };
+                
                 const fechaCompraDate = validatedData.fechaCompra && !isNaN(new Date(validatedData.fechaCompra as string).getTime()) ? new Date(validatedData.fechaCompra as string) : null;
                 const fechaGarantiaDate = validatedData.fechaGarantia && !isNaN(new Date(validatedData.fechaGarantia as string).getTime()) ? new Date(validatedData.fechaGarantia as string) : null;
 
-                const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie.trim().toLowerCase()) : undefined;
-
                 if (existingDocId) {
-                    // This is an UPDATE
-                    const { id, createdAt, ...updatePayload } = validatedData;
-                    const historyEntry = {
-                        fecha: Timestamp.now(),
-                        usuario: userEmail,
-                        descripcion: "Equipo actualizado desde importación masiva."
-                    };
+                    const { createdAt, id, ...updatePayload } = validatedData;
                     const docRef = doc(db, 'inventario', existingDocId);
                     batch.update(docRef, {
-                        ...updatePayload,
-                        fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
-                        fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
-                        historial: arrayUnion(historyEntry)
+                      ...updatePayload,
+                      fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
+                      fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
+                      historial: arrayUnion(historyEntry)
                     });
                     updateCount++;
                 } else {
-                    // This is a CREATE
-                    const historyEntry = {
-                        fecha: Timestamp.now(),
-                        usuario: userEmail,
-                        descripcion: "Equipo creado desde importación masiva."
-                    };
                     const docRef = doc(collection(db, 'inventario'));
                     batch.set(docRef, {
                         ...validatedData,
                         createdAt: Timestamp.now(),
                         fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
                         fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
-                        historial: [historyEntry] // Create the array with the first entry
+                        historial: [historyEntry]
                     });
                     importCount++;
                 }
             }
-            await batch.commit(); // Commit each chunk
+            await batch.commit();
         }
 
         revalidatePath('/inventario', 'layout');
@@ -1966,3 +1957,4 @@ export async function updateViaticoStatus(
 }
 
     
+
