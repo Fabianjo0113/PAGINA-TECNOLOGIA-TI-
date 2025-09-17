@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, Ar
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { auth } from "@/lib/firebase";
-import { getUserCourseProgress } from "@/app/actions";
+import { getUserCourseProgress } from "@/lib/actions";
 import { onAuthStateChanged } from "firebase/auth";
 
 const lessons = [
