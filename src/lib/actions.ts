@@ -858,6 +858,60 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
 
 // New Inventory Actions
 
+export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; importCount?: number; updateCount?: number; }> {
+  let importCount = 0;
+  let updateCount = 0;
+  const batch = writeBatch(db);
+
+  try {
+    const serialNumbers = data.map(item => item.serial_no).filter(Boolean);
+    const existingSerials = new Map<string, { id: string }>();
+
+    if (serialNumbers.length > 0) {
+      const existingQuery = query(collection(db, 'inventario'), where('serial_no', 'in', serialNumbers));
+      const querySnapshot = await getDocs(existingQuery);
+      querySnapshot.forEach(doc => {
+        existingSerials.set(doc.data().serial_no, { id: doc.id });
+      });
+    }
+    
+    for (const item of data) {
+      const validation = InventarioEquipoSchema.safeParse(item);
+      if (!validation.success) {
+        console.warn('Skipping invalid row during import:', validation.error);
+        continue;
+      }
+
+      const payload = {
+        ...validation.data,
+        createdAt: Timestamp.now(),
+        fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+        fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+      };
+
+      const existingDoc = existingSerials.get(item.serial_no);
+
+      if (existingDoc) {
+        const docRef = doc(db, 'inventario', existingDoc.id);
+        const { id, createdAt, ...updatePayload } = payload;
+        batch.update(docRef, updatePayload);
+        updateCount++;
+      } else {
+        const docRef = doc(collection(db, 'inventario'));
+        batch.set(docRef, payload);
+        importCount++;
+      }
+    }
+
+    await batch.commit();
+    revalidatePath('/inventario');
+    return { success: true, importCount, updateCount };
+  } catch (error: any) {
+    console.error("Error importing inventory items: ", error);
+    return { success: false, error: `Failed to import. Details: ${error.message}` };
+  }
+}
+
 export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = InventarioEquipoSchema.safeParse(data);
   if (!validation.success) {
@@ -964,28 +1018,29 @@ export async function deleteInventarioEquipo(id: string): Promise<{ success?: bo
   }
 }
 
-export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[]> {
     if (!cedula || cedula.trim() === '') {
-        return null;
+        return [];
     }
     try {
-        const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()), limit(1));
+        const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()));
         const querySnapshot = await getDocs(q);
         if (querySnapshot.empty) {
-            return null;
+            return [];
         }
-        const docSnap = querySnapshot.docs[0];
-        const data = docSnap.data();
-        return {
-            id: docSnap.id,
-            ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-            fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
-            fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
-        } as InventarioEquipoData & { id: string };
+        return querySnapshot.docs.map(docSnap => {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+                fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+            } as InventarioEquipoData & { id: string };
+        });
     } catch (error) {
         console.error("Error fetching inventory by cedula: ", error);
-        return null;
+        return [];
     }
 }
 
