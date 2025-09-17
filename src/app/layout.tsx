@@ -7,10 +7,11 @@ import AppShell from '@/components/app-shell';
 import { CartProvider } from '@/context/cart-context';
 import { usePathname } from 'next/navigation';
 import { CartSidePanel } from '@/components/cart-side-panel';
-import { HomePageHeader } from '@/components/home-page-header';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { HomePageHeader } from '@/components/home-page-header';
 
 export default function RootLayout({
   children,
@@ -20,6 +21,7 @@ export default function RootLayout({
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -36,9 +38,20 @@ export default function RootLayout({
   const noShellRoutes = [
     '/curso-induccion',
     '/tutoriales',
+    '/', // Add main page to no-shell routes
   ];
-  const isNoShellRoute = noShellRoutes.some(route => pathname.startsWith(route));
 
+  const isNoShellRoute = noShellRoutes.some(route => {
+    if (route === '/') return pathname === '/';
+    return pathname.startsWith(route);
+  });
+
+  useEffect(() => {
+    if (!loading && !user && !isPublicRoute) {
+        router.push('/login');
+    }
+  }, [loading, user, isPublicRoute, router]);
+  
   if (loading) {
       return (
           <html lang="es">
@@ -62,12 +75,12 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <CartProvider>
-          {shouldShowAppShell ? (
+          {isPublicRoute ? (
+             children
+          ) : shouldShowAppShell ? (
             <AppShell>{children}</AppShell>
           ) : (
-            <>
-              {children}
-            </>
+            <main className="p-4 sm:p-6 md:p-8">{children}</main>
           )}
           <CartSidePanel />
         </CartProvider>
