@@ -960,29 +960,25 @@ export async function findInventarioBySerial(serial: string): Promise<(Inventari
     }
 }
 
-export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string })[] | null> {
+export async function findInventarioByCedula(cedula: string): Promise<any | null> {
     if (!cedula || cedula.trim() === '') {
         return null;
     }
     try {
         const inventarioCollection = collection(db, 'inventario');
-        const q = query(inventarioCollection, where('documentoIdentidad', '==', cedula.trim()));
+        const q = query(inventarioCollection, where('documentoIdentidad', '==', cedula.trim()), limit(1));
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
             return null;
         }
         
-        return querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-                fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
-                fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
-            } as InventarioEquipoData & { id: string };
-        });
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+        };
 
     } catch (error) {
         console.error("Error fetching inventory by cedula: ", error);
@@ -1030,19 +1026,21 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
 const parseDate = (dateString: string | undefined | null): Timestamp | null => {
     if (!dateString) return null;
     try {
-        // First, try parsing dd/MM/yyyy
-        const parsedDate = dateFnsParse(dateString, 'dd/MM/yyyy', new Date());
+        const trimmedDate = dateString.trim();
+        
+        // Try parsing dd/MM/yyyy
+        let parsedDate = dateFnsParse(trimmedDate, 'dd/MM/yyyy', new Date());
         if (!isNaN(parsedDate.getTime())) {
             return Timestamp.fromDate(parsedDate);
         }
 
-        // If that fails, try parsing as an ISO string (which Date constructor handles)
-        const isoDate = new Date(dateString);
-        if (!isNaN(isoDate.getTime())) {
-            return Timestamp.fromDate(isoDate);
+        // Try parsing as ISO string (which new Date() handles)
+        parsedDate = new Date(trimmedDate);
+        if (!isNaN(parsedDate.getTime())) {
+            return Timestamp.fromDate(parsedDate);
         }
-
-        return null; // Return null if all parsing attempts fail
+        
+        return null;
     } catch {
         return null;
     }
@@ -1058,7 +1056,6 @@ export async function importInventarioEquipos(
 
   try {
     for (const rawItem of items) {
-      // Map CSV headers to schema fields with fallbacks
       const item: Partial<InventarioEquipoData> = {
         nombreEquipo: rawItem['Nombre Equipo'] || rawItem['Nombre Equ'] || rawItem.nombreEquipo || '',
         activoFijo: rawItem['Activo Fijo'] || rawItem.activoFijo || '',
@@ -1075,8 +1072,7 @@ export async function importInventarioEquipos(
         regional: rawItem.Regional || rawItem.regional || '',
         ubicacion: rawItem.Ubicación || rawItem.ubicacion || '',
         auxiliarTI: rawItem.auxiliarTI || '',
-        precioCompra: parseFloat(String(rawItem['Precio de Compra'] || rawItem.precioCompra || rawItem['Precio de Co'] || '0').replace(/[^0-9.-]+/g,"")),
-        // Pass dates as strings to be handled by parseDate
+        precioCompra: parseFloat(String(rawItem['Precio de Compra'] || rawItem.precioCompra || rawItem['Precio de Co'] || '0').replace(/[^\d.-]/g, '')),
         fechaCompra: rawItem['Fecha de Compra'] || rawItem.fechaCompra || null,
         fechaGarantia: rawItem['Fecha de Garantía'] || rawItem.fechaGarantia || null,
       };
