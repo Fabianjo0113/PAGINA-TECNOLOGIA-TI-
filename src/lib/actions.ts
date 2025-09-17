@@ -1023,32 +1023,6 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
   }
 }
 
-const parseDate = (dateString: string | undefined | null): Timestamp | null => {
-    if (!dateString || typeof dateString !== 'string') return null;
-    const trimmedDate = dateString.trim();
-    if (!trimmedDate) return null;
-
-    try {
-        let parsedDate;
-        // Check for dd/MM/yyyy format
-        const parts = trimmedDate.split('/');
-        if (parts.length === 3 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1])) && !isNaN(Number(parts[2]))) {
-            // new Date(year, monthIndex, day)
-            parsedDate = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-        } else {
-            // Try parsing as a standard ISO/JS date string
-            parsedDate = new Date(trimmedDate);
-        }
-
-        if (!isNaN(parsedDate.getTime())) {
-            return Timestamp.fromDate(parsedDate);
-        }
-        return null;
-    } catch {
-        return null;
-    }
-};
-
 export async function importInventarioEquipos(
   items: any[],
   userEmail: string
@@ -1089,7 +1063,7 @@ export async function importInventarioEquipos(
                     regional: row.Regional || row.regional || '',
                     ubicacion: row.Ubicación || row.ubicacion || '',
                     auxiliarTI: row.auxiliarTI || '',
-                    precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.,-]/g, '').replace(',', '.')) || 0,
+                    precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.-]/g, '')) || 0,
                     fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
                     fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
                 };
@@ -1111,14 +1085,17 @@ export async function importInventarioEquipos(
 
                 const payload = {
                     ...validatedData,
-                    fechaCompra: parseDate(validatedData.fechaCompra as any),
-                    fechaGarantia: parseDate(validatedData.fechaGarantia as any),
+                    fechaCompra: validatedData.fechaCompra ? Timestamp.fromDate(new Date(validatedData.fechaCompra as string)) : null,
+                    fechaGarantia: validatedData.fechaGarantia ? Timestamp.fromDate(new Date(validatedData.fechaGarantia as string)) : null,
                 };
-
+                
                 if (existingDocId) {
                     const docRef = doc(db, 'inventario', existingDocId);
                     const { createdAt, ...updatePayload } = payload;
-                    batch.update(docRef, { ...updatePayload, historial: arrayUnion(historyEntry) });
+                    batch.update(docRef, {
+                        ...updatePayload,
+                        historial: arrayUnion(historyEntry)
+                    });
                     updateCount++;
                 } else {
                     const docRef = doc(collection(db, 'inventario'));
@@ -1971,3 +1948,5 @@ export async function updateViaticoStatus(
     return { error: `Failed to update status. Details: ${error.message}` };
   }
 }
+
+    
