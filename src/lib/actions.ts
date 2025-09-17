@@ -1117,7 +1117,6 @@ export async function importInventarioEquipos(
 
                 if (existingDocId) {
                     const docRef = doc(db, 'inventario', existingDocId);
-                    // Explicitly remove createdAt on updates to prevent errors
                     const { createdAt, ...updatePayload } = payload;
                     batch.update(docRef, { ...updatePayload, historial: arrayUnion(historyEntry) });
                     updateCount++;
@@ -1144,11 +1143,18 @@ export async function deleteAllInventario(): Promise<{ success: boolean, error?:
     try {
         const inventarioRef = collection(db, 'inventario');
         const querySnapshot = await getDocs(inventarioRef);
-        const batch = writeBatch(db);
-        querySnapshot.forEach(doc => {
-            batch.delete(doc.ref);
-        });
-        await batch.commit();
+        
+        // Firestore limits batches to 500 operations
+        const BATCH_SIZE = 500;
+        for (let i = 0; i < querySnapshot.docs.length; i += BATCH_SIZE) {
+            const batch = writeBatch(db);
+            const chunk = querySnapshot.docs.slice(i, i + BATCH_SIZE);
+            chunk.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+            await batch.commit();
+        }
+        
         revalidatePath('/inventario', 'layout');
         return { success: true };
     } catch (error: any) {
