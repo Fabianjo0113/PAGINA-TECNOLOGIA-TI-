@@ -3,7 +3,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -855,6 +855,141 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
     return 0;
   }
 }
+
+// New Inventory Actions
+
+export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = InventarioEquipoSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+  
+  try {
+    const payload = {
+      ...validation.data,
+      createdAt: Timestamp.now(),
+      fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+      fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+    };
+    
+    const docRef = await addDoc(collection(db, 'inventario'), payload);
+    revalidatePath('/inventario');
+    return { id: docRef.id };
+  } catch (error: any) {
+    console.error("Error saving inventory item: ", error);
+    return { error: `Failed to save item. Details: ${error.message}` };
+  }
+}
+
+export async function updateInventarioEquipo(id: string, data: InventarioEquipoData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+  const validation = InventarioEquipoSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const docRef = doc(db, 'inventario', id);
+  try {
+    const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
+    const payload = {
+        ...payloadToUpdate,
+        fechaCompra: payloadToUpdate.fechaCompra ? Timestamp.fromDate(new Date(payloadToUpdate.fechaCompra)) : null,
+        fechaGarantia: payloadToUpdate.fechaGarantia ? Timestamp.fromDate(new Date(payloadToUpdate.fechaGarantia)) : null,
+    };
+
+    await updateDoc(docRef, payload as any);
+
+    revalidatePath('/inventario');
+    revalidatePath(`/inventario/${id}/edit`);
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating inventory item: ", error);
+    return { error: `Failed to update item. Details: ${error.message}` };
+  }
+}
+
+export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
+  try {
+    const collectionRef = collection(db, 'inventario');
+    const q = query(collectionRef, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+      } as InventarioEquipoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching inventory items: ", error);
+    return [];
+  }
+}
+
+export async function getInventarioEquipo(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+  try {
+    const docRef = doc(db, 'inventario', id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      return {
+        id: docSnap.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+      } as InventarioEquipoData & { id: string };
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching inventory item: ", error);
+    return null;
+  }
+}
+
+export async function deleteInventarioEquipo(id: string): Promise<{ success?: boolean; error?: string; }> {
+  if (!id) {
+    return { error: "ID de equipo es requerido." };
+  }
+  try {
+    const docRef = doc(db, 'inventario', id);
+    await deleteDoc(docRef);
+    revalidatePath('/inventario');
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error deleting inventory item: ", error);
+    return { error: `Failed to delete item. Details: ${error.message}` };
+  }
+}
+
+export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    if (!cedula || cedula.trim() === '') {
+        return null;
+    }
+    try {
+        const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) {
+            return null;
+        }
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            createdAt: (data.createdAt as Timestamp)?.toDate(),
+            fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+            fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+        } as InventarioEquipoData & { id: string };
+    } catch (error) {
+        console.error("Error fetching inventory by cedula: ", error);
+        return null;
+    }
+}
+
+
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {
