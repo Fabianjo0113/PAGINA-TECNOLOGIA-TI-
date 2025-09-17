@@ -1030,10 +1030,13 @@ const parseDate = (dateString: string | undefined | null): Timestamp | null => {
 
     try {
         let parsedDate;
+        // Check for dd/MM/yyyy format
         const parts = trimmedDate.split('/');
         if (parts.length === 3 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1])) && !isNaN(Number(parts[2]))) {
-            parsedDate = dateFnsParse(trimmedDate, 'dd/MM/yyyy', new Date());
+            // new Date(year, monthIndex, day)
+            parsedDate = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
         } else {
+            // Try parsing as a standard ISO/JS date string
             parsedDate = new Date(trimmedDate);
         }
 
@@ -1050,13 +1053,13 @@ export async function importInventarioEquipos(
   items: any[],
   userEmail: string
 ): Promise<{ success: boolean; error?: string; importCount?: number; updateCount?: number; }> {
-    const BATCH_SIZE = 400;
+    const BATCH_SIZE = 400; // Firestore batch limit is 500 operations
     let importCount = 0;
     let updateCount = 0;
 
     try {
         const inventarioRef = collection(db, 'inventario');
-        const existingSerialsSnapshot = await getDocs(query(inventarioRef));
+        const existingSerialsSnapshot = await getDocs(inventarioRef);
         const existingSerialsMap = new Map<string, string>();
         existingSerialsSnapshot.forEach(doc => {
             const data = doc.data();
@@ -1070,7 +1073,7 @@ export async function importInventarioEquipos(
             const chunk = items.slice(i, i + BATCH_SIZE);
 
             for (const row of chunk) {
-                 const rowData = {
+                const rowData = {
                     nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
                     activoFijo: row['Activo Fijo'] || row.activoFijo || '',
                     numeroSerie: row['No. Serie'] || row.numeroSerie || '',
@@ -1086,7 +1089,7 @@ export async function importInventarioEquipos(
                     regional: row.Regional || row.regional || '',
                     ubicacion: row.Ubicación || row.ubicacion || '',
                     auxiliarTI: row.auxiliarTI || '',
-                    precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.]/g, '')) || 0,
+                    precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.,-]/g, '').replace(',', '.')) || 0,
                     fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
                     fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
                 };
@@ -1114,7 +1117,9 @@ export async function importInventarioEquipos(
 
                 if (existingDocId) {
                     const docRef = doc(db, 'inventario', existingDocId);
-                    batch.update(docRef, { ...payload, historial: arrayUnion(historyEntry) });
+                    // Explicitly remove createdAt on updates to prevent errors
+                    const { createdAt, ...updatePayload } = payload;
+                    batch.update(docRef, { ...updatePayload, historial: arrayUnion(historyEntry) });
                     updateCount++;
                 } else {
                     const docRef = doc(collection(db, 'inventario'));
