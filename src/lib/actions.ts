@@ -1024,26 +1024,29 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
 }
 
 const parseDate = (dateString: string | undefined | null): Timestamp | null => {
-    if (!dateString) return null;
-    try {
-        const trimmedDate = dateString.trim();
-        
-        // Try parsing dd/MM/yyyy
-        let parsedDate = dateFnsParse(trimmedDate, 'dd/MM/yyyy', new Date());
-        if (!isNaN(parsedDate.getTime())) {
-            return Timestamp.fromDate(parsedDate);
-        }
+  if (!dateString || typeof dateString !== 'string') return null;
+  try {
+    const trimmedDate = dateString.trim();
+    if (!trimmedDate) return null;
 
-        // Try parsing as ISO string (which new Date() handles)
-        parsedDate = new Date(trimmedDate);
-        if (!isNaN(parsedDate.getTime())) {
-            return Timestamp.fromDate(parsedDate);
-        }
-        
-        return null;
-    } catch {
-        return null;
+    let parsedDate;
+    // Try parsing dd/MM/yyyy
+    if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(trimmedDate)) {
+      parsedDate = dateFnsParse(trimmedDate, 'dd/MM/yyyy', new Date());
+    } else {
+      // Try parsing as ISO string or other formats Date constructor handles
+      parsedDate = new Date(trimmedDate);
     }
+
+    // Check if the parsed date is valid
+    if (!isNaN(parsedDate.getTime())) {
+      return Timestamp.fromDate(parsedDate);
+    }
+    
+    return null;
+  } catch {
+    return null;
+  }
 };
 
 export async function importInventarioEquipos(
@@ -1055,31 +1058,32 @@ export async function importInventarioEquipos(
   let updateCount = 0;
 
   try {
-    for (const rawItem of items) {
+    for (const row of items) {
       const item: Partial<InventarioEquipoData> = {
-        nombreEquipo: rawItem['Nombre Equipo'] || rawItem['Nombre Equ'] || rawItem.nombreEquipo || '',
-        activoFijo: rawItem['Activo Fijo'] || rawItem.activoFijo || '',
-        numeroSerie: rawItem['No. Serie'] || rawItem.numeroSerie || '',
-        modelo: rawItem.Modelo || rawItem.modelo || '',
-        marca: rawItem.Marca || rawItem.marca || '',
-        tipoEquipo: rawItem['Tipo Equipo'] || rawItem.tipoEquipo || '',
-        estado: rawItem.Estado || rawItem.estado || 'bueno',
-        enServicio: ['si', 'true', '1'].includes(String(rawItem['En Servicio'] || rawItem.enServicio || 'false').toLowerCase()),
-        responsable: rawItem.Responsable || rawItem.responsable || '',
-        documentoIdentidad: rawItem['documentoIdentidad'] || rawItem['documentol'] || rawItem['Cédula'] || '',
-        cargo: rawItem.Cargo || rawItem.cargo || '',
-        dependencia: rawItem['Dependencia o Área'] || rawItem.dependencia || '',
-        regional: rawItem.Regional || rawItem.regional || '',
-        ubicacion: rawItem.Ubicación || rawItem.ubicacion || '',
-        auxiliarTI: rawItem.auxiliarTI || '',
-        precioCompra: parseFloat(String(rawItem['Precio de Compra'] || rawItem.precioCompra || rawItem['Precio de Co'] || '0').replace(/[^\d.-]/g, '')),
-        fechaCompra: rawItem['Fecha de Compra'] || rawItem.fechaCompra || null,
-        fechaGarantia: rawItem['Fecha de Garantía'] || rawItem.fechaGarantia || null,
+        nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
+        activoFijo: row['Activo Fijo'] || row.activoFijo || '',
+        numeroSerie: row['No. Serie'] || row.numeroSerie || '',
+        modelo: row.Modelo || row.modelo || '',
+        marca: row.Marca || row.manufacturer || '',
+        tipoEquipo: row['Tipo Equipo'] || row.Tipo || '',
+        estado: row.Estado || 'bueno',
+        enServicio: ['si', 'true', '1'].includes(String(row['En Servicio'] || row.enServicio || 'false').toLowerCase()),
+        responsable: row.Responsable || row.Usuario || '',
+        documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
+        cargo: row.Cargo || '',
+        dependencia: row['Dependencia o Área'] || row.area || '',
+        regional: row.Regional || row.regional || '',
+        ubicacion: row.Ubicación || row.localizacion || '',
+        auxiliarTI: row.auxiliarTI || '',
+        precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.,-]/g, '').replace(',', '.')) || 0,
+        fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
+        fechaGarantia: row['Fecha de Garantía'] || row.Garantia || null,
       };
-      
+
       const validation = InventarioEquipoSchema.safeParse(item);
+      
       if (!validation.success) {
-        console.warn(`Skipping invalid item: ${JSON.stringify(item)}`, validation.error.issues);
+        console.warn(`Skipping invalid item (row data: ${JSON.stringify(row)}). Validation errors:`, validation.error.issues);
         continue;
       }
 
@@ -1126,6 +1130,7 @@ export async function importInventarioEquipos(
     return { success: false, error: `Error en la importación. Detalles: ${error.message}` };
   }
 }
+
 
 
 export async function deleteAllInventario(): Promise<{ success: boolean, error?: string }> {
@@ -1953,3 +1958,4 @@ export async function updateViaticoStatus(
     return { error: `Failed to update status. Details: ${error.message}` };
   }
 }
+
