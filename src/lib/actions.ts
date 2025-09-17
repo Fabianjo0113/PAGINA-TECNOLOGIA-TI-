@@ -1031,23 +1031,23 @@ export async function importInventarioEquipos(
     let importCount = 0;
     let updateCount = 0;
 
+    const inventarioRef = collection(db, 'inventario');
+    const existingSerialsSnapshot = await getDocs(inventarioRef);
+    const existingSerialsMap = new Map<string, string>();
+    existingSerialsSnapshot.forEach(doc => {
+        const data = doc.data();
+        if (data.numeroSerie) {
+            existingSerialsMap.set(data.numeroSerie.trim().toLowerCase(), doc.id);
+        }
+    });
+
     try {
-        const inventarioRef = collection(db, 'inventario');
-        const existingSerialsSnapshot = await getDocs(inventarioRef);
-        const existingSerialsMap = new Map<string, string>();
-        existingSerialsSnapshot.forEach(doc => {
-            const data = doc.data();
-            if (data.numeroSerie) {
-                existingSerialsMap.set(data.numeroSerie, doc.id);
-            }
-        });
-        
         for (let i = 0; i < items.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
             const chunk = items.slice(i, i + BATCH_SIZE);
 
             for (const row of chunk) {
-                const rowData = {
+                 const rowData = {
                     nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
                     activoFijo: row['Activo Fijo'] || row.activoFijo || '',
                     numeroSerie: row['No. Serie'] || row.numeroSerie || '',
@@ -1057,17 +1057,17 @@ export async function importInventarioEquipos(
                     estado: row.Estado || row.estado || 'bueno',
                     enServicio: ['si', 'true', '1'].includes(String(row['En Servicio'] || row.enServicio || 'false').toLowerCase()),
                     responsable: row.Responsable || row.responsable || '',
-                    documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
+                    cedula: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
                     cargo: row.Cargo || row.cargo || '',
                     dependencia: row['Dependencia o Área'] || row.dependencia || '',
                     regional: row.Regional || row.regional || '',
                     ubicacion: row.Ubicación || row.ubicacion || '',
                     auxiliarTI: row.auxiliarTI || '',
                     precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || '0').replace(/[^\d.-]/g, '')) || 0,
-                    fechaCompra: row['Fecha de Compra'] || row.fechaCompra,
-                    fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia,
+                    fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
+                    fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
                 };
-                
+
                 const validation = InventarioEquipoSchema.safeParse(rowData);
                 if (!validation.success) {
                     console.warn(`Skipping invalid item (row data: ${JSON.stringify(rowData)}). Validation errors:`, validation.error.issues);
@@ -1075,41 +1075,32 @@ export async function importInventarioEquipos(
                 }
 
                 const validatedData = validation.data;
-                
-                // Robust date parsing
                 const fechaCompraDate = validatedData.fechaCompra && !isNaN(new Date(validatedData.fechaCompra as string).getTime()) ? new Date(validatedData.fechaCompra as string) : null;
                 const fechaGarantiaDate = validatedData.fechaGarantia && !isNaN(new Date(validatedData.fechaGarantia as string).getTime()) ? new Date(validatedData.fechaGarantia as string) : null;
+                const historyEntry = { fecha: Timestamp.now(), usuario: userEmail, descripcion: '' };
 
-                const payload = {
-                    ...validatedData,
-                    fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
-                    fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
-                };
+                const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie.trim().toLowerCase()) : undefined;
 
-                const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie) : undefined;
-                
                 if (existingDocId) {
+                    const { createdAt, ...updatePayload } = validatedData;
+                    historyEntry.descripcion = "Equipo actualizado desde importación masiva.";
                     const docRef = doc(db, 'inventario', existingDocId);
-                    const { createdAt, ...updatePayload } = payload;
                     batch.update(docRef, {
                         ...updatePayload,
-                        historial: arrayUnion({
-                            fecha: Timestamp.now(),
-                            usuario: userEmail,
-                            descripcion: "Equipo actualizado desde importación masiva."
-                        })
+                        fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
+                        fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
+                        historial: arrayUnion(historyEntry)
                     });
                     updateCount++;
                 } else {
+                    historyEntry.descripcion = "Equipo creado desde importación masiva.";
                     const docRef = doc(collection(db, 'inventario'));
-                    batch.set(docRef, { 
-                        ...payload, 
-                        createdAt: Timestamp.now(), 
-                        historial: [{
-                            fecha: Timestamp.now(),
-                            usuario: userEmail,
-                            descripcion: "Equipo creado desde importación masiva."
-                        }]
+                    batch.set(docRef, {
+                        ...validatedData,
+                        createdAt: Timestamp.now(),
+                        fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
+                        fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
+                        historial: [historyEntry]
                     });
                     importCount++;
                 }
