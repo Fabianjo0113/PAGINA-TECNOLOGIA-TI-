@@ -513,6 +513,46 @@ export const PrestamoEquipoDataSchema = z.object({
 });
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
+
+const SubDeviceSchema = z.object({
+  modelo: z.string().optional(),
+  serial: z.string().optional(),
+  placa: z.string().optional(),
+});
+
+export const InventarioEquipoSchema = z.object({
+  usuario: z.string().optional(),
+  cedula: z.string().optional(),
+  regional: z.string().optional(),
+  localizacion: z.string().optional(),
+  area: z.string().optional(),
+  nombreEquipo: z.string().optional(),
+  tipo: z.string().optional(),
+  manufacturer: z.string().optional(),
+  modelo: z.string().optional(),
+  serial_no: z.string().min(1, "El número de serie es requerido."),
+  placa: z.string().optional(),
+  estado: z.string().optional(),
+  fechaCompra: z.union([z.date(), z.string(), z.null()]).optional(),
+  garantia: z.string().optional(),
+  memory: z.string().optional(),
+  so: z.string().optional(),
+  processorType: z.string().optional(),
+  monitor: SubDeviceSchema.optional(),
+  impresora: SubDeviceSchema.optional(),
+  escaner: SubDeviceSchema.optional(),
+  telefonoIp: SubDeviceSchema.optional(),
+  observaciones: z.string().optional(),
+  notas: z.string().optional(),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+  historial: z.array(z.object({
+    fecha: z.any(), // Firestore Timestamp
+    usuario: z.string(),
+    descripcion: z.string(),
+  })).optional(),
+});
+
+export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
   
   
     

@@ -55,6 +55,12 @@ const navConfig = [
       { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, admin: true },
     ]
   },
+   {
+    label: 'Inventario',
+    icon: Archive,
+    href: '/inventario',
+    admin: true,
+  },
   {
     label: 'Remisiones',
     icon: Truck,
