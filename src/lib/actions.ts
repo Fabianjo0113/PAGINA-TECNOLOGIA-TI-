@@ -1058,9 +1058,9 @@ export async function importInventarioEquipos(
 
   try {
     for (const rawItem of items) {
-      // Map CSV headers to schema fields
+      // Map CSV headers to schema fields with fallbacks
       const item: Partial<InventarioEquipoData> = {
-        nombreEquipo: rawItem['Nombre Equipo'] || rawItem.nombreEquipo || '',
+        nombreEquipo: rawItem['Nombre Equipo'] || rawItem['Nombre Equ'] || rawItem.nombreEquipo || '',
         activoFijo: rawItem['Activo Fijo'] || rawItem.activoFijo || '',
         numeroSerie: rawItem['No. Serie'] || rawItem.numeroSerie || '',
         modelo: rawItem.Modelo || rawItem.modelo || '',
@@ -1069,15 +1069,16 @@ export async function importInventarioEquipos(
         estado: rawItem.Estado || rawItem.estado || 'bueno',
         enServicio: ['si', 'true', '1'].includes(String(rawItem['En Servicio'] || rawItem.enServicio || 'false').toLowerCase()),
         responsable: rawItem.Responsable || rawItem.responsable || '',
-        documentoIdentidad: rawItem.documentoIdentidad || rawItem.Cédula || '',
+        documentoIdentidad: rawItem['documentoIdentidad'] || rawItem['documentol'] || rawItem['Cédula'] || '',
         cargo: rawItem.Cargo || rawItem.cargo || '',
         dependencia: rawItem['Dependencia o Área'] || rawItem.dependencia || '',
         regional: rawItem.Regional || rawItem.regional || '',
         ubicacion: rawItem.Ubicación || rawItem.ubicacion || '',
         auxiliarTI: rawItem.auxiliarTI || '',
-        precioCompra: parseFloat(rawItem['Precio de Compra'] || rawItem.precioCompra || '0'),
-        fechaCompra: rawItem['Fecha de Compra'] || rawItem.fechaCompra,
-        fechaGarantia: rawItem['Fecha de Garantía'] || rawItem.fechaGarantia,
+        precioCompra: parseFloat(String(rawItem['Precio de Compra'] || rawItem.precioCompra || rawItem['Precio de Co'] || '0').replace(/[^0-9.-]+/g,"")),
+        // Pass dates as strings to be handled by parseDate
+        fechaCompra: rawItem['Fecha de Compra'] || rawItem.fechaCompra || null,
+        fechaGarantia: rawItem['Fecha de Garantía'] || rawItem.fechaGarantia || null,
       };
       
       const validation = InventarioEquipoSchema.safeParse(item);
@@ -1129,6 +1130,7 @@ export async function importInventarioEquipos(
     return { success: false, error: `Error en la importación. Detalles: ${error.message}` };
   }
 }
+
 
 export async function deleteAllInventario(): Promise<{ success: boolean, error?: string }> {
     try {
