@@ -1370,28 +1370,32 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
 }
 
 export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { id: string })[]> {
-    try {
-        const prestamosCollection = collection(db, 'prestamosEquipos');
-        const q = query(prestamosCollection, where('status', 'in', ['Pendiente', 'Aprobado', 'Entregado']));
-        const querySnapshot = await getDocs(q);
-        const prestamos = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                fechaSolicitud: toISOorNull(data.fechaSolicitud),
-                fechaPrestamo: toISOorNull(data.fechaPrestamo),
-                fechaInicio: toISOorNull(data.fechaInicio),
-                fechaFin: toISOorNull(data.fechaFin),
-                fechaAprobacion: toISOorNull(data.fechaAprobacion),
-                fechaDevolucion: toISOorNull(data.fechaDevolucion),
-            } as unknown as PrestamoEquipoData & { id: string };
-        });
-        return prestamos.sort((a, b) => new Date(b.fechaSolicitud!).getTime() - new Date(a.fechaSolicitud!).getTime());
-    } catch (error) {
-        console.error("Error fetching active loans: ", error);
-        return [];
-    }
+  try {
+      const prestamosCollection = collection(db, 'prestamosEquipos');
+      const q = query(prestamosCollection, where('status', 'in', ['Pendiente', 'Aprobado', 'Entregado']));
+      const querySnapshot = await getDocs(q);
+      
+      const prestamos = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+              id: doc.id,
+              ...data,
+              fechaSolicitud: toISOorNull(data.fechaSolicitud),
+              fechaPrestamo: toISOorNull(data.fechaPrestamo),
+              fechaInicio: toISOorNull(data.fechaInicio),
+              fechaFin: toISOorNull(data.fechaFin),
+              fechaAprobacion: toISOorNull(data.fechaAprobacion),
+              fechaDevolucion: toISOorNull(data.fechaDevolucion),
+          } as unknown as PrestamoEquipoData & { id: string };
+      });
+      
+      // Sort in-memory because Firestore doesn't allow inequality filter with orderBy on a different field
+      return prestamos.sort((a, b) => new Date(b.fechaSolicitud!).getTime() - new Date(a.fechaSolicitud!).getTime());
+
+  } catch (error) {
+      console.error("Error fetching active loans: ", error);
+      return [];
+  }
 }
 
 export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData & { id: string }) | null> {

@@ -52,6 +52,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
   const [signature, setSignature] = useState('');
   const [nombre, setNombre] = useState('');
   const [cedula, setCedula] = useState('');
+  const [observacionesDevolucion, setObservacionesDevolucion] = useState('');
   
   const form = useForm({
     defaultValues: {
@@ -117,6 +118,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
     setSignature('');
     setNombre('');
     setCedula('');
+    setObservacionesDevolucion('');
     form.reset({ equiposEntregados: [] });
     signatureCanvasRef.current?.clear();
   };
@@ -165,7 +167,7 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
             result = await updatePrestamoStatus(prestamoId, 'Entregado', { entregaFirma: firmaFinal, equiposEntregados: getValues('equiposEntregados') });
             break;
         case 'return':
-            result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: firmaFinal, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: firmaFinal, fechaDevolucion: new Date() });
+            result = await updatePrestamoStatus(prestamoId, 'Devuelto', { devolucionFirma: firmaFinal, devueltoPorNombre: nombre, devueltoPorCedula: cedula, recibidoPorNombre: user?.displayName, recibidoPorFirma: firmaFinal, fechaDevolucion: new Date(), observacionesDevolucion });
             break;
         case 'reject':
              if (!rejectionReason.trim()) {
@@ -280,16 +282,22 @@ export function PrestamoStatusActions({ prestamoId, currentStatus, onActionSucce
                     </div>
                 )}
                  {dialogContent === 'return' && (
-                     <div className="space-y-2">
-                        <Label htmlFor="cedula">Cédula</Label>
-                        <Input id="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)} />
-                    </div>
+                    <>
+                        <div className="space-y-2">
+                            <Label htmlFor="cedula">Cédula</Label>
+                            <Input id="cedula" value={cedula} onChange={(e) => setCedula(e.target.value)} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="observacionesDevolucion">Observaciones de Devolución</Label>
+                            <Textarea id="observacionesDevolucion" value={observacionesDevolucion} onChange={(e) => setObservacionesDevolucion(e.target.value)} placeholder="Ej: El equipo se devuelve en perfectas condiciones."/>
+                        </div>
+                    </>
                 )}
 
                 {(dialogContent === 'approve' || dialogContent === 'deliver' || dialogContent === 'return') && (
                   <div className="space-y-2">
                          <Label>Firma de {dialogContent === 'approve' ? 'quien autoriza' : dialogContent === 'deliver' ? 'quien recibe' : 'quien devuelve'}</Label>
-                         <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
+                         <Tabs defaultValue="draw" onValueChange={(value) => setSignatureMethod(value as any)} className="w-full">
                             <TabsList className="grid w-full grid-cols-2 h-9">
                               <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
                               <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>

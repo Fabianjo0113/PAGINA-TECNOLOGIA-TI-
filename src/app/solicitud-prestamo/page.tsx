@@ -36,7 +36,6 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   tel: '',
   casoZonaTic: '',
   observacionesPrestamo: '',
-  observacionesDevolucion: '',
   equipos: [],
   otrosDispositivos: {},
   escenarioPrestamo: {},
@@ -248,8 +247,8 @@ export default function SolicitudPrestamoPage() {
                  <FormField control={form.control} name="casoZonaTic" render={({ field }) => (
                     <FormItem><FormLabel>Caso Zona Tic</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
-                <FormField control={form.control} name="fechaPrestamo" render={({ field }) => (
-                  <FormItem className="flex flex-col"><FormLabel>Fecha de Préstamo</FormLabel>
+                <FormField control={form.control} name="fechaInicio" render={({ field }) => (
+                  <FormItem className="flex flex-col"><FormLabel>Fecha de Inicio</FormLabel>
                     <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
@@ -258,8 +257,8 @@ export default function SolicitudPrestamoPage() {
                     </Popover><FormMessage />
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="fechaDevolucion" render={({ field }) => (
-                  <FormItem className="flex flex-col"><FormLabel>Fecha de Devolución</FormLabel>
+                <FormField control={form.control} name="fechaFin" render={({ field }) => (
+                  <FormItem className="flex flex-col"><FormLabel>Fecha de Fin</FormLabel>
                     <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
                       <CalendarIcon className="mr-2 h-4 w-4" />
                       {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
@@ -311,13 +310,10 @@ export default function SolicitudPrestamoPage() {
            </Card>
 
            <Card>
-                <CardHeader><CardTitle>Observaciones</CardTitle></CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                     <FormField control={form.control} name="observacionesPrestamo" render={({ field }) => (
-                        <FormItem><FormLabel>Observaciones de Préstamo</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Describe el motivo del préstamo y cualquier otra observación relevante..." /></FormControl><FormMessage /></FormItem>
-                      )} />
-                      <FormField control={form.control} name="observacionesDevolucion" render={({ field }) => (
-                        <FormItem><FormLabel>Observaciones de Devolución</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Este campo se llena al momento de la devolución..." /></FormControl><FormMessage /></FormItem>
+                <CardHeader><CardTitle>Justificación del Préstamo</CardTitle></CardHeader>
+                <CardContent>
+                     <FormField control={form.control} name="justificacion" render={({ field }) => (
+                        <FormItem><FormLabel>Justificación / Observaciones</FormLabel><FormControl><Textarea {...field} rows={4} placeholder="Describe el motivo del préstamo y cualquier otra observación relevante..." /></FormControl><FormMessage /></FormItem>
                       )} />
                 </CardContent>
            </Card>
