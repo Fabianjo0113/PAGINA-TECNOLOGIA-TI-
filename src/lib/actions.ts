@@ -1027,11 +1027,13 @@ export async function importInventarioEquipos(
   items: any[],
   userEmail: string
 ): Promise<{ success: boolean; error?: string; importCount?: number; updateCount?: number; }> {
-    const BATCH_SIZE = 400;
+    const BATCH_SIZE = 400; // Firestore batch limit is 500 operations
     let importCount = 0;
     let updateCount = 0;
 
     const inventarioRef = collection(db, 'inventario');
+    
+    // 1. Fetch all existing serials in one go
     const existingSerialsSnapshot = await getDocs(inventarioRef);
     const existingSerialsMap = new Map<string, string>();
     existingSerialsSnapshot.forEach(doc => {
@@ -1042,12 +1044,14 @@ export async function importInventarioEquipos(
     });
 
     try {
+        // 2. Process items in chunks (client-side data)
         for (let i = 0; i < items.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
             const chunk = items.slice(i, i + BATCH_SIZE);
 
             for (const row of chunk) {
-                 const rowData = {
+                // 3. Robust data mapping and cleaning
+                const rowData = {
                     nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
                     activoFijo: row['Activo Fijo'] || row.activoFijo || '',
                     numeroSerie: row['No. Serie'] || row.numeroSerie || '',
@@ -1064,26 +1068,31 @@ export async function importInventarioEquipos(
                     ubicacion: row.Ubicación || row.ubicacion || '',
                     auxiliarTI: row.auxiliarTI || '',
                     precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || '0').replace(/[^\d.-]/g, '')) || 0,
-                    fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
-                    fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
+                    fechaCompra: row['Fecha de Compra'] || row.fechaCompra,
+                    fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia,
                 };
-
+                
                 const validation = InventarioEquipoSchema.safeParse(rowData);
+
                 if (!validation.success) {
                     console.warn(`Skipping invalid item (row data: ${JSON.stringify(rowData)}). Validation errors:`, validation.error.issues);
-                    continue;
+                    continue; // Skip this row and continue with the next
                 }
 
                 const validatedData = validation.data;
                 const fechaCompraDate = validatedData.fechaCompra && !isNaN(new Date(validatedData.fechaCompra as string).getTime()) ? new Date(validatedData.fechaCompra as string) : null;
                 const fechaGarantiaDate = validatedData.fechaGarantia && !isNaN(new Date(validatedData.fechaGarantia as string).getTime()) ? new Date(validatedData.fechaGarantia as string) : null;
-                const historyEntry = { fecha: Timestamp.now(), usuario: userEmail, descripcion: '' };
 
                 const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie.trim().toLowerCase()) : undefined;
 
                 if (existingDocId) {
-                    const { createdAt, ...updatePayload } = validatedData;
-                    historyEntry.descripcion = "Equipo actualizado desde importación masiva.";
+                    // This is an UPDATE
+                    const { id, createdAt, ...updatePayload } = validatedData;
+                    const historyEntry = {
+                        fecha: Timestamp.now(),
+                        usuario: userEmail,
+                        descripcion: "Equipo actualizado desde importación masiva."
+                    };
                     const docRef = doc(db, 'inventario', existingDocId);
                     batch.update(docRef, {
                         ...updatePayload,
@@ -1093,19 +1102,24 @@ export async function importInventarioEquipos(
                     });
                     updateCount++;
                 } else {
-                    historyEntry.descripcion = "Equipo creado desde importación masiva.";
+                    // This is a CREATE
+                    const historyEntry = {
+                        fecha: Timestamp.now(),
+                        usuario: userEmail,
+                        descripcion: "Equipo creado desde importación masiva."
+                    };
                     const docRef = doc(collection(db, 'inventario'));
                     batch.set(docRef, {
                         ...validatedData,
                         createdAt: Timestamp.now(),
                         fechaCompra: fechaCompraDate ? Timestamp.fromDate(fechaCompraDate) : null,
                         fechaGarantia: fechaGarantiaDate ? Timestamp.fromDate(fechaGarantiaDate) : null,
-                        historial: [historyEntry]
+                        historial: [historyEntry] // Create the array with the first entry
                     });
                     importCount++;
                 }
             }
-            await batch.commit();
+            await batch.commit(); // Commit each chunk
         }
 
         revalidatePath('/inventario', 'layout');
