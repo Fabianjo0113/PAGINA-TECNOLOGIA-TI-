@@ -1104,7 +1104,7 @@ export async function importInventarioEquipos(
 
   } catch (error: any) {
     console.error("Error during batch import: ", error);
-    return { error: `Error en la importación. Detalles: ${error.message}` };
+    return { success: false, error: `Error en la importación. Detalles: ${error.message}` };
   }
 }
 
@@ -1393,8 +1393,8 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
       return prestamos.sort((a, b) => new Date(b.fechaSolicitud!).getTime() - new Date(a.fechaSolicitud!).getTime());
 
   } catch (error) {
-      console.error("Error fetching active loans: ", error);
-      return [];
+    console.error("Error fetching active loans: ", error);
+    return [];
   }
 }
 
