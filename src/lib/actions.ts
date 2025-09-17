@@ -1059,36 +1059,15 @@ export async function importInventarioEquipos(
 
   try {
     for (const row of items) {
-      const item: Partial<InventarioEquipoData> = {
-        nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
-        activoFijo: row['Activo Fijo'] || row.activoFijo || '',
-        numeroSerie: row['No. Serie'] || row.numeroSerie || '',
-        modelo: row.Modelo || row.modelo || '',
-        marca: row.Marca || row.manufacturer || '',
-        tipoEquipo: row['Tipo Equipo'] || row.Tipo || '',
-        estado: row.Estado || 'bueno',
-        enServicio: ['si', 'true', '1'].includes(String(row['En Servicio'] || row.enServicio || 'false').toLowerCase()),
-        responsable: row.Responsable || row.Usuario || '',
-        documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
-        cargo: row.Cargo || '',
-        dependencia: row['Dependencia o Área'] || row.area || '',
-        regional: row.Regional || row.regional || '',
-        ubicacion: row.Ubicación || row.localizacion || '',
-        auxiliarTI: row.auxiliarTI || '',
-        precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.,-]/g, '').replace(',', '.')) || 0,
-        fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
-        fechaGarantia: row['Fecha de Garantía'] || row.Garantia || null,
-      };
-
-      const validation = InventarioEquipoSchema.safeParse(item);
+      const validation = InventarioEquipoSchema.safeParse(row);
       
       if (!validation.success) {
         console.warn(`Skipping invalid item (row data: ${JSON.stringify(row)}). Validation errors:`, validation.error.issues);
         continue;
       }
-
+      
       const validatedData = validation.data;
-
+      
       let existingDocId: string | null = null;
       if (validatedData.numeroSerie) {
         const q = query(collection(db, 'inventario'), where('numeroSerie', '==', validatedData.numeroSerie), limit(1));
@@ -1958,4 +1937,3 @@ export async function updateViaticoStatus(
     return { error: `Failed to update status. Details: ${error.message}` };
   }
 }
-
