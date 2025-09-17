@@ -1050,94 +1050,89 @@ export async function importInventarioEquipos(
   items: any[],
   userEmail: string
 ): Promise<{ success: boolean; error?: string; importCount?: number; updateCount?: number; }> {
-  const BATCH_SIZE = 400; // Firestore batch limit is 500 writes
-  let importCount = 0;
-  let updateCount = 0;
+    const BATCH_SIZE = 400;
+    let importCount = 0;
+    let updateCount = 0;
 
-  try {
-    // 1. Fetch all existing serials in one go
-    const inventarioRef = collection(db, 'inventario');
-    const existingSerialsSnapshot = await getDocs(query(inventarioRef));
-    const existingSerialsMap = new Map<string, string>(); // Map serial number to document ID
-    existingSerialsSnapshot.forEach(doc => {
-      const data = doc.data();
-      if (data.numeroSerie) {
-        existingSerialsMap.set(data.numeroSerie, doc.id);
-      }
-    });
-
-    // 2. Process items in chunks
-    for (let i = 0; i < items.length; i += BATCH_SIZE) {
-        const batch = writeBatch(db);
-        const chunk = items.slice(i, i + BATCH_SIZE);
-
-        for (const row of chunk) {
-            const rowData = {
-                nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
-                activoFijo: row['Activo Fijo'] || row.activoFijo || '',
-                numeroSerie: row['No. Serie'] || row.numeroSerie || '',
-                modelo: row.Modelo || row.modelo || '',
-                marca: row.Marca || row.marca || '',
-                tipoEquipo: row['Tipo Equipo'] || row.tipoEquipo || '',
-                estado: row.Estado || row.estado || 'bueno',
-                enServicio: ['si', 'true', '1'].includes(String(row['En Servicio'] || row.enServicio || 'false').toLowerCase()),
-                responsable: row.Responsable || row.responsable || '',
-                documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
-                cargo: row.Cargo || row.cargo || '',
-                dependencia: row['Dependencia o Área'] || row.dependencia || '',
-                regional: row.Regional || row.regional || '',
-                ubicacion: row.Ubicación || row.ubicacion || '',
-                auxiliarTI: row.auxiliarTI || '',
-                precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.]/g, '')) || 0,
-                fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
-                fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
-            };
-
-            const validation = InventarioEquipoSchema.safeParse(rowData);
-            
-            if (!validation.success) {
-                console.warn(`Skipping invalid item (row data: ${JSON.stringify(rowData)}). Validation errors:`, validation.error.issues);
-                continue;
+    try {
+        const inventarioRef = collection(db, 'inventario');
+        const existingSerialsSnapshot = await getDocs(query(inventarioRef));
+        const existingSerialsMap = new Map<string, string>();
+        existingSerialsSnapshot.forEach(doc => {
+            const data = doc.data();
+            if (data.numeroSerie) {
+                existingSerialsMap.set(data.numeroSerie, doc.id);
             }
-            
-            const validatedData = validation.data;
-            const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie) : null;
-            
-            const historyEntry = {
-                fecha: Timestamp.now(),
-                usuario: userEmail,
-                descripcion: existingDocId ? "Equipo actualizado desde importación masiva." : "Equipo creado desde importación masiva."
-            };
-            
-            const payload = {
-                ...validatedData,
-                fechaCompra: parseDate(validatedData.fechaCompra as any),
-                fechaGarantia: parseDate(validatedData.fechaGarantia as any),
-            };
+        });
+        
+        for (let i = 0; i < items.length; i += BATCH_SIZE) {
+            const batch = writeBatch(db);
+            const chunk = items.slice(i, i + BATCH_SIZE);
 
-            if (existingDocId) {
-                const docRef = doc(db, 'inventario', existingDocId);
-                batch.update(docRef, { ...payload, historial: arrayUnion(historyEntry) });
-                updateCount++;
-            } else {
-                const docRef = doc(collection(db, 'inventario'));
-                batch.set(docRef, { ...payload, createdAt: Timestamp.now(), historial: [historyEntry] });
-                importCount++;
+            for (const row of chunk) {
+                 const rowData = {
+                    nombreEquipo: row['Nombre Equipo'] || row['Nombre Equ'] || row.nombreEquipo || '',
+                    activoFijo: row['Activo Fijo'] || row.activoFijo || '',
+                    numeroSerie: row['No. Serie'] || row.numeroSerie || '',
+                    modelo: row.Modelo || row.modelo || '',
+                    marca: row.Marca || row.marca || '',
+                    tipoEquipo: row['Tipo Equipo'] || row.tipoEquipo || '',
+                    estado: row.Estado || row.estado || 'bueno',
+                    enServicio: ['si', 'true', '1'].includes(String(row['En Servicio'] || row.enServicio || 'false').toLowerCase()),
+                    responsable: row.Responsable || row.responsable || '',
+                    documentoIdentidad: row.documentoIdentidad || row.documentol || row['Cédula'] || '',
+                    cargo: row.Cargo || row.cargo || '',
+                    dependencia: row['Dependencia o Área'] || row.dependencia || '',
+                    regional: row.Regional || row.regional || '',
+                    ubicacion: row.Ubicación || row.ubicacion || '',
+                    auxiliarTI: row.auxiliarTI || '',
+                    precioCompra: parseFloat(String(row['Precio de Compra'] || row.precioCompra || row['Precio de Co'] || '0').replace(/[^\d.]/g, '')) || 0,
+                    fechaCompra: row['Fecha de Compra'] || row.fechaCompra || null,
+                    fechaGarantia: row['Fecha de Garantía'] || row.fechaGarantia || null,
+                };
+                
+                const validation = InventarioEquipoSchema.safeParse(rowData);
+                if (!validation.success) {
+                    console.warn(`Skipping invalid item (row data: ${JSON.stringify(rowData)}). Validation errors:`, validation.error.issues);
+                    continue;
+                }
+
+                const validatedData = validation.data;
+                const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie) : undefined;
+                
+                const historyEntry = {
+                    fecha: Timestamp.now(),
+                    usuario: userEmail,
+                    descripcion: existingDocId ? "Equipo actualizado desde importación masiva." : "Equipo creado desde importación masiva."
+                };
+
+                const payload = {
+                    ...validatedData,
+                    fechaCompra: parseDate(validatedData.fechaCompra as any),
+                    fechaGarantia: parseDate(validatedData.fechaGarantia as any),
+                };
+
+                if (existingDocId) {
+                    const docRef = doc(db, 'inventario', existingDocId);
+                    batch.update(docRef, { ...payload, historial: arrayUnion(historyEntry) });
+                    updateCount++;
+                } else {
+                    const docRef = doc(collection(db, 'inventario'));
+                    batch.set(docRef, { ...payload, createdAt: Timestamp.now(), historial: [historyEntry] });
+                    importCount++;
+                }
             }
+            await batch.commit();
         }
-        // 3. Commit each batch
-        await batch.commit();
+
+        revalidatePath('/inventario', 'layout');
+        return { success: true, importCount, updateCount };
+
+    } catch (error: any) {
+        console.error("Error during batch import: ", error);
+        return { success: false, error: `Error en la importación. Detalles: ${error.message}` };
     }
-
-    revalidatePath('/inventario', 'layout');
-    return { success: true, importCount, updateCount };
-
-  } catch (error: any) {
-    console.error("Error during batch import: ", error);
-    return { success: false, error: `Error en la importación. Detalles: ${error.message}` };
-  }
 }
-
 
 
 export async function deleteAllInventario(): Promise<{ success: boolean, error?: string }> {
