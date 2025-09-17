@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getInventarioEquipos } from '@/lib/actions';
@@ -219,3 +220,5 @@ const RegionalInventoryPage = () => {
 }
 
 export default RegionalInventoryPage;
+
+    
