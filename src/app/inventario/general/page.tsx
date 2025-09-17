@@ -2,7 +2,7 @@
 
 "use client";
 
-import { getInventarioEquipos, importInventarioEquipos, deleteAllInventario } from '@/app/actions';
+import { getInventarioEquipos, importInventarioEquipos, deleteAllInventario } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -423,6 +423,7 @@ export default function GeneralInventoryPage() {
 }
 
       
+
 
 
 
