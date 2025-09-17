@@ -65,15 +65,6 @@ const navConfig = [
     ]
   },
   {
-    label: 'Inventario',
-    icon: Archive,
-    subItems: [
-      { href: '/inventario', label: 'Listado de Inventario', icon: List },
-      { href: '/inventario/nuevo', label: 'Nuevo Equipo', icon: FilePlus },
-      { href: '/inventario/inventario-2', label: 'Vista Completa (Inv.)', icon: List },
-    ]
-  },
-  {
     label: 'Financiera',
     icon: Landmark,
     admin: true,

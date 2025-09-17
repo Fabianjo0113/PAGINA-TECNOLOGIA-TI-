@@ -1,4 +1,5 @@
 
+
 import { z } from 'zod';
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
@@ -261,50 +262,6 @@ export const OrderSchema = z.object({
   orderNumber: z.string().optional(),
 });
 export type OrderData = z.infer<typeof OrderSchema>;
-
-export const DispositivoAsociadoSchema = z.object({
-  marcaModelo: z.string().optional().default(''),
-  placa: z.string().optional().default(''),
-  serial: z.string().optional().default(''),
-  estado: z.string().optional().default(''),
-});
-
-const HistorialItemSchema = z.object({
-  fecha: z.union([z.date(), z.string()]),
-  usuario: z.string(),
-  descripcion: z.string(),
-});
-export type HistorialItem = z.infer<typeof HistorialItemSchema>;
-
-export const InventarioEquipoSchema = z.object({
-  id: z.string().optional(),
-  nombreEquipo: z.string().optional().default(''),
-  activoFijo: z.string().optional().default(''),
-  numeroSerie: z.string().min(1, 'El número de serie es requerido.'),
-  modelo: z.string().optional().default(''),
-  marca: z.string().optional().default(''),
-  tipoEquipo: z.string().optional().default(''),
-  estado: z.string().optional().default(''),
-  enServicio: z.boolean().optional().default(false),
-  responsable: z.string().optional().default(''),
-  documentoIdentidad: z.string().optional().default(''), // Unified field
-  cargo: z.string().optional().default(''),
-  dependencia: z.string().optional().default(''),
-  regional: z.string().optional().default(''),
-  ubicacion: z.string().optional().default(''),
-  auxiliarTI: z.string().optional().default(''),
-  precioCompra: z.coerce.number().optional().default(0),
-  fechaCompra: z.union([z.date(), z.string()]).optional(),
-  fechaGarantia: z.union([z.date(), z.string()]).optional(),
-  monitor: DispositivoAsociadoSchema.optional(),
-  impresora: DispositivoAsociadoSchema.optional(),
-  escaner: DispositivoAsociadoSchema.optional(),
-  telefonoIp: DispositivoAsociadoSchema.optional(),
-  otroDispositivo: DispositivoAsociadoSchema.optional(),
-  createdAt: z.union([z.date(), z.string()]).optional(),
-  historial: z.array(HistorialItemSchema).optional().default([]),
-});
-export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
 
 export const UserProfileSchema = z.object({
   id: z.string(),
