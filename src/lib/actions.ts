@@ -1024,29 +1024,30 @@ export async function updateInventarioEquipo(id: string, data: InventarioEquipoD
 }
 
 const parseDate = (dateString: string | undefined | null): Timestamp | null => {
-  if (!dateString || typeof dateString !== 'string') return null;
-  try {
+    if (!dateString || typeof dateString !== 'string') return null;
     const trimmedDate = dateString.trim();
     if (!trimmedDate) return null;
 
-    let parsedDate;
-    // Try parsing dd/MM/yyyy
-    if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(trimmedDate)) {
-      parsedDate = dateFnsParse(trimmedDate, 'dd/MM/yyyy', new Date());
-    } else {
-      // Try parsing as ISO string or other formats Date constructor handles
-      parsedDate = new Date(trimmedDate);
-    }
+    try {
+        let parsedDate;
+        // Check for dd/MM/yyyy format and re-arrange to MM/dd/yyyy for Date constructor
+        const parts = trimmedDate.split('/');
+        if (parts.length === 3) {
+            // Assuming dd/MM/yyyy -> create as MM/dd/yyyy
+            parsedDate = new Date(`${parts[1]}/${parts[0]}/${parts[2]}`);
+        } else {
+            // Try parsing as ISO string or other formats Date constructor handles
+            parsedDate = new Date(trimmedDate);
+        }
 
-    // Check if the parsed date is valid
-    if (!isNaN(parsedDate.getTime())) {
-      return Timestamp.fromDate(parsedDate);
+        // Check if the parsed date is valid
+        if (!isNaN(parsedDate.getTime())) {
+            return Timestamp.fromDate(parsedDate);
+        }
+        return null;
+    } catch {
+        return null;
     }
-    
-    return null;
-  } catch {
-    return null;
-  }
 };
 
 export async function importInventarioEquipos(
@@ -1058,6 +1059,18 @@ export async function importInventarioEquipos(
   let updateCount = 0;
 
   try {
+    // 1. Fetch all existing serials in one go
+    const inventarioRef = collection(db, 'inventario');
+    const existingSerialsSnapshot = await getDocs(query(inventarioRef));
+    const existingSerialsMap = new Map<string, string>(); // Map serial number to document ID
+    existingSerialsSnapshot.forEach(doc => {
+      const data = doc.data();
+      if (data.numeroSerie) {
+        existingSerialsMap.set(data.numeroSerie, doc.id);
+      }
+    });
+    
+    // 2. Process items in memory
     for (const row of items) {
       const validation = InventarioEquipoSchema.safeParse(row);
       
@@ -1068,15 +1081,8 @@ export async function importInventarioEquipos(
       
       const validatedData = validation.data;
       
-      let existingDocId: string | null = null;
-      if (validatedData.numeroSerie) {
-        const q = query(collection(db, 'inventario'), where('numeroSerie', '==', validatedData.numeroSerie), limit(1));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-          existingDocId = querySnapshot.docs[0].id;
-        }
-      }
-
+      const existingDocId = validatedData.numeroSerie ? existingSerialsMap.get(validatedData.numeroSerie) : null;
+      
       const historyEntry = {
         fecha: Timestamp.now(),
         usuario: userEmail,
@@ -1090,16 +1096,26 @@ export async function importInventarioEquipos(
       };
 
       if (existingDocId) {
-        const docRef = doc(db, 'inventario', existingDocId);
-        batch.update(docRef, { ...payload, historial: arrayUnion(historyEntry) });
-        updateCount++;
+          const docRef = doc(db, 'inventario', existingDocId);
+          // Update existing document, adding to history
+          batch.update(docRef, {
+              ...payload,
+              historial: arrayUnion(historyEntry)
+          });
+          updateCount++;
       } else {
-        const docRef = doc(collection(db, 'inventario'));
-        batch.set(docRef, { ...payload, createdAt: Timestamp.now(), historial: [historyEntry] });
-        importCount++;
+          // Create new document with initial history
+          const docRef = doc(collection(db, 'inventario'));
+          batch.set(docRef, {
+              ...payload,
+              createdAt: Timestamp.now(),
+              historial: [historyEntry]
+          });
+          importCount++;
       }
     }
 
+    // 3. Commit the batch write
     await batch.commit();
     revalidatePath('/inventario', 'layout');
     return { success: true, importCount, updateCount };
