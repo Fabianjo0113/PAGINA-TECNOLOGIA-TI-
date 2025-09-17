@@ -250,7 +250,7 @@ export default function GeneralInventoryPage() {
     } else {
         toast({ title: "Error", description: result.error || "No se pudo limpiar el inventario.", variant: "destructive" });
     }
-    revalidatePath('/inventario/general');
+    // No need for revalidatePath here because fetchInventory will be called.
   };
 
 
@@ -423,6 +423,7 @@ export default function GeneralInventoryPage() {
 }
 
       
+
 
 
 
