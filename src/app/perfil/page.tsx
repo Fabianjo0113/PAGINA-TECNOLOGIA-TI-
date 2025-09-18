@@ -18,8 +18,19 @@ import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { lideresDeProceso } from '@/lib/viaticos-data';
+import { regions } from '@/lib/regional-data';
+import { Combobox } from '@/components/ui/combobox';
+
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+
+const regionOptions = regions
+  .filter(r => r.slug !== 'general')
+  .flatMap(region =>
+    region.subRegions
+      ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
+      : [{ value: region.name.toUpperCase(), label: region.name }]
+  );
 
 
 export default function PerfilPage() {
@@ -33,23 +44,27 @@ export default function PerfilPage() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [cargo, setCargo] = useState('');
+  const [regional, setRegional] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [location, setLocation] = useState('');
   const [documentoIdentidad, setDocumentoIdentidad] = useState('');
   const [dependencia, setDependencia] = useState('');
   const [nombreSuperior, setNombreSuperior] = useState('');
+  const [cargoSuperior, setCargoSuperior] = useState('');
   
   // State to hold initial data for cancellation
   const [initialData, setInitialData] = useState({
     firstName: '',
     lastName: '',
     cargo: '',
+    regional: '',
     phoneNumber: '',
     location: '',
     photoURL: null as string | null,
     documentoIdentidad: '',
     dependencia: '',
     nombreSuperior: '',
+    cargoSuperior: '',
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -70,12 +85,14 @@ export default function PerfilPage() {
         let profileData = {
             phoneNumber: currentUser.phoneNumber || '',
             cargo: '',
+            regional: '',
             location: '',
             firstName: '',
             lastName: '',
             documentoIdentidad: '',
             dependencia: '',
             nombreSuperior: '',
+            cargoSuperior: '',
         };
         
         setImagePreview(currentUser.photoURL);
@@ -88,12 +105,14 @@ export default function PerfilPage() {
                 const userData = userDocSnap.data();
                 profileData.phoneNumber = userData.phoneNumber || '';
                 profileData.cargo = userData.cargo || '';
+                profileData.regional = userData.regional || '';
                 profileData.location = userData.location || '';
                 profileData.firstName = userData.firstName || '';
                 profileData.lastName = userData.lastName || '';
                 profileData.documentoIdentidad = userData.documentoIdentidad || '';
                 profileData.dependencia = userData.dependencia || '';
                 profileData.nombreSuperior = userData.nombreSuperior || '';
+                profileData.cargoSuperior = userData.cargoSuperior || '';
             }
 
             if (!currentUserIsAdmin) {
@@ -104,10 +123,12 @@ export default function PerfilPage() {
             setLastName(profileData.lastName);
             setPhoneNumber(profileData.phoneNumber);
             setCargo(profileData.cargo);
+            setRegional(profileData.regional);
             setLocation(profileData.location);
             setDocumentoIdentidad(profileData.documentoIdentidad);
             setDependencia(profileData.dependencia);
             setNombreSuperior(profileData.nombreSuperior);
+            setCargoSuperior(profileData.cargoSuperior);
 
             setInitialData({
                 ...profileData,
@@ -128,6 +149,15 @@ export default function PerfilPage() {
     return () => unsubscribe();
   }, [router]);
   
+  useEffect(() => {
+    if (nombreSuperior) {
+        const lider = lideresDeProceso.find(l => l.nombre === nombreSuperior);
+        setCargoSuperior(lider ? lider.cargo : '');
+    } else {
+        setCargoSuperior('');
+    }
+}, [nombreSuperior]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -166,9 +196,11 @@ export default function PerfilPage() {
         phoneNumber,
         location,
         cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI',
+        regional,
         documentoIdentidad,
         dependencia,
         nombreSuperior,
+        cargoSuperior
       };
 
       await setDoc(userDocRef, dataToSave, { merge: true });
@@ -200,12 +232,14 @@ export default function PerfilPage() {
     setFirstName(initialData.firstName);
     setLastName(initialData.lastName);
     setCargo(initialData.cargo);
+    setRegional(initialData.regional);
     setPhoneNumber(initialData.phoneNumber);
     setLocation(initialData.location);
     setImagePreview(initialData.photoURL);
     setDocumentoIdentidad(initialData.documentoIdentidad);
     setDependencia(initialData.dependencia);
     setNombreSuperior(initialData.nombreSuperior);
+    setCargoSuperior(initialData.cargoSuperior);
     setImageFile(null);
     setIsEditing(false);
   };
@@ -299,18 +333,24 @@ export default function PerfilPage() {
                         <Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/>
                     </div>
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                    <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
-                        <SelectTrigger id="nombreSuperior">
-                            <SelectValue placeholder="Seleccionar superior" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {lideresDeProceso.map(lider => (
-                                <SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre} - ({lider.area})</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="nombreSuperior">Nombre Superior</Label>
+                        <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
+                            <SelectTrigger id="nombreSuperior">
+                                <SelectValue placeholder="Seleccionar superior" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {lideresDeProceso.map(lider => (
+                                    <SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre} - ({lider.area})</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                     <div className="space-y-2">
+                       <Label htmlFor="cargoSuperior">Cargo Superior</Label>
+                       <Input id="cargoSuperior" value={cargoSuperior} readOnly disabled className="bg-muted" />
+                    </div>
                 </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -322,6 +362,16 @@ export default function PerfilPage() {
                   <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
                 </div>
               </div>
+                <div className="space-y-2">
+                    <Label htmlFor="regional">Regional</Label>
+                    <Combobox
+                        options={regionOptions}
+                        value={regional}
+                        onChange={(value) => setRegional(value)}
+                        placeholder="Seleccionar regional..."
+                        disabled={!isEditing}
+                    />
+                </div>
             </div>
           </CardContent>
           <CardFooter className="flex justify-end pt-4 gap-2">

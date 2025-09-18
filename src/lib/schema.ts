@@ -271,6 +271,7 @@ export const UserProfileSchema = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   cargo: z.string().optional(),
+  regional: z.string().optional(),
   phoneNumber: z.string().optional(),
   location: z.string().optional(),
   createdAt: z.union([z.date(), z.string()]).optional(),
