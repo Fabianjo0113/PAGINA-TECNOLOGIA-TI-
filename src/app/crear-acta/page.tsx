@@ -4,7 +4,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
 import { type ActaData, EquiposEnum } from '@/lib/schema';
-import { saveActa, getInventarioEquipo } from '@/lib/actions';
+import { saveActa } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
@@ -22,7 +22,6 @@ function CreateActaPageContent() {
   const [initialData, setInitialData] = useState<Partial<ActaData> | null>(null);
 
   useEffect(() => {
-    const inventarioId = searchParams.get('inventarioId');
     const cedulaParam = searchParams.get('cedula');
 
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
@@ -30,48 +29,7 @@ function CreateActaPageContent() {
 
       let data: Partial<ActaData> = {};
 
-      if (inventarioId) {
-        const item = await getInventarioEquipo(inventarioId);
-        if (item) {
-          const equiposActa: ActaData['equipos'] = [];
-          const tipoMapping: { [key: string]: typeof EquiposEnum[number] | undefined } = {
-            'computador': 'ESCRITORIO', // For legacy data
-            'escritorio': 'ESCRITORIO',
-            'portatil': 'PORTATIL',
-            'monitor': 'MONITOR',
-            'impresora': 'IMPRESORA',
-            'escaner': 'ESCANER',
-            'telefono_ip': 'TELEFONO',
-          };
-
-          // Use toLowerCase() for case-insensitive matching.
-          const mainTipo = item.tipoEquipo ? tipoMapping[item.tipoEquipo.toLowerCase()] : undefined;
-          
-          if (mainTipo) {
-            equiposActa.push({
-              tipo: mainTipo,
-              modelo: item.modelo || '',
-              serial: item.numeroSerie || '',
-              placa: item.activoFijo || '',
-            });
-          }
-
-          if (item.monitor?.serial) { equiposActa.push({ tipo: 'MONITOR', modelo: item.monitor.marcaModelo || '', serial: item.monitor.serial, placa: item.monitor.placa || '' }); }
-          if (item.impresora?.serial) { equiposActa.push({ tipo: 'IMPRESORA', modelo: item.impresora.marcaModelo || '', serial: item.impresora.serial, placa: item.impresora.placa || '' }); }
-          if (item.escaner?.serial) { equiposActa.push({ tipo: 'ESCANER', modelo: item.escaner.marcaModelo || '', serial: item.escaner.serial, placa: item.escaner.placa || '' }); }
-          if (item.telefonoIp?.serial) { equiposActa.push({ tipo: 'TELEFONO', modelo: item.telefonoIp.marcaModelo || '', serial: item.telefonoIp.serial, placa: item.telefonoIp.placa || '' }); }
-          
-          data = {
-            ...data,
-            nombreUsuario: item.responsable || '',
-            cedula: item.documentoIdentidad || '',
-            cargo: item.cargo || '',
-            sede: item.ubicacion || '',
-            equipos: equiposActa,
-          };
-        }
-      } else if (cedulaParam) {
-        // If coming from the maintenance page for a user without equipment
+      if (cedulaParam) {
         data = {
           ...data,
           cedula: cedulaParam,
@@ -83,7 +41,7 @@ function CreateActaPageContent() {
     });
 
     return () => unsubscribe();
-  }, [searchParams, toast]);
+  }, [searchParams]);
 
   const handleSubmit = async (data: ActaData) => {
     console.log("Attempting to save Acta. Data:", data);
