@@ -59,7 +59,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/jvDddSLQ/descarga-20.png',
     dataAiHint: "team meeting",
     href: "/mantenimiento",
-    roles: ['ADMIN', 'AUXILIAR DE SERVICIO TI']
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI']
   },
   {
     icon: Package,
@@ -68,7 +68,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/bjB11Xcv/descarga-27.png',
     dataAiHint: 'document management',
     href: "/actas-entrega-retiro",
-    roles: ['ADMIN']
+    roles: ['ADMINISTRADOR']
   },
    {
     icon: Truck,
@@ -77,16 +77,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/W4jRJGbW/descarga-28.png',
     dataAiHint: 'delivery truck',
     href: "/remisiones/historial",
-    roles: ['ADMIN']
-  },
-  {
-    icon: Archive,
-    title: "Inventario",
-    description: "Consulta y administra el inventario de activos tecnológicos de la organización.",
-    imageUrl: 'https://i.ibb.co/YFwy3rzp/1654526700570.jpg',
-    dataAiHint: 'network servers',
-    href: "/inventario",
-    roles: ['ADMIN']
+    roles: ['ADMINISTRADOR']
   },
    {
     icon: Landmark,
@@ -95,7 +86,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/ZRdhRNcr/descarga-31.png',
     dataAiHint: 'financial chart',
     href: "/financiera",
-    roles: ['ADMIN']
+    roles: ['ADMINISTRADOR', 'FINANCIERA']
   },
   {
     icon: ShoppingCart,
@@ -104,7 +95,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/8nWRnZKQ/image.png',
     dataAiHint: 'online store',
     href: "/elab",
-    roles: ['ADMIN']
+    roles: ['ADMINISTRADOR']
   },
   {
     icon: Presentation,
@@ -113,7 +104,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/Jj6zMPQx/descarga-33.png',
     dataAiHint: 'presentation slides',
     href: "/presentacion",
-    roles: ['ADMIN', 'AUXILIAR DE SERVICIO TI']
+    roles: ['ADMINISTRADOR']
   },
   {
     icon: Package,
@@ -122,7 +113,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/xSCfT7qv/hardware1.png',
     dataAiHint: 'laptop loan',
     href: "/solicitud-prestamo",
-    roles: ['ADMIN', 'AUXILIAR DE SERVICIO TI']
+    roles: ['ADMINISTRADOR']
   },
 ];
 
@@ -172,11 +163,11 @@ export default function MainMenuPage() {
     
     const services = allServices.filter(service => {
         if (userRole === 'ADMINISTRADOR') return true;
+        if (userRole === 'FINANCIERA') return service.roles.includes('FINANCIERA');
         if (userRole === 'AUXILIAR DE SERVICIO TI') {
             return service.roles.includes('AUXILIAR DE SERVICIO TI');
         }
-        // Add more role checks here if needed
-        return true; // Default to showing all for other roles or if role is not set
+        return true; 
     });
 
     if (loading) {

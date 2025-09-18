@@ -50,11 +50,11 @@ const navConfig = [
    {
     label: 'Préstamo de Equipos',
     icon: Package,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
+    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
-      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
-      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['ADMINISTRADOR'] },
+      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['ADMINISTRADOR'] },
+      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar, roles: ['ADMINISTRADOR'] },
       { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, roles: ['ADMINISTRADOR'] },
     ]
   },
