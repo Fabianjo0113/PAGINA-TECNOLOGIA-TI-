@@ -25,6 +25,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
+import { Separator } from './ui/separator';
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -85,21 +86,27 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     }, [origen, destino, fechaSalida, fechaRetorno, index, setValue, trigger]);
     
 
-    const DatePickerField = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
+    const DatePickerField = ({ value, onChange, label }: { value: Date | undefined; onChange: (date: Date | undefined) => void; label: string; }) => {
       const [open, setOpen] = useState(false);
       return (
-        <Popover open={!readOnly && open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/></PopoverContent>
-        </Popover>
+        <FormItem className="w-full">
+            <FormLabel>{label}</FormLabel>
+            <Popover open={!readOnly && open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <FormControl>
+                        <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                        </Button>
+                    </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/></PopoverContent>
+            </Popover>
+            <FormMessage />
+        </FormItem>
       );
     };
-
+    
     const rowTotal = (Number(itemData.transporteIntermunicipal) || 0) + 
                      (Number(itemData.transporteUrbano) || 0) + 
                      (Number(itemData.viaticoPernoctado) || 0) + 
@@ -107,47 +114,54 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                      (Number(itemData.alimentacion) || 0);
 
     return (
-      <TableRow className="[&>td]:p-1">
-        <TableCell>
-            <Controller
-                control={control}
-                name={`items.${index}.fechaSalida`}
-                render={({ field }) => (
-                    <DatePickerField
-                        value={field.value ? new Date(field.value) : undefined}
-                        onChange={(date) => field.onChange(date?.toISOString())}
-                    />
-                )}
-            />
-        </TableCell>
-        <TableCell>
-            <Controller
-                control={control}
-                name={`items.${index}.fechaRetorno`}
-                render={({ field }) => (
-                    <DatePickerField
-                        value={field.value ? new Date(field.value) : undefined}
-                        onChange={(date) => field.onChange(date?.toISOString())}
-                    />
-                )}
-            />
-        </TableCell>
-        <TableCell><FormField control={control} name={`items.${index}.origen`} render={({ field }) => <Combobox options={allLocationsOptions} {...field} />}/></TableCell>
-        <TableCell><FormField control={control} name={`items.${index}.destino`} render={({ field }) => <Combobox options={allLocationsOptions} {...field} />}/></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.transporteIntermunicipal)} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.transporteUrbano)} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.viaticoPernoctado)} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.viaticosSinPernoctar)} className="bg-muted text-right" /></TableCell>
-        <TableCell><Input type="text" readOnly value={formatCurrency(itemData.alimentacion)} className="bg-muted text-right" /></TableCell>
-        <TableCell className="font-bold text-right">{formatCurrency(rowTotal)}</TableCell>
-        <TableCell>
-            {!readOnly && (
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(index)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-            )}
-        </TableCell>
-      </TableRow>
+      <div className="border rounded-lg p-4 space-y-4 relative">
+        {!readOnly && (
+            <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-8 w-8 text-destructive hover:text-destructive" onClick={() => remove(index)}>
+                <Trash2 className="h-4 w-4" />
+            </Button>
+        )}
+        <h4 className="font-semibold text-primary">Tramo #{index + 1}</h4>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div className="space-y-4">
+                <Controller
+                    control={control}
+                    name={`items.${index}.fechaSalida`}
+                    render={({ field }) => (
+                        <DatePickerField
+                            label="Fecha de Salida"
+                            value={field.value ? new Date(field.value) : undefined}
+                            onChange={(date) => field.onChange(date?.toISOString())}
+                        />
+                    )}
+                />
+                 <Controller
+                    control={control}
+                    name={`items.${index}.fechaRetorno`}
+                    render={({ field }) => (
+                        <DatePickerField
+                            label="Fecha de Retorno"
+                            value={field.value ? new Date(field.value) : undefined}
+                            onChange={(date) => field.onChange(date?.toISOString())}
+                        />
+                    )}
+                />
+                 <FormField control={control} name={`items.${index}.origen`} render={({ field }) => <FormItem><FormLabel>Origen</FormLabel><Combobox options={allLocationsOptions} {...field} disabled={readOnly} /></FormItem>}/>
+                 <FormField control={control} name={`items.${index}.destino`} render={({ field }) => <FormItem><FormLabel>Destino</FormLabel><Combobox options={allLocationsOptions} {...field} disabled={readOnly} /></FormItem>}/>
+            </div>
+            <div className="space-y-2">
+                 <h5 className="font-medium text-sm">Costos del Tramo</h5>
+                 <div className="p-3 rounded-md bg-muted/50 space-y-2 text-sm">
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Intermunicipal:</span> <span>{formatCurrency(itemData.transporteIntermunicipal)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Urbano:</span> <span>{formatCurrency(itemData.transporteUrbano)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático Pernoctado:</span> <span>{formatCurrency(itemData.viaticoPernoctado)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático sin Pernoctar:</span> <span>{formatCurrency(itemData.viaticosSinPernoctar)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Alimentación:</span> <span>{formatCurrency(itemData.alimentacion)}</span></div>
+                    <Separator className="my-2"/>
+                    <div className="flex justify-between items-center font-bold"><span className="text-foreground">Subtotal Tramo:</span> <span className="text-foreground">{formatCurrency(rowTotal)}</span></div>
+                 </div>
+            </div>
+        </div>
+      </div>
     );
 };
 
@@ -191,11 +205,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         const uniqueMunicipios = [...new Set(viaticosData.map((item) => item.municipio))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
     }, []);
-
-    const dependenciaOptions = useMemo(() => 
-        [ "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera", "Gerencia General", "Gerencia Mercadeo", "Gerencia Gestion del Riesgo", "Gerencia de Redes Integrales", "Interoperabilidad", "Dirección de acceso a los servicios", "Gerencia TI" ].map(d => ({ value: d, label: d })),
-        []
-    );
     
     const regionOptions = useMemo(() => 
         regions.filter(r => r.slug !== 'general').flatMap(region =>
@@ -284,16 +293,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         append({ fechaSalida: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 1) : new Date(), fechaRetorno: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 2) : addDays(new Date(), 1), origen: lastItem?.destino || '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 });
     };
     
-    const DatePicker = ({ value, onChange }: { value: Date | undefined; onChange: (date: Date | undefined) => void; }) => {
-        const [open, setOpen] = useState(false);
-        return (
-            <Popover open={open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}</Button></PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/></PopoverContent>
-            </Popover>
-        );
-    };
-    
     return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
@@ -304,64 +303,58 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                         <CardDescription>Detalles de la solicitud y de la persona que viaja.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
-                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="documentoIdentidad" render={({ field }) => (
-                                <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
+                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                            <FormField control={control} name="fecha" render={({ field }) => (
+                                <FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel>
+                                    <Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
+                                <FormMessage /></FormItem>
                             )} />
-                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
-                            <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                             <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
-                             <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
-                        </div>
-                        <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormMessage /></FormItem>)} />
+                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                             <FormField control={control} name="documentoIdentidad" render={({ field }) => (
+                                <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} disabled={readOnly} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching || readOnly} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
+                            )} />
+                       </div>
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                           <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} disabled={readOnly} /></FormItem>)} />
+                           <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} disabled={readOnly} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                       </div>
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} disabled={readOnly} /><FormMessage /></FormItem>)} />
+                            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                       </div>
+                        <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
                 
-                <Card>
-                    <CardHeader><CardTitle>Itinerario y Costos</CardTitle><CardDescription>Detalla los tramos del viaje. Los costos se calcularán automáticamente.</CardDescription></CardHeader>
-                    <CardContent>
-                        <div className="overflow-x-auto">
-                            <Table className="min-w-full border">
-                                <TableHeader><TableRow className="[&_th]:p-1 [&_th]:text-center bg-muted">
-                                    <TableHead className="min-w-[180px]">Fecha de salida</TableHead><TableHead className="min-w-[180px]">Fecha de retorno</TableHead>
-                                    <TableHead className="min-w-[200px]">Origen</TableHead><TableHead className="min-w-[200px]">Destino</TableHead>
-                                    <TableHead className="min-w-[120px]">T. Interm.</TableHead><TableHead className="min-w-[120px]">T. Urbano</TableHead>
-                                    <TableHead className="min-w-[120px]">V. Pernoctado</TableHead><TableHead className="min-w-[120px]">V. sin Pernoctar</TableHead>
-                                    <TableHead className="min-w-[120px]">Alimentación</TableHead><TableHead className="min-w-[120px]">Total</TableHead><TableHead></TableHead>
-                                </TableRow></TableHeader>
-                                <TableBody>{fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}</TableBody>
-                                <TableFooter>
-                                    <TableRow className="bg-muted/80 font-bold [&>td]:p-1 [&>td]:text-right">
-                                        <TableCell colSpan={4} className="text-center">Total</TableCell>
-                                        <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell><TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
-                                        <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell><TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
-                                        <TableCell>{formatCurrency(totals.alimentacion)}</TableCell><TableCell>{formatCurrency(totals.total)}</TableCell><TableCell></TableCell>
-                                    </TableRow>
-                                </TableFooter>
-                            </Table>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Itinerario y Costos</CardTitle>
+                        <CardDescription>Detalla los tramos del viaje. Los costos se calcularán automáticamente.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
+                        {!readOnly && <Button type="button" variant="outline" onClick={handleAddTramo} className="w-full mt-4"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>}
+                        
+                        <div className="pt-4">
+                            <h4 className="font-bold text-lg text-right">Total General: {formatCurrency(totals.total)}</h4>
                         </div>
-                         {!readOnly && <Button type="button" variant="outline" onClick={handleAddTramo} className="w-full mt-4"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>}
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardHeader><CardTitle>Valor Total</CardTitle></CardHeader>
                     <CardContent>
-                        <FormField control={control} name="valorEnLetras" render={({ field }) => (<FormItem><FormLabel>Valor en letras:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name="valorEnLetras" render={({ field }) => (<FormItem><FormLabel>Valor en letras:</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardHeader><CardTitle>Firmas de Aprobación</CardTitle></CardHeader>
                     <CardContent className="grid md:grid-cols-2 gap-6">
-                        <div className="space-y-2"><FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma Solicitante:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button></div>
-                        <div className="space-y-2"><FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma de quien autoriza:</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button></div>
+                        <div className="space-y-2"><FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma Solicitante:</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button></div>
+                        <div className="space-y-2"><FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma de quien autoriza:</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button></div>
                     </CardContent>
                 </Card>
 
