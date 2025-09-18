@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Search, LogIn } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
@@ -80,8 +80,11 @@ export function HomePageHeader() {
                 </nav>
                 
                 <div className="flex items-center gap-2">
-                    <Button asChild>
-                        <Link href="/login">Iniciar Sesión</Link>
+                    <Button asChild size="icon" variant="ghost">
+                        <Link href="/login">
+                          <LogIn className="h-5 w-5" />
+                          <span className="sr-only">Iniciar Sesión</span>
+                        </Link>
                     </Button>
                 </div>
             </div>
