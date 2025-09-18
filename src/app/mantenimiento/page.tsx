@@ -159,27 +159,23 @@ export default function MantenimientoSearchPage() {
                 </p>
             </div>
 
-            <Card>
-                <CardContent className="p-4 sm:p-6 rounded-b-lg">
-                    <div className="flex flex-col sm:flex-row gap-2">
-                        <div className="relative flex-grow">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                          <Input 
-                            placeholder="Buscar por serial, cédula o consecutivo..." 
-                            value={searchTerm} 
-                            onChange={(e) => setSearchTerm(e.target.value)} 
-                            onKeyDown={handleKeyDown} 
-                            className="pl-10 h-11"
-                          />
-                        </div>
-                        <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto h-11">
-                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Buscar en Actas
-                        </Button>
-                        <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto h-11">Limpiar</Button>
-                    </div>
-                </CardContent>
-            </Card>
+            <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-grow">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input 
+                    placeholder="Buscar por serial, cédula o consecutivo..." 
+                    value={searchTerm} 
+                    onChange={(e) => setSearchTerm(e.target.value)} 
+                    onKeyDown={handleKeyDown} 
+                    className="pl-10 h-11"
+                  />
+                </div>
+                <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto h-11">
+                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Buscar en Actas
+                </Button>
+                <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto h-11">Limpiar</Button>
+            </div>
             
             {isLoading ? (
               <div className="text-center p-8">
