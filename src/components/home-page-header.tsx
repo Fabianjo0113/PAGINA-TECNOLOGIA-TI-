@@ -11,30 +11,20 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
     {
-        label: 'Soluciones',
-        href: '#',
-        subItems: [
-            { label: 'Gestión de Actas', href: '/mantenimiento' },
-            { label: 'Inventario', href: '/inventario' },
-            { label: 'Financiera', href: '/financiera' },
-            { label: 'e-lab Tienda', href: '/elab' },
-        ]
+        label: 'Gestión de Actas',
+        href: '/actas',
     },
     {
-        label: 'Soporte',
-        href: '/#',
-        subItems: [
-            { label: 'Base de Conocimiento', href: '/knowledge-base' },
-            { label: 'Crear Ticket (Jira)', href: '/tutoriales/jira' },
-        ]
+        label: 'Actas de Entregas y Retiro',
+        href: '/actas-entrega-retiro',
+    },
+     {
+        label: 'Remisiones',
+        href: '/remisiones/historial',
     },
     {
-        label: 'Capacitación',
-        href: '/curso-induccion',
-    },
-    {
-        label: 'Contacto',
-        href: '/#',
+        label: 'e-lab Tienda',
+        href: '/elab',
     },
 ];
 
