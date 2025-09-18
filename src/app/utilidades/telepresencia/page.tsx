@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { TelepresenciaEventSchema, type TelepresenciaEventData, TelepresenciaRoomEnum } from '@/lib/schema';
-import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent, generateIcsFile } from '@/app/actions';
+import { saveTelepresenciaEvent, getTelepresenciaEvents, deleteTelepresenciaEvent, updateTelepresenciaEvent, generateIcsFile } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { es } from 'date-fns/locale';
 import { format, startOfWeek, addDays, setHours, setMinutes, isSameDay, getDay, eachHourOfInterval, startOfDay, endOfDay, isAfter, isBefore, parse, parseISO, addMinutes } from 'date-fns';
