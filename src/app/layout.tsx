@@ -38,7 +38,8 @@ export default function RootLayout({
   const noShellRoutes = [
     '/curso-induccion',
     '/tutoriales',
-    '/', // Add main page to no-shell routes
+    '/presentacion', // Presentation routes have their own headers
+    '/', // The main page has a different header
   ];
 
   const isNoShellRoute = noShellRoutes.some(route => {

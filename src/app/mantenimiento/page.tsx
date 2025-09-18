@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Search, Wrench, PlusCircle, History, FileText } from 'lucide-react';
-import { findLatestActaBySerial, findActas } from '@/lib/actions';
+import { findActas } from '@/lib/actions';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
@@ -21,7 +21,7 @@ type SearchResult = (ActaData & { id: string })[] | null;
 
 
 export default function MantenimientoSearchPage() {
-    const [searchType, setSearchType] = useState<'actas' | 'serial'>('actas');
+    const [searchType, setSearchType] = useState<'actas'>('actas');
     const [searchTerm, setSearchTerm] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [searchResult, setSearchResult] = useState<SearchResult | undefined>(undefined); // Use undefined to distinguish from empty results
@@ -32,28 +32,15 @@ export default function MantenimientoSearchPage() {
         setIsLoading(true);
         setSearchResult(undefined);
         try {
-            if (searchType === 'serial') {
-                 if (!searchTerm.trim()) {
-                    toast({ title: "Campo vacío", description: "Por favor ingrese un serial.", variant: "destructive" });
-                    setIsLoading(false);
-                    return;
-                }
-                const result = await findLatestActaBySerial(searchTerm);
-                setSearchResult(result ? [result] : null);
-                 if (!result) {
-                    toast({ title: "No encontrado", description: "No se encontró ningún acta anterior con ese número de serial.", variant: "default" });
-                }
-            } else if (searchType === 'actas') {
-                if (!searchTerm.trim()) {
-                    toast({ title: "Campo vacío", description: "Ingrese un serial, cédula o consecutivo.", variant: "destructive" });
-                    setIsLoading(false);
-                    return;
-                }
-                const results = await findActas(searchTerm);
-                setSearchResult(results);
-                 if (!results || results.length === 0) {
-                    toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
-                }
+            if (!searchTerm.trim()) {
+                toast({ title: "Campo vacío", description: "Ingrese un serial, cédula o consecutivo.", variant: "destructive" });
+                setIsLoading(false);
+                return;
+            }
+            const results = await findActas(searchTerm);
+            setSearchResult(results);
+             if (!results || results.length === 0) {
+                toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
             }
         } catch (error) {
             console.error("Search error:", error);
@@ -83,7 +70,7 @@ export default function MantenimientoSearchPage() {
              return (
                 <div className="text-center text-muted-foreground py-12">
                     <Wrench className="h-16 w-16 mx-auto mb-4" />
-                    <p>Seleccione un filtro y realice una búsqueda para obtener resultados.</p>
+                    <p>Realice una búsqueda para encontrar un acta y reutilizar sus datos.</p>
                 </div>
             );
         }
@@ -108,7 +95,7 @@ export default function MantenimientoSearchPage() {
         return (
             <Card className="animate-in fade-in-50 mt-6">
                 <CardHeader>
-                    <CardTitle>Resultado de la Búsqueda de Actas</CardTitle>
+                    <CardTitle>Resultado de la Búsqueda</CardTitle>
                     <CardDescription>Se encontraron {items.length} actas que coinciden con su búsqueda.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -152,54 +139,21 @@ export default function MantenimientoSearchPage() {
 
     return (
         <div className="w-full space-y-6">
-             <header
-                className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
-                style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
-            >
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
-                <div className="relative z-10 text-center">
-                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-                       Portal de Mantenimiento
-                    </h1>
-                </div>
-            </header>
+            <h1 className="text-3xl font-bold">Portal de Mantenimiento</h1>
             <Card>
                  <CardHeader>
-                    <CardTitle className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
-                        <span>Consultar Equipo o Acta</span>
-                    </CardTitle>
+                    <CardTitle>Consultar Equipo o Acta</CardTitle>
+                    <CardDescription>Busque un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-4 sm:p-6 rounded-b-lg bg-muted/30">
-                    <CardDescription className="mb-4">
-                        Busque un acta por número de serial, cédula o consecutivo.
-                    </CardDescription>
-                    
-                    <Tabs value={searchType} onValueChange={(value) => setSearchType(value as any)} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="actas">Búsqueda General</TabsTrigger>
-                            <TabsTrigger value="serial">Buscar por Serial (Última Acta)</TabsTrigger>
-                        </TabsList>
-                         <TabsContent value="actas" className="pt-4">
-                            <div className="flex flex-col sm:flex-row gap-2">
-                                <Input placeholder="Buscar por serial, cédula o consecutivo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleKeyDown} />
-                                <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
-                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    <FileText className="mr-2 h-4 w-4" /> Buscar en Actas
-                                </Button>
-                                <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto">Limpiar</Button>
-                            </div>
-                        </TabsContent>
-                        <TabsContent value="serial" className="pt-4">
-                            <div className="flex flex-col sm:flex-row gap-2">
-                                <Input placeholder="Nro Serial del equipo principal" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleKeyDown} />
-                                <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
-                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    <Search className="mr-2 h-4 w-4" /> Buscar
-                                </Button>
-                                <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto">Limpiar</Button>
-                            </div>
-                        </TabsContent>
-                    </Tabs>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                        <Input placeholder="Buscar por serial, cédula o consecutivo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleKeyDown} />
+                        <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
+                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            <FileText className="mr-2 h-4 w-4" /> Buscar en Actas
+                        </Button>
+                        <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto">Limpiar</Button>
+                    </div>
                 </CardContent>
             </Card>
             
