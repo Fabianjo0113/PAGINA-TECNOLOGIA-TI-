@@ -1,4 +1,4 @@
-import { getViatico } from '@/app/actions';
+import { getViatico } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData } from '@/lib/schema';
