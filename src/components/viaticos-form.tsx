@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -18,7 +19,7 @@ import { format, differenceInCalendarDays, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findInventarioByCedula } from '@/lib/actions';
+import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -240,18 +241,25 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         const cedula = getValues('documentoIdentidad');
         if (!cedula?.trim()) { toast({ title: "Documento Vacío", description: "Por favor, ingrese un número de documento.", variant: "destructive" }); return; }
         setIsSearching(true);
-        const result = await findInventarioByCedula(cedula);
+        const result = await findUserByCedula(cedula);
         setIsSearching(false);
         if (result) {
-            setValue("nombreTrabajador", result.responsable || '', { shouldValidate: true });
+            setValue("nombreTrabajador", result.displayName || '', { shouldValidate: true });
             setValue("cargo", result.cargo || '', { shouldValidate: true });
             setValue("dependencia", result.dependencia || '', { shouldValidate: true });
             setValue("regional", result.regional || '', { shouldValidate: true });
-            setValue("ciudadMunicipio", result.ubicacion || '', { shouldValidate: true });
+            setValue("ciudadMunicipio", result.location || '', { shouldValidate: true });
             toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
-        } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento en el inventario." }); }
+        } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
     };
     
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            handleSearchByCedula();
+        }
+    };
+
     const handleFormSubmit = (data: ViaticosData) => {
         if (!onSubmit) return;
         const finalData = { ...data, firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '', firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '' };
@@ -299,7 +307,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
                             <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
                             <FormField control={control} name="documentoIdentidad" render={({ field }) => (
-                                <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
+                                <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
                             )} />
                             <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -362,5 +370,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         </FormProvider>
     );
 }
-
-    

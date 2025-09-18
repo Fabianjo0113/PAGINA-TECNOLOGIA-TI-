@@ -122,8 +122,8 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
+        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
+        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
       } as ActaData & { id: string };
     });
     return actas;
@@ -143,8 +143,8 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
+        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
+        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
       } as ActaData & { id: string };
     } else {
       return null;
@@ -177,8 +177,8 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
         return {
           id: doc.id,
           ...data,
-          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-          fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
+          fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
+          fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
         } as ActaData & { id: string };
       })
       .sort((a, b) => {
@@ -225,8 +225,8 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
                     resultsMap.set(doc.id, {
                         id: doc.id,
                         ...data,
-                        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-                        fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
+                        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
+                        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
                     } as ActaData & { id: string });
                 }
             });
@@ -1660,4 +1660,5 @@ export async function updateViaticoStatus(
 }
 
     
+
 
