@@ -34,18 +34,9 @@ export default function RootLayout({
   const publicRoutes = ['/login', '/signup', '/forgot-password'];
   const isPublicRoute = publicRoutes.includes(pathname);
   
-  // Define routes that should NOT use the main AppShell
-  const noShellRoutes = [
-    '/curso-induccion',
-    '/tutoriales',
-    '/presentacion', // Presentation routes have their own headers
-    '/', // The main page has a different header
-  ];
-
-  const isNoShellRoute = noShellRoutes.some(route => {
-    if (route === '/') return pathname === '/';
-    return pathname.startsWith(route);
-  });
+  // Define routes that should NOT use the main AppShell because they have a unique layout.
+  // The logic is now more precise to only exclude the exact paths.
+  const isHomePage = pathname === '/';
   
   useEffect(() => {
     if (!loading && !user && !isPublicRoute) {
@@ -65,7 +56,8 @@ export default function RootLayout({
       );
   }
 
-  const shouldShowAppShell = !isPublicRoute && !isNoShellRoute;
+  // Determine whether to show the AppShell (sidebar + topbar)
+  const shouldShowAppShell = !isPublicRoute && !isHomePage;
 
   return (
     <html lang="es">
@@ -76,14 +68,12 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <CartProvider>
-          {isPublicRoute ? (
-             children
-          ) : shouldShowAppShell ? (
+          {shouldShowAppShell ? (
             <AppShell>{children}</AppShell>
           ) : (
             <>
-              {pathname === '/' && <HomePageHeader />}
-              <main className="p-4 sm:p-6 md:p-8">{children}</main>
+              {isHomePage && <HomePageHeader />}
+              {children}
             </>
           )}
           <CartSidePanel />
