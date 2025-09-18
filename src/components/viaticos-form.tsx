@@ -239,6 +239,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
               setValue('nombreSuperior', profile.nombreSuperior || '', { shouldValidate: true });
               setValue('firmaSolicitanteNombre', profile.displayName || user.displayName || '', { shouldValidate: true });
               setValue('ciudadMunicipio', profile.location || '', { shouldValidate: true });
+              setValue('regional', profile.regional || '', { shouldValidate: true });
             }
           }
         });
