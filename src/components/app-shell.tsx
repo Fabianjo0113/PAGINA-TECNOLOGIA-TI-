@@ -153,6 +153,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [userDisplayName, setUserDisplayName] = useState('');
   const [loading, setLoading] = useState(true);
   const [openMenus, setOpenMenus] = useState<string | null>(null);
   const { cartCount } = useCart();
@@ -169,10 +170,18 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        const profile = await getUserProfile(currentUser.uid);
-        setUserRole(profile?.cargo || 'Unknown');
+        const isUserAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        if (isUserAdmin) {
+            setUserRole('ADMINISTRADOR');
+            setUserDisplayName(currentUser.displayName || currentUser.email || '');
+        } else {
+            const profile = await getUserProfile(currentUser.uid);
+            setUserRole(profile?.cargo || 'Unknown');
+            setUserDisplayName(profile?.displayName || currentUser.displayName || '');
+        }
       } else {
         setUserRole(null);
+        setUserDisplayName('');
       }
       setLoading(false);
     });
@@ -283,8 +292,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <UserIcon className="h-6 w-6 text-[hsl(var(--sidebar-background))]" />
             </Link>
             <div>
-                <p className="font-bold text-sm leading-tight">{getDisplayName(user)}</p>
-                <p className="text-xs opacity-80">{user.email}</p>
+                <p className="font-bold text-sm leading-tight">{userDisplayName.toUpperCase()}</p>
+                <p className="text-xs opacity-80">{userRole}</p>
             </div>
           </div>
           <button className='opacity-70 hover:opacity-100'>
@@ -372,7 +381,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:flex" />
                 <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
-                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
+                    <Image src="https://i.ibb.co/4wfyS71/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
                 </div>
             </div>
             
