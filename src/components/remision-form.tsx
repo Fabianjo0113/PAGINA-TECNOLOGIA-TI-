@@ -23,7 +23,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile } from '@/app/actions';
+import { getUserProfile } from '@/lib/actions';
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
