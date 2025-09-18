@@ -362,8 +362,8 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                  {!readOnly && (
                    <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
                        <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
-                           <Trash2 className="mr-2 h-4 w-4"/>
-                           Limpiar
+                           <X className="mr-2 h-4 w-4"/>
+                           Cancelar
                        </Button>
                        <Button size="lg" type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar</Button>
                    </div>

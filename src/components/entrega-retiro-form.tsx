@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Eye, Save, Trash2, PlusCircle, Trash, Check, Pencil } from 'lucide-react';
+import { Eye, Save, Trash2, PlusCircle, Trash, Check, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
@@ -466,21 +466,15 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
               </div>
               
               {!readOnly && onSubmit && (
-                <div className="flex justify-center items-center gap-4 mt-4 print-hide">
-                  <Button type="button" variant="outline" onClick={() => (window as any).print()}>
-                      <Eye className="mr-2 h-4 w-4" /> Vista Previa
-                  </Button>
-                  <Button type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
-                    {isLoading ? (
-                      isEditing ? 'Actualizando...' : 'Guardando...'
-                    ) : (
-                      <>
+                 <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
+                    <Button type="button" variant="outline" size="lg" onClick={() => form.reset(defaultFormValues)}>
+                      <X className="mr-2 h-4 w-4" /> Cancelar
+                    </Button>
+                    <Button size="lg" type="submit" disabled={isLoading} className="bg-blue-600 hover:bg-blue-700">
                         <Save className="mr-2 h-4 w-4" />
-                        {isEditing ? 'Actualizar Acta' : 'Guardar Acta'}
-                      </>
-                    )}
-                  </Button>
-                </div>
+                        {isLoading ? (isEditing ? 'Actualizando...' : 'Guardando...') : (isEditing ? 'Actualizar Acta' : 'Guardar Acta')}
+                    </Button>
+                 </div>
               )}
 
 
