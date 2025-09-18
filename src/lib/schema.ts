@@ -462,6 +462,7 @@ export const PrestamoEquipoDataSchema = z.object({
   usuarioResponsable: z.string().optional().default(''),
   area: z.string().optional().default(''),
   sede: z.string().optional().default(''),
+  regional: z.string().optional().default(''),
   puesto: z.string().optional().default(''),
   piso: z.string().optional().default(''),
   tel: z.string().optional().default(''),
@@ -518,3 +519,4 @@ export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
   
     
+

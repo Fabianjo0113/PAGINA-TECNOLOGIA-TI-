@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -31,6 +32,7 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
   usuarioResponsable: '',
   area: '',
   sede: '',
+  regional: '',
   puesto: '',
   piso: '',
   tel: '',
@@ -85,6 +87,7 @@ export default function SolicitudPrestamoPage() {
           form.setValue('usuarioResponsable', profile.displayName || user.displayName || '');
           form.setValue('area', profile.dependencia || '');
           form.setValue('sede', profile.location || '');
+          form.setValue('regional', profile.regional || '');
           form.setValue('tel', profile.phoneNumber || '');
         } else {
           form.setValue('usuarioSolicitante', user.displayName || '');
@@ -174,6 +177,9 @@ export default function SolicitudPrestamoPage() {
                   )} />
                    <FormField control={form.control} name="sede" render={({ field }) => (
                     <FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                  )} />
+                   <FormField control={form.control} name="regional" render={({ field }) => (
+                    <FormItem><FormLabel>Regional</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="puesto" render={({ field }) => (
                     <FormItem><FormLabel>Puesto</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
