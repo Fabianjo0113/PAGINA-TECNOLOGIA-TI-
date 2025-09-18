@@ -304,19 +304,17 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                         <CardDescription>Detalles de la solicitud y de la persona que viaja.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
                            <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="documentoIdentidad" render={({ field }) => (
                                 <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
                             )} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
-                            <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                           <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                           <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
+                           <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                       </div>
+                       <div className="space-y-4">
                             <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
                             <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
@@ -368,13 +366,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 </Card>
 
                  {!readOnly && (
-                    <div className="flex justify-end items-center gap-4 mt-4 print-hide">
-                         <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
-                            <Trash2 className="mr-2 h-4 w-4"/>
-                            Limpiar Formulario
-                        </Button>
-                        <Button type="submit" size="lg" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar Formato</Button>
-                    </div>
+                   <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
+                       <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
+                           <Trash2 className="mr-2 h-4 w-4"/>
+                           Limpiar
+                       </Button>
+                       <Button size="lg" type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar</Button>
+                   </div>
                 )}
             </form>
         </FormProvider>
