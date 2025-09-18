@@ -17,7 +17,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -61,13 +61,15 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         let newTransporteUrbano = 0;
         let newViaticoPernoctado = 0;
         let newAlimentacion = 0;
+        
+        // Ensure you import `alimentacionData` and `transporteUrbanoData` from your data file
+        const { transporteUrbanoData, alimentacionData } = require('@/lib/viaticos-data');
 
         const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
         const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
 
         if (days === 1) { // Same day trip
             newViaticosSinPernoctar = rates?.[1] ?? 0;
-            // No urban transport or food for same-day trips based on logic
         } else if (days > 1) { // Overnight trip
             newViaticoPernoctado = (rates?.[0] ?? 0) * nights;
             newTransporteUrbano = transporteUrbanoRate * (days - 1);
@@ -304,20 +306,20 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
                         <CardDescription>Detalles de la solicitud y de la persona que viaja.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                            <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                           <FormField control={control} name="fecha" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha Solicitud</FormLabel><DatePicker {...field} value={field.value ? new Date(field.value) : undefined} onChange={field.onChange} /></FormItem>)} />
                             <FormField control={control} name="documentoIdentidad" render={({ field }) => (
                                 <FormItem><FormLabel>Documento</FormLabel><div className="flex gap-2"><FormControl><Input {...field} onKeyDown={handleKeyDown} /></FormControl><Button type="button" onClick={handleSearchByCedula} disabled={isSearching} size="icon"><Search className="h-4 w-4" /></Button></div><FormMessage /></FormItem>
                             )} />
                             <FormField control={control} name="nombreTrabajador" render={({ field }) => (<FormItem><FormLabel>Nombre del trabajador</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                            <div className="space-y-2">
+                                <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
+                                <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                            </div>
                         </div>
                         <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
@@ -325,7 +327,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
                 
                 <Card>
                     <CardHeader><CardTitle>Itinerario y Costos</CardTitle><CardDescription>Detalla los tramos del viaje. Los costos se calcularán automáticamente.</CardDescription></CardHeader>
-                    <CardContent className="overflow-x-auto">
+                    <CardContent>
                         <div className="overflow-x-auto">
                             <Table className="min-w-full border">
                                 <TableHeader><TableRow className="[&_th]:p-1 [&_th]:text-center bg-muted">
