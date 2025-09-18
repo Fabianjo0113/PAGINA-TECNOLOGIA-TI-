@@ -63,6 +63,8 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
           .map(s => s.toLowerCase()),
         consecutivo: consecutivoFormatted,
         fechaCreacion: Timestamp.now(),
+        // Ensure fechaMantenimiento is a Timestamp if it's a date object or string
+        fechaMantenimiento: validation.data.fechaMantenimiento ? Timestamp.fromDate(new Date(validation.data.fechaMantenimiento)) : null,
       };
       
       const newActaRef = doc(collection(db, 'actas'));
@@ -121,7 +123,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
         id: doc.id,
         ...data,
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+        fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
       } as ActaData & { id: string };
     });
     return actas;
@@ -142,7 +144,7 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
         id: docSnap.id,
         ...data,
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+        fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
       } as ActaData & { id: string };
     } else {
       return null;
@@ -159,8 +161,6 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
   try {
     const actasCollection = collection(db, 'actas');
-    // The query now only filters by the serial, which is more robust
-    // and doesn't require a special composite index in Firestore.
     const q = query(
       actasCollection,
       where('serials', 'array-contains', serial.trim().toLowerCase())
@@ -171,8 +171,6 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
       return null;
     }
 
-    // Since the query can return multiple actas, we sort them here in the code
-    // to find the most recent one based on its creation date.
     const actas = querySnapshot.docs
       .map(doc => {
         const data = doc.data();
@@ -180,17 +178,15 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
           id: doc.id,
           ...data,
           fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-          fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+          fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
         } as ActaData & { id: string };
       })
       .sort((a, b) => {
-        // Defensively get time to avoid errors if fechaCreacion is missing
         const timeA = a.fechaCreacion?.getTime() ?? 0;
         const timeB = b.fechaCreacion?.getTime() ?? 0;
-        return timeB - timeA; // Sort descending (newest first)
+        return timeB - timeA; 
       });
     
-    // The first element after sorting is the most recent one.
     return actas[0];
 
   } catch (error) {
@@ -210,12 +206,10 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     try {
         const actasCollection = collection(db, 'actas');
 
-        // Create queries for each field
         const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
         const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
         const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
 
-        // Execute all queries in parallel
         const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot] = await Promise.all([
             getDocs(consecutivoQuery),
             getDocs(cedulaQuery),
@@ -232,7 +226,7 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
                         id: doc.id,
                         ...data,
                         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-                        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+                        fechaMantenimiento: data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : (data.fechaMantenimiento ? new Date(data.fechaMantenimiento) : null),
                     } as ActaData & { id: string });
                 }
             });
@@ -244,7 +238,6 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
 
         const allActas = Array.from(resultsMap.values());
         
-        // Sort by creation date descending
         allActas.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
         
         return allActas;
@@ -1667,3 +1660,4 @@ export async function updateViaticoStatus(
 }
 
     
+
