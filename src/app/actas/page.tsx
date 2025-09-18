@@ -1,5 +1,5 @@
 
-import { getActas } from '@/app/actions';
+import { getActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';

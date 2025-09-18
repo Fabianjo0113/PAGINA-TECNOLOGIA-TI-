@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from 'react';
-import { getSatisfaccionSurveys } from '@/app/actions';
+import { getSatisfaccionSurveys } from '@/lib/actions';
 import type { SatisfaccionMantenimientoData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';

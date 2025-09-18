@@ -1,5 +1,5 @@
 
-import { getRemisiones } from '@/app/actions';
+import { getRemisiones } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';

@@ -15,6 +15,7 @@ import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { uploadPdfAndGetUrl } from '@/lib/actions';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };

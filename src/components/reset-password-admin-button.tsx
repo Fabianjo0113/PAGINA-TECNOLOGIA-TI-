@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { sendPasswordResetLink } from '@/app/actions';
+import { sendPasswordResetLink } from '@/lib/actions';
 import { KeyRound, Loader2 } from 'lucide-react';
 
 interface ResetPasswordAdminButtonProps {

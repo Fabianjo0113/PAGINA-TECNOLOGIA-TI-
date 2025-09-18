@@ -1,5 +1,5 @@
 
-import { getEntregaRetiroActa } from '@/app/actions';
+import { getEntregaRetiroActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import DynamicEntregaRetiroPreviewLoader from '@/components/dynamic-entrega-retiro-preview-loader';
 import type { EntregaRetiroActaData } from '@/lib/schema';

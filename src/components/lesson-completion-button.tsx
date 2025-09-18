@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { markLessonAsCompleted } from '@/app/actions';
+import { markLessonAsCompleted } from '@/lib/actions';
 
 interface LessonCompletionButtonProps {
   lessonId: string;

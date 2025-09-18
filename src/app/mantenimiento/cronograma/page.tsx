@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getInventarioEquipos, saveMantenimientosBatch, getMantenimientosProgramados, updateMantenimientoProgramado } from '@/app/actions';
+import { getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch } from '@/lib/actions';
 import { type MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -68,11 +68,10 @@ export default function MantenimientoCronogramaPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    const [inventario, scheduled] = await Promise.all([
-      getInventarioEquipos(),
-      getMantenimientosProgramados()
-    ]);
-    const uniqueMunicipios = [...new Set(inventario.map(item => item.ubicacion).filter(Boolean) as string[])];
+    // This is a placeholder for where you would fetch your full inventory list
+    // For now, we'll derive municipios from existing tasks or a static list.
+    const scheduled = await getMantenimientosProgramados();
+    const uniqueMunicipios = [...new Set(scheduled.map(item => item.municipio).filter(Boolean) as string[])];
     setAllMunicipios(uniqueMunicipios.sort());
     setAllScheduledTasks(scheduled);
     setLoading(false);

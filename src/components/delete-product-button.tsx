@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { deleteProduct } from '@/app/actions';
+import { deleteProduct } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { Button } from '@/components/ui/button';
 import { Trash2, Loader2 } from 'lucide-react';

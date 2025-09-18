@@ -97,24 +97,6 @@ const allServices = [
     href: "/elab",
     roles: ['ADMINISTRADOR']
   },
-  {
-    icon: Presentation,
-    title: "Presentaciones",
-    description: "Accede a presentaciones de proyectos, flujos de trabajo y material de capacitación.",
-    imageUrl: 'https://i.ibb.co/Jj6zMPQx/descarga-33.png',
-    dataAiHint: 'presentation slides',
-    href: "/presentacion",
-    roles: ['ADMINISTRADOR']
-  },
-  {
-    icon: Package,
-    title: "Préstamo de Equipo",
-    description: "Solicita y gestiona el préstamo de equipos tecnológicos para eventos o necesidades temporales.",
-    imageUrl: 'https://i.ibb.co/xSCfT7qv/hardware1.png',
-    dataAiHint: 'laptop loan',
-    href: "/solicitud-prestamo",
-    roles: ['ADMINISTRADOR']
-  },
 ];
 
 

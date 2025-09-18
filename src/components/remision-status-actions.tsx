@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
-import { updateRemision } from '@/app/actions';
+import { updateRemision } from '@/lib/actions';
 import type { RemisionData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";

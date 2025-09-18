@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { getUserCourseProgress } from "@/app/actions";
+import { getUserCourseProgress } from "@/lib/actions";
 
 const lessons = [
     { id: 'sistemas' },

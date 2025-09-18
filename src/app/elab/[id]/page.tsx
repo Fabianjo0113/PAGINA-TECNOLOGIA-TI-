@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, notFound } from 'next/navigation';
-import { getProduct, getProducts } from '@/app/actions';
+import { getProduct, getProducts } from '@/lib/actions';
 import type { ProductData } from '@/lib/schema';
 import ProductDetailLoading from './loading';
 import { ProductCard } from '@/components/product-card';
