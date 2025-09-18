@@ -18,7 +18,7 @@ import { format, differenceInCalendarDays, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findInventarioByCedula } from '@/app/actions';
+import { getUserProfile, findInventarioByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -362,3 +362,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
         </FormProvider>
     );
 }
+
+    
