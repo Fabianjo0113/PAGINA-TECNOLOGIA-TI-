@@ -151,12 +151,16 @@ export default function MantenimientoSearchPage() {
                     </h1>
                 </div>
               </header>
+            
+            <div className="space-y-2">
+                <h2 className="text-2xl font-bold">Consultar Equipo o Acta</h2>
+                <p className="text-muted-foreground">
+                    Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.
+                </p>
+            </div>
+
             <Card>
-                 <CardHeader>
-                    <CardTitle>Consultar Equipo o Acta</CardTitle>
-                    <CardDescription>Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.</CardDescription>
-                </CardHeader>
-                <CardContent className="p-4 sm:p-6 rounded-b-lg bg-muted/30">
+                <CardContent className="p-4 sm:p-6 rounded-b-lg">
                     <div className="flex flex-col sm:flex-row gap-2">
                         <div className="relative flex-grow">
                           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
