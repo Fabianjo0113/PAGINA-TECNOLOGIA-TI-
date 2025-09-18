@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -62,7 +61,6 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         let newViaticoPernoctado = 0;
         let newAlimentacion = 0;
         
-        // Ensure you import `alimentacionData` and `transporteUrbanoData` from your data file
         const { transporteUrbanoData, alimentacionData } = require('@/lib/viaticos-data');
 
         const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
@@ -219,7 +217,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
     }, [superiorSeleccionado, setValue]);
 
     useEffect(() => {
-      // Only autofill if it's a new form (no initialData)
       if (!initialData) {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
           if (user) {
@@ -315,11 +312,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
                             <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                             <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} /></FormItem>)} />
                             <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
-                            <div className="space-y-2">
-                                <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
-                                <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                               <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
+                                <div className="space-y-2">
+                                    <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} /><FormMessage /></FormItem>)} />
+                                </div>
                             </div>
+                            <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem className="hidden"><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                         </div>
                         <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
