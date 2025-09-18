@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings, Phone, Package } from 'lucide-react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -51,7 +51,7 @@ const carouselItems = [
     },
 ];
 
-const services = [
+const allServices = [
   {
     icon: FileText,
     title: "Gestión de Actas",
@@ -59,6 +59,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/jvDddSLQ/descarga-20.png',
     dataAiHint: "team meeting",
     href: "/mantenimiento",
+    roles: ['ADMIN', 'AUXILIAR DE SERVICIO TI']
   },
   {
     icon: Package,
@@ -67,6 +68,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/bjB11Xcv/descarga-27.png',
     dataAiHint: 'document management',
     href: "/actas-entrega-retiro",
+    roles: ['ADMIN']
   },
    {
     icon: Truck,
@@ -75,6 +77,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/W4jRJGbW/descarga-28.png',
     dataAiHint: 'delivery truck',
     href: "/remisiones/historial",
+    roles: ['ADMIN']
   },
   {
     icon: Archive,
@@ -83,6 +86,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/YFwy3rzp/1654526700570.jpg',
     dataAiHint: 'network servers',
     href: "/inventario",
+    roles: ['ADMIN']
   },
    {
     icon: Landmark,
@@ -91,6 +95,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/ZRdhRNcr/descarga-31.png',
     dataAiHint: 'financial chart',
     href: "/financiera",
+    roles: ['ADMIN']
   },
   {
     icon: ShoppingCart,
@@ -99,6 +104,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/8nWRnZKQ/image.png',
     dataAiHint: 'online store',
     href: "/elab",
+    roles: ['ADMIN']
   },
   {
     icon: Presentation,
@@ -107,6 +113,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/Jj6zMPQx/descarga-33.png',
     dataAiHint: 'presentation slides',
     href: "/presentacion",
+    roles: ['ADMIN', 'AUXILIAR DE SERVICIO TI']
   },
   {
     icon: Package,
@@ -115,6 +122,7 @@ const services = [
     imageUrl: 'https://i.ibb.co/xSCfT7qv/hardware1.png',
     dataAiHint: 'laptop loan',
     href: "/solicitud-prestamo",
+    roles: ['ADMIN', 'AUXILIAR DE SERVICIO TI']
   },
 ];
 
@@ -123,6 +131,7 @@ export default function MainMenuPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
     const [userName, setUserName] = useState('');
+    const [userRole, setUserRole] = useState('');
     const [api, setApi] = useState<CarouselApi>()
     const [current, setCurrent] = useState(0)
     const [count, setCount] = useState(0)
@@ -147,28 +156,29 @@ export default function MainMenuPage() {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
                 const profile = await getUserProfile(user.uid);
-                if (profile) {
-                    setUserName(profile.displayName || user.displayName || 'Usuario');
-                    if (profile.cargo === 'AUXILIAR DE SERVICIO TI') {
-                        // For non-admins, stay on the main page.
-                        setLoading(false);
-                    } else {
-                        setLoading(false);
-                    }
-                } else {
-                    setUserName(user.displayName || 'Usuario');
-                    setLoading(false);
-                }
+                setUserName(profile?.displayName || user.displayName || 'Usuario');
+                setUserRole(profile?.cargo || '');
+                setLoading(false);
             } else {
                 // If not logged in, show the public main page
                 setUserName('Invitado');
+                setUserRole('PUBLIC'); // A generic role for non-logged-in users
                 setLoading(false);
             }
         });
 
         return () => unsubscribe();
-    }, [router]);
+    }, []);
     
+    const services = allServices.filter(service => {
+        if (userRole === 'ADMINISTRADOR') return true;
+        if (userRole === 'AUXILIAR DE SERVICIO TI') {
+            return service.roles.includes('AUXILIAR DE SERVICIO TI');
+        }
+        // Add more role checks here if needed
+        return true; // Default to showing all for other roles or if role is not set
+    });
+
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-screen">
@@ -252,7 +262,7 @@ export default function MainMenuPage() {
                             </Button>
                         </div>
                     ))}
-                    <AdminCard />
+                    {userRole === 'ADMINISTRADOR' && <AdminCard />}
                 </div>
             </section>
             

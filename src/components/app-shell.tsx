@@ -10,14 +10,14 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
-import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount } from '@/lib/actions';
+import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -26,90 +26,95 @@ const navConfig = [
     href: '/',
     label: 'Inicio',
     icon: Home,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA'] 
   },
   {
     label: 'Gestión Actas',
     icon: FileText,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
-      { href: '/mantenimiento', label: 'Mantenimiento', icon: Wrench },
-      { href: '/crear-acta', label: 'Nueva Acta Mant.', icon: FilePlus },
-      { href: '/actas', label: 'Listado Actas Mant.', icon: List },
+      { href: '/mantenimiento', label: 'Mantenimiento', icon: Wrench, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/crear-acta', label: 'Nueva Acta Mant.', icon: FilePlus, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/actas', label: 'Listado Actas Mant.', icon: List, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
     ]
   },
   {
     label: 'Actas Entrega/Retiro',
     icon: Package,
-    admin: true,
+    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/entrega-retiro-equipos', label: 'Nueva Acta', icon: PackageOpen },
-      { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List, admin: true },
+      { href: '/entrega-retiro-equipos', label: 'Nueva Acta', icon: PackageOpen, roles: ['ADMINISTRADOR'] },
+      { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List, roles: ['ADMINISTRADOR'] },
     ]
   },
    {
     label: 'Préstamo de Equipos',
     icon: Package,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
-      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
-      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
-      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar },
-      { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, admin: true },
+      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, roles: ['ADMINISTRADOR'] },
     ]
   },
   {
     label: 'Remisiones',
     icon: Truck,
-    admin: true,
+    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
-      { href: '/remisiones/historial', label: 'Historial', icon: List },
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, roles: ['ADMINISTRADOR'] },
+      { href: '/remisiones/historial', label: 'Historial', icon: List, roles: ['ADMINISTRADOR'] },
     ]
   },
   {
     label: 'Financiera',
     icon: Landmark,
-    admin: true,
+    roles: ['ADMINISTRADOR', 'FINANCIERA'],
     subItems: [
-        { href: '/financiera', label: 'Dashboard Financiero', icon: LayoutDashboard },
-        { href: '/financiera/viaticos', label: 'Viáticos', icon: Plane },
-        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList },
+        { href: '/financiera', label: 'Dashboard Financiero', icon: LayoutDashboard, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
+        { href: '/financiera/viaticos', label: 'Viáticos', icon: Plane, roles: ['ADMINISTRADOR'] },
+        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
     ]
   },
   {
     label: 'e-lab Tienda',
     icon: ShoppingCart,
-    admin: true,
+    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/elab', label: 'Tienda', icon: Store },
-      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
-      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList },
+      { href: '/elab', label: 'Tienda', icon: Store, roles: ['ADMINISTRADOR'] },
+      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench, roles: ['ADMINISTRADOR'] },
+      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList, roles: ['ADMINISTRADOR'] },
     ]
   },
   {
     label: 'Utilidades',
     icon: Wand2,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
-      { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
-      { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
+      { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
     ]
   },
    {
     label: 'Presentaciones',
     icon: Presentation,
+    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/presentacion', label: 'Presentación General', icon: Presentation },
-      { href: '/presentacion/auxiliares', label: 'Flujo Auxiliares', icon: Users },
-      { href: '/presentacion/flujo', label: 'Flujograma General', icon: FileText },
-      { href: '/actas/flujo', label: 'Flujo de Mantenimiento', icon: Workflow },
+      { href: '/presentacion', label: 'Presentación General', icon: Presentation, roles: ['ADMINISTRADOR'] },
+      { href: '/presentacion/auxiliares', label: 'Flujo Auxiliares', icon: Users, roles: ['ADMINISTRADOR'] },
+      { href: '/presentacion/flujo', label: 'Flujograma General', icon: FileText, roles: ['ADMINISTRADOR'] },
+      { href: '/actas/flujo', label: 'Flujo de Mantenimiento', icon: Workflow, roles: ['ADMINISTRADOR'] },
     ]
   },
   {
     label: 'Administración',
     icon: Settings,
-    admin: true,
+    roles: ['ADMINISTRADOR'],
     subItems: [
-        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
-        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
-        { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase },
+        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users, roles: ['ADMINISTRADOR'] },
+        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard, roles: ['ADMINISTRADOR'] },
+        { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase, roles: ['ADMINISTRADOR'] },
     ]
   }
 ];
@@ -147,6 +152,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [openMenus, setOpenMenus] = useState<string | null>(null);
   const { cartCount } = useCart();
@@ -160,14 +166,20 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [isNotifLoading, setIsNotifLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        const profile = await getUserProfile(currentUser.uid);
+        setUserRole(profile?.cargo || 'Unknown');
+      } else {
+        setUserRole(null);
+      }
       setLoading(false);
     });
     return () => unsubscribe();
   }, []);
 
-  const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase(), [user]);
+  const isAdmin = useMemo(() => userRole === 'ADMINISTRADOR', [userRole]);
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -198,18 +210,19 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
   const navItems = useMemo(() => {
+    if (!userRole) return [];
     return navConfig
-        .filter(item => !item.admin || isAdmin) 
+        .filter(item => item.roles.includes(userRole)) 
         .map(item => {
             if (item.subItems) {
-                const filteredSubItems = item.subItems.filter(sub => !sub.admin || isAdmin);
+                const filteredSubItems = item.subItems.filter(sub => sub.roles.includes(userRole));
                 if (filteredSubItems.length === 0) return null;
                 return { ...item, subItems: filteredSubItems };
             }
             return item;
         })
         .filter(Boolean) as (typeof navConfig[number] & { subItems?: typeof navConfig[number]['subItems'] })[];
-  }, [isAdmin]);
+  }, [userRole]);
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;
@@ -259,24 +272,18 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader className="bg-white items-center justify-center py-2">
-           {isAdmin ? (
-              <Link href="/">
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
-              </Link>
-            ) : (
-              <div>
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
-              </div>
-            )}
+           <Link href="/">
+              <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+           </Link>
         </SidebarHeader>
 
         <div className="flex justify-between items-center p-2 text-sidebar-foreground">
           <div className='flex items-center gap-3'>
-            <div className="bg-white rounded-full p-1.5">
+            <Link href="/perfil" className="bg-white rounded-full p-1.5 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
                 <UserIcon className="h-6 w-6 text-[hsl(var(--sidebar-background))]" />
-            </div>
+            </Link>
             <div>
-                <p className="font-bold text-sm leading-tight">Soporte TI</p>
+                <p className="font-bold text-sm leading-tight">{getDisplayName(user)}</p>
                 <p className="text-xs opacity-80">{user.email}</p>
             </div>
           </div>
@@ -290,13 +297,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <Home className="h-5 w-5" />
                 <span className="text-xs font-medium">Inicio</span>
             </Link>
-            <Link href="/dashboard" className="flex flex-col items-center gap-1 hover:text-white">
-                <LayoutDashboard className="h-5 w-5" />
-                <span className="text-xs font-medium">Reportes</span>
-            </Link>
+             {isAdmin && (
+              <Link href="/dashboard" className="flex flex-col items-center gap-1 hover:text-white">
+                  <LayoutDashboard className="h-5 w-5" />
+                  <span className="text-xs font-medium">Reportes</span>
+              </Link>
+             )}
             <div className="flex flex-col items-center gap-1 text-sidebar-foreground/50 cursor-not-allowed">
-                <KeyRound className="h-5 w-5" />
-                <span className="text-xs font-medium">Permisos</span>
+                <Contact className="h-5 w-5" />
+                <span className="text-xs font-medium">Contacto</span>
             </div>
         </div>
 
