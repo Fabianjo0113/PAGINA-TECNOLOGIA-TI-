@@ -120,11 +120,13 @@ const SignatureFieldWithDialog = ({
   label,
   nameField,
   signatureField,
+  triggerValidation,
   isReadOnly,
 }: {
   label: string,
   nameField: any,
   signatureField: any,
+  triggerValidation: () => void,
   isReadOnly?: boolean,
 }) => {
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
@@ -134,12 +136,14 @@ const SignatureFieldWithDialog = ({
         const dataUrl = signatureCanvasRef.current?.toDataURL();
         if (dataUrl) {
             signatureField.onChange(dataUrl);
+            triggerValidation(); // Force validation after update
         }
         setIsDialogOpen(false);
     };
 
     const handleClear = () => {
         signatureField.onChange('');
+        triggerValidation();
     };
     
     return (
@@ -168,6 +172,7 @@ const SignatureFieldWithDialog = ({
                     </Button>
                 )}
             </div>
+             <FormMessage>{form.formState.errors[signatureField.name]?.message}</FormMessage>
 
             <Dialog open={!isReadOnly && isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
@@ -202,7 +207,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearchingSerial, setIsSearchingSerial] = useState(false);
 
-  const { watch, setValue, getValues } = form;
+  const { watch, setValue, getValues, trigger } = form;
   const nombreUsuario = watch('nombreUsuario');
   const router = useRouter();
 
@@ -434,6 +439,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             label="Recibí a conformidad:"
                             nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
                             signatureField={field}
+                            triggerValidation={() => trigger('firmaRecibiFirma')}
                             isReadOnly={readOnly}
                         />
                     )}/>
@@ -442,6 +448,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                             label="Entregué a conformidad:"
                             nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
                             signatureField={field}
+                            triggerValidation={() => trigger('firmaEntregaFirma')}
                             isReadOnly={readOnly}
                         />
                     )}/>
@@ -457,10 +464,10 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         {!readOnly && (
           <div className="flex justify-end mt-6 print-hide">
               <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
-                   <Button type="button" variant="outline" size="lg" onClick={() => router.push('/actas')}>
+                   <Button type="button" variant="outline" size="lg" onClick={() => router.back()}>
                       <X className="mr-2 h-4 w-4" /> Cancelar
                   </Button>
-                  <Button type="submit" disabled={isLoading} size="lg">
+                  <Button type="submit" disabled={isLoading || !form.formState.isValid} size="lg">
                       {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
                   </Button>
               </div>
