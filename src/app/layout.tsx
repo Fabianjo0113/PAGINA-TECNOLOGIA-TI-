@@ -46,7 +46,7 @@ export default function RootLayout({
     if (route === '/') return pathname === '/';
     return pathname.startsWith(route);
   });
-
+  
   useEffect(() => {
     if (!loading && !user && !isPublicRoute) {
         router.push('/login');
