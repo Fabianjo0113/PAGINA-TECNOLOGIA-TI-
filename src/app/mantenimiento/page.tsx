@@ -68,9 +68,10 @@ export default function MantenimientoSearchPage() {
     const renderResult = () => {
         if (searchResult === undefined) {
              return (
-                <div className="text-center text-muted-foreground py-12">
-                    <Wrench className="h-16 w-16 mx-auto mb-4" />
-                    <p>Realice una búsqueda para encontrar un acta y reutilizar sus datos.</p>
+                <div className="text-center text-muted-foreground py-12 border-2 border-dashed rounded-lg mt-6">
+                    <Wrench className="h-12 w-12 mx-auto mb-4 text-primary/30" />
+                    <p className="font-semibold">Realiza una búsqueda para empezar</p>
+                    <p className="text-sm">Encuentra un acta para reutilizar sus datos y agilizar tu trabajo.</p>
                 </div>
             );
         }
@@ -83,7 +84,7 @@ export default function MantenimientoSearchPage() {
                         <Button asChild>
                             <Link href={`/crear-acta`}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
-                                Crear Nueva Acta
+                                Crear Nueva Acta en Blanco
                             </Link>
                         </Button>
                     </CardContent>
@@ -96,7 +97,7 @@ export default function MantenimientoSearchPage() {
             <Card className="animate-in fade-in-50 mt-6">
                 <CardHeader>
                     <CardTitle>Resultado de la Búsqueda</CardTitle>
-                    <CardDescription>Se encontraron {items.length} actas que coinciden con su búsqueda.</CardDescription>
+                    <CardDescription>Se encontraron {items.length} actas que coinciden con su búsqueda. Selecciona una para crear un nuevo mantenimiento a partir de sus datos.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                    <Table>
@@ -116,7 +117,7 @@ export default function MantenimientoSearchPage() {
                                 ? item.equipos.find(e => e.tipo === 'ESCRITORIO' || e.tipo === 'PORTATIL')
                                 : null;
                               return (
-                                  <TableRow key={item.id}>
+                                  <TableRow key={item.id} className="hover:bg-muted/50">
                                       <TableCell className="font-medium">{item.consecutivo}</TableCell>
                                       <TableCell>{item.fechaMantenimiento ? format(new Date(item.fechaMantenimiento), "PPP", { locale: es }) : 'N/A'}</TableCell>
                                       <TableCell>{mainEquipment?.serial || 'N/A'}</TableCell>
@@ -139,20 +140,39 @@ export default function MantenimientoSearchPage() {
 
     return (
         <div className="w-full space-y-6">
-            <h1 className="text-3xl font-bold">Portal de Mantenimiento</h1>
+             <header
+                className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
+                style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+              >
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+                <div className="relative z-10 text-center">
+                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+                       Portal de Mantenimiento
+                    </h1>
+                </div>
+              </header>
             <Card>
                  <CardHeader>
                     <CardTitle>Consultar Equipo o Acta</CardTitle>
-                    <CardDescription>Busque un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.</CardDescription>
+                    <CardDescription>Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-4 sm:p-6 rounded-b-lg bg-muted/30">
                     <div className="flex flex-col sm:flex-row gap-2">
-                        <Input placeholder="Buscar por serial, cédula o consecutivo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} onKeyDown={handleKeyDown} />
-                        <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto">
+                        <div className="relative flex-grow">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                          <Input 
+                            placeholder="Buscar por serial, cédula o consecutivo..." 
+                            value={searchTerm} 
+                            onChange={(e) => setSearchTerm(e.target.value)} 
+                            onKeyDown={handleKeyDown} 
+                            className="pl-10 h-11"
+                          />
+                        </div>
+                        <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto h-11">
                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            <FileText className="mr-2 h-4 w-4" /> Buscar en Actas
+                            Buscar en Actas
                         </Button>
-                        <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto">Limpiar</Button>
+                        <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto h-11">Limpiar</Button>
                     </div>
                 </CardContent>
             </Card>
@@ -160,6 +180,7 @@ export default function MantenimientoSearchPage() {
             {isLoading ? (
               <div className="text-center p-8">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+                  <p className="mt-2 text-muted-foreground">Buscando...</p>
               </div>
             ) : renderResult()}
         </div>
