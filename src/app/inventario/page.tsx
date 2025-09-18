@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useState, useMemo, useRef } from 'react';
@@ -277,5 +278,4 @@ export default function InventarioPage() {
         </Dialog>
       </>
     );
-
-    
+}
