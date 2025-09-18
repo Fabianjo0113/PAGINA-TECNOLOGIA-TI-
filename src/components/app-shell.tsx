@@ -376,7 +376,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         </SidebarFooter>
       </Sidebar>
       <div className="relative flex min-h-svh flex-1 flex-col bg-background peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))] md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow">
-        <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
+        <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
             {/* Left Group */}
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:flex" />
@@ -539,3 +539,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
