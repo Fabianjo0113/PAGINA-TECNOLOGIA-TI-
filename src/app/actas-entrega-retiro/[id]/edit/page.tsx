@@ -63,15 +63,18 @@ export default function EditEntregaRetiroActaPage() {
   }
 
   return (
-    <div>
-      <div className="container mx-auto py-6 px-4">
-         <Button variant="outline" asChild className="mb-6">
-          <Link href="/actas-entrega-retiro">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
-          </Link>
-        </Button>
-        <h1 className="text-2xl font-bold mb-4">Editar Acta de Entrega/Retiro: {initialData?.consecutivo}</h1>
-      </div>
+    <div className="space-y-6">
+       <header
+        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
+        style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+      >
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+        <div className="relative z-10 text-center">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+               Editar Acta de Entrega/Retiro: {initialData?.consecutivo}
+            </h1>
+        </div>
+      </header>
       <EntregaRetiroForm 
         onSubmit={handleSubmit} 
         isLoading={isLoading} 
