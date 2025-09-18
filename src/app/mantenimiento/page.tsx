@@ -125,7 +125,9 @@ export default function MantenimientoSearchPage() {
                       </TableHeader>
                       <TableBody>
                           {items.map(item => {
-                              const mainEquipment = item.equipos?.find(e => e.tipo === 'ESCRITORIO' || e.tipo === 'PORTATIL');
+                              const mainEquipment = Array.isArray(item.equipos)
+                                ? item.equipos.find(e => e.tipo === 'ESCRITORIO' || e.tipo === 'PORTATIL')
+                                : null;
                               return (
                                   <TableRow key={item.id}>
                                       <TableCell className="font-medium">{item.consecutivo}</TableCell>
