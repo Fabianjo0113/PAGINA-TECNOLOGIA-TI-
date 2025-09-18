@@ -326,24 +326,26 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false }: {
                 <Card>
                     <CardHeader><CardTitle>Itinerario y Costos</CardTitle><CardDescription>Detalla los tramos del viaje. Los costos se calcularán automáticamente.</CardDescription></CardHeader>
                     <CardContent className="overflow-x-auto">
-                        <Table className="w-full border">
-                            <TableHeader><TableRow className="[&_th]:p-1 [&_th]:text-center bg-muted">
-                                <TableHead className="min-w-[180px]">Fecha de salida</TableHead><TableHead className="min-w-[180px]">Fecha de retorno</TableHead>
-                                <TableHead className="min-w-[200px]">Origen</TableHead><TableHead className="min-w-[200px]">Destino</TableHead>
-                                <TableHead className="min-w-[120px]">T. Interm.</TableHead><TableHead className="min-w-[120px]">T. Urbano</TableHead>
-                                <TableHead className="min-w-[120px]">V. Pernoctado</TableHead><TableHead className="min-w-[120px]">V. sin Pernoctar</TableHead>
-                                <TableHead className="min-w-[120px]">Alimentación</TableHead><TableHead className="min-w-[120px]">Total</TableHead><TableHead></TableHead>
-                            </TableRow></TableHeader>
-                            <TableBody>{fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={false} allLocationsOptions={allLocationsOptions}/>)}</TableBody>
-                            <TableFooter>
-                                <TableRow className="bg-muted/80 font-bold [&>td]:p-1 [&>td]:text-right">
-                                    <TableCell colSpan={4} className="text-center">Total</TableCell>
-                                    <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell><TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
-                                    <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell><TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
-                                    <TableCell>{formatCurrency(totals.alimentacion)}</TableCell><TableCell>{formatCurrency(totals.total)}</TableCell><TableCell></TableCell>
-                                </TableRow>
-                            </TableFooter>
-                        </Table>
+                        <div className="overflow-x-auto">
+                            <Table className="min-w-full border">
+                                <TableHeader><TableRow className="[&_th]:p-1 [&_th]:text-center bg-muted">
+                                    <TableHead className="min-w-[180px]">Fecha de salida</TableHead><TableHead className="min-w-[180px]">Fecha de retorno</TableHead>
+                                    <TableHead className="min-w-[200px]">Origen</TableHead><TableHead className="min-w-[200px]">Destino</TableHead>
+                                    <TableHead className="min-w-[120px]">T. Interm.</TableHead><TableHead className="min-w-[120px]">T. Urbano</TableHead>
+                                    <TableHead className="min-w-[120px]">V. Pernoctado</TableHead><TableHead className="min-w-[120px]">V. sin Pernoctar</TableHead>
+                                    <TableHead className="min-w-[120px]">Alimentación</TableHead><TableHead className="min-w-[120px]">Total</TableHead><TableHead></TableHead>
+                                </TableRow></TableHeader>
+                                <TableBody>{fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={false} allLocationsOptions={allLocationsOptions}/>)}</TableBody>
+                                <TableFooter>
+                                    <TableRow className="bg-muted/80 font-bold [&>td]:p-1 [&>td]:text-right">
+                                        <TableCell colSpan={4} className="text-center">Total</TableCell>
+                                        <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell><TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
+                                        <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell><TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
+                                        <TableCell>{formatCurrency(totals.alimentacion)}</TableCell><TableCell>{formatCurrency(totals.total)}</TableCell><TableCell></TableCell>
+                                    </TableRow>
+                                </TableFooter>
+                            </Table>
+                        </div>
                          <Button type="button" variant="outline" onClick={handleAddTramo} className="w-full mt-4"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
                     </CardContent>
                 </Card>
