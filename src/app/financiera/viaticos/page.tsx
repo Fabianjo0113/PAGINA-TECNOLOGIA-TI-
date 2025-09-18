@@ -4,7 +4,7 @@
 import { useState, useRef } from 'react';
 import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData } from '@/lib/schema';
-import { saveViatico } from '@/app/actions';
+import { saveViatico } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 
