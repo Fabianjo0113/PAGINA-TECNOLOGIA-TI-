@@ -75,9 +75,6 @@ export default async function ViaticoDetailPage({ params }: ViaticoDetailPagePro
       <div className="print-only">
         <ViaticosPreview data={serializableViatico} />
       </div>
-      <div className="no-print">
-         <ViaticosForm initialData={serializableViatico} readOnly />
-      </div>
     </div>
   );
 }
