@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -16,7 +17,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -27,6 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFoo
 import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from './ui/scroll-area';
+import { viaticosData } from '@/lib/viaticos-data';
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -307,27 +309,32 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 return;
             }
             
-            const days = differenceInCalendarDays(endDate, startDate) + 1;
-            const nights = days > 1 ? days - 1 : 0;
+            const dias = differenceInCalendarDays(endDate, startDate) + 1;
+            const noches = dias > 0 ? dias - 1 : 0;
     
             const rates = getViaticoRates(destino, origen);
-            const transporteIntermunicipalRate = rates?.[2] ?? 0;
-            const viaticoPernoctadoRate = rates?.[0] ?? 0;
-    
+            if (!rates) {
+                toast({ title: `Tarifa no encontrada para Tramo #${index + 1}`, description: `No se pudo encontrar una tarifa para la ruta de ${origen} a ${destino}.`, variant: "destructive" });
+                return;
+            }
+
+            const [pernoctadoRate, sinPernoctarRate, transporteRate] = rates;
+            
             const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
                 const upperCiudad = ciudad.toUpperCase();
                 return data.find(d => d.ciudad.toUpperCase() === upperCiudad)?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
             };
             
-            const dailyRateTransporte = getDailyRate(transporteUrbanoData, destino);
+            const dailyRateTransporteUrbano = getDailyRate(transporteUrbanoData, destino);
             const dailyRateAlimentacion = getDailyRate(alimentacionData, destino);
     
-            const transporteIntermunicipal = transporteIntermunicipalRate * 0.5;
-            const viaticoPernoctado = viaticoPernoctadoRate * nights;
-            const transporteUrbano = dailyRateTransporte * nights;
-            const alimentacion = dailyRateAlimentacion * nights;
-            const viaticosSinPernoctar = 0; // Rule: always zero
-            
+            // Apply business rules
+            const transporteIntermunicipal = (transporteRate || 0) * 0.5; // Always 50%
+            const viaticoPernoctado = (pernoctadoRate || 0) * noches;
+            const transporteUrbano = dailyRateTransporteUrbano * noches;
+            const alimentacion = dailyRateAlimentacion * noches;
+            const viaticosSinPernoctar = 0; // Always 0 as per last rule
+
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
@@ -460,5 +467,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    

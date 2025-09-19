@@ -481,40 +481,55 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
 
     if (!aUpper || !bUpper) return null;
 
-    let origen: string, destino: string;
-    let rates: RateTuple | undefined;
+    // Function to get rates from an entry for a specific hub
+    const getRatesFromEntry = (entry: any, hubKey: CityKey): RateTuple | null => {
+        const rates = entry[hubKey as keyof typeof entry] as unknown;
+        if (Array.isArray(rates) && rates.length > 0) {
+            const [pernoctado, sinPernoctar, transporte] = rates;
+            return [pernoctado, sinPernoctar, transporte];
+        }
+        return null;
+    };
+    
+    // --- 1. Direct Route Check ---
+    // Is A a hub and B a destination?
+    let hubKeyA = cityMap[aUpper];
+    if (hubKeyA) {
+        const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+        if (entryB) {
+            const rates = getRatesFromEntry(entryB, hubKeyA);
+            if (rates) return rates;
+        }
+    }
 
-    // Direct route check: Is one a hub and the other a destination?
-    for (const hub of mainHubs) {
-        const hubKey = cityMap[hub];
-        if (aUpper === hub) {
-            const entry = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
-            if (entry && entry[hubKey]) {
-                rates = entry[hubKey as keyof typeof entry] as unknown as RateTuple;
-                if (rates && rates.length > 0) return [rates[0], rates[1], rates[2]];
-            }
-        }
-        if (bUpper === hub) {
-            const entry = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
-             if (entry && entry[hubKey]) {
-                rates = entry[hubKey as keyof typeof entry] as unknown as RateTuple;
-                if (rates && rates.length > 0) return [rates[0], rates[1], rates[2]];
-            }
+    // Is B a hub and A a destination?
+    let hubKeyB = cityMap[bUpper];
+    if (hubKeyB) {
+        const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+        if (entryA) {
+            const rates = getRatesFromEntry(entryA, hubKeyB);
+            if (rates) return rates;
         }
     }
+
+    // --- 2. Indirect Route through Magangué (if no direct route) ---
+    // This is a specific business rule for non-hub to non-hub travel
+    const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+    const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
     
-    // If no direct route, try to find a path through Magangué (as a common intermediate hub)
-    const hubForA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper)?.magangue;
-    const hubForB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper)?.magangue;
-    
-    if(hubForA && hubForB){
-        const totalPernoctado = (hubForA[0] || 0) + (hubForB[0] || 0);
-        const totalSinPernoctar = (hubForA[1] || 0) + (hubForB[1] || 0);
-        const totalTransporte = (hubForA[2] || 0) + (hubForB[2] || 0);
-        return [totalPernoctado, totalSinPernoctar, totalTransporte];
+    // Check if both exist and have rates from Magangue
+    if (entryA?.magangue && entryB?.magangue) {
+        // Use pernoctado/sinPernoctar from the final DESTINATION (B) via Magangué hub
+        const pernoctadoDestino = entryB.magangue[0];
+        const sinPernoctarDestino = entryB.magangue[1];
+
+        // Sum the transport cost for both legs of the journey via the hub
+        const transporteTotal = (entryA.magangue[2] || 0) + (entryB.magangue[2] || 0);
+
+        return [pernoctadoDestino, sinPernoctarDestino, transporteTotal];
     }
-    
-    // Fallback or more complex routing logic could be added here
+
+    // Fallback if no direct or indirect route is found
     return null;
 }
 
