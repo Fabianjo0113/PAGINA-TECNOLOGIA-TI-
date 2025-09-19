@@ -166,7 +166,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
 
   return (
     <>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+        <div className="flex flex-col sm:flex-row items-start gap-4">
             <div className="flex-1 w-full sm:w-auto">
                 <Label>Gestión de la Solicitud</Label>
                 <div className="flex items-center gap-2 mt-1">
