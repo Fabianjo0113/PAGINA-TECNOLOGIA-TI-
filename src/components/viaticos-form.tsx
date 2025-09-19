@@ -20,12 +20,13 @@ import { getViaticoRates, lideresDeProceso, viaticosData } from '@/lib/viaticos-
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Combobox, type ComboboxOption } from './ui/combobox';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
 import { Separator } from './ui/separator';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from './ui/scroll-area';
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -37,7 +38,7 @@ const formatCurrency = (value: number | undefined | null) => {
   }).format(value);
 };
 
-const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: ComboboxOption[] }) => {
+const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
     const { control, setValue, trigger, watch } = useFormContext<ViaticosData>();
     
     const itemData = watch(`items.${index}`);
@@ -151,12 +152,21 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Origen</FormLabel>
-                      <Combobox
-                        options={allLocationsOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={readOnly}
-                      />
+                        <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Seleccionar origen..." />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <ScrollArea className="h-[200px]">
+                                {allLocationsOptions.map(option => (
+                                    <SelectItem key={`${option.value}-origen`} value={option.value}>{option.label}</SelectItem>
+                                ))}
+                                </ScrollArea>
+                            </SelectContent>
+                        </Select>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -166,12 +176,21 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Destino</FormLabel>
-                      <Combobox
-                        options={allLocationsOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        disabled={readOnly}
-                      />
+                      <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Seleccionar destino..." />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <ScrollArea className="h-[200px]">
+                                {allLocationsOptions.map(option => (
+                                    <SelectItem key={`${option.value}-destino`} value={option.value}>{option.label}</SelectItem>
+                                ))}
+                                </ScrollArea>
+                            </SelectContent>
+                        </Select>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -345,12 +364,26 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                        </div>
                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                            <FormField control={control} name="cargo" render={({ field }) => (<FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
-                           <FormField control={control} name="regional" render={({ field }) => (<FormItem><FormLabel>Regional</FormLabel><Combobox options={regionOptions} placeholder="Seleccionar regional" {...field} disabled={readOnly} /></FormItem>)} />
+                           <FormField control={control} name="regional" render={({ field }) => (
+                               <FormItem><FormLabel>Regional</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                    <SelectContent><ScrollArea className="h-[200px]">{regionOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
+                                </Select>
+                               <FormMessage /></FormItem>
+                            )} />
                            <FormField control={control} name="ciudadMunicipio" render={({ field }) => (<FormItem><FormLabel>Ciudad/Municipio Base</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                            <FormField control={control} name="dependencia" render={({ field }) => (<FormItem><FormLabel>Dependencia/área</FormLabel><FormControl><Input {...field} disabled={readOnly} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                        </div>
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField control={control} name="nombreSuperior" render={({ field }) => (<FormItem><FormLabel>Nombre superior inmediato</FormLabel><Combobox options={liderOptions} placeholder="Seleccionar líder" {...field} disabled={readOnly} /><FormMessage /></FormItem>)} />
+                            <FormField control={control} name="nombreSuperior" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre superior inmediato</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar líder..." /></SelectTrigger></FormControl>
+                                    <SelectContent><ScrollArea className="h-[200px]">{liderOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
+                                </Select>
+                                <FormMessage /></FormItem>
+                            )} />
                             <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                        </div>
                         <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
@@ -400,3 +433,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
+
+    

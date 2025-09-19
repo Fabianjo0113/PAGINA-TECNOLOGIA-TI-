@@ -5,82 +5,13 @@ import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Wand2, Users, User, Server, ChevronsUpDown } from 'lucide-react';
+import { Copy, Check, Wand2, Users, User, Server } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { nomenclatureData, regionalData } from '@/lib/nomenclatura-data';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Label } from '@/components/ui/label';
-
-const Combobox = ({
-  options,
-  value,
-  onChange,
-  placeholder,
-  label
-}: {
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  label: string;
-}) => {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            className="w-full h-10 justify-between text-base font-normal"
-          >
-            {value
-              ? options.find((option) => option.value === value)?.label
-              : placeholder}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-          <Command>
-            <CommandInput placeholder="Buscar..." />
-            <CommandList>
-              <ScrollArea className="h-[200px]">
-                  <CommandEmpty>No se encontraron resultados.</CommandEmpty>
-                  <CommandGroup>
-                  {options.map((option) => (
-                      <CommandItem
-                        key={option.value + option.label}
-                        value={option.value}
-                        onSelect={(currentValue) => {
-                          onChange(currentValue === value ? "" : currentValue);
-                          setOpen(false);
-                        }}
-                      >
-                        <Check
-                            className={cn(
-                            "mr-2 h-4 w-4",
-                            value === option.value ? "opacity-100" : "opacity-0"
-                            )}
-                        />
-                        {option.label}
-                      </CommandItem>
-                  ))}
-                  </CommandGroup>
-              </ScrollArea>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-    </div>
-  );
-};
-
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const NomenclatureGenerator = () => {
     const [atusState, setAtusState] = useState({ modulo: 'UNO', ciudad: '', regional: '' });
@@ -147,24 +78,24 @@ const NomenclatureGenerator = () => {
                             <TabsContent value="gerencias">
                                 <div className="space-y-6">
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
-                                        <Combobox
-                                            label="Cargo"
-                                            options={cargoOptions}
-                                            value={gerenciasState.cargo}
-                                            onChange={(value) => setGerenciasState(s => ({ ...s, cargo: value }))}
-                                            placeholder="Seleccionar Cargo..."
-                                        />
+                                        <div className="space-y-2">
+                                            <Label>Cargo</Label>
+                                            <Select value={gerenciasState.cargo} onValueChange={(value) => setGerenciasState(s => ({ ...s, cargo: value }))}>
+                                                <SelectTrigger><SelectValue placeholder="Seleccionar Cargo..." /></SelectTrigger>
+                                                <SelectContent><ScrollArea className="h-[200px]">{cargoOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                                            </Select>
+                                        </div>
                                         <div className="space-y-2">
                                             <Label>Iniciales del Usuario</Label>
                                             <Input placeholder="Ej: JPEREZ" className="h-10 text-base" onChange={(e) => setGerenciasState(s => ({ ...s, iniciales: e.target.value }))} />
                                         </div>
-                                        <Combobox
-                                            label="Regional"
-                                            options={regionalOptions}
-                                            value={gerenciasState.regional}
-                                            onChange={(value) => setGerenciasState(s => ({ ...s, regional: value }))}
-                                            placeholder="Seleccionar Regional..."
-                                        />
+                                        <div className="space-y-2">
+                                            <Label>Regional</Label>
+                                             <Select value={gerenciasState.regional} onValueChange={(value) => setGerenciasState(s => ({ ...s, regional: value }))}>
+                                                <SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger>
+                                                <SelectContent><ScrollArea className="h-[200px]">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
                                     <div className="bg-muted/50 p-4 rounded-lg flex justify-between items-center transition-all">
                                         <span className="font-mono font-semibold text-xl sm:text-2xl text-foreground tracking-wider">{gerenciasName}</span>
@@ -183,20 +114,20 @@ const NomenclatureGenerator = () => {
                                             <Label>Módulo</Label>
                                             <Input placeholder="Módulo (ej: UNO)" defaultValue="UNO" className="h-10 text-base" onChange={(e) => setAtusState(s => ({ ...s, modulo: e.target.value }))} />
                                         </div>
-                                        <Combobox
-                                            label="Ciudad/Municipio"
-                                            options={cityOptions}
-                                            value={atusState.ciudad}
-                                            onChange={(value) => setAtusState(s => ({ ...s, ciudad: value }))}
-                                            placeholder="Seleccionar Ciudad..."
-                                        />
-                                        <Combobox
-                                            label="Regional"
-                                            options={regionalOptions}
-                                            value={atusState.regional}
-                                            onChange={(value) => setAtusState(s => ({ ...s, regional: value }))}
-                                            placeholder="Seleccionar Regional..."
-                                        />
+                                         <div className="space-y-2">
+                                            <Label>Ciudad/Municipio</Label>
+                                            <Select value={atusState.ciudad} onValueChange={(value) => setAtusState(s => ({ ...s, ciudad: value }))}>
+                                                <SelectTrigger><SelectValue placeholder="Seleccionar Ciudad..." /></SelectTrigger>
+                                                <SelectContent><ScrollArea className="h-[200px]">{cityOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Regional</Label>
+                                            <Select value={atusState.regional} onValueChange={(value) => setAtusState(s => ({ ...s, regional: value }))}>
+                                                <SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger>
+                                                <SelectContent><ScrollArea className="h-[200px]">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
                                     <div className="bg-muted/50 p-4 rounded-lg flex justify-between items-center transition-all">
                                         <span className="font-mono font-semibold text-xl sm:text-2xl text-foreground tracking-wider">{atusName}</span>
@@ -219,20 +150,20 @@ const NomenclatureGenerator = () => {
                                             <Label>Consecutivo</Label>
                                             <Input type="number" placeholder="001" defaultValue="001" className="h-10 text-base" onChange={(e) => setSoporteState(s => ({ ...s, consecutivo: e.target.value }))} />
                                         </div>
-                                        <Combobox
-                                            label="Ciudad/Municipio"
-                                            options={cityOptions}
-                                            value={soporteState.ciudad}
-                                            onChange={(value) => setSoporteState(s => ({ ...s, ciudad: value }))}
-                                            placeholder="Seleccionar Ciudad..."
-                                        />
-                                        <Combobox
-                                            label="Regional"
-                                            options={regionalOptions}
-                                            value={soporteState.regional}
-                                            onChange={(value) => setSoporteState(s => ({ ...s, regional: value }))}
-                                            placeholder="Seleccionar Regional..."
-                                        />
+                                        <div className="space-y-2">
+                                            <Label>Ciudad/Municipio</Label>
+                                            <Select value={soporteState.ciudad} onValueChange={(value) => setSoporteState(s => ({ ...s, ciudad: value }))}>
+                                                <SelectTrigger><SelectValue placeholder="Seleccionar Ciudad..." /></SelectTrigger>
+                                                <SelectContent><ScrollArea className="h-[200px]">{cityOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label>Regional</Label>
+                                            <Select value={soporteState.regional} onValueChange={(value) => setSoporteState(s => ({ ...s, regional: value }))}>
+                                                <SelectTrigger><SelectValue placeholder="Seleccionar Regional..." /></SelectTrigger>
+                                                <SelectContent><ScrollArea className="h-[200px]">{regionalOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</ScrollArea></SelectContent>
+                                            </Select>
+                                        </div>
                                     </div>
                                     <div className="bg-muted/50 p-4 rounded-lg flex justify-between items-center transition-all">
                                         <span className="font-mono font-semibold text-xl sm:text-2xl text-foreground tracking-wider">{soporteName}</span>
@@ -251,3 +182,5 @@ const NomenclatureGenerator = () => {
 };
 
 export default NomenclatureGenerator;
+
+    

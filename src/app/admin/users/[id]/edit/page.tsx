@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -18,7 +19,6 @@ import Link from 'next/link';
 import EditUserProfileLoading from './loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
-import { Combobox } from '@/components/ui/combobox';
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -224,13 +224,16 @@ export default function EditUserProfilePage() {
                            </div>
                            <div className="space-y-2">
                                 <Label htmlFor="regional">Regional</Label>
-                                <Combobox
-                                    options={regionOptions}
-                                    value={regional}
-                                    onChange={(value) => setRegional(value)}
-                                    placeholder="Seleccionar regional..."
-                                    disabled={isSaving}
-                                />
+                                <Select value={regional} onValueChange={setRegional} disabled={isSaving}>
+                                    <SelectTrigger id="regional">
+                                        <SelectValue placeholder="Seleccionar regional..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {regionOptions.map(option => (
+                                            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
                     </CardContent>
@@ -249,3 +252,5 @@ export default function EditUserProfilePage() {
         </div>
     );
 }
+
+    

@@ -19,7 +19,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { lideresDeProceso } from '@/lib/viaticos-data';
 import { regions } from '@/lib/regional-data';
-import { Combobox } from '@/components/ui/combobox';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -364,13 +363,16 @@ export default function PerfilPage() {
               </div>
                 <div className="space-y-2">
                     <Label htmlFor="regional">Regional</Label>
-                    <Combobox
-                        options={regionOptions}
-                        value={regional}
-                        onChange={(value) => setRegional(value)}
-                        placeholder="Seleccionar regional..."
-                        disabled={!isEditing}
-                    />
+                    <Select value={regional} onValueChange={setRegional} disabled={!isEditing}>
+                        <SelectTrigger id="regional">
+                            <SelectValue placeholder="Seleccionar regional..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {regionOptions.map(option => (
+                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
           </CardContent>
@@ -408,3 +410,4 @@ export default function PerfilPage() {
   );
 }
 
+    
