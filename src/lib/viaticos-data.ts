@@ -475,38 +475,39 @@ const cityMap: { [key: string]: CityKey } = {
 
 const mainHubs = Object.keys(cityMap);
 
-export function getViaticoRates(municipioDestino: string, ciudadOrigen: string): RateTuple | null {
-    const destinoUpper = municipioDestino?.trim().toUpperCase();
-    const origenUpper = ciudadOrigen?.trim().toUpperCase();
+export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
+    const aUpper = municipioA?.trim().toUpperCase();
+    const bUpper = municipioB?.trim().toUpperCase();
+    if (!aUpper || !bUpper) return null;
 
-    if (!destinoUpper || !origenUpper) return null;
-
-    const isOriginHub = mainHubs.includes(origenUpper);
-    const isDestinoHub = mainHubs.includes(destinoUpper);
+    let origen: string, destino: string;
     
-    // The key for the column in viaticosData is always the origin city's key
-    const originHubKey = cityMap[origenUpper];
+    // Determine which is the hub and which is the destination
+    if (mainHubs.includes(aUpper)) {
+        origen = aUpper;
+        destino = bUpper;
+    } else if (mainHubs.includes(bUpper)) {
+        origen = bUpper;
+        destino = aUpper;
+    } else {
+        // If neither is a main hub, we can't determine the rate from the current data structure.
+        return null;
+    }
+    
+    const originHubKey = cityMap[origen];
     if (!originHubKey) {
-        return null; // Origin is not a main hub, no rates available from it.
+        return null; // Should not happen if logic above is correct
     }
 
-    // Find the row for the destination municipality in the data
-    const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
+    const entry = viaticosData.find(item => item.municipio.toUpperCase() === destino);
     if (!entry) {
-        return null; // Destination municipality not found in the rate table.
+        return null;
     }
     
     const rates = entry[originHubKey as keyof typeof entry] as unknown as RateTuple | undefined;
 
     if (Array.isArray(rates) && rates.length > 0) {
-        let [pernoctado, sinPernoctar, transporte] = rates;
-
-        // If the destination is a main hub, transport is halved
-        if (isDestinoHub && transporte) {
-            transporte = transporte / 2;
-        }
-
-        return [pernoctado, sinPernoctar, transporte];
+        return [rates[0], rates[1], rates[2]];
     }
 
     return null;
