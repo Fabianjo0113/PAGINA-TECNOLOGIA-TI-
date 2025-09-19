@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
-import { cn } from '@/lib/utils';
+import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isSameDay } from 'date-fns';
@@ -325,7 +325,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     const items = watch('items');
     const totals = useMemo(() => {
-        return (items || []).reduce((acc, item) => {
+        const calculatedTotals = (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
             acc.transporteUrbano += Number(item.transporteUrbano) || 0;
             acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
@@ -334,7 +334,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
             return acc;
         }, { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 });
-    }, [items]);
+        
+        // Update the form's valorEnLetras field
+        const totalInWords = numberToWords(calculatedTotals.total) + ' PESOS M/CTE';
+        setValue('valorEnLetras', totalInWords.toUpperCase(), { shouldValidate: true });
+
+        return calculatedTotals;
+    }, [items, setValue]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
@@ -408,7 +414,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 <Card>
                     <CardHeader><CardTitle>Valor Total</CardTitle></CardHeader>
                     <CardContent>
-                        <FormField control={control} name="valorEnLetras" render={({ field }) => (<FormItem><FormLabel>Valor en letras:</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name="valorEnLetras" render={({ field }) => (<FormItem><FormLabel>Valor en letras:</FormLabel><FormControl><Input {...field} disabled={readOnly} readOnly className="bg-muted font-semibold" /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
 
@@ -433,5 +439,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
