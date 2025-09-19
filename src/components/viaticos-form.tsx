@@ -212,7 +212,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { control, getValues, setValue, handleSubmit } = form;
+    const { control, handleSubmit: handleHookSubmit, setValue, getValues, watch } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -287,13 +287,23 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const rates = getViaticoRates(destino, origen);
             const days = differenceInCalendarDays(endDate, startDate) + 1;
             
-            let transporteIntermunicipal = (rates?.[2] ?? 0) / 2;
+            let transporteIntermunicipal = (rates?.[2] ?? 0);
             let viaticoPernoctado = 0;
             let transporteUrbano = 0;
             let alimentacion = 0;
             let viaticosSinPernoctar = 0;
             
-            if (days > 1) { // Pernocta
+            // Regla del 50% para el transporte
+            if (transporteIntermunicipal > 0) {
+                transporteIntermunicipal = transporteIntermunicipal / 2;
+            }
+
+            if (days >= 2) { // Viajes de 2 o más días
+                 viaticosSinPernoctar = 30000;
+            }
+
+            // Calculos para pernoctado si el viaje es de más de un día
+            if (days > 1) {
                 const nights = days - 1;
                 const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
                 const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
@@ -301,17 +311,16 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 transporteUrbano = transporteUrbanoRate * nights;
                 alimentacion = alimentacionRate * nights;
                 viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-                viaticosSinPernoctar = 0;
-            } else { // Viaje de un solo día
-               viaticosSinPernoctar = 30000;
             }
 
-            if (index === 1) { // Tramo de regreso
+            // Regla especial para el segundo tramo (regreso)
+            if (index === 1) {
                 viaticosSinPernoctar = 30000;
                 viaticoPernoctado = 0;
                 transporteUrbano = 0;
                 alimentacion = 0;
             }
+
 
             const updatedItem = {
                 ...item,
@@ -322,7 +331,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 viaticosSinPernoctar
             };
 
-            totalGeneral += (transporteIntermunicipal + transporteUrbano + viaticoPernoctado + viaticosSinPernoctar + alimentacion);
+            const rowTotal = (updatedItem.transporteIntermunicipal) + (updatedItem.transporteUrbano) + (updatedItem.viaticoPernoctado) + (updatedItem.viaticosSinPernoctar) + (updatedItem.alimentacion);
+            totalGeneral += rowTotal;
+
             return updatedItem;
         });
 
