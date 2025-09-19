@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -56,65 +56,12 @@ const defaultFormValues: ViaticosData = {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
-    const { control, setValue } = useFormContext<ViaticosData>();
+    const { control } = useFormContext<ViaticosData>();
     
     const itemData = useWatch({
         control,
         name: `items.${index}`,
     });
-
-    useEffect(() => {
-        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
-
-        if (origen && destino && fechaSalida && fechaRetorno) {
-            const startDate = new Date(fechaSalida);
-            const endDate = new Date(fechaRetorno);
-            
-            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) return;
-
-            const rates = getViaticoRates(destino, origen);
-            const days = differenceInCalendarDays(endDate, startDate) + 1;
-            
-            let transporteIntermunicipal = rates?.[2] ?? 0;
-            let viaticoPernoctado = 0;
-            let transporteUrbano = 0;
-            let alimentacion = 0;
-            let viaticosSinPernoctar = 0;
-            
-            // Regla del 50% para transporte
-            if (transporteIntermunicipal) {
-               transporteIntermunicipal = transporteIntermunicipal / 2;
-            }
-
-            if (days > 1) { // Pernocta
-                const nights = days - 1;
-                const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                
-                transporteUrbano = transporteUrbanoRate * nights;
-                alimentacion = alimentacionRate * nights;
-                viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-                // No se aplica viático sin pernoctar si pernocta
-                viaticosSinPernoctar = 0;
-            } else { // Viaje de un solo día
-               viaticosSinPernoctar = 30000;
-            }
-            
-            // Regla especial para el segundo tramo (regreso)
-            if (index === 1) {
-                viaticosSinPernoctar = 30000;
-                viaticoPernoctado = 0;
-                transporteUrbano = 0;
-                alimentacion = 0;
-            }
-            
-            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true, shouldValidate: true });
-            setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true, shouldValidate: true });
-            setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true, shouldValidate: true });
-            setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true, shouldValidate: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true, shouldValidate: true });
-        }
-    }, [itemData.origen, itemData.destino, itemData.fechaSalida, itemData.fechaRetorno, index, setValue]);
     
     const rowTotal = (Number(itemData?.transporteIntermunicipal) || 0) + 
                      (Number(itemData?.transporteUrbano) || 0) + 
@@ -231,7 +178,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
 };
 
 const TotalDisplay = () => {
-    const { control, setValue } = useFormContext<ViaticosData>();
+    const { control } = useFormContext<ViaticosData>();
     const items = useWatch({ control, name: 'items' });
     
     const totalGeneral = React.useMemo(() => {
@@ -240,15 +187,6 @@ const TotalDisplay = () => {
             return acc + rowTotal;
         }, 0);
     }, [items]);
-
-    const totalInWords = React.useMemo(() => {
-      const words = numberToWords(totalGeneral) + ' PESOS M/CTE';
-      return words.toUpperCase();
-    }, [totalGeneral]);
-
-    React.useEffect(() => {
-      setValue('valorEnLetras', totalInWords, { shouldValidate: true });
-    }, [totalInWords, setValue]);
 
     return (
         <>
@@ -274,7 +212,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { control, getValues, setValue, watch, handleSubmit, trigger } = form;
+    const { control, getValues, setValue, handleSubmit } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -330,6 +268,70 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             event.preventDefault();
             handleSearchByCedula();
         }
+    };
+
+    const handleCalculateTotals = () => {
+        const items = getValues('items');
+        let totalGeneral = 0;
+
+        const updatedItems = items.map((item, index) => {
+            const { origen, destino, fechaSalida, fechaRetorno } = item;
+            
+            if (!origen || !destino || !fechaSalida || !fechaRetorno) return item;
+
+            const startDate = new Date(fechaSalida);
+            const endDate = new Date(fechaRetorno);
+            
+            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) return item;
+
+            const rates = getViaticoRates(destino, origen);
+            const days = differenceInCalendarDays(endDate, startDate) + 1;
+            
+            let transporteIntermunicipal = (rates?.[2] ?? 0) / 2;
+            let viaticoPernoctado = 0;
+            let transporteUrbano = 0;
+            let alimentacion = 0;
+            let viaticosSinPernoctar = 0;
+            
+            if (days > 1) { // Pernocta
+                const nights = days - 1;
+                const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                
+                transporteUrbano = transporteUrbanoRate * nights;
+                alimentacion = alimentacionRate * nights;
+                viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+                viaticosSinPernoctar = 0;
+            } else { // Viaje de un solo día
+               viaticosSinPernoctar = 30000;
+            }
+
+            if (index === 1) { // Tramo de regreso
+                viaticosSinPernoctar = 30000;
+                viaticoPernoctado = 0;
+                transporteUrbano = 0;
+                alimentacion = 0;
+            }
+
+            const updatedItem = {
+                ...item,
+                transporteIntermunicipal,
+                viaticoPernoctado,
+                transporteUrbano,
+                alimentacion,
+                viaticosSinPernoctar
+            };
+
+            totalGeneral += (transporteIntermunicipal + transporteUrbano + viaticoPernoctado + viaticosSinPernoctar + alimentacion);
+            return updatedItem;
+        });
+
+        updatedItems.forEach((item, index) => {
+            setValue(`items.${index}`, item, { shouldDirty: true });
+        });
+        
+        setValue('valorEnLetras', (numberToWords(totalGeneral) + ' PESOS M/CTE').toUpperCase());
+        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
     };
 
     const handleFormSubmit = (data: ViaticosData) => {
@@ -395,13 +397,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                  <Card>
                     <CardHeader>
                         <CardTitle>Itinerario y Costos</CardTitle>
-                        <CardDescription>Detalla los tramos del viaje. Los costos se calcularán automáticamente.</CardDescription>
+                        <CardDescription>Detalla los tramos del viaje y luego presiona "Calcular Totales".</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {fields.map((field, index) => <ItineraryItem key={field.id} index={index} remove={remove} readOnly={!!readOnly} allLocationsOptions={allLocationsOptions}/>)}
                         {!readOnly && (
                             <div className="flex flex-wrap gap-2 pt-4">
                                 <Button type="button" variant="outline" onClick={handleAddTramo} className="flex-1"><PlusCircle className="mr-2 h-4 w-4" /> Añadir Tramo</Button>
+                                <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
                             </div>
                         )}
                         <TotalDisplay />
