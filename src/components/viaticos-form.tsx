@@ -285,7 +285,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         const items = getValues('items');
         items.forEach((item, index) => {
             const { origen, destino, fechaSalida, fechaRetorno } = item;
-            if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
+            if (!origen || !destino || !fechaSalida || !fechaRetorno) {
+                toast({ title: "Datos incompletos", description: `Asegúrate de que el tramo #${index + 1} tenga origen, destino y fechas.`, variant: "destructive" });
+                return;
+            }
     
             const startDate = new Date(fechaSalida);
             const endDate = new Date(fechaRetorno);
@@ -298,19 +301,18 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const nights = differenceInCalendarDays(endDate, startDate);
             const days = nights + 1;
             
-            const rates = getViaticoRates(destino, origen);
-    
-            // Common calculations for all legs
-            let transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
-            let viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-            let viaticosSinPernoctar = 0; // This is now always zero
+            const rates = getViaticoRates(origen, destino);
     
             const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
                 return data.find(d => d.ciudad === ciudad.toUpperCase())?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
             };
             
-            let transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
-            let alimentacion = getDailyRate(alimentacionData, destino) * days;
+            // Unify calculation logic for all legs
+            const transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
+            const viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+            const transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
+            const alimentacion = getDailyRate(alimentacionData, destino) * days;
+            const viaticosSinPernoctar = 0; // Always zero as per new requirement
     
             // Update form values for the current item
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
@@ -441,3 +443,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
+
+    
