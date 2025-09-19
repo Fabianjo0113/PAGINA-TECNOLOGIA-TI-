@@ -36,7 +36,6 @@ const viaticosData = {
       "transporte_intermunicipal": 30000,
       "transporte_urbano": 20000,
       "viatico_pernoctado": 200000,
-      "viatico_sin_pernoctar": 0,
       "alimentacion": 60000,
       "total": 310000
     },
