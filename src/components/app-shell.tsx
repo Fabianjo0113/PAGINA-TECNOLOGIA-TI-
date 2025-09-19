@@ -73,7 +73,8 @@ const navConfig = [
     roles: ['ADMINISTRADOR', 'FINANCIERA'],
     subItems: [
         { href: '/financiera', label: 'Dashboard Financiero', icon: LayoutDashboard, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
-        { href: '/financiera/viaticos', label: 'Viáticos', icon: Plane, roles: ['ADMINISTRADOR'] },
+        { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: Plane, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
+        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
         { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
     ]
   },
@@ -394,7 +395,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
 
             {/* Right Group */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 flex-wrap justify-end">
                  {/* Desktop Menu */}
                 <div className="hidden md:flex items-center gap-5 text-xs font-semibold" style={{ color: '#5cb85c' }}>
                     {isAdmin && (
