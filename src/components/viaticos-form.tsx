@@ -178,12 +178,12 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
 };
 
 const TotalDisplay = ({ totalGeneral }: { totalGeneral: number }) => {
-  const { control } = useFormContext<ViaticosData>();
+  const { control, setValue } = useFormContext<ViaticosData>();
   
   React.useEffect(() => {
     const totalInWords = numberToWords(totalGeneral) + ' PESOS M/CTE';
-    control.setValue('valorEnLetras', totalInWords.toUpperCase());
-  }, [totalGeneral, control]);
+    setValue('valorEnLetras', totalInWords.toUpperCase());
+  }, [totalGeneral, setValue]);
 
   return (
     <>
@@ -215,7 +215,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { control, handleSubmit, setValue, getValues } = form;
+    const { control, handleSubmit, setValue, getValues, watch } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -238,7 +238,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     );
 
     const liderOptions = useMemo(() => lideresDeProceso.map(l => ({ value: l.nombre, label: l.nombre })), []);
-    const superiorSeleccionado = useWatch({ control, name: 'nombreSuperior' });
+    const superiorSeleccionado = watch('nombreSuperior');
 
     useEffect(() => {
         if (superiorSeleccionado) {
@@ -250,7 +250,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     }, [superiorSeleccionado, setValue]);
     
-    const items = useWatch({ control, name: 'items' });
+    const items = watch('items');
     const totalGeneral = React.useMemo(() => {
         return items.reduce((acc, item) => {
         const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
@@ -286,19 +286,45 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         items.forEach((item, index) => {
             const { origen, destino, fechaSalida, fechaRetorno } = item;
             if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
+
             const startDate = new Date(fechaSalida);
             const endDate = new Date(fechaRetorno);
-            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) return;
 
-            const rates = getViaticoRates(destino, origen);
+            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
+                toast({ title: "Fechas inválidas", description: `Revisa las fechas para el tramo #${index + 1}.`, variant: "destructive" });
+                return;
+            }
+
             const nights = differenceInCalendarDays(endDate, startDate);
             const days = nights + 1;
             
-            let transporteIntermunicipal = (rates?.[2] ?? 0) / 2;
-            let transporteUrbano = (transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0) * days;
-            let alimentacion = (alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0) * days;
+            const rates = getViaticoRates(destino, origen);
+
+            // 1. Transporte Intermunicipal siempre es 50%
+            let transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
+
+            // 2. Viático sin pernoctar solo para el primer tramo si dura 2+ días
+            let viaticosSinPernoctar = 0;
+            if (index === 0 && days >= 2) {
+                viaticosSinPernoctar = 30000;
+            }
+            
+            // 3. Viático pernoctado basado en noches
             let viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-            let viaticosSinPernoctar = (index === 0 && days >= 2) ? 30000 : 0;
+
+            // 4. Transporte urbano y alimentación basados en días
+            const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
+                return data.find(d => d.ciudad === ciudad.toUpperCase())?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+            };
+            
+            let transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
+            let alimentacion = getDailyRate(alimentacionData, destino) * days;
+            
+            // Apply logic for the second leg (return trip)
+            if (index === 1) {
+                // Keep the 50% intermunicipal transport
+                // Urban transport and food are calculated based on return trip duration
+            }
 
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
