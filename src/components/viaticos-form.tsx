@@ -324,23 +324,26 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     };
 
     const items = watch('items');
+    
     const totals = useMemo(() => {
-        const calculatedTotals = (items || []).reduce((acc, item) => {
-            acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
-            acc.transporteUrbano += Number(item.transporteUrbano) || 0;
-            acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
-            acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
-            acc.alimentacion += Number(item.alimentacion) || 0;
-            acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
-            return acc;
-        }, { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 });
-        
-        // Update the form's valorEnLetras field
-        const totalInWords = numberToWords(calculatedTotals.total) + ' PESOS M/CTE';
-        setValue('valorEnLetras', totalInWords.toUpperCase(), { shouldValidate: true });
+      if (!items || !Array.isArray(items)) {
+        return { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 };
+      }
+      return items.reduce((acc, item) => {
+          acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
+          acc.transporteUrbano += Number(item.transporteUrbano) || 0;
+          acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
+          acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
+          acc.alimentacion += Number(item.alimentacion) || 0;
+          acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+          return acc;
+      }, { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 });
+    }, [items]);
 
-        return calculatedTotals;
-    }, [items, setValue]);
+    useEffect(() => {
+        const totalInWords = numberToWords(totals.total) + ' PESOS M/CTE';
+        setValue('valorEnLetras', totalInWords.toUpperCase());
+    }, [totals.total, setValue]);
 
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
