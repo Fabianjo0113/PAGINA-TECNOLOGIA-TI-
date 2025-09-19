@@ -17,7 +17,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -240,8 +240,8 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const allLocationsOptions = useMemo(() => {
-        const viaticosMunicipios = viaticosData.map(item => item.municipio);
-        const uniqueMunicipios = [...new Set(viaticosMunicipios)].sort();
+        const municipiosFromViaticos = getViaticoRates.toString().matchAll(/"(.*?)"/g);
+        const uniqueMunicipios = [...new Set(Array.from(municipiosFromViaticos, m => m[1].toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
     }, []);
     
@@ -311,6 +311,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             
             const dias = differenceInCalendarDays(endDate, startDate) + 1;
             const noches = dias > 0 ? dias - 1 : 0;
+            const isReturnToMagangue = destino.toUpperCase() === 'MAGANGUE' && index > 0;
     
             const rates = getViaticoRates(destino, origen);
             if (!rates) {
@@ -328,12 +329,19 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const dailyRateTransporteUrbano = getDailyRate(transporteUrbanoData, destino);
             const dailyRateAlimentacion = getDailyRate(alimentacionData, destino);
     
-            // Corrected Logic
-            setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * noches, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * noches, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true }); // Always zero based on new rules
+            if (isReturnToMagangue) {
+                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
+                setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
+                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+            } else {
+                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
+                setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * noches, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * noches, { shouldDirty: true });
+                setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
+            }
         });
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
     }, [getValues, setValue, toast]);
