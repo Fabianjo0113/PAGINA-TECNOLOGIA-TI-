@@ -55,11 +55,9 @@ const defaultFormValues: ViaticosData = {
     status: 'Pendiente',
 };
 
-
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
     const { control, watch } = useFormContext<ViaticosData>();
     
-    // Watch individual fields that trigger calculations
     const itemData = watch(`items.${index}`);
     
     const DatePickerField = ({ value, onChange, label }: { value: Date | undefined; onChange: (date: Date | undefined) => void; label: string; }) => {
@@ -315,7 +313,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 }
             }
         });
-        // Manually trigger a re-render/validation to update totals
         trigger('items');
     }, [getValues, setValue, trigger]);
 
