@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
-import { updateViaticoStatus } from '@/lib/actions';
+import { updateViaticoStatus, getUserProfile } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
@@ -98,7 +98,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     }
 
     if (selectedStatus === 'Aprobado' && firmaAutorizaFirma.trim() === '') {
-        toast({ title: "Firma Requerida", description: "Se requiere la firma para aprobar la solicitud.", variant: "destructive" });
+        toast({ title: "Firma Requerida", description: "Se requiere la firma del superior inmediato para aprobar la solicitud.", variant: "destructive" });
         setIsLoading(false);
         return;
     }
@@ -198,7 +198,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
             </div>
 
             <div className="space-y-2">
-                <Label>Firma de Autorización</Label>
+                <Label>Firma Superior Inmediato</Label>
                 <div className="flex items-center gap-2">
                     <Input 
                         placeholder="Nombre de quien autoriza" 
