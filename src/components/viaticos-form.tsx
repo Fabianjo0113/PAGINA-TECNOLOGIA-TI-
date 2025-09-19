@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -178,9 +178,10 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
 };
 
 const TotalDisplay = () => {
-  const { control } = useFormContext<ViaticosData>();
+  const { control, setValue } = useFormContext<ViaticosData>();
   const items = useWatch({ control, name: 'items' });
   const totalGeneral = React.useMemo(() => {
+    if (!items || !Array.isArray(items)) return 0;
     return items.reduce((acc, item) => {
       const rowTotal = (Number(item.transporteIntermunicipal) || 0) + 
                        (Number(item.transporteUrbano) || 0) + 
@@ -191,6 +192,11 @@ const TotalDisplay = () => {
     }, 0);
   }, [items]);
 
+  React.useEffect(() => {
+    const totalInWords = numberToWords(totalGeneral) + ' PESOS M/CTE';
+    setValue('valorEnLetras', totalInWords.toUpperCase());
+  }, [totalGeneral, setValue]);
+
   return (
     <>
       <div className="pt-4">
@@ -200,7 +206,7 @@ const TotalDisplay = () => {
         <FormItem>
           <FormLabel>Valor en letras:</FormLabel>
           <FormControl>
-            <Input {...field} value={numberToWords(totalGeneral) + ' PESOS M/CTE'} readOnly className="bg-muted font-semibold" />
+            <Input {...field} readOnly className="bg-muted font-semibold" />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -221,7 +227,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { control, handleSubmit, setValue, getValues } = form;
+    const { control, setValue, getValues } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -298,7 +304,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
           }
 
           const nights = differenceInCalendarDays(endDate, startDate);
-          const days = nights + 1;
+          const days = Math.max(1, nights + 1); // A trip of 0 nights is 1 day.
           
           const rates = getViaticoRates(origen, destino);
 
@@ -355,7 +361,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
                 
                 <Card>
                     <CardHeader>
