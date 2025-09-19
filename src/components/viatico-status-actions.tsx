@@ -40,6 +40,7 @@ const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 interface ViaticoStatusActionsProps {
   viaticoId: string;
   currentStatus: NonNullable<ViaticosData['status']>;
+  onActionSuccess?: () => void;
 }
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
@@ -51,7 +52,7 @@ const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
 
 const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado', 'Rechazado', 'Pagado'];
 
-export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatusActionsProps) {
+export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -67,7 +68,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
   const { toast } = useToast();
   
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
         setAutorizaNombre(currentUser.displayName || '');
@@ -110,6 +111,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
         title: "Estado Actualizado",
         description: `La solicitud de viático ahora está en estado: ${selectedStatus}.`,
       });
+      onActionSuccess?.();
     } else {
       toast({
         title: "Error al Actualizar",
@@ -131,6 +133,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
             title: "Solicitud Rechazada",
             description: "La solicitud de viático ha sido marcada como rechazada.",
         });
+        onActionSuccess?.();
     } else {
         toast({
             title: "Error al Rechazar",
@@ -166,16 +169,16 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
 
   return (
     <>
-        <div className="flex flex-col sm:flex-row items-start gap-4">
-            <div className="flex-1 w-full sm:w-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
                 <Label>Gestión de la Solicitud</Label>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex items-center gap-2">
                     <Select 
                       onValueChange={(value: NonNullable<ViaticosData['status']>) => setSelectedStatus(value)} 
                       defaultValue={currentStatus} 
                       disabled={isLoading || isFinalState}
                     >
-                        <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectTrigger className="w-full">
                             <SelectValue placeholder="Seleccionar estado" />
                         </SelectTrigger>
                         <SelectContent>
@@ -189,42 +192,38 @@ export function ViaticoStatusActions({ viaticoId, currentStatus }: ViaticoStatus
                     
                     <Button onClick={handleStatusChange} disabled={isLoading || isFinalState || selectedStatus === currentStatus}>
                         {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {selectedStatus === 'Aprobado' && <ShieldCheck className="mr-2 h-4 w-4"/>}
-                        {selectedStatus === 'Rechazado' && <ShieldX className="mr-2 h-4 w-4"/>}
-                        {selectedStatus === 'Pagado' && <Check className="mr-2 h-4 w-4"/>}
                         Actualizar
                     </Button>
                 </div>
             </div>
 
-             <div className="flex-1 w-full sm:w-auto">
+            <div className="space-y-2">
                 <Label>Firma de Autorización</Label>
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mt-1">
+                <div className="flex items-center gap-2">
                     <Input 
                         placeholder="Nombre de quien autoriza" 
                         value={autorizaNombre} 
                         onChange={(e) => setAutorizaNombre(e.target.value)}
                         disabled={isLoading || isFinalState}
-                        className="w-full sm:w-auto flex-grow"
+                        className="flex-grow"
                     />
-                    <Tabs defaultValue="draw" onValueChange={(value) => setSignatureMethod(value as any)} className="w-full sm:w-auto">
+                    <Tabs defaultValue="draw" onValueChange={(value) => setSignatureMethod(value as any)} className="w-[200px]">
                       <TabsList className="grid w-full grid-cols-2 h-9">
-                        <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
-                        <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
+                        <TabsTrigger value="draw" className="text-xs px-2">Dibujar</TabsTrigger>
+                        <TabsTrigger value="upload" className="text-xs px-2">Subir</TabsTrigger>
                       </TabsList>
                       <TabsContent value="draw">
-                        <div className="bg-background border rounded-md p-1">
-                           <SignatureCanvas ref={autorizaSignatureRef} width={200} height={50} />
+                        <div className="bg-muted border rounded-md p-1">
+                           <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[50px] bg-white rounded-sm" />
                         </div>
                       </TabsContent>
                        <TabsContent value="upload">
-                        <div className="bg-background border rounded-md p-1 flex items-center justify-center h-[58px]">
+                        <div className="bg-muted border rounded-md p-1 flex items-center justify-center h-[58px]">
                           {uploadedSignature ? (
                             <Image src={uploadedSignature} alt="Firma cargada" width={150} height={50} className="object-contain" />
                           ) : (
-                            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
-                              <Upload className="mr-2 h-4 w-4" />
-                              Subir imagen
+                            <Button type="button" size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
+                              <Upload className="mr-2 h-3 w-3" />Subir
                             </Button>
                           )}
                           <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>

@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/badge';
 import { Plane, Calendar, User, Wrench, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -37,8 +36,6 @@ const calculateTotal = (items: ViaticosData['items']) => {
 export default function GestionViaticosPage() {
     const [pendingViaticos, setPendingViaticos] = useState<(ViaticosData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedViatico, setSelectedViatico] = useState<(ViaticosData & { id: string }) | null>(null);
-    const [isManagementDialogOpen, setIsManagementDialogOpen] = useState(false);
     
     const fetchPendingViaticos = async () => {
         setLoading(true);
@@ -50,17 +47,11 @@ export default function GestionViaticosPage() {
     useEffect(() => {
         fetchPendingViaticos();
     }, []);
-
-    const handleOpenManagementDialog = (viatico: ViaticosData & { id: string }) => {
-        setSelectedViatico(viatico);
-        setIsManagementDialogOpen(true);
-    };
-
+    
     const handleActionSuccess = () => {
-        setIsManagementDialogOpen(false);
         fetchPendingViaticos(); // Refresh the list after an action
     };
-    
+
     if (loading) {
         return (
             <div className="flex items-center justify-center h-64">
@@ -85,62 +76,33 @@ export default function GestionViaticosPage() {
                     </CardContent>
                 </Card>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {pendingViaticos.map(viatico => (
                         <Card key={viatico.id} className="flex flex-col">
-                            <CardHeader>
+                           <CardHeader>
                                 <div className="flex justify-between items-start">
-                                    <CardTitle className="text-lg">#{viatico.consecutivo}</CardTitle>
-                                    <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">Pendiente</Badge>
+                                    <CardTitle>Solicitud de Viático #{viatico.consecutivo}</CardTitle>
                                 </div>
                                 <CardDescription>
-                                    {viatico.items.map(i => i.destino).join(', ')}
+                                    Solicitado por: {viatico.nombreTrabajador}
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="flex-grow space-y-3 text-sm">
-                                <div className="flex items-center gap-2">
-                                    <User className="h-4 w-4 text-muted-foreground" />
-                                    <span>{viatico.nombreTrabajador}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                                    <span>{viatico.fecha ? format(new Date(viatico.fecha), "dd MMM, yyyy", { locale: es }) : 'N/A'}</span>
-                                </div>
+                            <CardContent className="flex-grow space-y-4">
+                               <ViaticoStatusActions
+                                    viaticoId={viatico.id}
+                                    currentStatus={viatico.status || 'Pendiente'}
+                                    onActionSuccess={handleActionSuccess}
+                                />
                             </CardContent>
-                            <CardFooter className="flex-col items-stretch space-y-3">
-                                <div className="text-right">
-                                    <p className="text-xs text-muted-foreground">Valor Total</p>
-                                    <p className="text-xl font-bold">{formatCurrency(calculateTotal(viatico.items))}</p>
-                                </div>
-                                <Button className="w-full" onClick={() => handleOpenManagementDialog(viatico)}>
-                                    <Wrench className="mr-2 h-4 w-4"/>
-                                    Gestionar Solicitud
-                                </Button>
+                            <CardFooter className="flex-col items-start space-y-3 bg-muted/50 p-4 rounded-b-lg">
+                                <h3 className="font-semibold text-lg">Resumen Financiero</h3>
+                                <p className="text-2xl font-bold">{formatCurrency(calculateTotal(viatico.items))}</p>
+                                <p className="text-sm text-muted-foreground">{viatico.valorEnLetras}</p>
                             </CardFooter>
                         </Card>
                     ))}
                 </div>
             )}
-
-            <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Gestionar Viático #{selectedViatico?.consecutivo}</DialogTitle>
-                        <DialogDescription>
-                            Revisa la información y aprueba o rechaza la solicitud.
-                        </DialogDescription>
-                    </DialogHeader>
-                    {selectedViatico && (
-                        <div className="py-4">
-                            <ViaticoStatusActions
-                                viaticoId={selectedViatico.id}
-                                currentStatus={selectedViatico.status || 'Pendiente'}
-                                onActionSuccess={handleActionSuccess}
-                            />
-                        </div>
-                    )}
-                </DialogContent>
-            </Dialog>
         </div>
     );
 }
