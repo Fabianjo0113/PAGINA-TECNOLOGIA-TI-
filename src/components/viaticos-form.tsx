@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, viaticosData, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -37,6 +37,24 @@ const formatCurrency = (value: number | undefined | null) => {
     maximumFractionDigits: 0,
   }).format(value);
 };
+
+const defaultFormValues: ViaticosData = {
+    fecha: new Date(),
+    nombreTrabajador: '',
+    documentoIdentidad: '',
+    cargo: '',
+    dependencia: '',
+    nombreSuperior: '',
+    cargoSuperior: '',
+    ciudadMunicipio: '',
+    regional: '',
+    descripcion: '',
+    items: [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
+    valorEnLetras: '',
+    firmaSolicitanteNombre: '',
+    status: 'Pendiente',
+};
+
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
     const { control, watch } = useFormContext<ViaticosData>();
@@ -177,23 +195,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 }) {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
-        defaultValues: {
-            fecha: new Date(),
-            nombreTrabajador: '',
-            documentoIdentidad: '',
-            cargo: '',
-            dependencia: '',
-            nombreSuperior: '',
-            cargoSuperior: '',
-            ciudadMunicipio: '',
-            regional: '',
-            descripcion: '',
-            items: initialData?.items && initialData.items.length > 0 ? initialData.items : [{ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 }],
-            valorEnLetras: '',
-            firmaSolicitanteNombre: '',
-            ...initialData,
-            fecha: initialData?.fecha ? new Date(initialData.fecha) : new Date(),
-        },
+        defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
     const { control, getValues, setValue, watch, handleSubmit, trigger } = form;
@@ -279,9 +281,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         const finalData = { ...data, firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '', firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '' };
         onSubmit(finalData);
     };
-
-    const items = watch('items');
-
+    
     const calculateAllTotals = useCallback(() => {
         const currentItems = getValues('items');
         if (!currentItems || !Array.isArray(currentItems)) return;
@@ -298,7 +298,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                     const days = differenceInCalendarDays(endDate, startDate) + 1;
                     const nights = days > 0 ? days - 1 : 0;
                     
-                    const transporteUrbanoRate = viaticosData.find((d:any) => d.municipio.toUpperCase() === destino.toUpperCase())?.transporteUrbano || transporteUrbanoData.find((d:any) => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                    const transporteUrbanoRate = transporteUrbanoData.find((d:any) => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find((d:any) => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
                     const alimentacionRate = alimentacionData.find((d:any) => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find((d:any) => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
                     
                     let newTransporteIntermunicipal = rates?.[2] ?? 0;
@@ -315,18 +315,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 }
             }
         });
-    }, [getValues, setValue]);
+        // Manually trigger a re-render/validation to update totals
+        trigger('items');
+    }, [getValues, setValue, trigger]);
 
-    useEffect(() => {
-        calculateAllTotals();
-    }, [items, calculateAllTotals]);
+    const items = watch('items');
 
     const totals = useMemo(() => {
-        const currentItems = getValues('items');
-        if (!currentItems || !Array.isArray(currentItems)) {
-            return { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 };
-        }
-        return currentItems.reduce((acc, item) => {
+        return (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
             acc.transporteUrbano += Number(item.transporteUrbano) || 0;
             acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
@@ -335,7 +331,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
             return acc;
         }, { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 });
-    }, [items, getValues]);
+    }, [items]);
     
     useEffect(() => {
         const totalInWords = numberToWords(totals.total) + ' PESOS M/CTE';
