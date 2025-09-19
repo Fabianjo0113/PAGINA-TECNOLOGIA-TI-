@@ -281,51 +281,38 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-     const handleCalculateTotals = useCallback(() => {
+    const handleCalculateTotals = useCallback(() => {
         const items = getValues('items');
         items.forEach((item, index) => {
             const { origen, destino, fechaSalida, fechaRetorno } = item;
             if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
-
+    
             const startDate = new Date(fechaSalida);
             const endDate = new Date(fechaRetorno);
-
+    
             if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
                 toast({ title: "Fechas inválidas", description: `Revisa las fechas para el tramo #${index + 1}.`, variant: "destructive" });
                 return;
             }
-
+    
             const nights = differenceInCalendarDays(endDate, startDate);
             const days = nights + 1;
             
             const rates = getViaticoRates(destino, origen);
-
-            // 1. Transporte Intermunicipal siempre es 50%
+    
+            // Common calculations for all legs
             let transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
-
-            // 2. Viático sin pernoctar solo para el primer tramo si dura 2+ días
-            let viaticosSinPernoctar = 0;
-            if (index === 0 && days >= 2) {
-                viaticosSinPernoctar = 30000;
-            }
-            
-            // 3. Viático pernoctado basado en noches
             let viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-
-            // 4. Transporte urbano y alimentación basados en días
+            let viaticosSinPernoctar = 0; // This is now always zero
+    
             const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
                 return data.find(d => d.ciudad === ciudad.toUpperCase())?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
             };
             
             let transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
             let alimentacion = getDailyRate(alimentacionData, destino) * days;
-            
-            // Apply logic for the second leg (return trip)
-            if (index === 1) {
-                // Keep the 50% intermunicipal transport
-                // Urban transport and food are calculated based on return trip duration
-            }
-
+    
+            // Update form values for the current item
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
