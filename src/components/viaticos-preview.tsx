@@ -51,19 +51,21 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
 
   return (
     <div className="bg-white rounded-xl shadow-md relative overflow-hidden border border-gray-300">
-        <div className="relative">
-            <Image 
-                src="https://i.ibb.co/hRmNq6qD/Imagen4.png" 
-                alt="Encabezado Viáticos" 
-                width={1200}
-                height={137}
-                className="w-full object-contain"
-            />
-            <div className="absolute top-[55%] right-[28%] text-xs font-bold">
-                 {data.fecha ? format(new Date(data.fecha), 'dd/MM/yyyy') : ''}
-            </div>
-        </div>
         <div className="p-4 space-y-2">
+            <div className="flex justify-between items-start border-b border-black pb-2">
+                <div className="text-xs">
+                    <p className="font-bold">FORMATO DE SOLICITUD Y</p>
+                    <p className="font-bold">AUTORIZACION DE VIATICOS</p>
+                </div>
+                <div className="text-center">
+                    <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                </div>
+                <div className="text-xs text-right">
+                    <p>FOR-ADM-03</p>
+                    <p>Versión 03</p>
+                    <p>Aprobado 2022-05-13</p>
+                </div>
+            </div>
             <Table className="w-full border border-gray-400">
               <TableBody className="text-xs">
                  <TableRow>
