@@ -275,6 +275,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             setValue("dependencia", result.dependencia || '', { shouldValidate: true });
             setValue("regional", result.regional || '', { shouldValidate: true });
             setValue("ciudadMunicipio", result.location || '', { shouldValidate: true });
+            if (fields.length > 0) {
+                setValue(`items.0.origen`, result.location || '');
+            }
             toast({ title: "Datos Encontrados", description: "La información del solicitante ha sido actualizada." });
         } else { toast({ title: "No Encontrado", description: "No se encontró un registro con ese documento." }); }
     };
@@ -318,7 +321,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const viaticoPernoctado = (rates?.[0] ?? 0) * nights;
             const transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
             const alimentacion = getDailyRate(alimentacionData, destino) * days;
-            const viaticosSinPernoctar = 0; // Always zero based on new rule
+            const viaticosSinPernoctar = 0;
             
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
@@ -354,12 +357,16 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 setValue('regional', profile.regional || '');
                 setValue('ciudadMunicipio', profile.location || '');
                 setValue('firmaSolicitanteNombre', profile.displayName || '');
+                // Set the origin for the first item
+                if (form.getValues('items').length > 0) {
+                    setValue('items.0.origen', profile.location || '');
+                }
               }
             }
           });
           return () => unsubscribe();
         }
-    }, [initialData, setValue]);
+    }, [initialData, setValue, form]);
 
     return (
         <FormProvider {...form}>
