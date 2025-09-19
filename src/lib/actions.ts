@@ -1551,6 +1551,7 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
       
       const payload = {
         ...validation.data,
+        status: 'Pendiente', // Ensure new viaticos are pending
         consecutivo: consecutivo,
         fecha: Timestamp.fromDate(new Date(validation.data.fecha!)),
         fechaCreacion: Timestamp.now(),
@@ -1691,6 +1692,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
