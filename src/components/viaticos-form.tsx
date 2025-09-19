@@ -293,27 +293,27 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         const currentItems = getValues('items');
         currentItems.forEach((item, index) => {
             const { origen, destino, fechaSalida, fechaRetorno } = item;
-
+    
             if (!origen || !destino || !fechaSalida || !fechaRetorno) {
                 toast({ title: `Datos incompletos en Tramo #${index + 1}`, description: "Asegúrate de que el tramo tenga origen, destino y fechas.", variant: "destructive" });
                 return;
             }
-
+    
             const startDate = new Date(fechaSalida);
             const endDate = new Date(fechaRetorno);
-
+    
             if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
                 toast({ title: `Fechas inválidas en Tramo #${index + 1}`, description: "La fecha de retorno no puede ser anterior a la de salida.", variant: "destructive" });
                 return;
             }
             
             const days = differenceInCalendarDays(endDate, startDate) + 1;
-            const nights = days > 0 ? days - 1 : 0;
-
+            const nights = days > 1 ? days - 1 : 0;
+    
             const rates = getViaticoRates(destino, origen);
             const transporteIntermunicipalRate = rates?.[2] ?? 0;
             const viaticoPernoctadoRate = rates?.[0] ?? 0;
-
+    
             const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
                 const upperCiudad = ciudad.toUpperCase();
                 return data.find(d => d.ciudad.toUpperCase() === upperCiudad)?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
@@ -321,17 +321,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             
             const dailyRateTransporte = getDailyRate(transporteUrbanoData, destino);
             const dailyRateAlimentacion = getDailyRate(alimentacionData, destino);
-
-            // Regla: Transporte Intermunicipal siempre es 50%
+    
             const transporteIntermunicipal = transporteIntermunicipalRate * 0.5;
-            
-            // Regla: Pernoctado, Urbano y Alimentación se basan en (días - 1)
             const viaticoPernoctado = viaticoPernoctadoRate * nights;
             const transporteUrbano = dailyRateTransporte * nights;
             const alimentacion = dailyRateAlimentacion * nights;
-            
-            // Regla: sin pernoctar es siempre 0
-            const viaticosSinPernoctar = 0;
+            const viaticosSinPernoctar = 0; // Rule: always zero
             
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
