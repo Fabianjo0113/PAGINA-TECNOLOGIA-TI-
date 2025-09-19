@@ -325,7 +325,10 @@ export default function TablaViaticosPage() {
                                 <TableRow 
                                   key={item.municipio} 
                                   onClick={() => setSelectedRow(item.municipio)}
-                                  className={cn("cursor-pointer", selectedRow === item.municipio && 'bg-primary/10')}
+                                  className={cn(
+                                    "cursor-pointer transition-colors duration-200",
+                                    selectedRow === item.municipio && 'bg-blue-100 hover:bg-blue-100/80 border-blue-200'
+                                  )}
                                 >
                                     <TableCell className="border p-2 font-medium">{item.municipio}</TableCell>
                                     <TableCell className="border p-2 text-right">{formatCurrency(getViaticoRates(item.municipio, 'CARTAGENA')?.[0])}</TableCell>
