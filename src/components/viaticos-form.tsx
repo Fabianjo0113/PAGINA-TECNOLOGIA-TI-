@@ -262,46 +262,24 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const rates = getViaticoRates(destino, origen);
             const nights = differenceInCalendarDays(endDate, startDate);
 
-            let transporteIntermunicipal = 0;
+            let transporteIntermunicipal = (rates?.[2] ?? 0) / 2;
             let transporteUrbano = 0;
             let alimentacion = 0;
             let viaticoPernoctado = 0;
             let viaticosSinPernoctar = 0;
             
-            // Reglas de negocio para el tramo de IDA (index 0) y otros
-            if (index === 0 || index > 1) { 
-                transporteIntermunicipal = (rates?.[2] ?? 0);
-                if (nights > 0) {
-                    const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                    const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                    transporteUrbano = transporteUrbanoRate * nights;
-                    alimentacion = alimentacionRate * nights;
-                    viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-                }
-                // `viaticosSinPernoctar` remains 0 for the first leg.
-            }
-
-            // Reglas de negocio para el tramo de REGRESO (index 1)
-            if (index === 1) {
-                transporteIntermunicipal = (rates?.[2] ?? 0) / 2; // 50%
-                
-                // Same logic as first leg for these
-                 if (nights > 0) {
-                    const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                    const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                    transporteUrbano = transporteUrbanoRate * nights;
-                    alimentacion = alimentacionRate * nights;
-                    viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-                }
-                
-                // Add fixed value for `viaticosSinPernoctar` on return trip if it's a day trip
-                if (nights === 0) {
-                   viaticosSinPernoctar = 30000;
-                }
+            if (nights > 0) {
+                const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                const alimentacionRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                transporteUrbano = transporteUrbanoRate * nights;
+                alimentacion = alimentacionRate * nights;
+                viaticoPernoctado = (rates?.[0] ?? 0) * nights;
             }
             
-             if (nights >= 2) {
-                viaticosSinPernoctar = 30000;
+            if (index === 0 && nights >= 2) {
+                 viaticosSinPernoctar = 30000;
+            } else if (index === 1) {
+                 // No additional logic for second leg regarding viaticosSinPernoctar
             }
 
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
@@ -352,8 +330,27 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                )} />
           </>
       );
-  };
-  
+    };
+    
+    useEffect(() => {
+        if (!initialData) {
+          const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+              const profile = await getUserProfile(user.uid);
+              if (profile) {
+                setValue('nombreTrabajador', profile.displayName || '');
+                setValue('documentoIdentidad', profile.documentoIdentidad || '');
+                setValue('cargo', profile.cargo || '');
+                setValue('dependencia', profile.dependencia || '');
+                setValue('regional', profile.regional || '');
+                setValue('ciudadMunicipio', profile.location || '');
+                setValue('firmaSolicitanteNombre', profile.displayName || '');
+              }
+            }
+          });
+          return () => unsubscribe();
+        }
+    }, [initialData, setValue]);
 
     return (
         <FormProvider {...form}>
