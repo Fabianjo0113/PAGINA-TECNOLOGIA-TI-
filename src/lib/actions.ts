@@ -1607,6 +1607,35 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   }
 }
 
+export async function getPendingViaticos(): Promise<(ViaticosData & { id: string })[]> {
+    try {
+        const q = query(
+            collection(db, 'viaticos'),
+            where('status', '==', 'Pendiente'),
+            orderBy('fechaCreacion', 'desc')
+        );
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fecha: (data.fecha as Timestamp)?.toDate(),
+                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+                items: (data.items || []).map((item: any) => ({
+                    ...item,
+                    fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
+                    fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
+                })),
+            } as ViaticosData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching pending viaticos:", error);
+        return [];
+    }
+}
+
+
 export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'viaticos', id);
@@ -1652,6 +1681,7 @@ export async function updateViaticoStatus(
     await updateDoc(docRef, payload);
     revalidatePath('/financiera/viaticos/historial');
     revalidatePath(`/financiera/viaticos/${id}`);
+    revalidatePath('/financiera/viaticos/gestion');
     return { success: true };
   } catch (error: any) {
     console.error("Error updating viatico status:", error);
@@ -1660,6 +1690,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
