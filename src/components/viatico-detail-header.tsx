@@ -1,12 +1,14 @@
 
 "use client";
 
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Printer, ArrowLeft } from 'lucide-react';
 import type { ViaticosData } from '@/lib/schema';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import Link from 'next/link';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 interface ViaticoDetailHeaderProps {
   viatico: ViaticosData & { id: string };
