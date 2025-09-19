@@ -66,22 +66,6 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                     <p>Aprobado 2022-05-13</p>
                 </div>
             </div>
-            <Table className="w-full border border-gray-400">
-              <TableBody className="text-xs">
-                 <TableRow>
-                    <TableCell className="font-semibold p-1 border border-gray-400 w-1/6">REGIONAL:</TableCell>
-                    <TableCell className="p-1 border border-gray-400 w-1/3">{data.regional}</TableCell>
-                    <TableCell className="font-semibold p-1 border border-gray-400 w-1/6">CIUDAD/MUNICIPIO:</TableCell>
-                    <TableCell className="p-1 border border-gray-400 w-1/3">{data.ciudadMunicipio}</TableCell>
-                 </TableRow>
-                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Nombre del Trabajador:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.nombreTrabajador}</TableCell></TableRow>
-                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Documento de Identidad:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.documentoIdentidad}</TableCell></TableRow>
-                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Cargo:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.cargo}</TableCell></TableRow>
-                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Dependencia/área:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.dependencia}</TableCell></TableRow>
-                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Nombre superior inmediato:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.nombreSuperior}</TableCell></TableRow>
-                 <TableRow><TableCell className="font-semibold align-top p-1 border border-gray-400">Descripcion</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400 min-h-[50px] whitespace-pre-wrap">{data.descripcion}</TableCell></TableRow>
-              </TableBody>
-            </Table>
             
             <div className="border border-gray-400 rounded-md overflow-hidden text-xs">
                 <Table>
