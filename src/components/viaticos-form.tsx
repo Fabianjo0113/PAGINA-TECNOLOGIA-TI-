@@ -39,53 +39,8 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
-    const { control, setValue, trigger, watch } = useFormContext<ViaticosData>();
-    
-    const itemData = watch(`items.${index}`);
-    const { origen, destino, fechaSalida, fechaRetorno } = itemData;
-
-    useEffect(() => {
-        if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
-
-        const startDate = new Date(fechaSalida);
-        const endDate = new Date(fechaRetorno);
-
-        if (endDate < startDate) return;
-
-        const rates = getViaticoRates(destino, origen);
-        
-        const days = differenceInCalendarDays(endDate, startDate) + 1;
-        const nights = days > 0 ? days - 1 : 0;
-        
-        let newTransporteIntermunicipal = rates?.[2] ?? 0;
-        let newViaticosSinPernoctar = 0;
-        let newTransporteUrbano = 0;
-        let newViaticoPernoctado = 0;
-        let newAlimentacion = 0;
-        
-        const { transporteUrbanoData, alimentacionData } = require('@/lib/viaticos-data');
-
-        const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-        const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-
-        if (days === 1) { // Same day trip
-            newViaticosSinPernoctar = rates?.[1] ?? 0;
-        } else if (days > 1) { // Overnight trip
-            newViaticoPernoctado = (rates?.[0] ?? 0) * nights;
-            newTransporteUrbano = transporteUrbanoRate * (days - 1);
-            newAlimentacion = alimentacionRate * (days - 1);
-        }
-        
-        setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal, { shouldValidate: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar, { shouldValidate: true });
-        setValue(`items.${index}.transporteUrbano`, newTransporteUrbano, { shouldValidate: true });
-        setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado, { shouldValidate: true });
-        setValue(`items.${index}.alimentacion`, newAlimentacion, { shouldValidate: true });
-
-        trigger('items');
-
-    }, [origen, destino, fechaSalida, fechaRetorno, index, setValue, trigger]);
-    
+    const { control } = useFormContext<ViaticosData>();
+    const itemData = useWatch({ control, name: `items.${index}` });
 
     const DatePickerField = ({ value, onChange, label }: { value: Date | undefined; onChange: (date: Date | undefined) => void; label: string; }) => {
       const [open, setOpen] = useState(false);
@@ -108,11 +63,11 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
       );
     };
     
-    const rowTotal = (Number(itemData.transporteIntermunicipal) || 0) + 
-                     (Number(itemData.transporteUrbano) || 0) + 
-                     (Number(itemData.viaticoPernoctado) || 0) + 
-                     (Number(itemData.viaticosSinPernoctar) || 0) + 
-                     (Number(itemData.alimentacion) || 0);
+    const rowTotal = (Number(itemData?.transporteIntermunicipal) || 0) + 
+                     (Number(itemData?.transporteUrbano) || 0) + 
+                     (Number(itemData?.viaticoPernoctado) || 0) + 
+                     (Number(itemData?.viaticosSinPernoctar) || 0) + 
+                     (Number(itemData?.alimentacion) || 0);
 
     return (
       <div className="border rounded-lg p-4 space-y-4 relative">
@@ -198,11 +153,11 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
             <div className="space-y-2">
                  <h5 className="font-medium text-sm">Costos del Tramo</h5>
                  <div className="p-3 rounded-md bg-muted/50 space-y-2 text-sm">
-                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Intermunicipal:</span> <span>{formatCurrency(itemData.transporteIntermunicipal)}</span></div>
-                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Urbano:</span> <span>{formatCurrency(itemData.transporteUrbano)}</span></div>
-                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático Pernoctado:</span> <span>{formatCurrency(itemData.viaticoPernoctado)}</span></div>
-                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático sin Pernoctar:</span> <span>{formatCurrency(itemData.viaticosSinPernoctar)}</span></div>
-                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Alimentación:</span> <span>{formatCurrency(itemData.alimentacion)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Intermunicipal:</span> <span>{formatCurrency(itemData?.transporteIntermunicipal)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Urbano:</span> <span>{formatCurrency(itemData?.transporteUrbano)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático Pernoctado:</span> <span>{formatCurrency(itemData?.viaticoPernoctado)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático sin Pernoctar:</span> <span>{formatCurrency(itemData?.viaticosSinPernoctar)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Alimentación:</span> <span>{formatCurrency(itemData?.alimentacion)}</span></div>
                     <Separator className="my-2"/>
                     <div className="flex justify-between items-center font-bold"><span className="text-foreground">Subtotal Tramo:</span> <span className="text-foreground">{formatCurrency(rowTotal)}</span></div>
                  </div>
@@ -325,26 +280,89 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     const items = watch('items');
     
+    useEffect(() => {
+        if (!items || !Array.isArray(items)) return;
+
+        const { transporteUrbanoData, alimentacionData } = require('@/lib/viaticos-data');
+        let needsUpdate = false;
+
+        items.forEach((item, index) => {
+            const { origen, destino, fechaSalida, fechaRetorno } = item;
+            if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
+
+            const startDate = new Date(fechaSalida);
+            const endDate = new Date(fechaRetorno);
+            if (endDate < startDate) return;
+
+            const rates = getViaticoRates(destino, origen);
+            const days = differenceInCalendarDays(endDate, startDate) + 1;
+            const nights = days > 0 ? days - 1 : 0;
+
+            const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+            const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+
+            let newTransporteIntermunicipal = rates?.[2] ?? 0;
+            let newViaticosSinPernoctar = 0;
+            let newTransporteUrbano = 0;
+            let newViaticoPernoctado = 0;
+            let newAlimentacion = 0;
+
+            if (days === 1) {
+                newViaticosSinPernoctar = rates?.[1] ?? 0;
+            } else if (days > 1) {
+                newViaticoPernoctado = (rates?.[0] ?? 0) * nights;
+                newTransporteUrbano = transporteUrbanoRate * (days - 1);
+                newAlimentacion = alimentacionRate * (days - 1);
+            }
+
+            if (item.transporteIntermunicipal !== newTransporteIntermunicipal) {
+                setValue(`items.${index}.transporteIntermunicipal`, newTransporteIntermunicipal);
+                needsUpdate = true;
+            }
+            if (item.viaticosSinPernoctar !== newViaticosSinPernoctar) {
+                setValue(`items.${index}.viaticosSinPernoctar`, newViaticosSinPernoctar);
+                needsUpdate = true;
+            }
+            if (item.transporteUrbano !== newTransporteUrbano) {
+                setValue(`items.${index}.transporteUrbano`, newTransporteUrbano);
+                needsUpdate = true;
+            }
+            if (item.viaticoPernoctado !== newViaticoPernoctado) {
+                setValue(`items.${index}.viaticoPernoctado`, newViaticoPernoctado);
+                needsUpdate = true;
+            }
+            if (item.alimentacion !== newAlimentacion) {
+                setValue(`items.${index}.alimentacion`, newAlimentacion);
+                needsUpdate = true;
+            }
+        });
+
+        if (needsUpdate) {
+            trigger('items');
+        }
+
+    }, [items, setValue, trigger]);
+
     const totals = useMemo(() => {
-      if (!items || !Array.isArray(items)) {
-        return { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 };
-      }
-      return items.reduce((acc, item) => {
-          acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
-          acc.transporteUrbano += Number(item.transporteUrbano) || 0;
-          acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
-          acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
-          acc.alimentacion += Number(item.alimentacion) || 0;
-          acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
-          return acc;
-      }, { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 });
+        if (!items || !Array.isArray(items)) {
+            return { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 };
+        }
+        return items.reduce((acc, item) => {
+            acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
+            acc.transporteUrbano += Number(item.transporteUrbano) || 0;
+            acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
+            acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
+            acc.alimentacion += Number(item.alimentacion) || 0;
+            acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+            return acc;
+        }, { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 });
     }, [items]);
 
     useEffect(() => {
         const totalInWords = numberToWords(totals.total) + ' PESOS M/CTE';
         setValue('valorEnLetras', totalInWords.toUpperCase());
     }, [totals.total, setValue]);
-
+    
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
         append({ fechaSalida: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 1) : new Date(), fechaRetorno: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 2) : addDays(new Date(), 1), origen: lastItem?.destino || '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 });
@@ -442,3 +460,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
+
+    
