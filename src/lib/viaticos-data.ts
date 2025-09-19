@@ -344,7 +344,7 @@ export const viaticosData = [
   // BOLIVAR SUR
   { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
   { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "ALTO DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "ALTOS DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "MOMPOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 70000] },
   { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "RIO VIEJO", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
@@ -473,7 +473,7 @@ const cityMap: { [key: string]: CityKey } = {
     MAGANGUE: 'magangue',
 };
 
-const mainHubs = Object.keys(cityMap);
+const HUB_MUNICIPIO = 'MAGANGUE'; // Define a primary hub for indirect routes
 
 export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
     const aUpper = municipioA?.trim().toUpperCase();
@@ -484,13 +484,12 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
     const getRatesFromEntry = (entry: any, hubKey: CityKey): RateTuple | null => {
         const rates = entry[hubKey as keyof typeof entry] as unknown;
         if (Array.isArray(rates) && rates.length > 0) {
-            const [pernoctado, sinPernoctar, transporte] = rates;
-            return [pernoctado, sinPernoctar, transporte];
+            return [rates[0], rates[1], rates[2]];
         }
         return null;
     };
     
-    // --- 1. Direct Route Check (A to B) ---
+    // --- 1. Direct Route Check (A is a Hub) ---
     const hubKeyA = cityMap[aUpper];
     if (hubKeyA) {
         const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
@@ -500,7 +499,7 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
         }
     }
 
-    // --- 2. Direct Route Check (B to A) ---
+    // --- 2. Direct Route Check (B is a Hub) ---
     const hubKeyB = cityMap[bUpper];
     if (hubKeyB) {
         const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
@@ -510,18 +509,25 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
         }
     }
     
-    // --- 3. Indirect Route through Magangué (if no direct route) ---
-    const entryA_magangue = viaticosData.find(item => item.municipio.toUpperCase() === aUpper)?.magangue;
-    const entryB_magangue = viaticosData.find(item => item.municipio.toUpperCase() === bUpper)?.magangue;
+    // --- 3. Indirect Route through a Primary Hub (e.g., Magangué) ---
+    // If no direct route is found, assume the travel is via a main hub.
+    // The transport cost is based on the destination's connection to the hub.
+    const hubKeyMagangue = cityMap[HUB_MUNICIPIO];
+    const entryA_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+    const entryB_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
 
-    if (entryA_magangue && entryA_magangue[2] !== undefined && entryB_magangue && entryB_magangue[2] !== undefined) {
-        // Use destination's per-diem rates
-        const pernoctadoDestino = entryB_magangue[0];
-        const sinPernoctarDestino = entryB_magangue[1];
-        // Sum the transport costs of both legs
-        const transporteTotal = (entryA_magangue[2] || 0) + (entryB_magangue[2] || 0);
-
-        return [pernoctadoDestino, sinPernoctarDestino, transporteTotal];
+    if (entryA_fromHub && entryB_fromHub) {
+        const ratesA = getRatesFromEntry(entryA_fromHub, hubKeyMagangue);
+        const ratesB = getRatesFromEntry(entryB_fromHub, hubKeyMagangue);
+        
+        // Take the transport cost of the destination from the hub
+        if (ratesB && ratesB[2] !== undefined) {
+            return [ratesB[0], ratesB[1], ratesB[2]];
+        }
+         // Fallback to origin's transport cost if destination is not connected
+        if (ratesA && ratesA[2] !== undefined) {
+             return [ratesA[0], ratesA[1], ratesA[2]];
+        }
     }
     
     // Fallback if no direct or indirect route is found
@@ -539,4 +545,5 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
+
 
