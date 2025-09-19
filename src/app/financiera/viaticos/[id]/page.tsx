@@ -71,10 +71,6 @@ export default async function ViaticoDetailPage({ params }: ViaticoDetailPagePro
            <p className="text-sm text-muted-foreground">{viatico.valorEnLetras}</p>
         </CardContent>
       </Card>
-      
-      <div className="print-only">
-        <ViaticosPreview data={serializableViatico} />
-      </div>
     </div>
   );
 }
