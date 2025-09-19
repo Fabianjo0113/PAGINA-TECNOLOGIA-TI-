@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -24,7 +25,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Combobox } from '@/components/ui/combobox';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -221,12 +221,18 @@ export default function TablaViaticosPage() {
                     <div className="grid gap-4 py-4">
                         <div className="space-y-2">
                             <Label>Editar Municipio Existente</Label>
-                            <Combobox
-                                options={allMunicipios}
-                                value={formData.municipio}
-                                onChange={(value) => setFormData(prev => ({...prev, municipio: value, newMunicipio: ''}))}
-                                placeholder='Seleccionar municipio...'
-                            />
+                            <Select onValueChange={(value) => setFormData(prev => ({...prev, municipio: value, newMunicipio: ''}))} value={formData.municipio}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Seleccionar municipio..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <ScrollArea className="h-[200px]">
+                                        {allMunicipios.map(option => (
+                                            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                        ))}
+                                    </ScrollArea>
+                                </SelectContent>
+                            </Select>
                         </div>
                         <div className="relative">
                           <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
@@ -326,7 +332,7 @@ export default function TablaViaticosPage() {
                                   key={item.municipio} 
                                   onClick={() => setSelectedRow(item.municipio)}
                                   className={cn(
-                                    "cursor-pointer transition-colors duration-200",
+                                    "cursor-pointer transition-colors duration-200 hover:bg-blue-50",
                                     selectedRow === item.municipio && 'bg-blue-100 hover:bg-blue-100/80 border-blue-200'
                                   )}
                                 >
