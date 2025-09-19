@@ -177,16 +177,13 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     );
 };
 
-const TotalDisplay = () => {
+const TotalDisplay = ({ totalGeneral }: { totalGeneral: number }) => {
   const { control } = useFormContext<ViaticosData>();
-  const items = useWatch({ control, name: 'items' });
-
-  const totalGeneral = React.useMemo(() => {
-    return items.reduce((acc, item) => {
-      const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
-      return acc + rowTotal;
-    }, 0);
-  }, [items]);
+  
+  React.useEffect(() => {
+    const totalInWords = numberToWords(totalGeneral) + ' PESOS M/CTE';
+    control.setValue('valorEnLetras', totalInWords.toUpperCase());
+  }, [totalGeneral, control]);
 
   return (
     <>
@@ -197,7 +194,7 @@ const TotalDisplay = () => {
         <FormItem>
           <FormLabel>Valor en letras:</FormLabel>
           <FormControl>
-            <Input {...field} value={(numberToWords(totalGeneral) + ' PESOS M/CTE').toUpperCase()} readOnly className="bg-muted font-semibold" />
+            <Input {...field} readOnly className="bg-muted font-semibold" />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -218,7 +215,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { control, handleSubmit, setValue, getValues, watch } = form;
+    const { control, handleSubmit, setValue, getValues } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -241,7 +238,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     );
 
     const liderOptions = useMemo(() => lideresDeProceso.map(l => ({ value: l.nombre, label: l.nombre })), []);
-    const superiorSeleccionado = watch('nombreSuperior');
+    const superiorSeleccionado = useWatch({ control, name: 'nombreSuperior' });
 
     useEffect(() => {
         if (superiorSeleccionado) {
@@ -252,6 +249,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             }
         }
     }, [superiorSeleccionado, setValue]);
+    
+    const items = useWatch({ control, name: 'items' });
+    const totalGeneral = React.useMemo(() => {
+        return items.reduce((acc, item) => {
+        const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+        return acc + rowTotal;
+        }, 0);
+    }, [items]);
 
     const handleSearchByCedula = async () => {
         const cedula = getValues('documentoIdentidad');
@@ -275,42 +280,25 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             handleSearchByCedula();
         }
     };
-
-    const handleCalculateTotals = useCallback(() => {
+    
+     const handleCalculateTotals = useCallback(() => {
         const items = getValues('items');
-        
         items.forEach((item, index) => {
             const { origen, destino, fechaSalida, fechaRetorno } = item;
-
             if (!origen || !destino || !fechaSalida || !fechaRetorno) return;
-
             const startDate = new Date(fechaSalida);
             const endDate = new Date(fechaRetorno);
-
             if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) return;
 
             const rates = getViaticoRates(destino, origen);
             const nights = differenceInCalendarDays(endDate, startDate);
-
-            let transporteIntermunicipal = (rates?.[2] ?? 0) / 2;
-            let transporteUrbano = 0;
-            let alimentacion = 0;
-            let viaticoPernoctado = 0;
-            let viaticosSinPernoctar = 0;
+            const days = nights + 1;
             
-            // Pernoctado, transporte urbano y alimentación se calculan si hay noches
-            if (nights > 0) {
-                const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                const alimentacionRate = alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                transporteUrbano = transporteUrbanoRate * nights;
-                alimentacion = alimentacionRate * nights;
-                viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-            }
-
-            // Viatico sin pernoctar solo en el primer tramo si dura 2+ días
-            if (index === 0 && nights >= 2) {
-                viaticosSinPernoctar = 30000;
-            }
+            let transporteIntermunicipal = (rates?.[2] ?? 0) / 2;
+            let transporteUrbano = (transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0) * days;
+            let alimentacion = (alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0) * days;
+            let viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+            let viaticosSinPernoctar = (index === 0 && days >= 2) ? 30000 : 0;
 
             setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
@@ -318,7 +306,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
         });
-
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
     }, [getValues, setValue, toast]);
 
@@ -416,7 +403,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                                 <Button type="button" onClick={handleCalculateTotals} className="flex-1"><Calculator className="mr-2 h-4 w-4" /> Calcular Totales</Button>
                             </div>
                         )}
-                        <TotalDisplay />
+                        <TotalDisplay totalGeneral={totalGeneral} />
                     </CardContent>
                 </Card>
 
