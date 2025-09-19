@@ -344,7 +344,7 @@ export const viaticosData = [
   // BOLIVAR SUR
   { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
   { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "ALTO DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "ALTOS DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "MOMPOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 70000] },
   { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "RIO VIEJO", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
@@ -478,38 +478,43 @@ const mainHubs = Object.keys(cityMap);
 export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
     const aUpper = municipioA?.trim().toUpperCase();
     const bUpper = municipioB?.trim().toUpperCase();
+
     if (!aUpper || !bUpper) return null;
 
     let origen: string, destino: string;
-    
-    // Determine which is the hub and which is the destination
-    if (mainHubs.includes(aUpper)) {
-        origen = aUpper;
-        destino = bUpper;
-    } else if (mainHubs.includes(bUpper)) {
-        origen = bUpper;
-        destino = aUpper;
-    } else {
-        // If neither is a main hub, we can't determine the rate from the current data structure.
-        return null;
-    }
-    
-    const originHubKey = cityMap[origen];
-    if (!originHubKey) {
-        return null; // Should not happen if logic above is correct
-    }
+    let rates: RateTuple | undefined;
 
-    const entry = viaticosData.find(item => item.municipio.toUpperCase() === destino);
-    if (!entry) {
-        return null;
+    // Direct route check: Is one a hub and the other a destination?
+    for (const hub of mainHubs) {
+        const hubKey = cityMap[hub];
+        if (aUpper === hub) {
+            const entry = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+            if (entry && entry[hubKey]) {
+                rates = entry[hubKey as keyof typeof entry] as unknown as RateTuple;
+                if (rates && rates.length > 0) return [rates[0], rates[1], rates[2]];
+            }
+        }
+        if (bUpper === hub) {
+            const entry = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+             if (entry && entry[hubKey]) {
+                rates = entry[hubKey as keyof typeof entry] as unknown as RateTuple;
+                if (rates && rates.length > 0) return [rates[0], rates[1], rates[2]];
+            }
+        }
     }
     
-    const rates = entry[originHubKey as keyof typeof entry] as unknown as RateTuple | undefined;
-
-    if (Array.isArray(rates) && rates.length > 0) {
-        return [rates[0], rates[1], rates[2]];
+    // If no direct route, try to find a path through Magangué (as a common intermediate hub)
+    const hubForA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper)?.magangue;
+    const hubForB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper)?.magangue;
+    
+    if(hubForA && hubForB){
+        const totalPernoctado = (hubForA[0] || 0) + (hubForB[0] || 0);
+        const totalSinPernoctar = (hubForA[1] || 0) + (hubForB[1] || 0);
+        const totalTransporte = (hubForA[2] || 0) + (hubForB[2] || 0);
+        return [totalPernoctado, totalSinPernoctar, totalTransporte];
     }
-
+    
+    // Fallback or more complex routing logic could be added here
     return null;
 }
 

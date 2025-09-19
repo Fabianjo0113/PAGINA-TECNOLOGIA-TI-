@@ -286,49 +286,48 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-   const handleCalculateTotals = useCallback(() => {
-    const currentItems = getValues('items');
-    currentItems.forEach((item, index) => {
-        const { origen, destino, fechaSalida, fechaRetorno } = item;
+    const handleCalculateTotals = useCallback(() => {
+        const currentItems = getValues('items');
+        currentItems.forEach((item, index) => {
+            const { origen, destino, fechaSalida, fechaRetorno } = item;
 
-        if (!origen || !destino || !fechaSalida || !fechaRetorno) {
-            toast({ title: `Datos incompletos en Tramo #${index + 1}`, description: "Asegúrate de que el tramo tenga origen, destino y fechas.", variant: "destructive" });
-            return;
-        }
+            if (!origen || !destino || !fechaSalida || !fechaRetorno) {
+                toast({ title: `Datos incompletos en Tramo #${index + 1}`, description: "Asegúrate de que el tramo tenga origen, destino y fechas.", variant: "destructive" });
+                return;
+            }
 
-        const startDate = new Date(fechaSalida);
-        const endDate = new Date(fechaRetorno);
+            const startDate = new Date(fechaSalida);
+            const endDate = new Date(fechaRetorno);
 
-        if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
-            toast({ title: `Fechas inválidas en Tramo #${index + 1}`, description: "La fecha de retorno no puede ser anterior a la de salida.", variant: "destructive" });
-            return;
-        }
+            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
+                toast({ title: `Fechas inválidas en Tramo #${index + 1}`, description: "La fecha de retorno no puede ser anterior a la de salida.", variant: "destructive" });
+                return;
+            }
 
-        const nights = differenceInCalendarDays(endDate, startDate);
-        const days = Math.max(1, nights); // Si es el mismo día, cuenta como 1 día de gastos
+            const days = differenceInCalendarDays(endDate, startDate) + 1;
+            const nights = Math.max(0, days - 1);
+            
+            const rates = getViaticoRates(origen, destino);
 
-        const rates = getViaticoRates(origen, destino);
+            const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
+                const upperCiudad = ciudad.toUpperCase();
+                return data.find(d => d.ciudad.toUpperCase() === upperCiudad)?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+            };
 
-        const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
-            return data.find(d => d.ciudad.toUpperCase() === ciudad.toUpperCase())?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-        };
-        
-        const transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
-        const viaticoPernoctado = nights > 0 ? (rates?.[0] ?? 0) * nights : 0;
-        const transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
-        const alimentacion = getDailyRate(alimentacionData, destino) * days;
-        
-        // Viáticos sin pernoctar es siempre 0
-        const viaticosSinPernoctar = 0;
-
-        setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
-        setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
-        setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
-        setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
-    });
-    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast]);
+            const transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
+            const viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+            const transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
+            const alimentacion = getDailyRate(alimentacionData, destino) * days;
+            const viaticosSinPernoctar = 0; // Always zero based on new rule
+            
+            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
+        });
+        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+    }, [getValues, setValue, toast]);
 
 
     const handleFormSubmit = (data: ViaticosData) => {
@@ -449,5 +448,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
