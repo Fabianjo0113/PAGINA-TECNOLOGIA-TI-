@@ -490,35 +490,36 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
         return null;
     };
     
-    // --- 1. Direct Route Check ---
+    // --- 1. Direct Route Check (A to B) ---
     const hubKeyA = cityMap[aUpper];
     if (hubKeyA) {
         const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
         if (entryB) {
             const rates = getRatesFromEntry(entryB, hubKeyA);
-            if (rates) return rates;
+            if (rates && rates[2] !== undefined) return rates;
         }
     }
 
+    // --- 2. Direct Route Check (B to A) ---
     const hubKeyB = cityMap[bUpper];
     if (hubKeyB) {
         const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
         if (entryA) {
             const rates = getRatesFromEntry(entryA, hubKeyB);
-            if (rates) return rates;
+            if (rates && rates[2] !== undefined) return rates;
         }
     }
-
-    // --- 2. Indirect Route through Magangué (if no direct route) ---
-    const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
-    const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
     
-    if (entryA?.magangue && entryB?.magangue) {
-        // Corrected logic: Use destination's rates and sum of transport
-        const pernoctadoDestino = entryB.magangue[0];
-        const sinPernoctarDestino = entryB.magangue[1];
-        // The base transport rate should be the sum of both legs of the journey
-        const transporteTotal = (entryA.magangue[2] || 0) + (entryB.magangue[2] || 0);
+    // --- 3. Indirect Route through Magangué (if no direct route) ---
+    const entryA_magangue = viaticosData.find(item => item.municipio.toUpperCase() === aUpper)?.magangue;
+    const entryB_magangue = viaticosData.find(item => item.municipio.toUpperCase() === bUpper)?.magangue;
+
+    if (entryA_magangue && entryA_magangue[2] !== undefined && entryB_magangue && entryB_magangue[2] !== undefined) {
+        // Use destination's per-diem rates
+        const pernoctadoDestino = entryB_magangue[0];
+        const sinPernoctarDestino = entryB_magangue[1];
+        // Sum the transport costs of both legs
+        const transporteTotal = (entryA_magangue[2] || 0) + (entryB_magangue[2] || 0);
 
         return [pernoctadoDestino, sinPernoctarDestino, transporteTotal];
     }
@@ -538,3 +539,4 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
+
