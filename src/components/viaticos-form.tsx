@@ -17,7 +17,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -28,7 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFoo
 import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import { viaticosData } from '@/lib/viaticos-data';
+
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -328,18 +328,11 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const dailyRateTransporteUrbano = getDailyRate(transporteUrbanoData, destino);
             const dailyRateAlimentacion = getDailyRate(alimentacionData, destino);
     
-            // Apply business rules
-            const transporteIntermunicipal = (transporteRate || 0) * 0.5; // Always 50%
-            const viaticoPernoctado = (pernoctadoRate || 0) * noches;
-            const transporteUrbano = dailyRateTransporteUrbano * noches;
-            const alimentacion = dailyRateAlimentacion * noches;
-            const viaticosSinPernoctar = 0; // Always 0 as per last rule
-
-            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
+            setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) * 0.5, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * noches, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * noches, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true }); // Siempre 0
         });
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
     }, [getValues, setValue, toast]);
