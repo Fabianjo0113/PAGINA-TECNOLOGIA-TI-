@@ -33,7 +33,7 @@ import Image from 'next/image';
 import { auth } from '@/lib/firebase';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import type { User } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
