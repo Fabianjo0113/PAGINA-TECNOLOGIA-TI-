@@ -101,9 +101,9 @@ export const ActaDataSchema = z.object({
   observaciones: z.string().trim().optional().default(''),
   
   firmaRecibiNombre: z.string().trim().optional().default(''),
-  firmaRecibiFirma: z.string().trim().optional().default(''), 
+  firmaRecibiFirma: z.string().min(1, 'La firma de quien recibe es obligatoria.').optional().default(''), 
   firmaEntregaNombre: z.string().trim().optional().default(''),
-  firmaEntregaFirma: z.string().trim().optional().default(''),
+  firmaEntregaFirma: z.string().min(1, 'La firma de quien entrega es obligatoria.').optional().default(''),
   
   encuestaCompletada: z.boolean().optional().default(false),
 });
@@ -316,7 +316,7 @@ export const ViaticosDataSchema = z.object({
   firmaAutorizaNombre: z.string().optional().default(''),
   firmaAutorizaFirma: z.string().optional().default(''),
   
-  status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Pagado']).optional().default('Pendiente'),
+  status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Pagado']).default('Pendiente'),
   rejectionReason: z.string().optional(),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
@@ -519,4 +519,5 @@ export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
   
     
+
 

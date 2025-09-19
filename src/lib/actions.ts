@@ -1575,6 +1575,7 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
 
     revalidatePath('/financiera/viaticos/historial');
     revalidatePath(`/financiera/viaticos/${newViaticoId}`);
+    revalidatePath('/financiera/viaticos/gestion');
     return { id: newViaticoId, consecutivoPlaceholder };
 
   } catch (error: any) {
@@ -1690,6 +1691,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
