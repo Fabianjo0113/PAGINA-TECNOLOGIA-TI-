@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -180,6 +180,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
 const TotalDisplay = () => {
   const { control, setValue } = useFormContext<ViaticosData>();
   const items = useWatch({ control, name: 'items' });
+  
   const totalGeneral = React.useMemo(() => {
     if (!items || !Array.isArray(items)) return 0;
     return items.reduce((acc, item) => {
@@ -227,7 +228,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
     });
 
-    const { control, setValue, getValues } = form;
+    const { control, setValue, getValues, watch, handleSubmit } = form;
     const { fields, append, remove } = useFieldArray({ control, name: "items" });
     
     const { toast } = useToast();
@@ -250,7 +251,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     );
 
     const liderOptions = useMemo(() => lideresDeProceso.map(l => ({ value: l.nombre, label: l.nombre })), []);
-    const superiorSeleccionado = useWatch({control, name: 'nombreSuperior'});
+    const superiorSeleccionado = watch('nombreSuperior');
 
     useEffect(() => {
         if (superiorSeleccionado) {
@@ -285,47 +286,49 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-    const handleCalculateTotals = useCallback(() => {
-      const items = getValues('items');
-      items.forEach((item, index) => {
-          const { origen, destino, fechaSalida, fechaRetorno } = getValues(`items.${index}`);
+   const handleCalculateTotals = useCallback(() => {
+    const currentItems = getValues('items');
+    currentItems.forEach((item, index) => {
+        const { origen, destino, fechaSalida, fechaRetorno } = item;
 
-          if (!origen || !destino || !fechaSalida || !fechaRetorno) {
-              toast({ title: "Datos incompletos", description: `Asegúrate de que el tramo #${index + 1} tenga origen, destino y fechas.`, variant: "destructive" });
-              return;
-          }
+        if (!origen || !destino || !fechaSalida || !fechaRetorno) {
+            toast({ title: `Datos incompletos en Tramo #${index + 1}`, description: "Asegúrate de que el tramo tenga origen, destino y fechas.", variant: "destructive" });
+            return;
+        }
 
-          const startDate = new Date(fechaSalida);
-          const endDate = new Date(fechaRetorno);
+        const startDate = new Date(fechaSalida);
+        const endDate = new Date(fechaRetorno);
 
-          if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
-              toast({ title: "Fechas inválidas", description: `Revisa las fechas para el tramo #${index + 1}.`, variant: "destructive" });
-              return;
-          }
+        if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
+            toast({ title: `Fechas inválidas en Tramo #${index + 1}`, description: "La fecha de retorno no puede ser anterior a la de salida.", variant: "destructive" });
+            return;
+        }
 
-          const nights = differenceInCalendarDays(endDate, startDate);
-          const days = Math.max(1, nights + 1); // A trip of 0 nights is 1 day.
-          
-          const rates = getViaticoRates(origen, destino);
+        const nights = differenceInCalendarDays(endDate, startDate);
+        const days = Math.max(1, nights); // Si es el mismo día, cuenta como 1 día de gastos
 
-          const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
-              return data.find(d => d.ciudad.toUpperCase() === ciudad.toUpperCase())?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-          };
+        const rates = getViaticoRates(origen, destino);
 
-          const transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
-          const viaticoPernoctado = nights > 0 ? (rates?.[0] ?? 0) * nights : 0;
-          const transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
-          const alimentacion = getDailyRate(alimentacionData, destino) * days;
-          const viaticosSinPernoctar = 0; // Always 0 as per last request
+        const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
+            return data.find(d => d.ciudad.toUpperCase() === ciudad.toUpperCase())?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+        };
+        
+        const transporteIntermunicipal = (rates?.[2] ?? 0) * 0.5;
+        const viaticoPernoctado = nights > 0 ? (rates?.[0] ?? 0) * nights : 0;
+        const transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
+        const alimentacion = getDailyRate(alimentacionData, destino) * days;
+        
+        // Viáticos sin pernoctar es siempre 0
+        const viaticosSinPernoctar = 0;
 
-          setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
-          setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
-          setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
-          setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
-          setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
-      });
-      toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-  }, [getValues, setValue, toast]);
+        setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
+        setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
+        setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
+        setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
+        setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
+    });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+}, [getValues, setValue, toast]);
 
 
     const handleFormSubmit = (data: ViaticosData) => {
@@ -361,7 +364,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
                 
                 <Card>
                     <CardHeader>
