@@ -1,6 +1,5 @@
 import { getViatico } from '@/lib/actions';
 import { notFound } from 'next/navigation';
-import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
@@ -15,16 +14,6 @@ interface ViaticoDetailPageProps {
   };
 }
 
-const formatCurrency = (value: number | undefined | null) => {
-  if (value === undefined || value === null) return '$ 0';
-  return new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
-};
-
 export default async function ViaticoDetailPage({ params }: ViaticoDetailPageProps) {
   const viatico = await getViatico(params.id);
 
@@ -32,45 +21,29 @@ export default async function ViaticoDetailPage({ params }: ViaticoDetailPagePro
     notFound();
   }
 
-  // Ensure all date fields are converted to ISO strings to be serializable
-  const serializableViatico = {
-    ...viatico,
-    fecha: viatico.fecha ? new Date(viatico.fecha).toISOString() : undefined,
-    fechaCreacion: viatico.fechaCreacion ? new Date(viatico.fechaCreacion).toISOString() : undefined,
-    items: (viatico.items || []).map(item => ({
-      ...item,
-      fechaSalida: item.fechaSalida ? new Date(item.fechaSalida).toISOString() : undefined,
-      fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno).toISOString() : undefined,
-    }))
-  } as ViaticosData & { id: string };
-
-  const total = (viatico.items || []).reduce((acc, item) => {
-      return acc + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
-  }, 0);
+  // All date fields are already converted to strings in the action, so it's serializable.
+  const serializableViatico = viatico as unknown as ViaticosData & { id: string };
 
   return (
     <div className="space-y-6">
-      <ViaticoDetailHeader viatico={viatico} />
+      <ViaticoDetailHeader viatico={serializableViatico} />
       
-      {viatico.status === 'Rechazado' && viatico.rejectionReason && (
+      {serializableViatico.status === 'Rechazado' && serializableViatico.rejectionReason && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Motivo del Rechazo</AlertTitle>
           <AlertDescription>
-            {viatico.rejectionReason}
+            {serializableViatico.rejectionReason}
           </AlertDescription>
         </Alert>
       )}
 
-       <Card>
-        <CardHeader>
-          <CardTitle>Resumen Financiero</CardTitle>
-        </CardHeader>
-        <CardContent>
-           <p className="text-2xl font-bold">{formatCurrency(total)}</p>
-           <p className="text-sm text-muted-foreground">{viatico.valorEnLetras}</p>
-        </CardContent>
-      </Card>
+       <div className="print-only">
+          <ViaticosPreview data={serializableViatico} />
+       </div>
+       <div className="no-print">
+          <ViaticosPreview data={serializableViatico} />
+       </div>
     </div>
   );
 }
