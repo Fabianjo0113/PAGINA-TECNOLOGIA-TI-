@@ -145,8 +145,36 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                         />
                     )}
                 />
-                 <FormField control={control} name={`items.${index}.origen`} render={({ field }) => <FormItem><FormLabel>Origen</FormLabel><Combobox options={allLocationsOptions} {...field} disabled={readOnly} /></FormItem>}/>
-                 <FormField control={control} name={`items.${index}.destino`} render={({ field }) => <FormItem><FormLabel>Destino</FormLabel><Combobox options={allLocationsOptions} {...field} disabled={readOnly} /></FormItem>}/>
+                 <FormField
+                  control={control}
+                  name={`items.${index}.origen`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Origen</FormLabel>
+                      <Combobox
+                        options={allLocationsOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={readOnly}
+                      />
+                    </FormItem>
+                  )}
+                />
+                 <FormField
+                  control={control}
+                  name={`items.${index}.destino`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Destino</FormLabel>
+                      <Combobox
+                        options={allLocationsOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={readOnly}
+                      />
+                    </FormItem>
+                  )}
+                />
             </div>
             <div className="space-y-2">
                  <h5 className="font-medium text-sm">Costos del Tramo</h5>
