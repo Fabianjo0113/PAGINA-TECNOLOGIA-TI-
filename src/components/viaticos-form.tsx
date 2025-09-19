@@ -10,24 +10,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator, Building } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, type CityKey } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter as TableFoot } from "@/components/ui/table";
 import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from './ui/scroll-area';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -218,6 +219,75 @@ const TotalDisplay = () => {
   );
 };
 
+const RateTable = () => {
+    const hubCities: { key: CityKey; name: string }[] = [
+        { key: 'cartagena', name: 'Cartagena' },
+        { key: 'barranquilla', name: 'Barranquilla' },
+        { key: 'santaMarta', name: 'Santa Marta' },
+        { key: 'monteria', name: 'Montería' },
+        { key: 'sincelejo', name: 'Sincelejo' },
+        { key: 'elCarmen', name: 'El Carmen' },
+        { key: 'magangue', name: 'Magangué' },
+    ];
+
+    const groupedData = allViaticosData.reduce((acc, item) => {
+        const section = item.section || 'INDEFINIDO';
+        if (!acc[section]) {
+            acc[section] = [];
+        }
+        acc[section].push(item);
+        return acc;
+    }, {} as Record<string, typeof allViaticosData>);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Tabla de Tarifas de Viáticos</CardTitle>
+                <CardDescription>Consulta los valores base para los cálculos automáticos.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ScrollArea className="h-[400px] border rounded-md">
+                    <Table>
+                        <TableHeader className="sticky top-0 bg-background z-10">
+                            <TableRow>
+                                <TableHead className="w-[200px]">Municipio Destino</TableHead>
+                                {hubCities.map(hub => (
+                                    <TableHead key={hub.key} className="text-center">Desde {hub.name}</TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {Object.entries(groupedData).map(([section, items]) => (
+                                <React.Fragment key={section}>
+                                    <TableRow className="bg-muted/50">
+                                        <TableCell colSpan={hubCities.length + 1} className="font-semibold text-primary">{section}</TableCell>
+                                    </TableRow>
+                                    {items.map(item => (
+                                        <TableRow key={item.municipio}>
+                                            <TableCell className="font-medium">{item.municipio}</TableCell>
+                                            {hubCities.map(hub => {
+                                                const rates = (item as any)[hub.key];
+                                                const displayValue = rates && Array.isArray(rates) && rates.length > 0 ? (
+                                                    <div className="text-xs space-y-0.5">
+                                                        <p>T: {formatCurrency(rates[2])}</p>
+                                                        <p>P: {formatCurrency(rates[0])}</p>
+                                                        <p>S/P: {formatCurrency(rates[1])}</p>
+                                                    </div>
+                                                ) : <span className="text-muted-foreground">-</span>;
+                                                return <TableCell key={`${item.municipio}-${hub.key}`} className="text-center">{displayValue}</TableCell>;
+                                            })}
+                                        </TableRow>
+                                    ))}
+                                </React.Fragment>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </ScrollArea>
+            </CardContent>
+        </Card>
+    );
+};
+
 
 export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly }: {
     initialData?: Partial<ViaticosData>;
@@ -240,7 +310,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const allLocationsOptions = useMemo(() => {
-        const uniqueMunicipios = [...new Set(viaticosData.map(item => item.municipio.toUpperCase()))].sort();
+        const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
     }, []);
     
@@ -310,11 +380,11 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             
             const dias = differenceInCalendarDays(endDate, startDate) + 1;
             const noches = dias > 0 ? dias - 1 : 0;
-    
-            const isReturnToMagangue = destino.toUpperCase() === 'MAGANGUE' && index > 0;
-    
-            if (isReturnToMagangue) {
-                const rates = getViaticoRates(destino, origen);
+            
+            const isReturnToMagangue = destino.toUpperCase() === 'MAGANGUE' && origen.toUpperCase() !== 'MAGANGUE';
+
+            if (isReturnToMagangue && dias === 1) { // Same day return trip
+                const rates = getViaticoRates(origen, destino);
                 setValue(`items.${index}.transporteIntermunicipal`, (rates?.[2] || 0) / 2, { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -332,8 +402,8 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
                 setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * noches, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * noches, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * (dias - 1), { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * (dias - 1), { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
             }
         });
@@ -424,6 +494,20 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                         <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
                     </CardContent>
                 </Card>
+
+                <Accordion type="single" collapsible>
+                  <AccordionItem value="item-1">
+                    <AccordionTrigger>
+                      <div className='flex items-center gap-2'>
+                        <Building className="h-5 w-5 text-primary"/>
+                        <span className="text-lg font-semibold">Consultar Tarifas de Viáticos</span>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="pt-4">
+                      <RateTable />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
                 
                  <Card>
                     <CardHeader>
