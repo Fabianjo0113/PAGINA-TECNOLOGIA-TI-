@@ -51,39 +51,32 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
 
   return (
     <div className="bg-white rounded-xl shadow-md relative overflow-hidden border border-gray-300">
-        <div className="flex justify-center items-center border-b border-gray-400">
+        <div className="relative">
             <Image 
-                src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" 
+                src="https://i.ibb.co/hRmNq6qD/Imagen4.png" 
                 alt="Encabezado Viáticos" 
                 width={1200}
                 height={137}
                 className="w-full object-contain"
             />
+            <div className="absolute top-[55%] right-[28%] text-xs font-bold">
+                 {data.fecha ? format(new Date(data.fecha), 'dd/MM/yyyy') : ''}
+            </div>
         </div>
         <div className="p-4 space-y-2">
             <Table className="w-full border border-gray-400">
-              <TableHeader>
-                <TableRow>
-                  <TableHead colSpan={4} className="text-center font-bold text-base p-1 bg-gray-100">FORMATO DE VIATICOS Y TRANSPORTE</TableHead>
-                </TableRow>
-              </TableHeader>
               <TableBody className="text-xs">
-                <TableRow>
-                  <TableCell className="font-semibold p-1 border border-gray-400">REGIONAL:</TableCell>
-                  <TableCell className="p-1 border border-gray-400">{data.regional}</TableCell>
-                  <TableCell className="font-semibold p-1 border border-gray-400">CIUDAD/MUNICIPIO:</TableCell>
-                  <TableCell className="p-1 border border-gray-400">{data.ciudadMunicipio}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-semibold p-1 border border-gray-400">FECHA:</TableCell>
-                  <TableCell colSpan={3} className="p-1 border border-gray-400">{data.fecha ? format(new Date(data.fecha), 'PPP', { locale: es }) : ''}</TableCell>
-                </TableRow>
+                 <TableRow>
+                    <TableCell className="font-semibold p-1 border border-gray-400 w-1/6">REGIONAL:</TableCell>
+                    <TableCell className="p-1 border border-gray-400 w-1/3">{data.regional}</TableCell>
+                    <TableCell className="font-semibold p-1 border border-gray-400 w-1/6">CIUDAD/MUNICIPIO:</TableCell>
+                    <TableCell className="p-1 border border-gray-400 w-1/3">{data.ciudadMunicipio}</TableCell>
+                 </TableRow>
                  <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Nombre del Trabajador:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.nombreTrabajador}</TableCell></TableRow>
                  <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Documento de Identidad:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.documentoIdentidad}</TableCell></TableRow>
                  <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Cargo:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.cargo}</TableCell></TableRow>
                  <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Dependencia/área:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.dependencia}</TableCell></TableRow>
                  <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Nombre superior inmediato:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.nombreSuperior}</TableCell></TableRow>
-                 <TableRow><TableCell className="font-semibold p-1 border border-gray-400">Cargo del Superior:</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400">{data.cargoSuperior}</TableCell></TableRow>
                  <TableRow><TableCell className="font-semibold align-top p-1 border border-gray-400">Descripcion</TableCell><TableCell colSpan={3} className="p-1 border border-gray-400 min-h-[50px] whitespace-pre-wrap">{data.descripcion}</TableCell></TableRow>
               </TableBody>
             </Table>
@@ -94,12 +87,12 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                         <TableRow className="bg-gray-100 [&_th]:p-1 [&_th]:border-r [&_th]:border-gray-400 [&_th:last-child]:border-r-0 text-center font-semibold">
                             <TableHead>Fecha de salida</TableHead>
                             <TableHead>Fecha de retorno</TableHead>
-                            <TableHead>Origen</TableHead>
-                            <TableHead>Destino</TableHead>
-                            <TableHead>T. Interm.</TableHead>
-                            <TableHead>T. Urbano</TableHead>
-                            <TableHead>V. Pernoctado</TableHead>
-                            <TableHead>V. sin Pernoctar</TableHead>
+                            <TableHead>Ciudad/Municipio Origen</TableHead>
+                            <TableHead>Ciudad/Municipio Destino</TableHead>
+                            <TableHead>Transporte Intermunicipal</TableHead>
+                            <TableHead>Transporte Urbano</TableHead>
+                            <TableHead>Viatico Pernoctado</TableHead>
+                            <TableHead>Viaticos sin Pernoctar</TableHead>
                             <TableHead>Alimentación</TableHead>
                             <TableHead>Total</TableHead>
                         </TableRow>
@@ -142,38 +135,32 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 text-xs">
-                <div className="border border-gray-400 rounded-md p-2 space-y-2 min-h-[150px]">
-                    {data.firmaSolicitanteFirma ? (
-                         <div className="flex items-center justify-center h-[100px] w-full rounded-md">
-                            <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={200} height={100} className="object-contain" />
+                <div className="border-t-2 border-black min-h-[100px] flex flex-col justify-between">
+                     {data.firmaSolicitanteFirma ? (
+                         <div className="flex items-center justify-center h-[70px] w-full">
+                            <Image src={data.firmaSolicitanteFirma} alt="Firma Solicitante" width={150} height={70} className="object-contain" />
                          </div>
-                    ) : <div className="h-[100px] w-full rounded-md"></div>}
-                    <div className="border-t border-gray-400 pt-1">
-                      <p className="font-semibold">Nombre y Firma Solicitante:</p>
-                      <p>{data.firmaSolicitanteNombre}</p>
-                    </div>
+                    ) : <div className="h-[70px] w-full"></div>}
+                    <p className="font-semibold text-center">{data.firmaSolicitanteNombre}</p>
+                    <p className="font-semibold text-center">Nombre y Firma Solicitante</p>
                 </div>
-                <div className="border border-gray-400 rounded-md p-2 space-y-2 min-h-[150px]">
+                <div className="border-t-2 border-black min-h-[100px] flex flex-col justify-between">
                     {data.firmaAutorizaFirma ? (
-                         <div className="flex items-center justify-center h-[100px] w-full rounded-md">
-                           <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={200} height={100} className="object-contain" />
+                         <div className="flex items-center justify-center h-[70px] w-full">
+                           <Image src={data.firmaAutorizaFirma} alt="Firma Autoriza" width={150} height={70} className="object-contain" />
                          </div>
-                    ) : <div className="h-[100px] w-full rounded-md"></div>}
-                    <div className="border-t border-gray-400 pt-1">
-                      <p className="font-semibold">Nombre y Firma de quien autoriza:</p>
-                      <p>{data.firmaAutorizaNombre}</p>
-                    </div>
+                    ) : <div className="h-[70px] w-full"></div>}
+                    <p className="font-semibold text-center">{data.firmaAutorizaNombre}</p>
+                    <p className="font-semibold text-center">Nombre y Firma de quien autoriza</p>
                 </div>
             </div>
+             <div className="flex justify-between items-center text-xs mt-2">
+                <span>FOR-ADM-03 Versión 03 Aprobado 2022-05-13</span>
+                <span>Aprobó: Junta Directiva</span>
+            </div>
         </div>
-        <div className="flex justify-center items-center border-t border-gray-400">
-          <Image 
-            src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" 
-            alt="Pie de página" 
-            width={1200}
-            height={60}
-            className="w-full object-contain"
-          />
+         <div className="absolute top-1/2 -right-6 -translate-y-1/2 transform rotate-90 origin-center">
+            <span className="text-sm font-bold text-gray-400 tracking-wider">VIGILADO Supersalud</span>
         </div>
     </div>
   );
