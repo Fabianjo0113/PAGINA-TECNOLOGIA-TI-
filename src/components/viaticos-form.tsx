@@ -289,63 +289,54 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-    const handleCalculateTotals = useCallback(() => {
-        const currentItems = getValues('items');
-        currentItems.forEach((item, index) => {
-            const { origen, destino, fechaSalida, fechaRetorno } = item;
-    
-            if (!origen || !destino || !fechaSalida || !fechaRetorno) {
-                toast({ title: `Datos incompletos en Tramo #${index + 1}`, description: "Asegúrate de que el tramo tenga origen, destino y fechas.", variant: "destructive" });
-                return;
-            }
-    
-            const startDate = new Date(fechaSalida);
-            const endDate = new Date(fechaRetorno);
-    
-            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
-                toast({ title: `Fechas inválidas en Tramo #${index + 1}`, description: "La fecha de retorno no puede ser anterior a la de salida.", variant: "destructive" });
-                return;
-            }
-    
-            const days = differenceInCalendarDays(endDate, startDate);
-            
-            const rates = getViaticoRates(destino, origen);
-            const transporteIntermunicipalRate = rates?.[2] ?? 0;
-            const viaticoPernoctadoRate = rates?.[0] ?? 0;
-            
-            const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
-                const upperCiudad = ciudad.toUpperCase();
-                return data.find(d => d.ciudad.toUpperCase() === upperCiudad)?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-            };
-            
-            const dailyRateTransporte = getDailyRate(transporteUrbanoData, destino);
-            const dailyRateAlimentacion = getDailyRate(alimentacionData, destino);
+const handleCalculateTotals = useCallback(() => {
+    const currentItems = getValues('items');
+    currentItems.forEach((item, index) => {
+        const { origen, destino, fechaSalida, fechaRetorno } = item;
 
-            // Regla General
-            let transporteIntermunicipal = transporteIntermunicipalRate * 0.5;
-            let viaticoPernoctado = viaticoPernoctadoRate * days;
-            let transporteUrbano = dailyRateTransporte * days;
-            let alimentacion = dailyRateAlimentacion * days;
-            let viaticosSinPernoctar = 0;
+        if (!origen || !destino || !fechaSalida || !fechaRetorno) {
+            toast({ title: `Datos incompletos en Tramo #${index + 1}`, description: "Asegúrate de que el tramo tenga origen, destino y fechas.", variant: "destructive" });
+            return;
+        }
 
-            // Regla especial para el último tramo (regreso)
-            if (index === currentItems.length - 1 && currentItems.length > 1) {
-                transporteIntermunicipal = transporteIntermunicipalRate * 0.5; // Siempre 50%
-                viaticosSinPernoctar = 30000;
-                viaticoPernoctado = 0;
-                transporteUrbano = 0;
-                alimentacion = 0;
-            }
-    
-            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
-            setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true }); 
-        });
-        toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-    }, [getValues, setValue, toast]);
-    
+        const startDate = new Date(fechaSalida);
+        const endDate = new Date(fechaRetorno);
+
+        if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
+            toast({ title: `Fechas inválidas en Tramo #${index + 1}`, description: "La fecha de retorno no puede ser anterior a la de salida.", variant: "destructive" });
+            return;
+        }
+
+        const days = differenceInCalendarDays(endDate, startDate) + 1;
+        const nights = days > 0 ? days - 1 : 0;
+
+        const rates = getViaticoRates(destino, origen);
+        const transporteIntermunicipalRate = rates?.[2] ?? 0;
+        const viaticoPernoctadoRate = rates?.[0] ?? 0;
+        
+        const getDailyRate = (data: { ciudad: string, valorDiario: number }[], ciudad: string) => {
+            const upperCiudad = ciudad.toUpperCase();
+            return data.find(d => d.ciudad.toUpperCase() === upperCiudad)?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+        };
+        
+        const dailyRateTransporte = getDailyRate(transporteUrbanoData, destino);
+        const dailyRateAlimentacion = getDailyRate(alimentacionData, destino);
+        
+        // Reglas unificadas para todos los tramos
+        const transporteIntermunicipal = transporteIntermunicipalRate * 0.5;
+        const viaticoPernoctado = viaticoPernoctadoRate * nights;
+        const transporteUrbano = dailyRateTransporte * nights;
+        const alimentacion = dailyRateAlimentacion * nights;
+        const viaticosSinPernoctar = 0; // Se mantiene en cero como solicitado
+
+        setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
+        setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
+        setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
+        setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
+        setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true }); 
+    });
+    toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+}, [getValues, setValue, toast]);
 
     const handleFormSubmit = (data: ViaticosData) => {
         if (!onSubmit) return;
