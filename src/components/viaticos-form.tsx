@@ -14,7 +14,7 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, differenceInCalendarDays, addDays } from 'date-fns';
+import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
@@ -56,29 +56,53 @@ const defaultFormValues: ViaticosData = {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
-    const { control, watch } = useFormContext<ViaticosData>();
-    const itemData = watch(`items.${index}`);
+    const { control, setValue, getValues } = useFormContext<ViaticosData>();
     
-    const DatePickerField = ({ value, onChange, label }: { value: Date | undefined; onChange: (date: Date | undefined) => void; label: string; }) => {
-      const [open, setOpen] = useState(false);
-      return (
-        <FormItem className="w-full">
-            <FormLabel>{label}</FormLabel>
-            <Popover open={!readOnly && open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild>
-                    <FormControl>
-                        <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground")}>
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {value ? format(new Date(value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                        </Button>
-                    </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={value} onSelect={(d) => { onChange(d); setOpen(false); }} initialFocus locale={es}/></PopoverContent>
-            </Popover>
-            <FormMessage />
-        </FormItem>
-      );
-    };
+    // Watch specific fields for this item
+    const itemData = useWatch({
+        control,
+        name: `items.${index}`,
+    });
+
+    useEffect(() => {
+        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
+
+        if (origen && destino && fechaSalida && fechaRetorno) {
+            const startDate = new Date(fechaSalida);
+            const endDate = new Date(fechaRetorno);
+            
+            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) return;
+
+            const rates = getViaticoRates(destino, origen);
+            const days = differenceInCalendarDays(endDate, startDate) + 1;
+            const nights = days > 0 ? days - 1 : 0;
+            
+            let transporteUrbano = 0;
+            let alimentacion = 0;
+            let viaticoPernoctado = 0;
+            let viaticosSinPernoctar = 0;
+            let transporteIntermunicipal = rates?.[2] ?? 0;
+
+            if (days >= 2) {
+                viaticosSinPernoctar = 30000;
+            }
+
+            if (nights > 0) { // More than 1 day trip
+                const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                
+                transporteUrbano = transporteUrbanoRate * nights;
+                alimentacion = alimentacionRate * nights;
+                viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+            }
+            
+            setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
+            setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
+        }
+    }, [itemData.origen, itemData.destino, itemData.fechaSalida, itemData.fechaRetorno, index, setValue]);
     
     const rowTotal = (Number(itemData?.transporteIntermunicipal) || 0) + 
                      (Number(itemData?.transporteUrbano) || 0) + 
@@ -96,26 +120,36 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
         <h4 className="font-semibold text-primary">Tramo #{index + 1}</h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
             <div className="space-y-4">
-                <Controller
+                 <FormField
                     control={control}
                     name={`items.${index}.fechaSalida`}
                     render={({ field }) => (
-                        <DatePickerField
-                            label="Fecha de Salida"
-                            value={field.value ? new Date(field.value) : undefined}
-                            onChange={(date) => field.onChange(date)}
-                        />
+                         <FormItem className="w-full">
+                            <FormLabel>Fecha de Salida</FormLabel>
+                            <Popover><PopoverTrigger asChild><FormControl>
+                                <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                                </Button>
+                            </FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
+                            <FormMessage />
+                        </FormItem>
                     )}
                 />
-                 <Controller
+                 <FormField
                     control={control}
                     name={`items.${index}.fechaRetorno`}
                     render={({ field }) => (
-                        <DatePickerField
-                            label="Fecha de Retorno"
-                            value={field.value ? new Date(field.value) : undefined}
-                            onChange={(date) => field.onChange(date)}
-                        />
+                         <FormItem className="w-full">
+                            <FormLabel>Fecha de Retorno</FormLabel>
+                            <Popover><PopoverTrigger asChild><FormControl>
+                                <Button disabled={readOnly} variant={"outline"} className={cn("w-full justify-start text-left font-normal", !field.value && "text-muted-foreground")}>
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                                </Button>
+                            </FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus locale={es}/></PopoverContent></Popover>
+                            <FormMessage />
+                        </FormItem>
                     )}
                 />
                  <FormField
@@ -133,7 +167,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                             <SelectContent>
                                 <ScrollArea className="h-[200px]">
                                 {allLocationsOptions.map(option => (
-                                    <SelectItem key={`${option.value}-origen`} value={option.value}>{option.label}</SelectItem>
+                                    <SelectItem key={`${option.value}-origen-${index}`} value={option.value}>{option.label}</SelectItem>
                                 ))}
                                 </ScrollArea>
                             </SelectContent>
@@ -157,7 +191,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                             <SelectContent>
                                 <ScrollArea className="h-[200px]">
                                 {allLocationsOptions.map(option => (
-                                    <SelectItem key={`${option.value}-destino`} value={option.value}>{option.label}</SelectItem>
+                                    <SelectItem key={`${option.value}-destino-${index}`} value={option.value}>{option.label}</SelectItem>
                                 ))}
                                 </ScrollArea>
                             </SelectContent>
@@ -218,6 +252,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     const liderOptions = useMemo(() => lideresDeProceso.map(l => ({ value: l.nombre, label: l.nombre })), []);
     const superiorSeleccionado = watch('nombreSuperior');
+    const items = watch('items');
 
     useEffect(() => {
         if (superiorSeleccionado) {
@@ -250,68 +285,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
       }
     }, [initialData, setValue]);
     
-    const items = watch('items');
-
    useEffect(() => {
-      const subscription = watch((value, { name }) => {
-        if (name && name.startsWith('items')) {
-            const changedIndexMatch = name.match(/items\.(\d+)\./);
-            if (changedIndexMatch) {
-              const index = parseInt(changedIndexMatch[1], 10);
-              const item = getValues(`items.${index}`);
-              
-              const { origen, destino, fechaSalida, fechaRetorno } = item;
-
-              if (origen && destino && fechaSalida && fechaRetorno) {
-                  const startDate = new Date(fechaSalida);
-                  const endDate = new Date(fechaRetorno);
-                  
-                  if (endDate < startDate) return; // Invalid date range
-
-                  const rates = getViaticoRates(destino, origen);
-                  const days = differenceInCalendarDays(endDate, startDate) + 1;
-                  const nights = days > 0 ? days - 1 : 0;
-                  
-                  const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                  const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-
-                  const newValues = {
-                      transporteIntermunicipal: rates?.[2] ?? 0,
-                      viaticoPernoctado: nights > 0 ? ((rates?.[0] ?? 0) * nights) : 0,
-                      transporteUrbano: nights > 0 ? (transporteUrbanoRate * nights) : 0,
-                      alimentacion: nights > 0 ? (alimentacionRate * nights) : 0,
-                      viaticosSinPernoctar: days >= 2 ? 30000 : 0
-                  };
-
-                  setValue(`items.${index}.transporteIntermunicipal`, newValues.transporteIntermunicipal);
-                  setValue(`items.${index}.viaticoPernoctado`, newValues.viaticoPernoctado);
-                  setValue(`items.${index}.transporteUrbano`, newValues.transporteUrbano);
-                  setValue(`items.${index}.alimentacion`, newValues.alimentacion);
-                  setValue(`items.${index}.viaticosSinPernoctar`, newValues.viaticosSinPernoctar);
-              }
-            }
-        }
-
-        // Recalculate total whenever items change
-        if(name?.startsWith('items')) {
-          const allItems = getValues('items');
-          const calculatedTotal = allItems.reduce((acc, item) => {
-            const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
-            return acc + rowTotal;
-          }, 0);
-          const totalInWords = numberToWords(calculatedTotal) + ' PESOS M/CTE';
-          setValue('valorEnLetras', totalInWords.toUpperCase());
-        }
-      });
-      return () => subscription.unsubscribe();
-  }, [watch, getValues, setValue]);
-
-    const totalGeneral = useMemo(() => {
-        return items.reduce((acc, item) => {
-            const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
-            return acc + rowTotal;
-        }, 0);
-    }, [items]);
+      const calculatedTotal = items.reduce((acc, item) => {
+          const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+          return acc + rowTotal;
+      }, 0);
+      const totalInWords = numberToWords(calculatedTotal) + ' PESOS M/CTE';
+      setValue('valorEnLetras', totalInWords.toUpperCase());
+  }, [items, setValue]);
 
     const handleSearchByCedula = async () => {
         const cedula = getValues('documentoIdentidad');
@@ -346,6 +327,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
         append({ fechaSalida: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 1) : new Date(), fechaRetorno: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 2) : addDays(new Date(), 1), origen: lastItem?.destino || '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 });
     };
+
+    const totalGeneral = useMemo(() => {
+        return items.reduce((acc, item) => {
+            const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+            return acc + rowTotal;
+        }, 0);
+    }, [items]);
     
     return (
         <FormProvider {...form}>
@@ -443,5 +431,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
