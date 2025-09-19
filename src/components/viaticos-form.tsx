@@ -269,24 +269,31 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             let alimentacion = 0;
             let viaticosSinPernoctar = 0;
             
-            // Regla del 50% para el transporte
-            if (transporteIntermunicipal > 0) {
-                transporteIntermunicipal = transporteIntermunicipal / 2;
-            }
-            
-            if (days >= 2) {
+             // Reglas de negocio específicas
+            if (index === 1) { // Lógica para el segundo tramo (regreso)
+                transporteIntermunicipal = (rates?.[2] ?? 0); // No se divide
                 viaticosSinPernoctar = 30000;
-            }
-
-            // Calculos para pernoctado si el viaje es de más de un día
-            if (days > 1) {
-                const nights = days - 1;
-                const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                viaticoPernoctado = 0;
+                transporteUrbano = 0;
+                alimentacion = 0;
+            } else { // Lógica para el primer tramo y subsiguientes (si los hubiera)
+                if (transporteIntermunicipal > 0) {
+                    transporteIntermunicipal = transporteIntermunicipal / 2;
+                }
                 
-                transporteUrbano = transporteUrbanoRate * nights;
-                alimentacion = alimentacionRate * nights;
-                viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+                if (days >= 2) {
+                    viaticosSinPernoctar = 30000;
+                }
+                
+                if (days > 1) {
+                    const nights = days - 1;
+                    const transporteUrbanoRate = transporteUrbanoData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                    const alimentacionRate = alimentacionData.find(d => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                    
+                    transporteUrbano = transporteUrbanoRate * nights;
+                    alimentacion = alimentacionRate * nights;
+                    viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+                }
             }
 
             const updatedItem = {
@@ -440,5 +447,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
