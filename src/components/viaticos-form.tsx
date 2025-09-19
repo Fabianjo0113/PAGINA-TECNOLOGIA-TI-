@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, viaticosData, transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, viaticosData, alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -56,9 +56,33 @@ const defaultFormValues: ViaticosData = {
 };
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
-    const { control, watch } = useFormContext<ViaticosData>();
+    const { control, watch, setValue } = useFormContext<ViaticosData>();
     
     const itemData = watch(`items.${index}`);
+    
+    useEffect(() => {
+        const { origen, destino, fechaSalida, fechaRetorno } = itemData;
+        if (origen && destino && fechaSalida && fechaRetorno) {
+            const startDate = new Date(fechaSalida);
+            const endDate = new Date(fechaRetorno);
+
+            if (endDate >= startDate) {
+                const rates = getViaticoRates(destino, origen);
+                const days = differenceInCalendarDays(endDate, startDate) + 1;
+                const nights = days > 0 ? days - 1 : 0;
+                
+                const transporteUrbanoRate = transporteUrbanoData.find((d) => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find((d) => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                const alimentacionRate = alimentacionData.find((d) => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find((d) => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+                
+                setValue(`items.${index}.transporteIntermunicipal`, rates?.[2] ?? 0, { shouldDirty: true });
+                setValue(`items.${index}.viaticosSinPernoctar`, days === 1 ? rates?.[1] ?? 0 : 0, { shouldDirty: true });
+                setValue(`items.${index}.viaticoPernoctado`, days > 1 ? (rates?.[0] ?? 0) * nights : 0, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, days > 1 ? transporteUrbanoRate * (days - 1) : 0, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, days > 1 ? alimentacionRate * (days - 1) : 0, { shouldDirty: true });
+            }
+        }
+    }, [itemData.origen, itemData.destino, itemData.fechaSalida, itemData.fechaRetorno, index, setValue]);
+
     
     const DatePickerField = ({ value, onChange, label }: { value: Date | undefined; onChange: (date: Date | undefined) => void; label: string; }) => {
       const [open, setOpen] = useState(false);
@@ -253,33 +277,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
     const items = watch('items');
     
-    useEffect(() => {
-        if (readOnly) return;
-        
-        items.forEach((item, index) => {
-            const { origen, destino, fechaSalida, fechaRetorno } = item;
-            if (origen && destino && fechaSalida && fechaRetorno) {
-                const startDate = new Date(fechaSalida);
-                const endDate = new Date(fechaRetorno);
-
-                if (endDate >= startDate) {
-                    const rates = getViaticoRates(destino, origen);
-                    const days = differenceInCalendarDays(endDate, startDate) + 1;
-                    const nights = days > 0 ? days - 1 : 0;
-                    
-                    const transporteUrbanoRate = transporteUrbanoData.find((d) => d.ciudad === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find((d) => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                    const alimentacionRate = alimentacionData.find((d) => d.ciudad === destino.toUpperCase())?.valorDiario || alimentacionData.find((d) => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                    
-                    setValue(`items.${index}.transporteIntermunicipal`, rates?.[2] ?? 0, { shouldDirty: true });
-                    setValue(`items.${index}.viaticosSinPernoctar`, days === 1 ? rates?.[1] ?? 0 : 0, { shouldDirty: true });
-                    setValue(`items.${index}.viaticoPernoctado`, days > 1 ? (rates?.[0] ?? 0) * nights : 0, { shouldDirty: true });
-                    setValue(`items.${index}.transporteUrbano`, days > 1 ? transporteUrbanoRate * (days - 1) : 0, { shouldDirty: true });
-                    setValue(`items.${index}.alimentacion`, days > 1 ? alimentacionRate * (days - 1) : 0, { shouldDirty: true });
-                }
-            }
-        });
-    }, [items, readOnly, setValue]);
-    
     const totals = useMemo(() => {
         return (items || []).reduce((acc, item) => {
             acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
@@ -431,5 +428,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
