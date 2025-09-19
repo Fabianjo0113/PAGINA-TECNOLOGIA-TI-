@@ -289,7 +289,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     };
     
-    const handleCalculateTotals = useCallback(() => {
+const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     currentItems.forEach((item, index) => {
         const { origen, destino, fechaSalida, fechaRetorno } = item;
@@ -318,22 +318,16 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             return data.find(d => d.ciudad.toUpperCase() === upperCiudad)?.valorDiario || data.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
         };
 
-        let transporteIntermunicipal = transporteIntermunicipalRate;
-        let viaticoPernoctado = (rates?.[0] ?? 0) * nights;
-        let transporteUrbano = getDailyRate(transporteUrbanoData, destino) * days;
-        let alimentacion = getDailyRate(alimentacionData, destino) * days;
-        let viaticosSinPernoctar = 0;
-
-        // Apply 50% rule ONLY for the second leg of the trip
-        if (index === 1) {
-            transporteIntermunicipal = transporteIntermunicipalRate * 0.5;
-        }
+        const transporteIntermunicipal = transporteIntermunicipalRate * 0.5;
+        const viaticoPernoctado = (rates?.[0] ?? 0) * nights;
+        const transporteUrbano = getDailyRate(transporteUrbanoData, destino) * (days > 0 ? days - 1 : 0);
+        const alimentacion = getDailyRate(alimentacionData, destino) * (days > 0 ? days - 1 : 0);
 
         setValue(`items.${index}.transporteIntermunicipal`, transporteIntermunicipal, { shouldDirty: true });
         setValue(`items.${index}.transporteUrbano`, transporteUrbano, { shouldDirty: true });
         setValue(`items.${index}.alimentacion`, alimentacion, { shouldDirty: true });
         setValue(`items.${index}.viaticoPernoctado`, viaticoPernoctado, { shouldDirty: true });
-        setValue(`items.${index}.viaticosSinPernoctar`, viaticosSinPernoctar, { shouldDirty: true });
+        setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true }); // Always zero
     });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
 }, [getValues, setValue, toast]);
