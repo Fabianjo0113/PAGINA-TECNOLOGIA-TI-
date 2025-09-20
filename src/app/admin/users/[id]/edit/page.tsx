@@ -19,6 +19,7 @@ import Link from 'next/link';
 import EditUserProfileLoading from './loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
+import { nomenclatureData } from '@/lib/nomenclatura-data';
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -32,6 +33,8 @@ const regionOptions = regions
       ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
       : [{ value: region.name.toUpperCase(), label: region.name }]
   );
+  
+const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
 export default function EditUserProfilePage() {
     const params = useParams<{ id: string }>();
@@ -201,9 +204,9 @@ export default function EditUserProfilePage() {
                                             <SelectValue placeholder="Seleccionar cargo" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="AUXILIAR DE SERVICIO TI">AUXILIAR DE SERVICIO TI</SelectItem>
-                                            <SelectItem value="ADMINISTRADOR">ADMINISTRADOR</SelectItem>
-                                             <SelectItem value="FINANCIERA">FINANCIERA</SelectItem>
+                                            {cargoOptions.map(option => (
+                                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -252,5 +255,3 @@ export default function EditUserProfilePage() {
         </div>
     );
 }
-
-    

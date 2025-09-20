@@ -17,7 +17,7 @@ import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { lideresDeProceso } from '@/lib/viaticos-data';
+import { lideresDeProceso, nomenclatureData } from '@/lib/viaticos-data';
 import { regions } from '@/lib/regional-data';
 
 
@@ -30,6 +30,8 @@ const regionOptions = regions
       ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
       : [{ value: region.name.toUpperCase(), label: region.name }]
   );
+
+const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
 
 export default function PerfilPage() {
@@ -325,7 +327,20 @@ export default function PerfilPage() {
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="cargo">Cargo</Label>
-                        <Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/>
+                        {isAdmin ? (
+                            <Select value={cargo} onValueChange={setCargo} disabled={!isEditing}>
+                                <SelectTrigger id="cargo">
+                                    <SelectValue placeholder="Seleccionar cargo..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {cargoOptions.map(option => (
+                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        ) : (
+                            <Input id="cargo" value={cargo} readOnly disabled className="bg-muted"/>
+                        )}
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="dependencia">Dependencia</Label>
@@ -409,5 +424,3 @@ export default function PerfilPage() {
     </div>
   );
 }
-
-    
