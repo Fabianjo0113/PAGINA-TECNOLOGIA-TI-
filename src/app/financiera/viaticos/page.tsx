@@ -1,19 +1,22 @@
 "use client";
 
-import { useState, useRef } from 'react';
+import { useState, useRef, Suspense } from 'react';
 import { ViaticosForm } from '@/components/viaticos-form';
 import type { ViaticosData } from '@/lib/schema';
 import { saveViatico } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
-export default function ViaticosPage() {
+function ViaticosPageContent() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+  
+  const ambito = searchParams.get('ambito') || 'intermunicipal';
 
   const handleFinalSubmit = async (data: ViaticosData) => {
     setIsLoading(true);
@@ -60,8 +63,18 @@ export default function ViaticosPage() {
       </header>
       <ViaticosForm 
         onSubmit={handleFinalSubmit} 
-        isLoading={isLoading} 
+        isLoading={isLoading}
+        ambito={ambito}
       />
     </div>
   );
+}
+
+
+export default function ViaticosPage() {
+    return (
+        <Suspense fallback={<div>Cargando...</div>}>
+            <ViaticosPageContent />
+        </Suspense>
+    );
 }

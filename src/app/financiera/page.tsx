@@ -26,9 +26,16 @@ export default function FinancieraConfigPage() {
   const router = useRouter();
 
   const handleContinue = () => {
-    // Here you would typically pass the configuration to the next step,
-    // for example, via query parameters.
-    router.push('/financiera/viaticos');
+    // Pass the configuration to the next step via query parameters.
+    const query = new URLSearchParams({
+      ambito,
+      medio,
+      transporteUrbano,
+      alimentacion,
+      aplicaAereo: String(aplicaAereo),
+      aplicaAlimentacion: String(aplicaAlimentacion),
+    });
+    router.push(`/financiera/viaticos?${query.toString()}`);
   };
 
   const showInterregionalOptions = ambito === 'interregional';

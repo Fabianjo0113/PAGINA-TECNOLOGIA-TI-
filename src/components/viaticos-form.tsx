@@ -289,11 +289,12 @@ const RateTable = () => {
 };
 
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly }: {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito }: {
     initialData?: Partial<ViaticosData>;
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
     readOnly?: boolean;
+    ambito: string;
 }) {
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
@@ -310,9 +311,15 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const allLocationsOptions = useMemo(() => {
+        const regionalOffices = ['CARTAGENA', 'MONTERIA', 'MAGANGUE', 'EL CARMEN DE BOLIVAR', 'BARRANQUILLA', 'SINCELEJO', 'SANTA MARTA'];
+        
+        if (ambito === 'interregional') {
+            return regionalOffices.map(m => ({ label: m, value: m }));
+        }
+        
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
-    }, []);
+    }, [ambito]);
     
     const regionOptions = useMemo(() => 
         regions.filter(r => r.slug !== 'general').flatMap(region =>
