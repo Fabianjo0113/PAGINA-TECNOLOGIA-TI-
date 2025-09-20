@@ -383,25 +383,17 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const dias = differenceInCalendarDays(endDate, startDate) + 1;
             const noches = dias > 0 ? dias - 1 : 0;
             
-            const isReturnToMagangue = destino.toUpperCase() === 'MAGANGUE' && origen.toUpperCase() !== 'MAGANGUE';
             const isSameDayTripToHub = dias === 1 && mainOffices.includes(destino.toUpperCase());
 
-            if (isReturnToMagangue && dias === 1) { // Same day return trip to Magangue
+            if (isSameDayTripToHub) {
                 const rates = getViaticoRates(origen, destino);
                 setValue(`items.${index}.transporteIntermunicipal`, (rates?.[2] || 0) / 2, { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
                 setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
                 setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-            } else if (isSameDayTripToHub) { // New rule for same day trip to any main office
-                const rates = getViaticoRates(destino, origen);
-                setValue(`items.${index}.transporteIntermunicipal`, (rates?.[2] || 0) / 2, { shouldDirty: true });
-                setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
-                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
-            } else { // Standard multi-day trip calculation
-                const rates = getViaticoRates(destino, origen);
+            } else { 
+                const rates = getViaticoRates(origen, destino);
                 if (!rates) {
                     toast({ title: `Tarifa no encontrada para Tramo #${index + 1}`, description: `No se pudo encontrar una tarifa para la ruta de ${origen} a ${destino}.`, variant: "destructive" });
                     return;
@@ -414,7 +406,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
                 setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * noches, { shouldDirty: true });
                 setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * noches, { shouldDirty: true });
-                // If there are no overnight stays but it's not a return to Magangué, apply the "sin pernoctar" rate for the day.
                 setValue(`items.${index}.viaticosSinPernoctar`, noches === 0 ? (sinPernoctarRate || 0) : 0, { shouldDirty: true });
             }
         });
@@ -558,4 +549,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
