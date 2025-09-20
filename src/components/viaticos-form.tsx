@@ -410,11 +410,10 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         if (isSameDay(startDate, endDate)) {
             const transporte = (rates?.[2] || 0);
             const sinPernotarRate = (rates?.[1] || 30000);
-            const transporteUrbanoRate = transporteUrbanoConfig ? (transporteUrbanoData.find(d => d.ciudad === transporteUrbanoConfig)?.valorDiario || 0) : (transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || 0);
-
+            
             setValue(`items.${index}.transporteIntermunicipal`, transporte / 2, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, sinPernotarRate, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         } else {
@@ -433,14 +432,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * dias, { shouldDirty: true });
                 setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
-            } else {
-                const dailyRateTransporteUrbano = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
-                const dailyRateAlimentacion = alimentacionData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
+            } else { // Intermunicipal
+                const transporteUrbanoRate = (transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0);
+                const alimentacionRate = (alimentacionData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0);
     
-                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
+                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, noches > 0 ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * dias, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * dias, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * dias, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
             }
         }
