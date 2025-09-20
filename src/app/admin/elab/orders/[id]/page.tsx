@@ -10,8 +10,9 @@ import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { OrderStatusActions } from '@/components/order-status-actions';
 import type { OrderData } from '@/lib/schema';
-import { AlertTriangle, Mail } from 'lucide-react';
+import { AlertTriangle, Mail, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -48,6 +49,12 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
 
   return (
     <div className="space-y-6">
+        <Button asChild variant="outline">
+            <Link href="/admin/elab/orders">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Volver al historial de pedidos
+            </Link>
+        </Button>
       <Card>
         <CardHeader>
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">

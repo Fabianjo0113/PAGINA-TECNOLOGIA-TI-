@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Laptop, Monitor, Printer, Scan, Projector, Phone } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Save, Trash2, Loader2, Laptop, Monitor, Printer, Scan, Projector, Phone, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -24,6 +24,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
 
 const defaultFormValues: Partial<PrestamoEquipoData> = {
   fechaPrestamo: new Date(),
@@ -137,6 +138,12 @@ export default function SolicitudPrestamoPage() {
 
   return (
     <div className="w-full">
+        <Button asChild variant="outline" className="mb-4">
+            <Link href="/prestamos/historial">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Volver al historial
+            </Link>
+        </Button>
       <header
         className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white mb-8"
         style={{ backgroundImage: "url('https://i.ibb.co/xSCfT7qv/hardware1.png')" }}

@@ -9,6 +9,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { auth } from '@/lib/firebase';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 export default function CreateEntregaRetiroActaPage() {
   const { toast } = useToast();
@@ -76,6 +79,12 @@ export default function CreateEntregaRetiroActaPage() {
 
   return (
     <div className="space-y-6">
+        <Button asChild variant="outline" className="mb-4">
+            <Link href="/actas-entrega-retiro">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Volver al listado
+            </Link>
+        </Button>
       <header
         className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
         style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
