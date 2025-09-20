@@ -38,6 +38,15 @@ export default function FinancieraConfigPage() {
         });
         return;
     }
+    
+    if (aplicaAlimentacion && !alimentacion) {
+        toast({
+            title: "Campo requerido",
+            description: "Por favor, selecciona una ciudad para la alimentación.",
+            variant: "destructive",
+        });
+        return;
+    }
 
     const query = new URLSearchParams({
       ambito,
@@ -60,6 +69,9 @@ export default function FinancieraConfigPage() {
   const allMunicipios = [...new Set(viaticosData.map(item => item.municipio))];
   const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
 
+  const getOptionsForAmbito = () => {
+    return ambito === 'ciudad_principal' ? ciudadesPrincipales : allMunicipios;
+  }
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
@@ -115,31 +127,45 @@ export default function FinancieraConfigPage() {
                 <Separator />
                 <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales</Label>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 items-end">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 items-start">
                     <div className="space-y-2">
-                        <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano / Alimentación</Label>
+                        <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
                         <Select
                           value={transporteUrbano}
-                          onValueChange={(value) => {
-                            setTransporteUrbano(value);
-                            setAlimentacion(value);
-                          }}
+                          onValueChange={setTransporteUrbano}
                         >
                           <SelectTrigger id="transporteUrbano">
                             <SelectValue placeholder="Seleccionar municipio..." />
                           </SelectTrigger>
                           <SelectContent>
-                            {(ambito === 'ciudad_principal' ? ciudadesPrincipales : allMunicipios).sort().map(municipio => (
-                                <SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>
+                            {getOptionsForAmbito().sort().map(municipio => (
+                                <SelectItem key={`transporte-${municipio}`} value={municipio}>{municipio}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                     </div>
-                    <div className="flex items-center space-x-2">
-                        <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                        <Label htmlFor="aplicaAlimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>¿Aplica alimentación?</Label>
+                     <div className="space-y-2">
+                        <Label htmlFor="alimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>Alimentación</Label>
+                        <Select
+                          value={alimentacion}
+                          onValueChange={setAlimentacion}
+                          disabled={!aplicaAlimentacion}
+                        >
+                          <SelectTrigger id="alimentacion">
+                            <SelectValue placeholder="Seleccionar municipio..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                           {getOptionsForAmbito().sort().map(municipio => (
+                                <SelectItem key={`alimentacion-${municipio}`} value={municipio}>{municipio}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-2 pt-6">
+                        <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                        <Label htmlFor="aplicaAlimentacion" className="flex items-center">¿Aplica alimentación?</Label>
+                    </div>
+                    <div className="flex items-center space-x-2 pt-6">
                         <Switch id="aplicaHotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
                         <Label htmlFor="aplicaHotel" className="flex items-center"><Hotel className="mr-2 h-4 w-4"/>¿Aplica Hotel?</Label>
                     </div>
