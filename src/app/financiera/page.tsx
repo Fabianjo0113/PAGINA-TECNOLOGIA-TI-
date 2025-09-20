@@ -11,7 +11,7 @@ import { ArrowRight, Plane, Bus, Map, Globe, DollarSign, Utensils, Hotel } from 
 import { useRouter } from 'next/navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
+import { viaticosData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Input } from '@/components/ui/input';
@@ -24,24 +24,21 @@ export default function FinancieraConfigPage() {
   const [alimentacion, setAlimentacion] = useState('');
   const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
   const [aplicaHotel, setAplicaHotel] = useState(false);
+  const [aplicaAereo, setAplicaAereo] = useState(false);
 
   const router = useRouter();
   const { toast } = useToast();
 
   const handleContinue = () => {
-    // Validation logic
-    if (ambito === 'interregional' || ambito === 'intermunicipal') {
-        if (!transporteUrbano) {
-            toast({
-                title: "Campo requerido",
-                description: "Por favor, selecciona una ciudad para el transporte urbano.",
-                variant: "destructive",
-            });
-            return;
-        }
+    if ((ambito === 'interregional' || ambito === 'intermunicipal') && !transporteUrbano) {
+        toast({
+            title: "Campo requerido",
+            description: "Por favor, selecciona una ciudad para el transporte urbano.",
+            variant: "destructive",
+        });
+        return;
     }
 
-    // Pass the configuration to the next step via query parameters.
     const query = new URLSearchParams({
       ambito,
       medio,
@@ -51,7 +48,7 @@ export default function FinancieraConfigPage() {
         query.set('transporteUrbano', transporteUrbano);
         query.set('aplicaAlimentacion', String(aplicaAlimentacion));
         if (aplicaAlimentacion && alimentacion) query.set('alimentacion', alimentacion);
-        query.set('aplicaAereo', String(false)); // Aereo is removed
+        query.set('aplicaAereo', String(aplicaAereo));
         query.set('aplicaHotel', String(aplicaHotel));
     }
 
@@ -106,7 +103,7 @@ export default function FinancieraConfigPage() {
               <Label htmlFor="interregional" className="flex flex-col items-start gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
                  <RadioGroupItem value="interregional" id="interregional" />
                  <div>
-                    <span className="font-semibold">Entre Regionales</span>
+                    <span className="font-semibold">CIUDAD PRINCIPAL</span>
                     <p className="text-sm text-muted-foreground">Viajes que cruzan los límites de las regionales.</p>
                  </div>
               </Label>
@@ -124,7 +121,7 @@ export default function FinancieraConfigPage() {
                           value={transporteUrbano}
                           onValueChange={(value) => {
                             setTransporteUrbano(value);
-                            setAlimentacion(value); // Sync alimentation city
+                            setAlimentacion(value);
                           }}
                         >
                           <SelectTrigger id="transporteUrbano">
@@ -153,7 +150,8 @@ export default function FinancieraConfigPage() {
           <div className="space-y-4">
             <Label className="text-lg font-semibold flex items-center"><Globe className="mr-2 h-5 w-5 text-primary" />Medio de Transporte Principal</Label>
             <RadioGroup
-              defaultValue="terrestre"
+              value={medio}
+              onValueChange={setMedio}
               className="grid grid-cols-1 md:grid-cols-2 gap-4"
             >
               <Label htmlFor="terrestre" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
@@ -161,6 +159,13 @@ export default function FinancieraConfigPage() {
                 <RadioGroupItem value="terrestre" id="terrestre" />
                 <span className="font-semibold">Terrestre</span>
               </Label>
+              {ambito === 'interregional' && (
+                <Label htmlFor="aereo" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
+                    <Plane className="h-6 w-6" />
+                    <RadioGroupItem value="aereo" id="aereo" />
+                    <span className="font-semibold">Aéreo</span>
+                </Label>
+              )}
             </RadioGroup>
           </div>
         </CardContent>
@@ -174,4 +179,3 @@ export default function FinancieraConfigPage() {
     </div>
   );
 }
-
