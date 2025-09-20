@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { ArrowRight, Plane, Bus, Map, Globe, DollarSign, Utensils } from 'lucide-react';
+import { ArrowRight, Plane, Bus, Map, Globe, DollarSign, Utensils, Hotel } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -23,6 +23,7 @@ export default function FinancieraConfigPage() {
   const [alimentacion, setAlimentacion] = useState('');
   const [aplicaAereo, setAplicaAereo] = useState(false);
   const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
+  const [aplicaHotel, setAplicaHotel] = useState(false);
 
   const router = useRouter();
   const { toast } = useToast();
@@ -55,9 +56,11 @@ export default function FinancieraConfigPage() {
     });
     
     if (ambito === 'interregional') {
-        if (transporteUrbano) query.set('transporteUrbano', transporteUrbano);
+        query.set('transporteUrbano', transporteUrbano);
+        query.set('aplicaAlimentacion', String(aplicaAlimentacion));
         if (aplicaAlimentacion && alimentacion) query.set('alimentacion', alimentacion);
         query.set('aplicaAereo', String(aplicaAereo));
+        query.set('aplicaHotel', String(aplicaHotel));
     }
 
     router.push(`/financiera/viaticos?${query.toString()}`);
@@ -119,40 +122,43 @@ export default function FinancieraConfigPage() {
                 <Separator />
                 <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales (Entre Regionales)</Label>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 items-end">
-                     <div className="space-y-2">
-                        <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
-                         <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
-                             <SelectTrigger id="transporteUrbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                             <SelectContent>
-                                {transporteUrbanoData.map(item => (
-                                    <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
-                                ))}
-                             </SelectContent>
-                         </Select>
-                     </div>
-                     <div className="flex items-center space-x-2">
-                         <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                         <Label htmlFor="aplicaAlimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>¿Aplica alimentación?</Label>
-                     </div>
-                    <div className="flex items-center space-x-2">
-                        <Switch id="aplicaAereo" checked={aplicaAereo} onCheckedChange={setAplicaAereo} />
-                        <Label htmlFor="aplicaAereo" className="flex items-center"><Plane className="mr-2 h-4 w-4"/>¿Aplica transporte aéreo?</Label>
+                <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 items-end">
+                        <div className="space-y-2">
+                            <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
+                            <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
+                                <SelectTrigger id="transporteUrbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
+                                <SelectContent>
+                                    {transporteUrbanoData.map(item => (
+                                        <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                            <Label htmlFor="aplicaAlimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>¿Aplica alimentación?</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <Switch id="aplicaHotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
+                            <Label htmlFor="aplicaHotel" className="flex items-center"><Hotel className="mr-2 h-4 w-4"/>¿Aplica Hotel?</Label>
+                        </div>
                     </div>
+                     {aplicaAlimentacion && (
+                        <div className="space-y-2">
+                            <Label htmlFor="alimentacion" className="text-sm font-medium text-muted-foreground">Ciudad para Alimentación</Label>
+                            <Select value={alimentacion} onValueChange={setAlimentacion}>
+                                <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
+                                <SelectContent>
+                                    {alimentacionData.map(item => (
+                                        <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </div>
-                 {aplicaAlimentacion && (
-                    <div className="space-y-2">
-                        <Label htmlFor="alimentacion" className="text-sm font-medium text-muted-foreground">Ciudad para Alimentación</Label>
-                        <Select value={alimentacion} onValueChange={setAlimentacion}>
-                            <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
-                            <SelectContent>
-                                {alimentacionData.map(item => (
-                                    <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                )}
+
            </div>
 
           <Separator />

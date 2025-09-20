@@ -18,8 +18,10 @@ function ViaticosPageContent() {
   const [isLoading, setIsLoading] = useState(false);
   
   const ambito = searchParams.get('ambito') || 'intermunicipal';
-  const transporteUrbano = searchParams.get('transporteUrbano');
-  const alimentacion = searchParams.get('alimentacion');
+  const transporteUrbanoConfig = searchParams.get('transporteUrbano');
+  const aplicaAlimentacion = searchParams.get('aplicaAlimentacion') === 'true';
+  const alimentacionConfig = aplicaAlimentacion ? searchParams.get('alimentacion') : null;
+  const aplicaHotel = searchParams.get('aplicaHotel') === 'true';
 
   const handleFinalSubmit = async (data: ViaticosData) => {
     setIsLoading(true);
@@ -68,8 +70,9 @@ function ViaticosPageContent() {
         onSubmit={handleFinalSubmit} 
         isLoading={isLoading}
         ambito={ambito}
-        transporteUrbanoConfig={transporteUrbano}
-        alimentacionConfig={alimentacion}
+        transporteUrbanoConfig={transporteUrbanoConfig}
+        alimentacionConfig={alimentacionConfig}
+        aplicaHotel={aplicaHotel}
       />
     </div>
   );
