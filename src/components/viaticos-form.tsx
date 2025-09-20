@@ -479,7 +479,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         if (transporteUrbanoConfig && fields.length > 0) {
             setValue('items.0.destino', transporteUrbanoConfig);
         }
-    }, [transporteUrbanoConfig, fields.length, setValue]);
+    }, [transporteUrbanoConfig, fields, setValue]);
 
     return (
         <FormProvider {...form}>
