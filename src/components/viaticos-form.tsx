@@ -474,6 +474,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         }
     }, [initialData, setValue, form]);
 
+    useEffect(() => {
+        // If transporteUrbanoConfig is provided (interregional trip), set the first item's destination.
+        if (transporteUrbanoConfig && fields.length > 0) {
+            setValue('items.0.destino', transporteUrbanoConfig);
+        }
+    }, [transporteUrbanoConfig, fields.length, setValue]);
+
     return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
