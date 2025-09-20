@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -6,12 +7,21 @@ import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { ArrowRight, Plane, Bus, Map, Globe } from 'lucide-react';
+import { ArrowRight, Plane, Bus, Map, Globe, DollarSign, Utensils } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { cn } from '@/lib/utils';
+
 
 export default function FinancieraConfigPage() {
   const [ambito, setAmbito] = useState<string>('intermunicipal');
   const [medio, setMedio] = useState<string>('terrestre');
+  const [transporteUrbano, setTransporteUrbano] = useState('');
+  const [alimentacion, setAlimentacion] = useState('');
+  const [aplicaAereo, setAplicaAereo] = useState(false);
+
   const router = useRouter();
 
   const handleContinue = () => {
@@ -19,6 +29,8 @@ export default function FinancieraConfigPage() {
     // for example, via query parameters.
     router.push('/financiera/viaticos');
   };
+
+  const showInterregionalOptions = ambito === 'interregional';
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
@@ -69,11 +81,44 @@ export default function FinancieraConfigPage() {
               </Label>
             </RadioGroup>
           </div>
+          
+           <div className={cn("space-y-4 transition-all duration-300 ease-in-out", showInterregionalOptions ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
+                <Separator />
+                <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales (Entre Regionales)</Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
+                         <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
+                             <SelectTrigger id="transporteUrbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
+                             <SelectContent>
+                                {transporteUrbanoData.map(item => (
+                                    <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
+                                ))}
+                             </SelectContent>
+                         </Select>
+                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="alimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>Alimentación</Label>
+                        <Select value={alimentacion} onValueChange={setAlimentacion}>
+                             <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
+                             <SelectContent>
+                                {alimentacionData.map(item => (
+                                    <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
+                                ))}
+                             </SelectContent>
+                         </Select>
+                     </div>
+                </div>
+                 <div className="flex items-center space-x-2 pt-2">
+                    <Switch id="aplicaAereo" checked={aplicaAereo} onCheckedChange={setAplicaAereo} />
+                    <Label htmlFor="aplicaAereo" className="flex items-center"><Plane className="mr-2 h-4 w-4"/>¿Aplica transporte aéreo?</Label>
+                </div>
+           </div>
 
           <Separator />
 
           <div className="space-y-4">
-            <Label className="text-lg font-semibold flex items-center"><Globe className="mr-2 h-5 w-5 text-primary" />Medio de Transporte</Label>
+            <Label className="text-lg font-semibold flex items-center"><Globe className="mr-2 h-5 w-5 text-primary" />Medio de Transporte Principal</Label>
             <RadioGroup
               value={medio}
               onValueChange={setMedio}
@@ -102,3 +147,4 @@ export default function FinancieraConfigPage() {
     </div>
   );
 }
+
