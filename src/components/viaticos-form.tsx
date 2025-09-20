@@ -31,6 +31,9 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import Image from 'next/image';
 import { Label } from '@/components/ui/label';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -381,6 +384,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     alimentacionConfig: string | null;
     aplicaHotel: boolean;
 }) {
+    const router = useRouter();
+    const [activeAccordionItem, setActiveAccordionItem] = useState("item-1");
+
     const form = useForm<ViaticosData>({
         resolver: zodResolver(ViaticosDataSchema),
         defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
@@ -391,7 +397,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
-    
     
     const allLocationsOptions = useMemo(() => {
         const regionalOffices = ['CARTAGENA', 'MONTERIA', 'MAGANGUE', 'EL CARMEN DE BOLIVAR', 'BARRANQUILLA', 'SINCELEJO', 'SANTA MARTA'];
@@ -476,8 +481,8 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const transporte = (rates?.[2] || 0); 
             setValue(`items.${index}.transporteIntermunicipal`, transporte / 2, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, rates?.[1] || 30000, { shouldDirty: true });
-            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+            setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         } else {
              if (!rates) {
@@ -543,6 +548,49 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
           return () => unsubscribe();
         }
     }, [initialData, setValue, form]);
+    
+    useEffect(() => {
+        if (!initialData) {
+            const savedData = sessionStorage.getItem('viaticosFormData');
+            if (savedData) {
+                const parsedData = JSON.parse(savedData);
+                // Convert date strings back to Date objects
+                parsedData.fecha = parsedData.fecha ? new Date(parsedData.fecha) : new Date();
+                parsedData.items = parsedData.items.map((item: any) => ({
+                    ...item,
+                    fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : undefined,
+                    fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : undefined,
+                }));
+                form.reset(parsedData);
+            }
+        }
+    }, [initialData, form]);
+
+    useEffect(() => {
+        const subscription = watch((value) => {
+            sessionStorage.setItem('viaticosFormData', JSON.stringify(value));
+        });
+        return () => subscription.unsubscribe();
+    }, [watch]);
+    
+    const handleFinalSubmit = (data: ViaticosData) => {
+        if (onSubmit) {
+            onSubmit(data).then(() => {
+                sessionStorage.removeItem('viaticosFormData');
+            });
+        }
+    };
+
+    const handleBack = () => {
+        const query = new URLSearchParams({
+            ambito,
+            transporteUrbano: transporteUrbanoConfig || '',
+            aplicaAlimentacion: String(!!alimentacionConfig),
+            alimentacion: alimentacionConfig || '',
+            aplicaHotel: String(aplicaHotel),
+        });
+        router.push(`/financiera?${query.toString()}`);
+    };
 
     useEffect(() => {
         if (transporteUrbanoConfig && fields.length > 0) {
@@ -552,7 +600,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+            <form onSubmit={handleSubmit(handleFinalSubmit)} className="space-y-6">
                 
                 <Card>
                     <CardHeader>
@@ -599,9 +647,9 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                     </CardContent>
                 </Card>
 
-                <Accordion type="single" collapsible>
+                <Accordion type="single" collapsible onValueChange={setActiveAccordionItem} value={activeAccordionItem}>
                   <AccordionItem value="item-1">
-                    <AccordionTrigger>
+                    <AccordionTrigger onClick={() => setActiveAccordionItem(prev => prev === "item-1" ? "" : "item-1")}>
                       <div className='flex items-center gap-2'>
                         <Building className="h-5 w-5 text-primary"/>
                         <span className="text-lg font-semibold">Consultar Tarifas de Viáticos</span>
@@ -661,3 +709,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
+
+    
