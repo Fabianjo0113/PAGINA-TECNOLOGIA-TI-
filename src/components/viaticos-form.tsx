@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -9,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator, Building } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator, Building, Pencil } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -28,7 +27,8 @@ import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from './ui/scroll-area';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import Image from 'next/image';
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -56,6 +56,87 @@ const defaultFormValues: ViaticosData = {
     firmaSolicitanteNombre: '',
     status: 'Pendiente',
 };
+
+const SignatureFieldWithDialog = ({
+  label,
+  nameField,
+  signatureField,
+  isReadOnly,
+}: {
+  label: string,
+  nameField: any,
+  signatureField: any,
+  isReadOnly?: boolean,
+}) => {
+    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    
+    const handleSaveSignature = () => {
+        const dataUrl = signatureCanvasRef.current?.toDataURL();
+        if (dataUrl) {
+          signatureField.onChange(dataUrl);
+        }
+        setIsDialogOpen(false);
+    };
+
+    const handleClear = () => {
+        signatureField.onChange('');
+    };
+
+    if (isReadOnly) {
+      return (
+        <div className="space-y-1">
+          <p className="font-semibold">{label}</p>
+          <p className="h-8 text-sm p-1">{nameField.value || 'N/A'}</p>
+          <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
+            {signatureField.value ? (
+                <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
+            ) : <p className="text-xs text-muted-foreground">No hay firma.</p>}
+          </div>
+        </div>
+      );
+    }
+    
+    return (
+        <div className="space-y-2">
+            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
+                <FormItem>
+                    <FormLabel>{label}</FormLabel>
+                    <FormControl><Input placeholder="Nombre Completo" {...field} /></FormControl>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <Label>Firma</Label>
+            <div className="border rounded-md p-2 min-h-[100px] flex items-center justify-center bg-muted">
+                {signatureField.value ? (
+                    <div className="relative">
+                        <Image src={signatureField.value} alt="Firma" width={200} height={100} className="object-contain" />
+                        {!isReadOnly && <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>}
+                        {!isReadOnly && <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>}
+                    </div>
+                ) : (
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
+                        Dibujar Firma
+                    </Button>
+                )}
+            </div>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Dibujar Firma</DialogTitle>
+                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
+                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+};
+
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
     const { control } = useFormContext<ViaticosData>();
@@ -309,8 +390,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
-    const solicitanteSignatureRef = useRef<SignatureCanvasRef>(null);
-    const autorizaSignatureRef = useRef<SignatureCanvasRef>(null);
     
     const allLocationsOptions = useMemo(() => {
         const regionalOffices = ['CARTAGENA', 'MONTERIA', 'MAGANGUE', 'EL CARMEN DE BOLIVAR', 'BARRANQUILLA', 'SINCELEJO', 'SANTA MARTA'];
@@ -392,12 +471,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const rates = getViaticoRates(origen, destino);
     
              if (isSameDay(startDate, endDate)) { // Single day trip (return trip logic)
-                const transporte = (rates?.[2] || 0) / 2;
-                setValue(`items.${index}.transporteIntermunicipal`, transporte, { shouldDirty: true });
+                const transporte = (rates?.[2] || 0); // For return trip, take full transport cost as it's one way
+                setValue(`items.${index}.transporteIntermunicipal`, transporte / 2, { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, rates?.[1] || 30000, { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true }); // No urban transport on return leg
+                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true }); // No food on return leg
             } else { // Multi-day trip
                  if (!rates) {
                     toast({ title: `Tarifa no encontrada para Tramo #${index + 1}`, description: `No se pudo encontrar una tarifa para la ruta de ${origen} a ${destino}.`, variant: "destructive" });
@@ -409,19 +488,19 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                     const transporteUrbanoRate = transporteUrbanoConfig ? (transporteUrbanoData.find(d => d.ciudad === transporteUrbanoConfig)?.valorDiario || 0) : 0;
                     const alimentacionRate = alimentacionConfig ? (alimentacionData.find(d => d.ciudad === alimentacionConfig)?.valorDiario || 0) : 0;
                     
-                    setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
+                    setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
                     setValue(`items.${index}.viaticoPernoctado`, aplicaHotel ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
-                    setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * noches, { shouldDirty: true });
-                    setValue(`items.${index}.alimentacion`, alimentacionRate * noches, { shouldDirty: true });
+                    setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * dias, { shouldDirty: true });
+                    setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
                     setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
                 } else {
                     const dailyRateTransporteUrbano = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
                     const dailyRateAlimentacion = alimentacionData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
         
-                    setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
+                    setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
                     setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
-                    setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * noches, { shouldDirty: true });
-                    setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * noches, { shouldDirty: true });
+                    setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * dias, { shouldDirty: true });
+                    setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * dias, { shouldDirty: true });
                     setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
                 }
             }
@@ -432,13 +511,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
     const handleFormSubmit = (data: ViaticosData) => {
         if (!onSubmit) return;
-        const finalData = { ...data, firmaSolicitanteFirma: solicitanteSignatureRef.current?.toDataURL() ?? initialData?.firmaSolicitanteFirma ?? '', firmaAutorizaFirma: autorizaSignatureRef.current?.toDataURL() ?? initialData?.firmaAutorizaFirma ?? '' };
-        onSubmit(finalData);
+        onSubmit(data);
     };
     
     const handleAddTramo = () => {
         const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
-        append({ fechaSalida: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 1) : new Date(), fechaRetorno: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 2) : addDays(new Date(), 1), origen: lastItem?.destino || '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 });
+        append({ fechaSalida: lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date(), fechaRetorno: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 1) : addDays(new Date(), 1), origen: lastItem?.destino || '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0 });
     };
     
     useEffect(() => {
@@ -454,7 +532,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 setValue('regional', profile.regional || '');
                 setValue('ciudadMunicipio', profile.location || '');
                 setValue('firmaSolicitanteNombre', profile.displayName || '');
-                // Set the origin for the first item
                 if (form.getValues('items').length > 0) {
                     setValue('items.0.origen', profile.location || '');
                 }
@@ -466,7 +543,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     }, [initialData, setValue, form]);
 
     useEffect(() => {
-        // If transporteUrbanoConfig is provided (interregional trip), set the first item's destination.
         if (transporteUrbanoConfig && fields.length > 0) {
             setValue('items.0.destino', transporteUrbanoConfig);
         }
@@ -555,8 +631,18 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 <Card>
                     <CardHeader><CardTitle>Firmas de Aprobación</CardTitle></CardHeader>
                     <CardContent className="grid md:grid-cols-2 gap-6">
-                        <div className="space-y-2"><FormField control={control} name="firmaSolicitanteNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma Solicitante:</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={solicitanteSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => solicitanteSignatureRef.current?.clear()}>Limpiar</Button></div>
-                        <div className="space-y-2"><FormField control={control} name="firmaAutorizaNombre" render={({ field }) => (<FormItem><FormLabel>Nombre y Firma de quien autoriza:</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} /><SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-muted rounded-md" /><Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()}>Limpiar</Button></div>
+                        <SignatureFieldWithDialog 
+                            label="Firma Solicitante:"
+                            nameField={{ control, name: 'firmaSolicitanteNombre' }}
+                            signatureField={control.register('firmaSolicitanteFirma')}
+                            isReadOnly={readOnly}
+                        />
+                         <SignatureFieldWithDialog 
+                            label="Firma de quien Autoriza:"
+                            nameField={{ control, name: 'firmaAutorizaNombre' }}
+                            signatureField={control.register('firmaAutorizaFirma')}
+                            isReadOnly={readOnly}
+                        />
                     </CardContent>
                 </Card>
 
@@ -573,5 +659,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
