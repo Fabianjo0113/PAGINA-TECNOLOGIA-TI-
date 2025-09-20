@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, Suspense } from 'react';
@@ -17,6 +18,8 @@ function ViaticosPageContent() {
   const [isLoading, setIsLoading] = useState(false);
   
   const ambito = searchParams.get('ambito') || 'intermunicipal';
+  const transporteUrbano = searchParams.get('transporteUrbano');
+  const alimentacion = searchParams.get('alimentacion');
 
   const handleFinalSubmit = async (data: ViaticosData) => {
     setIsLoading(true);
@@ -65,6 +68,8 @@ function ViaticosPageContent() {
         onSubmit={handleFinalSubmit} 
         isLoading={isLoading}
         ambito={ambito}
+        transporteUrbanoConfig={transporteUrbano}
+        alimentacionConfig={alimentacion}
       />
     </div>
   );

@@ -30,11 +30,14 @@ export default function FinancieraConfigPage() {
     const query = new URLSearchParams({
       ambito,
       medio,
-      transporteUrbano,
-      alimentacion,
-      aplicaAereo: String(aplicaAereo),
-      aplicaAlimentacion: String(aplicaAlimentacion),
     });
+    
+    if (ambito === 'interregional') {
+        if (transporteUrbano) query.set('transporteUrbano', transporteUrbano);
+        if (aplicaAlimentacion && alimentacion) query.set('alimentacion', alimentacion);
+        query.set('aplicaAereo', String(aplicaAereo));
+    }
+
     router.push(`/financiera/viaticos?${query.toString()}`);
   };
 
