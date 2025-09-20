@@ -331,7 +331,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const allLocationsOptions = useMemo(() => {
         const regionalOffices = ['CARTAGENA', 'MONTERIA', 'MAGANGUE', 'EL CARMEN DE BOLIVAR', 'BARRANQUILLA', 'SINCELEJO', 'SANTA MARTA'];
         
-        if (ambito === 'interregional') {
+        if (ambito === 'ciudad_principal') {
             return regionalOffices.map(m => ({ label: m, value: m }));
         }
         
@@ -423,7 +423,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             }
             const [pernoctadoRate, , transporteRate] = rates;
 
-            if (ambito === 'interregional') {
+            if (ambito === 'ciudad_principal') {
                 const transporteUrbanoRate = transporteUrbanoConfig ? (transporteUrbanoData.find(d => d.ciudad === transporteUrbanoConfig)?.valorDiario || 0) : 0;
                 const alimentacionRate = alimentacionConfig ? (alimentacionData.find(d => d.ciudad === alimentacionConfig)?.valorDiario || 0) : 0;
                 
