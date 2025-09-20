@@ -36,6 +36,12 @@ const regionOptions = regions
   
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
+const dependenciaOptions = [
+    "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera", "Gerencia General",
+    "Gerencia Mercadeo", "Gerencia Gestion del Riesgo", "Gerencia Redes Integrales",
+    "Interoperabilidad", "Direccion de acceso a los servicios", "Gerencia TI"
+].map(item => ({ value: item, label: item }));
+
 export default function EditUserProfilePage() {
     const params = useParams<{ id: string }>();
     const userId = params.id;
@@ -52,6 +58,7 @@ export default function EditUserProfilePage() {
     const [regional, setRegional] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [location, setLocation] = useState('');
+    const [dependencia, setDependencia] = useState('');
     
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -71,6 +78,7 @@ export default function EditUserProfilePage() {
                 setRegional(userProfile.regional || '');
                 setPhoneNumber(userProfile.phoneNumber || '');
                 setLocation(userProfile.location || '');
+                setDependencia(userProfile.dependencia || '');
                 setImagePreview(userProfile.photoURL || null);
             }
             setLoading(false);
@@ -108,6 +116,7 @@ export default function EditUserProfilePage() {
                 regional,
                 phoneNumber,
                 location,
+                dependencia,
                 photoURL: photoURL || '',
             };
 
@@ -210,9 +219,18 @@ export default function EditUserProfilePage() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="email">Correo Electrónico</Label>
-                                    <Input id="email" type="email" value={profile.email || ''} disabled />
+                                 <div className="space-y-2">
+                                    <Label htmlFor="dependencia">Dependencia</Label>
+                                    <Select value={dependencia} onValueChange={setDependencia} disabled={isSaving}>
+                                        <SelectTrigger id="dependencia">
+                                            <SelectValue placeholder="Seleccionar dependencia" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {dependenciaOptions.map(option => (
+                                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

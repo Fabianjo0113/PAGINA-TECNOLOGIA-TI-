@@ -33,6 +33,12 @@ const regionOptions = regions
 
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
+const dependenciaOptions = [
+    "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera", "Gerencia General",
+    "Gerencia Mercadeo", "Gerencia Gestion del Riesgo", "Gerencia Redes Integrales",
+    "Interoperabilidad", "Direccion de acceso a los servicios", "Gerencia TI"
+].map(item => ({ value: item, label: item }));
+
 
 export default function PerfilPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -344,7 +350,10 @@ export default function PerfilPage() {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="dependencia">Dependencia</Label>
-                        <Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/>
+                        <Select value={dependencia} onValueChange={setDependencia} disabled={!isEditing}>
+                            <SelectTrigger id="dependencia"><SelectValue placeholder="Seleccionar dependencia..." /></SelectTrigger>
+                            <SelectContent>{dependenciaOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent>
+                        </Select>
                     </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
