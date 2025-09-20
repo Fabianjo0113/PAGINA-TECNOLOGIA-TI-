@@ -30,7 +30,7 @@ export default function FinancieraConfigPage() {
   const { toast } = useToast();
 
   const handleContinue = () => {
-    if ((ambito === 'interregional' || ambito === 'intermunicipal') && !transporteUrbano) {
+    if ((ambito === 'interregional' || ambito === 'intermunicipal' || ambito === 'ciudad_principal') && !transporteUrbano) {
         toast({
             title: "Campo requerido",
             description: "Por favor, selecciona una ciudad para el transporte urbano.",
@@ -41,10 +41,10 @@ export default function FinancieraConfigPage() {
 
     const query = new URLSearchParams({
       ambito,
-      medio,
+      medio: (ambito === 'ciudad_principal' && aplicaAereo) ? 'aereo' : 'terrestre',
     });
     
-    if (ambito === 'interregional' || ambito === 'intermunicipal') {
+    if (ambito === 'interregional' || ambito === 'intermunicipal' || ambito === 'ciudad_principal') {
         query.set('transporteUrbano', transporteUrbano);
         query.set('aplicaAlimentacion', String(aplicaAlimentacion));
         if (aplicaAlimentacion && alimentacion) query.set('alimentacion', alimentacion);
@@ -55,9 +55,10 @@ export default function FinancieraConfigPage() {
     router.push(`/financiera/viaticos?${query.toString()}`);
   };
   
-  const showTarifasEspeciales = ambito === 'interregional' || ambito === 'intermunicipal';
+  const showTarifasEspeciales = ambito === 'interregional' || ambito === 'intermunicipal' || ambito === 'ciudad_principal';
   
   const allMunicipios = [...new Set(viaticosData.map(item => item.municipio))];
+  const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
 
 
   return (
@@ -100,8 +101,8 @@ export default function FinancieraConfigPage() {
                     <p className="text-sm text-muted-foreground">Viajes entre municipios de la misma regional.</p>
                  </div>
               </Label>
-              <Label htmlFor="interregional" className="flex flex-col items-start gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
-                 <RadioGroupItem value="interregional" id="interregional" />
+              <Label htmlFor="ciudad_principal" className="flex flex-col items-start gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
+                 <RadioGroupItem value="ciudad_principal" id="ciudad_principal" />
                  <div>
                     <span className="font-semibold">CIUDAD PRINCIPAL</span>
                     <p className="text-sm text-muted-foreground">Viajes que cruzan los límites de las regionales.</p>
@@ -128,7 +129,7 @@ export default function FinancieraConfigPage() {
                             <SelectValue placeholder="Seleccionar municipio..." />
                           </SelectTrigger>
                           <SelectContent>
-                            {allMunicipios.sort().map(municipio => (
+                            {(ambito === 'ciudad_principal' ? ciudadesPrincipales : allMunicipios).sort().map(municipio => (
                                 <SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>
                             ))}
                           </SelectContent>
@@ -150,8 +151,16 @@ export default function FinancieraConfigPage() {
           <div className="space-y-4">
             <Label className="text-lg font-semibold flex items-center"><Globe className="mr-2 h-5 w-5 text-primary" />Medio de Transporte Principal</Label>
             <RadioGroup
-              value={medio}
-              onValueChange={setMedio}
+              value={(ambito === 'ciudad_principal' && aplicaAereo) ? 'aereo' : 'terrestre'}
+              onValueChange={value => {
+                if (value === 'aereo') {
+                  setAplicaAereo(true);
+                  setMedio('aereo');
+                } else {
+                  setAplicaAereo(false);
+                  setMedio('terrestre');
+                }
+              }}
               className="grid grid-cols-1 md:grid-cols-2 gap-4"
             >
               <Label htmlFor="terrestre" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
@@ -159,7 +168,7 @@ export default function FinancieraConfigPage() {
                 <RadioGroupItem value="terrestre" id="terrestre" />
                 <span className="font-semibold">Terrestre</span>
               </Label>
-              {ambito === 'interregional' && (
+              {ambito === 'ciudad_principal' && (
                 <Label htmlFor="aereo" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
                     <Plane className="h-6 w-6" />
                     <RadioGroupItem value="aereo" id="aereo" />
