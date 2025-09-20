@@ -304,76 +304,6 @@ const TotalDisplay = () => {
   );
 };
 
-const RateTable = () => {
-    const hubCities: { key: CityKey; name: string }[] = [
-        { key: 'cartagena', name: 'Cartagena' },
-        { key: 'barranquilla', name: 'Barranquilla' },
-        { key: 'santaMarta', name: 'Santa Marta' },
-        { key: 'monteria', name: 'Montería' },
-        { key: 'sincelejo', name: 'Sincelejo' },
-        { key: 'elCarmen', name: 'El Carmen' },
-        { key: 'magangue', name: 'Magangué' },
-    ];
-
-    const groupedData = allViaticosData.reduce((acc, item) => {
-        const section = item.section || 'INDEFINIDO';
-        if (!acc[section]) {
-            acc[section] = [];
-        }
-        acc[section].push(item);
-        return acc;
-    }, {} as Record<string, typeof allViaticosData>);
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Tabla de Tarifas de Viáticos</CardTitle>
-                <CardDescription>Consulta los valores base para los cálculos automáticos.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <ScrollArea className="h-[400px] border rounded-md">
-                    <Table>
-                        <TableHeader className="sticky top-0 bg-background z-10">
-                            <TableRow>
-                                <TableHead className="w-[200px]">Municipio Destino</TableHead>
-                                {hubCities.map(hub => (
-                                    <TableHead key={hub.key} className="text-center">Desde {hub.name}</TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {Object.entries(groupedData).map(([section, items]) => (
-                                <React.Fragment key={section}>
-                                    <TableRow className="bg-muted/50">
-                                        <TableCell colSpan={hubCities.length + 1} className="font-semibold text-primary">{section}</TableCell>
-                                    </TableRow>
-                                    {items.map(item => (
-                                        <TableRow key={item.municipio}>
-                                            <TableCell className="font-medium">{item.municipio}</TableCell>
-                                            {hubCities.map(hub => {
-                                                const rates = (item as any)[hub.key];
-                                                const displayValue = rates && Array.isArray(rates) && rates.length > 0 ? (
-                                                    <div className="text-xs space-y-0.5">
-                                                        <p>T: {formatCurrency(rates[2])}</p>
-                                                        <p>P: {formatCurrency(rates[0])}</p>
-                                                        <p>S/P: {formatCurrency(rates[1])}</p>
-                                                    </div>
-                                                ) : <span className="text-muted-foreground">-</span>;
-                                                return <TableCell key={`${item.municipio}-${hub.key}`} className="text-center">{displayValue}</TableCell>;
-                                            })}
-                                        </TableRow>
-                                    ))}
-                                </React.Fragment>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </ScrollArea>
-            </CardContent>
-        </Card>
-    );
-};
-
-
 export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, alimentacionConfig, aplicaHotel }: {
     initialData?: Partial<ViaticosData>;
     onSubmit?: (data: ViaticosData) => Promise<void>;
@@ -647,19 +577,6 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                     </CardContent>
                 </Card>
 
-                <Accordion type="single" collapsible onValueChange={setActiveAccordionItem} value={activeAccordionItem}>
-                  <AccordionItem value="item-1">
-                    <AccordionTrigger onClick={() => setActiveAccordionItem(prev => prev === "item-1" ? "" : "item-1")}>
-                      <div className='flex items-center gap-2'>
-                        <Building className="h-5 w-5 text-primary"/>
-                        <span className="text-lg font-semibold">Consultar Tarifas de Viáticos</span>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-4">
-                      <RateTable />
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
                 
                  <Card>
                     <CardHeader>
@@ -709,5 +626,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
