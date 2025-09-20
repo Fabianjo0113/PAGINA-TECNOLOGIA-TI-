@@ -14,6 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
+import { Input } from '@/components/ui/input';
 
 
 export default function FinancieraConfigPage() {
@@ -35,14 +36,6 @@ export default function FinancieraConfigPage() {
             toast({
                 title: "Campo requerido",
                 description: "Por favor, selecciona una ciudad para el transporte urbano.",
-                variant: "destructive",
-            });
-            return;
-        }
-        if (aplicaAlimentacion && !alimentacion) {
-            toast({
-                title: "Campo requerido",
-                description: "Has indicado que aplica alimentación, por favor selecciona una ciudad.",
                 variant: "destructive",
             });
             return;
