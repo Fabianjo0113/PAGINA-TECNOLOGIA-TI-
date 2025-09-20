@@ -21,6 +21,7 @@ export default function FinancieraConfigPage() {
   const [transporteUrbano, setTransporteUrbano] = useState('');
   const [alimentacion, setAlimentacion] = useState('');
   const [aplicaAereo, setAplicaAereo] = useState(false);
+  const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
 
   const router = useRouter();
 
@@ -82,10 +83,10 @@ export default function FinancieraConfigPage() {
             </RadioGroup>
           </div>
           
-           <div className={cn("space-y-4 transition-all duration-300 ease-in-out", showInterregionalOptions ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
+           <div className={cn("space-y-6 transition-all duration-300 ease-in-out", showInterregionalOptions ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
                 <Separator />
                 <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales (Entre Regionales)</Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                      <div className="space-y-2">
                         <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
                          <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
@@ -98,15 +99,20 @@ export default function FinancieraConfigPage() {
                          </Select>
                      </div>
                      <div className="space-y-2">
-                        <Label htmlFor="alimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>Alimentación</Label>
-                        <Select value={alimentacion} onValueChange={setAlimentacion}>
-                             <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                             <SelectContent>
-                                {alimentacionData.map(item => (
-                                    <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
-                                ))}
-                             </SelectContent>
-                         </Select>
+                        <div className="flex items-center space-x-2">
+                            <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                            <Label htmlFor="aplicaAlimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>¿Aplica alimentación?</Label>
+                        </div>
+                        {aplicaAlimentacion && (
+                            <Select value={alimentacion} onValueChange={setAlimentacion}>
+                                <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
+                                <SelectContent>
+                                    {alimentacionData.map(item => (
+                                        <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
                      </div>
                 </div>
                  <div className="flex items-center space-x-2 pt-2">
@@ -147,4 +153,3 @@ export default function FinancieraConfigPage() {
     </div>
   );
 }
-
