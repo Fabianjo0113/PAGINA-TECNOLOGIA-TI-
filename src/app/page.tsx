@@ -86,7 +86,7 @@ const allServices = [
     imageUrl: 'https://i.ibb.co/ZRdhRNcr/descarga-31.png',
     dataAiHint: 'financial chart',
     href: "/financiera",
-    roles: ['ADMINISTRADOR', 'FINANCIERA']
+    roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
   },
   {
     icon: ShoppingCart,
@@ -144,6 +144,9 @@ export default function MainMenuPage() {
     }, []);
     
     const services = allServices.filter(service => {
+        if (userRole === 'ASISTENTE ADMINISTRATIVO') {
+            return service.title === 'Financiera';
+        }
         if (userRole === 'ADMINISTRADOR') return true;
         if (userRole === 'FINANCIERA') return service.roles.includes('FINANCIERA');
         if (userRole === 'AUXILIAR DE SERVICIO TI') {
