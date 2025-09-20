@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -29,6 +30,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import Image from 'next/image';
+import { Label } from '@/components/ui/label';
 
 const formatCurrency = (value: number | undefined | null) => {
   if (value === undefined || value === null) return '$ 0';
@@ -470,14 +472,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const noches = dias > 0 ? dias - 1 : 0;
             const rates = getViaticoRates(origen, destino);
     
-             if (isSameDay(startDate, endDate)) { // Single day trip (return trip logic)
-                const transporte = (rates?.[2] || 0); // For return trip, take full transport cost as it's one way
+             if (isSameDay(startDate, endDate)) {
+                const transporte = (rates?.[2] || 0); 
                 setValue(`items.${index}.transporteIntermunicipal`, transporte / 2, { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, rates?.[1] || 30000, { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true }); // No urban transport on return leg
-                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true }); // No food on return leg
-            } else { // Multi-day trip
+                setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+                setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
+            } else {
                  if (!rates) {
                     toast({ title: `Tarifa no encontrada para Tramo #${index + 1}`, description: `No se pudo encontrar una tarifa para la ruta de ${origen} a ${destino}.`, variant: "destructive" });
                     return;
@@ -489,7 +491,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                     const alimentacionRate = alimentacionConfig ? (alimentacionData.find(d => d.ciudad === alimentacionConfig)?.valorDiario || 0) : 0;
                     
                     setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
-                    setValue(`items.${index}.viaticoPernoctado`, aplicaHotel ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
+                    setValue(`items.${index}.viaticoPernoctado`, aplicaHotel && noches > 0 ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
                     setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * dias, { shouldDirty: true });
                     setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
                     setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
@@ -498,7 +500,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                     const dailyRateAlimentacion = alimentacionData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0;
         
                     setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
-                    setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
+                    setValue(`items.${index}.viaticoPernoctado`, noches > 0 ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
                     setValue(`items.${index}.transporteUrbano`, dailyRateTransporteUrbano * dias, { shouldDirty: true });
                     setValue(`items.${index}.alimentacion`, dailyRateAlimentacion * dias, { shouldDirty: true });
                     setValue(`items.${index}.viaticosSinPernoctar`, 0, { shouldDirty: true });
