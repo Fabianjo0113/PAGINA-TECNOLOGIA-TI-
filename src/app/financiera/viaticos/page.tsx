@@ -45,11 +45,9 @@ function ViaticosPageContent() {
 
   return (
     <div className="space-y-6">
-        <Button asChild variant="outline" className="mb-4">
-            <Link href="/financiera/viaticos/historial">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Volver al historial
-            </Link>
+        <Button variant="outline" onClick={() => router.back()} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Volver
         </Button>
       <header
         className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
