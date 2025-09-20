@@ -118,7 +118,8 @@ export default function FinancieraConfigPage() {
            <div className={cn("space-y-6 transition-all duration-300 ease-in-out", showInterregionalOptions ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
                 <Separator />
                 <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales (Entre Regionales)</Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 items-end">
                      <div className="space-y-2">
                         <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
                          <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
@@ -130,27 +131,28 @@ export default function FinancieraConfigPage() {
                              </SelectContent>
                          </Select>
                      </div>
-                     <div className="space-y-2">
-                        <div className="flex items-center space-x-2">
-                            <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                            <Label htmlFor="aplicaAlimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>¿Aplica alimentación?</Label>
-                        </div>
-                        {aplicaAlimentacion && (
-                            <Select value={alimentacion} onValueChange={setAlimentacion}>
-                                <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
-                                <SelectContent>
-                                    {alimentacionData.map(item => (
-                                        <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )}
+                     <div className="flex items-center space-x-2">
+                         <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                         <Label htmlFor="aplicaAlimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>¿Aplica alimentación?</Label>
                      </div>
+                    <div className="flex items-center space-x-2">
+                        <Switch id="aplicaAereo" checked={aplicaAereo} onCheckedChange={setAplicaAereo} />
+                        <Label htmlFor="aplicaAereo" className="flex items-center"><Plane className="mr-2 h-4 w-4"/>¿Aplica transporte aéreo?</Label>
+                    </div>
                 </div>
-                 <div className="flex items-center space-x-2 pt-2">
-                    <Switch id="aplicaAereo" checked={aplicaAereo} onCheckedChange={setAplicaAereo} />
-                    <Label htmlFor="aplicaAereo" className="flex items-center"><Plane className="mr-2 h-4 w-4"/>¿Aplica transporte aéreo?</Label>
-                </div>
+                 {aplicaAlimentacion && (
+                    <div className="space-y-2">
+                        <Label htmlFor="alimentacion" className="text-sm font-medium text-muted-foreground">Ciudad para Alimentación</Label>
+                        <Select value={alimentacion} onValueChange={setAlimentacion}>
+                            <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
+                            <SelectContent>
+                                {alimentacionData.map(item => (
+                                    <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
            </div>
 
           <Separator />
