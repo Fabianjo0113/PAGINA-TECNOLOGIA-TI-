@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -328,16 +329,15 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     const { toast } = useToast();
     const [isSearching, setIsSearching] = useState(false);
     
+    const ciudadesPrincipales = ['CARTAGENA', 'BARRANQUILLA', 'SANTA MARTA', 'MONTERIA', 'SINCELEJO', 'EL CARMEN DE BOLIVAR', 'MAGANGUE', 'BOGOTA'];
     const allLocationsOptions = useMemo(() => {
-        const regionalOffices = ['CARTAGENA', 'MONTERIA', 'MAGANGUE', 'EL CARMEN DE BOLIVAR', 'BARRANQUILLA', 'SINCELEJO', 'SANTA MARTA'];
-        
         if (ambito === 'ciudad_principal') {
-            return regionalOffices.map(m => ({ label: m, value: m }));
+            return ciudadesPrincipales.map(m => ({ label: m, value: m }));
         }
         
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
-    }, [ambito]);
+    }, [ambito, ciudadesPrincipales]);
     
     const regionOptions = useMemo(() => 
         regions.filter(r => r.slug !== 'general').flatMap(region =>
@@ -409,10 +409,11 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
 
         if (isSameDay(startDate, endDate)) {
             const transporte = (rates?.[2] || 0);
+            const sinPernotarRate = (rates?.[1] || 30000);
             const transporteUrbanoRate = transporteUrbanoConfig ? (transporteUrbanoData.find(d => d.ciudad === transporteUrbanoConfig)?.valorDiario || 0) : (transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || 0);
 
             setValue(`items.${index}.transporteIntermunicipal`, transporte / 2, { shouldDirty: true });
-            setValue(`items.${index}.viaticosSinPernoctar`, rates?.[1] || 30000, { shouldDirty: true });
+            setValue(`items.${index}.viaticosSinPernoctar`, sinPernotarRate, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
