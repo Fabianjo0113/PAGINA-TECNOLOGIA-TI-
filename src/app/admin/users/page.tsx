@@ -8,7 +8,7 @@ import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Users, Eye } from 'lucide-react';
+import { Users, Eye, PlusCircle } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -31,6 +31,11 @@ export default async function AdminUsersPage() {
     <div className="w-full">
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Gestión de Usuarios</h1>
+        <Button asChild>
+            <Link href="/signup">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Usuario
+            </Link>
+        </Button>
       </div>
       <Card>
         <CardHeader>
