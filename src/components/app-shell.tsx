@@ -72,7 +72,6 @@ const navConfig = [
     icon: Landmark,
     roles: ['ADMINISTRADOR', 'FINANCIERA'],
     subItems: [
-        { href: '/financiera/viaticos', label: 'Dashboard Financiero', icon: LayoutDashboard, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
         { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: Plane, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
         { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
         { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
