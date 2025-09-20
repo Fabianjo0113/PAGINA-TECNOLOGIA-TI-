@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -154,7 +153,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
     const rowTotal = (Number(itemData?.transporteIntermunicipal) || 0) + 
                      (Number(itemData?.transporteUrbano) || 0) + 
                      (Number(itemData?.viaticoPernoctado) || 0) + 
-                     (Number(itemData?.viaticosSinPernoctar) || 0) + 
+                     (Number(itemData?.viaticosSinPernotar) || 0) + 
                      (Number(itemData?.alimentacion) || 0);
 
     return (
@@ -336,7 +335,7 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         
         const uniqueMunicipios = [...new Set(allViaticosData.map(item => item.municipio.toUpperCase()))].sort();
         return uniqueMunicipios.map((m) => ({ label: m, value: m }));
-    }, [ambito, ciudadesPrincipales]);
+    }, [ambito]);
     
     const regionOptions = useMemo(() => 
         regions.filter(r => r.slug !== 'general').flatMap(region =>
@@ -386,57 +385,95 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
     
     const handleCalculateTotals = useCallback(() => {
         const currentItems = getValues('items');
-        
-        currentItems.forEach((item, index) => {
-            const { origen, destino, fechaSalida, fechaRetorno } = item;
+        if (currentItems.length === 0) return;
     
-            if (!origen || !destino || !fechaSalida || !fechaRetorno) {
-                toast({ title: `Datos incompletos en Tramo #${index + 1}`, description: "Asegúrate de que el tramo tenga origen, destino y fechas.", variant: "destructive" });
-                return;
-            }
+        const firstTramo = currentItems[0];
+        const lastTramo = currentItems[currentItems.length - 1];
+    
+        if (!firstTramo.fechaSalida || !lastTramo.fechaRetorno) {
+            toast({ title: "Fechas incompletas", description: "Asegúrate de que el primer tramo tenga fecha de salida y el último tramo tenga fecha de retorno.", variant: "destructive" });
+            return;
+        }
+    
+        const fullTripStartDate = new Date(firstTramo.fechaSalida);
+        const fullTripEndDate = new Date(lastTramo.fechaRetorno);
+    
+        if (!isValid(fullTripStartDate) || !isValid(fullTripEndDate) || fullTripEndDate < fullTripStartDate) {
+            toast({ title: "Rango de fechas inválido", description: "La fecha final del viaje no puede ser anterior a la inicial.", variant: "destructive" });
+            return;
+        }
+    
+        const totalDiasViaje = differenceInCalendarDays(fullTripEndDate, fullTripStartDate) + 1;
+        const diasParaTransporteUrbano = totalDiasViaje > 0 ? totalDiasViaje - 1 : 0;
+    
+        // Reset all costs first
+        currentItems.forEach((_, index) => {
+            setValue(`items.${index}.transporteIntermunicipal`, 0);
+            setValue(`items.${index}.transporteUrbano`, 0);
+            setValue(`items.${index}.viaticoPernoctado`, 0);
+            setValue(`items.${index}.viaticosSinPernoctar`, 0);
+            setValue(`items.${index}.alimentacion`, 0);
+        });
+    
+        const { origen: origenViaje, destino: destinoViaje } = firstTramo;
+        if (!origenViaje || !destinoViaje) {
+            toast({ title: `Datos incompletos en Tramo #1`, description: "El primer tramo debe tener origen y destino.", variant: "destructive" });
+            return;
+        }
+    
+        const rates = getViaticoRates(origenViaje, destinoViaje);
+        if (!rates) {
+            toast({ title: `Tarifa no encontrada`, description: `No se encontró tarifa para la ruta de ${origenViaje} a ${destinoViaje}.`, variant: "destructive" });
+            return;
+        }
+        const [pernoctadoRate, sinPernotarRate, transporteRate] = rates;
+    
+        // Calculate and distribute Transporte Intermunicipal
+        const mitadTransporte = (transporteRate || 0) / 2;
+        setValue(`items.0.transporteIntermunicipal`, mitadTransporte);
+        if (currentItems.length > 1) {
+            setValue(`items.${currentItems.length - 1}.transporteIntermunicipal`, mitadTransporte);
+        } else {
+            // If only one leg, it might be a one-way trip or a same-day return.
+            // For simplicity, if one leg, we assume it's one way and charge half.
+            // This might need adjustment based on business rules for one-leg trips.
+        }
+    
+        // Calculate other costs for each leg
+        currentItems.forEach((item, index) => {
+            const { fechaSalida, fechaRetorno, destino } = item;
+            if (!fechaSalida || !fechaRetorno) return;
     
             const startDate = new Date(fechaSalida);
             const endDate = new Date(fechaRetorno);
-    
-            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) {
-                toast({ title: `Fechas inválidas en Tramo #${index + 1}`, description: "La fecha de retorno no puede ser anterior a la de salida.", variant: "destructive" });
-                return;
-            }
-    
-            const rates = getViaticoRates(origen, destino);
             const dias = differenceInCalendarDays(endDate, startDate) + 1;
             const noches = dias > 0 ? dias - 1 : 0;
-            const diasTransporteUrbano = dias > 0 ? dias - 1 : 0;
-
-
-            if (!rates) {
-                toast({ title: `Tarifa no encontrada para Tramo #${index + 1}`, description: `No se pudo encontrar una tarifa para la ruta de ${origen} a ${destino}.`, variant: "destructive" });
-                return;
-            }
-
-            const [pernoctadoRate, sinPernotarRate, transporteRate] = rates;
-
-            if (ambito === 'ciudad_principal') {
-                const transporteUrbanoRate = transporteUrbanoConfig ? (transporteUrbanoData.find(d => d.ciudad === transporteUrbanoConfig)?.valorDiario || 0) : 0;
-                const alimentacionRate = alimentacionConfig ? (alimentacionData.find(d => d.ciudad === alimentacionConfig)?.valorDiario || 0) : 0;
-                
-                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
-                setValue(`items.${index}.viaticoPernoctado`, aplicaHotel && noches > 0 ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, diasTransporteUrbano > 0 ? transporteUrbanoRate * diasTransporteUrbano : 0, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
-                setValue(`items.${index}.viaticosSinPernoctar`, noches === 0 ? (sinPernotarRate || 0) : 0, { shouldDirty: true });
-            } else { // Intermunicipal
-                const transporteUrbanoRate = (transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0);
-                const alimentacionRate = (alimentacionData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0);
     
-                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
-                setValue(`items.${index}.viaticoPernoctado`, noches > 0 ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
-                setValue(`items.${index}.transporteUrbano`, diasTransporteUrbano > 0 ? transporteUrbanoRate * diasTransporteUrbano : 0, { shouldDirty: true });
-                setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
-                setValue(`items.${index}.viaticosSinPernoctar`, noches === 0 ? (sinPernotarRate || 0) : 0, { shouldDirty: true });
+            const alimentacionRate = (alimentacionData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || alimentacionData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0);
+            setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
+    
+            if (noches > 0) {
+                setValue(`items.${index}.viaticoPernoctado`, (pernoctadoRate || 0) * noches, { shouldDirty: true });
             }
         });
+    
+        // Handle last leg specific calculations (return trip)
+        if (currentItems.length > 1) {
+            const lastItem = currentItems[currentItems.length - 1];
+            const startDate = new Date(lastItem.fechaSalida!);
+            const endDate = new Date(lastItem.fechaRetorno!);
+            if (isSameDay(startDate, endDate)) {
+                setValue(`items.${currentItems.length - 1}.viaticosSinPernoctar`, sinPernotarRate || 0, { shouldDirty: true });
+            }
+        }
+    
+        // Assign total urban transport to the first leg
+        const transporteUrbanoRate = (transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destinoViaje.toUpperCase())?.valorDiario || transporteUrbanoData.find(d => d.ciudad === 'MUNICIPIOS')?.valorDiario || 0);
+        setValue('items.0.transporteUrbano', transporteUrbanoRate * diasParaTransporteUrbano, { shouldDirty: true });
+    
+    
         toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
+    
     }, [getValues, setValue, toast, ambito, transporteUrbanoConfig, alimentacionConfig, aplicaHotel]);
 
 
@@ -592,18 +629,22 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 <Card>
                     <CardHeader><CardTitle>Firmas de Aprobación</CardTitle></CardHeader>
                     <CardContent className="grid md:grid-cols-2 gap-6">
-                        <SignatureFieldWithDialog 
-                            label="Firma Solicitante:"
-                            nameField={{ control, name: 'firmaSolicitanteNombre' }}
-                            signatureField={control.register('firmaSolicitanteFirma')}
-                            isReadOnly={readOnly}
-                        />
-                         <SignatureFieldWithDialog 
-                            label="Firma de quien Autoriza:"
-                            nameField={{ control, name: 'firmaAutorizaNombre' }}
-                            signatureField={control.register('firmaAutorizaFirma')}
-                            isReadOnly={readOnly}
-                        />
+                        <FormField control={control} name="firmaSolicitanteFirma" render={({ field }) => (
+                           <SignatureFieldWithDialog 
+                             label="Firma Solicitante:"
+                             nameField={{ control: form.control, name: 'firmaSolicitanteNombre' }}
+                             signatureField={field}
+                             isReadOnly={readOnly}
+                           />
+                        )}/>
+                         <FormField control={control} name="firmaAutorizaFirma" render={({ field }) => (
+                           <SignatureFieldWithDialog 
+                             label="Firma de quien Autoriza:"
+                             nameField={{ control: form.control, name: 'firmaAutorizaNombre' }}
+                             signatureField={field}
+                             isReadOnly={readOnly}
+                           />
+                        )}/>
                     </CardContent>
                 </Card>
 
@@ -620,5 +661,3 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
-
-    
