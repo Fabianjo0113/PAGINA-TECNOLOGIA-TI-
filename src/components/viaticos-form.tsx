@@ -408,10 +408,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         const rates = getViaticoRates(origen, destino);
 
         if (isSameDay(startDate, endDate)) {
-            const transporte = (rates?.[2] || 0); 
+            const transporte = (rates?.[2] || 0);
+            const transporteUrbanoRate = transporteUrbanoConfig ? (transporteUrbanoData.find(d => d.ciudad === transporteUrbanoConfig)?.valorDiario || 0) : (transporteUrbanoData.find(d => d.ciudad.toUpperCase() === destino.toUpperCase())?.valorDiario || 0);
+
             setValue(`items.${index}.transporteIntermunicipal`, transporte / 2, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, rates?.[1] || 30000, { shouldDirty: true });
-            setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
+            setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
             setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
         } else {
