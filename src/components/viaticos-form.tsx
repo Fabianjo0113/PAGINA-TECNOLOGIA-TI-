@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -15,7 +14,7 @@ import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature
 import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, differenceInCalendarDays, addDays, isValid } from 'date-fns';
+import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, type CityKey } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
@@ -391,13 +390,12 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             
             const dias = differenceInCalendarDays(endDate, startDate) + 1;
             const noches = dias > 0 ? dias - 1 : 0;
-            
-            const isSingleDayToHub = dias === 1 && mainOffices.includes(destino.toUpperCase());
+            const isSingleDayTrip = isSameDay(startDate, endDate);
 
-            if (isSingleDayToHub) {
+            if (isSingleDayTrip) {
                 const rates = getViaticoRates(origen, destino);
                 setValue(`items.${index}.transporteIntermunicipal`, (rates?.[2] || 0) / 2, { shouldDirty: true });
-                setValue(`items.${index}.viaticosSinPernoctar`, 30000, { shouldDirty: true });
+                setValue(`items.${index}.viaticosSinPernoctar`, rates?.[1] || 30000, { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
                 setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
                 setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
