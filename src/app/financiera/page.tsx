@@ -11,7 +11,7 @@ import { ArrowRight, Plane, Bus, Map, Globe, DollarSign, Utensils, Hotel } from 
 import { useRouter } from 'next/navigation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
+import { transporteUrbanoData, alimentacionData, viaticosData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Input } from '@/components/ui/input';
@@ -59,6 +59,9 @@ export default function FinancieraConfigPage() {
   };
   
   const showTarifasEspeciales = ambito === 'interregional' || ambito === 'intermunicipal';
+  
+  const allMunicipios = [...new Set(viaticosData.map(item => item.municipio))];
+
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
@@ -117,19 +120,21 @@ export default function FinancieraConfigPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 items-end">
                     <div className="space-y-2">
                         <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano / Alimentación</Label>
-                        <Select 
-                            value={transporteUrbano} 
-                            onValueChange={(value) => {
-                                setTransporteUrbano(value);
-                                setAlimentacion(value); // Sync alimentation city
-                            }}
+                        <Select
+                          value={transporteUrbano}
+                          onValueChange={(value) => {
+                            setTransporteUrbano(value);
+                            setAlimentacion(value); // Sync alimentation city
+                          }}
                         >
-                            <SelectTrigger id="transporteUrbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
-                            <SelectContent>
-                                {transporteUrbanoData.map(item => (
-                                    <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
-                                ))}
-                            </SelectContent>
+                          <SelectTrigger id="transporteUrbano">
+                            <SelectValue placeholder="Seleccionar municipio..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {allMunicipios.sort().map(municipio => (
+                                <SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>
+                            ))}
+                          </SelectContent>
                         </Select>
                     </div>
                     <div className="flex items-center space-x-2">
@@ -169,3 +174,4 @@ export default function FinancieraConfigPage() {
     </div>
   );
 }
+
