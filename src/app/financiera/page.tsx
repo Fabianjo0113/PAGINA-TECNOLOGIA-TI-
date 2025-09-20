@@ -22,7 +22,6 @@ export default function FinancieraConfigPage() {
   const [medio, setMedio] = useState<string>('terrestre');
   const [transporteUrbano, setTransporteUrbano] = useState('');
   const [alimentacion, setAlimentacion] = useState('');
-  const [aplicaAereo, setAplicaAereo] = useState(false);
   const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
   const [aplicaHotel, setAplicaHotel] = useState(false);
 
@@ -31,7 +30,7 @@ export default function FinancieraConfigPage() {
 
   const handleContinue = () => {
     // Validation logic
-    if (ambito === 'interregional') {
+    if (ambito === 'interregional' || ambito === 'intermunicipal') {
         if (!transporteUrbano) {
             toast({
                 title: "Campo requerido",
@@ -48,18 +47,18 @@ export default function FinancieraConfigPage() {
       medio,
     });
     
-    if (ambito === 'interregional') {
+    if (ambito === 'interregional' || ambito === 'intermunicipal') {
         query.set('transporteUrbano', transporteUrbano);
         query.set('aplicaAlimentacion', String(aplicaAlimentacion));
         if (aplicaAlimentacion && alimentacion) query.set('alimentacion', alimentacion);
-        query.set('aplicaAereo', String(aplicaAereo));
+        query.set('aplicaAereo', String(false)); // Aereo is removed
         query.set('aplicaHotel', String(aplicaHotel));
     }
 
     router.push(`/financiera/viaticos?${query.toString()}`);
   };
-
-  const showInterregionalOptions = ambito === 'interregional';
+  
+  const showTarifasEspeciales = ambito === 'interregional' || ambito === 'intermunicipal';
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
@@ -111,9 +110,9 @@ export default function FinancieraConfigPage() {
             </RadioGroup>
           </div>
           
-           <div className={cn("space-y-4 transition-all duration-300 ease-in-out", showInterregionalOptions ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
+           <div className={cn("space-y-4 transition-all duration-300 ease-in-out", showTarifasEspeciales ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
                 <Separator />
-                <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales (Entre Regionales)</Label>
+                <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales</Label>
                 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 items-end">
                     <div className="space-y-2">
@@ -149,19 +148,13 @@ export default function FinancieraConfigPage() {
           <div className="space-y-4">
             <Label className="text-lg font-semibold flex items-center"><Globe className="mr-2 h-5 w-5 text-primary" />Medio de Transporte Principal</Label>
             <RadioGroup
-              value={medio}
-              onValueChange={setMedio}
+              defaultValue="terrestre"
               className="grid grid-cols-1 md:grid-cols-2 gap-4"
             >
               <Label htmlFor="terrestre" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
                 <Bus className="h-6 w-6" />
                 <RadioGroupItem value="terrestre" id="terrestre" />
                 <span className="font-semibold">Terrestre</span>
-              </Label>
-              <Label htmlFor="aereo" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
-                <Plane className="h-6 w-6" />
-                <RadioGroupItem value="aereo" id="aereo" />
-                <span className="font-semibold">Aéreo</span>
               </Label>
             </RadioGroup>
           </div>
