@@ -391,11 +391,11 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             const noches = dias > 0 ? dias - 1 : 0;
             const rates = getViaticoRates(origen, destino);
     
-            if (noches === 0) { // Single day trip
+             if (isSameDay(startDate, endDate)) { // Single day trip (return trip logic)
                 const transporte = (rates?.[2] || 0) / 2;
                 setValue(`items.${index}.transporteIntermunicipal`, transporte, { shouldDirty: true });
                 setValue(`items.${index}.viaticosSinPernoctar`, rates?.[1] || 30000, { shouldDirty: true });
-                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true }); // No pernoctado
+                setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
                 setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
                 setValue(`items.${index}.alimentacion`, 0, { shouldDirty: true });
             } else { // Multi-day trip
@@ -573,3 +573,5 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
         </FormProvider>
     );
 }
+
+    
