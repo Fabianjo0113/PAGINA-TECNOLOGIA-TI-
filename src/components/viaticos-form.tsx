@@ -403,15 +403,13 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
             return;
         }
         
-        const dias = differenceInCalendarDays(endDate, startDate) + 1;
-        const noches = dias > 0 ? dias - 1 : 0;
         const rates = getViaticoRates(origen, destino);
 
         if (isSameDay(startDate, endDate)) {
             const transporte = (rates?.[2] || 0);
             const sinPernotarRate = (rates?.[1] || 30000);
             
-            setValue(`items.${index}.transporteIntermunicipal`, transporte / 2, { shouldDirty: true });
+            setValue(`items.${index}.transporteIntermunicipal`, transporte, { shouldDirty: true });
             setValue(`items.${index}.viaticosSinPernoctar`, sinPernotarRate, { shouldDirty: true });
             setValue(`items.${index}.transporteUrbano`, 0, { shouldDirty: true });
             setValue(`items.${index}.viaticoPernoctado`, 0, { shouldDirty: true });
@@ -422,12 +420,14 @@ export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnl
                 return;
             }
             const [pernoctadoRate, , transporteRate] = rates;
+            const dias = differenceInCalendarDays(endDate, startDate) + 1;
+            const noches = dias > 0 ? dias - 1 : 0;
 
             if (ambito === 'ciudad_principal') {
                 const transporteUrbanoRate = transporteUrbanoConfig ? (transporteUrbanoData.find(d => d.ciudad === transporteUrbanoConfig)?.valorDiario || 0) : 0;
                 const alimentacionRate = alimentacionConfig ? (alimentacionData.find(d => d.ciudad === alimentacionConfig)?.valorDiario || 0) : 0;
                 
-                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0) / 2, { shouldDirty: true });
+                setValue(`items.${index}.transporteIntermunicipal`, (transporteRate || 0), { shouldDirty: true });
                 setValue(`items.${index}.viaticoPernoctado`, aplicaHotel && noches > 0 ? (pernoctadoRate || 0) * noches : 0, { shouldDirty: true });
                 setValue(`items.${index}.transporteUrbano`, transporteUrbanoRate * dias, { shouldDirty: true });
                 setValue(`items.${index}.alimentacion`, alimentacionRate * dias, { shouldDirty: true });
