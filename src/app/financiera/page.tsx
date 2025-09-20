@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { transporteUrbanoData, alimentacionData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function FinancieraConfigPage() {
@@ -24,8 +25,29 @@ export default function FinancieraConfigPage() {
   const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
 
   const router = useRouter();
+  const { toast } = useToast();
 
   const handleContinue = () => {
+    // Validation logic
+    if (ambito === 'interregional') {
+        if (!transporteUrbano) {
+            toast({
+                title: "Campo requerido",
+                description: "Por favor, selecciona una ciudad para el transporte urbano.",
+                variant: "destructive",
+            });
+            return;
+        }
+        if (aplicaAlimentacion && !alimentacion) {
+            toast({
+                title: "Campo requerido",
+                description: "Has indicado que aplica alimentación, por favor selecciona una ciudad.",
+                variant: "destructive",
+            });
+            return;
+        }
+    }
+
     // Pass the configuration to the next step via query parameters.
     const query = new URLSearchParams({
       ambito,
