@@ -126,7 +126,13 @@ export default function FinancieraConfigPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 items-end">
                         <div className="space-y-2">
                             <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
-                            <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
+                            <Select 
+                                value={transporteUrbano} 
+                                onValueChange={(value) => {
+                                    setTransporteUrbano(value);
+                                    setAlimentacion(value); // Sync alimentation city
+                                }}
+                            >
                                 <SelectTrigger id="transporteUrbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
                                 <SelectContent>
                                     {transporteUrbanoData.map(item => (
@@ -147,14 +153,7 @@ export default function FinancieraConfigPage() {
                      {aplicaAlimentacion && (
                         <div className="space-y-2">
                             <Label htmlFor="alimentacion" className="text-sm font-medium text-muted-foreground">Ciudad para Alimentación</Label>
-                            <Select value={alimentacion} onValueChange={setAlimentacion}>
-                                <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
-                                <SelectContent>
-                                    {alimentacionData.map(item => (
-                                        <SelectItem key={item.ciudad} value={item.ciudad}>{item.ciudad}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <Input id="alimentacion" value={alimentacion} readOnly disabled className="bg-muted"/>
                         </div>
                     )}
                 </div>
