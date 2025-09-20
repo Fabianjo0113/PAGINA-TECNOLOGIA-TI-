@@ -85,7 +85,7 @@ const allServices = [
     description: "Gestiona solicitudes de viáticos y otros procesos financieros del departamento de TI.",
     imageUrl: 'https://i.ibb.co/ZRdhRNcr/descarga-31.png',
     dataAiHint: 'financial chart',
-    href: "/financiera/viaticos",
+    href: "/financiera",
     roles: ['ADMINISTRADOR', 'FINANCIERA']
   },
   {
