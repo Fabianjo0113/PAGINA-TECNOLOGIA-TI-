@@ -70,6 +70,7 @@ const navConfig = [
   {
     label: 'Financiera',
     icon: Landmark,
+    href: '/financiera',
     roles: ['ADMINISTRADOR', 'FINANCIERA'],
     subItems: [
         { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: Plane, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
