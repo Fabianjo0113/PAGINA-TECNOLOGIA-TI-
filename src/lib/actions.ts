@@ -1184,51 +1184,60 @@ export async function updatePrestamoStatus(
 
 type Evento = TelepresenciaEventData & { id: string };
 export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Promise<{ success: boolean; error?: string, conflictError?: boolean, conflictingEvent?: Evento }> {
-  const validation = TelepresenciaEventSchema.safeParse(data);
-  if (!validation.success) {
-    return { success: false, error: validation.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ') };
-  }
-  const { start, end, rooms } = validation.data;
+    const validation = TelepresenciaEventSchema.safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: validation.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ') };
+    }
+    const { start, end, rooms } = validation.data;
 
-  // Check for conflicts
-  const eventsCollection = collection(db, 'telepresencia');
-  const q = query(eventsCollection, 
-    where('rooms', 'array-contains-any', rooms),
-    where('end', '>', Timestamp.fromDate(start)) // Efficiently filter potential conflicts
-  );
-  
-  const querySnapshot = await getDocs(q);
-  const conflictingEvent = querySnapshot.docs.find(doc => {
-      const event = doc.data() as TelepresenciaEventData;
-      const eventStart = new Date(event.start);
-      const eventEnd = new Date(event.end);
-      // Check for overlap: (StartA < EndB) and (EndA > StartB)
-      return start < eventEnd && end > eventStart;
-  });
+    // Simplified query to get all potentially conflicting events
+    const eventsCollection = collection(db, 'telepresencia');
+    const q = query(
+        eventsCollection,
+        where('end', '>', Timestamp.fromDate(start))
+    );
 
-  if (conflictingEvent) {
-    const conflictData = conflictingEvent.data() as TelepresenciaEventData;
-    return { 
-        success: false, 
-        error: `Conflicto de horario. La sala ya está reservada para "${conflictData.title}" en ese horario.`,
-        conflictError: true,
-        conflictingEvent: { 
-            ...conflictData,
-            id: conflictingEvent.id, 
-            start: conflictData.start, 
-            end: conflictData.end 
-        } as unknown as Evento
-    };
-  }
+    try {
+        const querySnapshot = await getDocs(q);
+        const conflictingEventDoc = querySnapshot.docs.find(doc => {
+            const event = doc.data() as TelepresenciaEventData;
+            const eventStart = new Date(event.start);
+            const eventEnd = new Date(event.end);
+            
+            const hasRoomConflict = event.rooms.some(room => rooms.includes(room));
+            if (!hasRoomConflict) {
+                return false;
+            }
 
-  try {
-    const payload = { ...validation.data, createdAt: Timestamp.now() };
-    await addDoc(eventsCollection, payload);
-    revalidatePath('/utilidades/telepresencia');
-    return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
-  }
+            // Check for overlap: (StartA < EndB) and (EndA > StartB)
+            return start < eventEnd && end > eventStart;
+        });
+
+        if (conflictingEventDoc) {
+            const conflictData = conflictingEventDoc.data() as TelepresenciaEventData;
+            return {
+                success: false,
+                error: `Conflicto de horario. La sala ya está reservada para "${conflictData.title}" en ese horario.`,
+                conflictError: true,
+                conflictingEvent: {
+                    ...conflictData,
+                    id: conflictingEventDoc.id,
+                    start: conflictData.start,
+                    end: conflictData.end
+                } as unknown as Evento
+            };
+        }
+
+        // If no conflict, proceed to save
+        const payload = { ...validation.data, createdAt: Timestamp.now() };
+        await addDoc(eventsCollection, payload);
+        revalidatePath('/utilidades/telepresencia');
+        return { success: true };
+
+    } catch (error: any) {
+        console.error("Error checking for conflicts or saving event:", error);
+        return { success: false, error: `Error en la base de datos: ${error.message}` };
+    }
 }
 
 
@@ -1692,6 +1701,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
