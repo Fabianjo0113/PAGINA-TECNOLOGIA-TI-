@@ -389,51 +389,67 @@ const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
-    const updatedItems = currentItems.map((item, index) => {
-        let newItem = { ...item };
+    // First pass to get intermunicipal transport
+    let updatedItems = currentItems.map((item, index) => {
+        let newItem = { ...item, transporteIntermunicipal: 0 };
+        if (item.origen && item.destino) {
+            const rates = getViaticoRates(item.origen, item.destino);
+            if (rates && rates[2] !== undefined) {
+                 const transportCost = rates[2];
+                 // If there's more than one leg, split the cost. Otherwise, use full cost.
+                 newItem.transporteIntermunicipal = currentItems.length > 1 ? transportCost / 2 : transportCost;
+            }
+        }
+        return newItem;
+    });
 
-        // Reset costs for recalculation
-        newItem.transporteIntermunicipal = 0;
-        newItem.transporteUrbano = 0;
-        newItem.viaticoPernoctado = 0;
-        newItem.viaticosSinPernotar = 0;
-        newItem.alimentacion = 0;
+    // Second pass for daily expenses (urban transport, accommodation, food)
+    if (updatedItems.length > 0) {
+        const fullStartDate = updatedItems[0].fechaSalida ? new Date(updatedItems[0].fechaSalida) : null;
+        const fullEndDate = updatedItems[updatedItems.length - 1].fechaRetorno ? new Date(updatedItems[updatedItems.length - 1].fechaRetorno) : null;
+
+        if (fullStartDate && fullEndDate && isValid(fullStartDate) && isValid(fullEndDate) && fullEndDate >= fullStartDate) {
+            const totalTripDays = differenceInCalendarDays(fullEndDate, fullStartDate) + 1;
+            const urbanTransportDays = Math.max(0, totalTripDays - 1);
+            const foodDays = totalTripDays;
+
+            let urbanTransportCost = 0;
+            if (transporteUrbanoConfig) {
+                 const urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
+                 urbanTransportCost = urbanTransportDays * urbanRate;
+            }
+            
+            let foodCost = 0;
+            if (alimentacionConfig) {
+                const foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
+                foodCost = foodDays * foodRate;
+            }
+            
+            // Assign daily costs to the first item
+            updatedItems[0].transporteUrbano = urbanTransportCost;
+            updatedItems[0].alimentacion = foodCost;
+        }
+    }
+    
+    // Third pass for accommodation and same-day return allowance
+    updatedItems = updatedItems.map((item, index) => {
+        let newItem = {...item, viaticoPernoctado: 0, viaticosSinPernotar: 0};
         
         if (item.fechaSalida && item.fechaRetorno && item.origen && item.destino) {
-            const startDate = new Date(item.fechaSalida);
-            const endDate = new Date(item.fechaRetorno);
-            if (!isValid(startDate) || !isValid(endDate) || endDate < startDate) return newItem;
-
-            const noches = differenceInCalendarDays(endDate, startDate);
-            const diasEstadia = noches; // Days spent at the destination
-
             const rates = getViaticoRates(item.origen, item.destino);
             if (rates) {
-                const [pernoctadoRate, sinPernotarRate, transporteRate] = rates;
-
-                // Transporte Intermunicipal
-                if (transporteRate) {
-                    newItem.transporteIntermunicipal = currentItems.length > 1 ? transporteRate / 2 : transporteRate;
-                }
-
-                // Viaticos Pernoctado
-                if (aplicaHotel && noches > 0) {
-                    newItem.viaticoPernoctado = (pernoctadoRate || 0) * noches;
-                }
+                const [pernoctadoRate, sinPernotarRate] = rates;
+                const startDate = new Date(item.fechaSalida);
+                const endDate = new Date(item.fechaRetorno);
                 
-                // Viatico sin pernoctar (only on the last leg if it's a same-day return)
-                if (isSameDay(startDate, endDate) && index === currentItems.length - 1) {
-                    newItem.viaticosSinPernotar = sinPernotarRate || 0;
-                }
-                
-                // Transporte Urbano y Alimentacion por tramo (excluyendo el dia de retorno)
-                if (diasEstadia > 0) {
-                    const urbanTransportRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 10000; // Default a municipios
-                    newItem.transporteUrbano = urbanTransportRate * diasEstadia;
-
-                    if (alimentacionConfig) {
-                        const alimentacionRate = alimentacionData.find(d => d.ciudad.toUpperCase() === item.destino.toUpperCase())?.valorDiario || 30000;
-                        newItem.alimentacion = alimentacionRate * diasEstadia;
+                if (isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+                    if (!isSameDay(startDate, endDate)) {
+                        const nights = differenceInCalendarDays(endDate, startDate);
+                        if (aplicaHotel && nights > 0) {
+                            newItem.viaticoPernoctado = (pernoctadoRate || 0) * nights;
+                        }
+                    } else if (index === updatedItems.length - 1) { // Same day return on the last leg
+                        newItem.viaticosSinPernotar = sinPernotarRate || 0;
                     }
                 }
             }
@@ -443,7 +459,7 @@ const handleCalculateTotals = useCallback(() => {
 
     setValue('items', updatedItems, { shouldDirty: true });
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
-}, [getValues, setValue, toast, aplicaHotel, alimentacionConfig]);
+}, [getValues, setValue, toast, aplicaHotel, alimentacionConfig, transporteUrbanoConfig]);
 
 
     const handleFormSubmit = (data: ViaticosData) => {
@@ -597,19 +613,11 @@ const handleCalculateTotals = useCallback(() => {
 
                 <Card>
                     <CardHeader><CardTitle>Firmas de Aprobación</CardTitle></CardHeader>
-                    <CardContent className="grid md:grid-cols-2 gap-6">
+                    <CardContent>
                         <FormField control={control} name="firmaSolicitanteFirma" render={({ field }) => (
                            <SignatureFieldWithDialog 
                              label="Firma Solicitante:"
                              nameField={{ control: form.control, name: 'firmaSolicitanteNombre' }}
-                             signatureField={field}
-                             isReadOnly={readOnly}
-                           />
-                        )}/>
-                         <FormField control={control} name="firmaAutorizaFirma" render={({ field }) => (
-                           <SignatureFieldWithDialog 
-                             label="Firma de quien Autoriza:"
-                             nameField={{ control: form.control, name: 'firmaAutorizaNombre' }}
                              signatureField={field}
                              isReadOnly={readOnly}
                            />
