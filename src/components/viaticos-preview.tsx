@@ -34,9 +34,9 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
       acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
       acc.transporteUrbano += Number(item.transporteUrbano) || 0;
       acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
-      acc.viaticosSinPernoctar += Number(item.viaticosSinPernoctar) || 0;
+      acc.viaticosSinPernoctar += Number(item.viaticosSinPernotar) || 0;
       acc.alimentacion += Number(item.alimentacion) || 0;
-      const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+      const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
       acc.total += rowTotal;
       return acc;
     }, {
@@ -113,7 +113,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
               </TableHeader>
               <TableBody>
                   {items.map((item, index) => {
-                      const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernoctar) || 0) + (Number(item.alimentacion) || 0);
+                      const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
                       return (
                           <TableRow key={index} className="[&_td]:p-1 [&_td]:border [&_td]:border-black text-center">
                               <TableCell>{item.fechaSalida ? format(new Date(item.fechaSalida), 'P', { locale: es }) : ''}</TableCell>
@@ -123,7 +123,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                               <TableCell className="text-right">{formatCurrency(item.transporteIntermunicipal)}</TableCell>
                               <TableCell className="text-right">{formatCurrency(item.transporteUrbano)}</TableCell>
                               <TableCell className="text-right">{formatCurrency(item.viaticoPernoctado)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(item.viaticosSinPernoctar)}</TableCell>
+                              <TableCell className="text-right">{formatCurrency(item.viaticosSinPernotar)}</TableCell>
                               <TableCell className="text-right">{formatCurrency(item.alimentacion)}</TableCell>
                               <TableCell className="font-bold text-right">{formatCurrency(rowTotal)}</TableCell>
                           </TableRow>

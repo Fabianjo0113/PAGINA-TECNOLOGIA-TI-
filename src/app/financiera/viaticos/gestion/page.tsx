@@ -11,6 +11,8 @@ import { Plane, Calendar, User, Wrench, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+import { ViaticosPreview } from '@/components/viaticos-preview';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return '$ 0';
@@ -89,11 +91,38 @@ export default function GestionViaticosPage() {
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex-grow space-y-4">
-                               <ViaticoStatusActions
-                                    viaticoId={viatico.id}
-                                    currentStatus={viatico.status || 'Pendiente'}
-                                    onActionSuccess={handleActionSuccess}
-                                />
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button className="w-full">
+                                            <Wrench className="mr-2 h-4 w-4" />
+                                            Gestionar Solicitud
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                                        <DialogHeader>
+                                            <DialogTitle>Revisión de Viático #{viatico.consecutivo}</DialogTitle>
+                                            <DialogDescription>
+                                                Revisa los detalles y luego aprueba o rechaza la solicitud.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
+                                            <div className="md:col-span-2 lg:col-span-1">
+                                                <h3 className="font-semibold mb-2">Acciones</h3>
+                                                <ViaticoStatusActions
+                                                    viaticoId={viatico.id}
+                                                    currentStatus={viatico.status || 'Pendiente'}
+                                                    onActionSuccess={handleActionSuccess}
+                                                />
+                                            </div>
+                                            <div className="md:col-span-2 lg:col-span-1">
+                                                <h3 className="font-semibold mb-2">Vista Previa</h3>
+                                                <div className="border rounded-lg p-4 max-h-[50vh] overflow-y-auto">
+                                                    <ViaticosPreview data={viatico} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </DialogContent>
+                                </Dialog>
                             </CardContent>
                             <CardFooter className="flex-col items-start space-y-3 bg-muted/50 p-4 rounded-b-lg">
                                 <h3 className="font-semibold text-lg">Resumen Financiero</h3>
