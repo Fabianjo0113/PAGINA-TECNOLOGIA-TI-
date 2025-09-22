@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { useForm, Controller, UseFormReturn, useFieldArray } from 'react-hook-form';
+import { useForm, Controller, UseFormReturn, useFieldArray, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
@@ -131,6 +131,7 @@ const SignatureFieldWithDialog = ({
 }) => {
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const { formState: { errors } } = useFormContext();
     
     const handleSaveSignature = () => {
         const dataUrl = signatureCanvasRef.current?.toDataURL();
@@ -172,7 +173,7 @@ const SignatureFieldWithDialog = ({
                     </Button>
                 )}
             </div>
-             <FormMessage>{form.formState.errors[signatureField.name]?.message}</FormMessage>
+             <FormMessage>{errors[signatureField.name]?.message as React.ReactNode}</FormMessage>
 
             <Dialog open={!isReadOnly && isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
@@ -191,7 +192,14 @@ const SignatureFieldWithDialog = ({
     );
 };
 
-const defaultFormValues = ActaDataSchema.parse({});
+const defaultFormValues = {
+    ...ActaDataSchema.omit({ 
+        firmaRecibiFirma: true, 
+        firmaEntregaFirma: true 
+    }).parse({}),
+    firmaRecibiFirma: '',
+    firmaEntregaFirma: '',
+};
 
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
