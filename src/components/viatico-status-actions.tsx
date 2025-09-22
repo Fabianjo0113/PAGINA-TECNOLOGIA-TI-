@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -52,6 +53,7 @@ const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
 };
 
 const allStatuses: NonNullable<ViaticosData['status']>[] = ['Pendiente', 'Aprobado', 'Rechazado', 'Pagado'];
+const statusOrder: ViaticosData['status'][] = ['Pendiente', 'Aprobado', 'Pagado'];
 
 export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
