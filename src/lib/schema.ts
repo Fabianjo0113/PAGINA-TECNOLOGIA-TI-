@@ -1,5 +1,4 @@
 
-
 import { z } from 'zod';
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
@@ -100,10 +99,10 @@ export const ActaDataSchema = z.object({
   
   observaciones: z.string().trim().optional().default(''),
   
-  firmaRecibiNombre: z.string().trim().optional().default(''),
-  firmaRecibiFirma: z.string().optional().default(''), 
-  firmaEntregaNombre: z.string().trim().optional().default(''),
-  firmaEntregaFirma: z.string().optional().default(''),
+  firmaRecibiNombre: z.string().min(1, "El nombre de quien recibe es requerido."),
+  firmaRecibiFirma: z.string().optional(), 
+  firmaEntregaNombre: z.string().min(1, "El nombre de quien entrega es requerido."),
+  firmaEntregaFirma: z.string().optional(),
   
   encuestaCompletada: z.boolean().optional().default(false),
 });
@@ -491,15 +490,15 @@ export const PrestamoEquipoDataSchema = z.object({
 
   status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Entregado', 'Devuelto']).default('Pendiente'),
   motivoRechazo: z.string().optional(),
-  aprobadoPorNombre: z.string().optional(),
-  aprobadoPorFirma: z.string().optional(),
+  aprobadoPorNombre: z.string().optional().default(''),
+  aprobadoPorFirma: z.string().optional().default(''),
   fechaAprobacion: z.union([z.date(), z.string(), z.null()]).optional(),
   
   entregaFirma: z.string().optional(),
   equiposEntregados: z.array(EquipoEntregadoSchema).optional(),
   
-  devueltoPorNombre: z.string().optional(),
-  devueltoPorCedula: z.string().optional(),
+  devueltoPorNombre: z.string().optional().default(''),
+  devueltoPorCedula: z.string().optional().default(''),
   devolucionFirma: z.string().optional(),
   recibidoPorNombre: z.string().optional(),
   recibidoPorFirma: z.string().optional(),
@@ -519,6 +518,7 @@ export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
   
     
+
 
 
 

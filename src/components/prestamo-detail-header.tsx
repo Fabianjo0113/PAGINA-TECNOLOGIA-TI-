@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Printer, ArrowLeft } from 'lucide-react';
 import type { PrestamoEquipoData } from '@/lib/schema';
@@ -21,7 +21,7 @@ export function PrestamoDetailHeader({ prestamo }: PrestamoDetailHeaderProps) {
 
   return (
     <>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-6 print-hide">
         <Button asChild variant="outline">
           <Link href="/prestamos/historial">
             <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Historial
@@ -29,7 +29,7 @@ export function PrestamoDetailHeader({ prestamo }: PrestamoDetailHeaderProps) {
         </Button>
         <Button onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir</Button>
       </div>
-      <Card>
+      <Card className="print-hide">
         <CardHeader>
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <div>
@@ -40,7 +40,9 @@ export function PrestamoDetailHeader({ prestamo }: PrestamoDetailHeaderProps) {
             </div>
           </div>
         </CardHeader>
-        {/* The actions component is no longer needed here as it's in the modal */}
+        <CardContent>
+           <PrestamoStatusActions prestamoId={prestamo.id} currentStatus={prestamo.status} />
+        </CardContent>
       </Card>
     </>
   );

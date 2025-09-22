@@ -79,7 +79,8 @@ export default function GestionEntregasPage() {
     }, []);
 
     const handleOpenManagementDialog = (prestamo: PrestamoEquipoData & { id: string }) => {
-        router.push(`/prestamos/${prestamo.id}`);
+        setSelectedPrestamo(prestamo);
+        setIsManagementDialogOpen(true);
     };
     
     const handleActionSuccess = () => {
