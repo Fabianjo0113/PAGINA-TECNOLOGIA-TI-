@@ -14,6 +14,7 @@ import { es } from 'date-fns/locale';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ViaticosPreview } from '@/components/viaticos-preview';
+import { cn } from '@/lib/utils';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return '$ 0';
@@ -86,30 +87,44 @@ export default function GestionViaticosPage() {
                     </CardContent>
                 </Card>
             ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {pendingViaticos.map(viatico => (
-                        <Card key={viatico.id} className="flex flex-col">
-                           <CardHeader>
-                                <div className="flex justify-between items-start">
-                                    <CardTitle>Solicitud de Viático #{viatico.consecutivo}</CardTitle>
-                                </div>
-                                <CardDescription>
-                                    Solicitado por: {viatico.nombreTrabajador}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="flex-grow space-y-4">
-                                <Button onClick={() => handleOpenDialog(viatico)} className="w-full">
-                                    <Wrench className="mr-2 h-4 w-4" />
-                                    Gestionar Solicitud
-                                </Button>
-                            </CardContent>
-                            <CardFooter className="flex-col items-start space-y-3 bg-muted/50 p-4 rounded-b-lg">
-                                <h3 className="font-semibold text-lg">Resumen Financiero</h3>
-                                <p className="text-2xl font-bold">{formatCurrency(calculateTotal(viatico.items))}</p>
-                                <p className="text-sm text-muted-foreground">{viatico.valorEnLetras}</p>
-                            </CardFooter>
-                        </Card>
-                    ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {pendingViaticos.map(viatico => {
+                       const firstItem = viatico.items?.[0];
+                       const lastItem = viatico.items?.[viatico.items.length - 1];
+
+                        return (
+                           <Card key={viatico.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                               <CardContent className="p-4 flex-grow space-y-3">
+                                    <div className="flex justify-between items-start">
+                                        <p className="font-bold text-gray-800">{viatico.consecutivo}</p>
+                                        <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">
+                                            {viatico.status}
+                                        </Badge>
+                                   </div>
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <User className="h-4 w-4 shrink-0" />
+                                        <span className="font-medium truncate">{viatico.nombreTrabajador || 'N/A'}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                       <Calendar className="h-4 w-4 shrink-0" />
+                                       <span>
+                                            {firstItem?.fechaSalida ? format(new Date(firstItem.fechaSalida), 'dd MMM', { locale: es }) : 'N/A'} - {lastItem?.fechaRetorno ? format(new Date(lastItem.fechaRetorno), 'dd MMM', { locale: es }) : 'N/A'}
+                                       </span>
+                                    </div>
+                                    <div className="pt-2">
+                                        <p className="text-xs text-muted-foreground">Valor Total</p>
+                                        <p className="text-lg font-bold">{formatCurrency(calculateTotal(viatico.items))}</p>
+                                    </div>
+                               </CardContent>
+                               <div className="p-2 bg-green-500">
+                                    <Button size="sm" className="w-full bg-transparent hover:bg-green-600 text-white shadow-none" onClick={() => handleOpenDialog(viatico)}>
+                                           <Wrench className="mr-2 h-4 w-4" />
+                                           Gestionar
+                                    </Button>
+                               </div>
+                           </Card>
+                       )
+                    })}
                 </div>
             )}
 
