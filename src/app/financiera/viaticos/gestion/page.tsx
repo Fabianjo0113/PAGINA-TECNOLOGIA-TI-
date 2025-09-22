@@ -105,18 +105,18 @@ export default function GestionViaticosPage() {
                                                 Revisa los detalles y luego aprueba o rechaza la solicitud.
                                             </DialogDescription>
                                         </DialogHeader>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-                                            <div className="md:col-span-2 lg:col-span-1">
-                                                <h3 className="font-semibold mb-2">Acciones</h3>
+                                        <div className="space-y-6 py-4">
+                                            <div>
+                                                <h3 className="font-semibold mb-2 text-lg">Acciones</h3>
                                                 <ViaticoStatusActions
                                                     viaticoId={viatico.id}
                                                     currentStatus={viatico.status || 'Pendiente'}
                                                     onActionSuccess={handleActionSuccess}
                                                 />
                                             </div>
-                                            <div className="md:col-span-2 lg:col-span-1">
-                                                <h3 className="font-semibold mb-2">Vista Previa</h3>
-                                                <div className="border rounded-lg p-4 max-h-[50vh] overflow-y-auto">
+                                            <div>
+                                                <h3 className="font-semibold mb-2 text-lg">Vista Previa</h3>
+                                                <div className="border rounded-lg p-4">
                                                     <ViaticosPreview data={viatico} />
                                                 </div>
                                             </div>
