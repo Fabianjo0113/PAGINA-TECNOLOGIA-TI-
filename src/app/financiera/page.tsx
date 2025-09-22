@@ -161,11 +161,13 @@ export default function FinancieraConfigPage() {
                           </SelectContent>
                         </Select>
                     </div>
-                    <div className="flex items-center space-x-2 pt-6">
+                </div>
+                 <div className="flex items-center justify-center space-x-6 pt-4">
+                    <div className="flex items-center space-x-2">
                         <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
                         <Label htmlFor="aplicaAlimentacion" className="flex items-center">¿Aplica alimentación?</Label>
                     </div>
-                    <div className="flex items-center space-x-2 pt-6">
+                    <div className="flex items-center space-x-2">
                         <Switch id="aplicaHotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
                         <Label htmlFor="aplicaHotel" className="flex items-center"><Hotel className="mr-2 h-4 w-4"/>¿Aplica Hotel?</Label>
                     </div>
