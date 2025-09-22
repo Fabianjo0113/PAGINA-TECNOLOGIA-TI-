@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight, Package } from 'lucide-react';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight, Package, Plane } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -230,6 +230,7 @@ const projectPoints: ProjectPoint[] = [
 
 const presentationCards = [
     { title: "Flujo de Proceso de Mantenimiento", href: "/actas/flujo", description: "Diagrama de flujo que detalla el ciclo de vida de un acta de mantenimiento." },
+    { title: "Informe de Proceso de Viáticos", href: "/presentacion/informe-viaticos", description: "Descripción detallada del ciclo de vida de una solicitud de viáticos." },
     { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
     { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
     { title: "App de Préstamo de Equipos", href: "/presentacion/prestamo-equipo", description: "Propuesta de valor para la nueva aplicación de gestión de préstamos." },
@@ -262,7 +263,7 @@ export default function GeneralPresentationPage() {
                 </div>
             </header>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {presentationCards.map((card) => (
                     <Link key={card.href} href={card.href}>
                         <Card className="hover:bg-muted/50 transition-colors h-full">
