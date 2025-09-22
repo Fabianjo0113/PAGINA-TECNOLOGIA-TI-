@@ -1061,9 +1061,12 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
     }
 }
 
-const toISOorNull = (date: Timestamp | null | undefined): string | null => {
+const toISOorNull = (date: any): string | null => {
     if (date instanceof Timestamp) {
         return date.toDate().toISOString();
+    }
+    if (date instanceof Date) {
+        return date.toISOString();
     }
     return null;
 };
@@ -1202,8 +1205,8 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
         const querySnapshot = await getDocs(q);
         const conflictingEventDoc = querySnapshot.docs.find(doc => {
             const event = doc.data() as TelepresenciaEventData;
-            const eventStart = new Date(event.start);
-            const eventEnd = new Date(event.end);
+            const eventStart = (event.start as any).toDate(); // Convert Timestamp to Date
+            const eventEnd = (event.end as any).toDate(); // Convert Timestamp to Date
             
             const hasRoomConflict = event.rooms.some(room => rooms.includes(room));
             if (!hasRoomConflict) {
@@ -1223,8 +1226,8 @@ export async function saveTelepresenciaEvent(data: TelepresenciaEventData): Prom
                 conflictingEvent: {
                     ...conflictData,
                     id: conflictingEventDoc.id,
-                    start: conflictData.start,
-                    end: conflictData.end
+                    start: (conflictData.start as any).toDate().toISOString(),
+                    end: (conflictData.end as any).toDate().toISOString(),
                 } as unknown as Evento
             };
         }
@@ -1251,9 +1254,10 @@ export async function getTelepresenciaEvents(): Promise<(TelepresenciaEventData 
         return { 
             id: doc.id,
             ...data,
-            start: (data.start as Timestamp).toDate(),
-            end: (data.end as Timestamp).toDate(),
-        } as TelepresenciaEventData & { id: string };
+            start: toISOorNull(data.start),
+            end: toISOorNull(data.end),
+            createdAt: toISOorNull(data.createdAt),
+        } as unknown as TelepresenciaEventData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching telepresencia events:", error);
@@ -1702,13 +1706,4 @@ export async function updateViaticoStatus(
 }
 
     
-
-
-
-
-
-
-
-
-
 
