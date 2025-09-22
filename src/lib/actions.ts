@@ -181,11 +181,7 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
           fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
         } as ActaData & { id: string };
       })
-      .sort((a, b) => {
-        const timeA = a.fechaCreacion?.getTime() ?? 0;
-        const timeB = b.fechaCreacion?.getTime() ?? 0;
-        return timeB - timeA; 
-      });
+      .sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
     
     return actas[0];
 
@@ -1066,8 +1062,12 @@ export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id
 }
 
 const toISOorNull = (date: Timestamp | null | undefined): string | null => {
-    return date ? date.toDate().toISOString() : null;
+    if (date instanceof Timestamp) {
+        return date.toDate().toISOString();
+    }
+    return null;
 };
+
 
 export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id: string })[]> {
     try {
@@ -1137,6 +1137,7 @@ export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData
                 fechaFin: toISOorNull(data.fechaFin),
                 fechaAprobacion: toISOorNull(data.fechaAprobacion),
                 fechaDevolucion: toISOorNull(data.fechaDevolucion),
+                fechaCreacion: toISOorNull(data.fechaCreacion),
             } as unknown as PrestamoEquipoData & { id: string };
         }
         return null;
@@ -1701,6 +1702,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
