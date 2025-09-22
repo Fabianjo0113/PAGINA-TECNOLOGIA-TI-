@@ -34,13 +34,14 @@ const calculateTotal = (items: ViaticoItem[]) => {
       (Number(item.transporteIntermunicipal) || 0) +
       (Number(item.transporteUrbano) || 0) +
       (Number(item.viaticoPernoctado) || 0) +
-      (Number(item.viaticosSinPernoctar) || 0) +
+      (Number(item.viaticosSinPernotar) || 0) +
       (Number(item.alimentacion) || 0);
   }, 0);
 };
 
 export default async function ViaticosHistorialPage() {
-  const viaticos = await getViaticos();
+  const allViaticos = await getViaticos();
+  const viaticos = allViaticos.filter(v => v.status !== 'Pendiente');
 
   return (
     <div className="w-full">
@@ -56,7 +57,7 @@ export default async function ViaticosHistorialPage() {
       {viaticos.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">No hay viáticos guardados todavía.</p>
+            <p className="text-center text-muted-foreground">No hay viáticos procesados en el historial.</p>
           </CardContent>
         </Card>
       ) : (
