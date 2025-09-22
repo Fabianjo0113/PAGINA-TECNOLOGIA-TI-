@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { getPendingViaticos } from '@/lib/actions';
+import { getViaticos } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -39,8 +39,9 @@ export default function GestionViaticosPage() {
     
     const fetchPendingViaticos = async () => {
         setLoading(true);
-        const data = await getPendingViaticos();
-        setPendingViaticos(data);
+        const allViaticos = await getViaticos();
+        const pending = allViaticos.filter(v => v.status === 'Pendiente');
+        setPendingViaticos(pending);
         setLoading(false);
     };
 
