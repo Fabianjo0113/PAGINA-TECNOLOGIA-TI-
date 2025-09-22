@@ -439,50 +439,40 @@ const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
-    let transportCostAllocated = false;
-    let foodCostAllocated = false;
-
-    // Calculate total trip duration
-    const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
-    const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
-    let totalTripDays = 0;
-    if (firstDay && lastDay && isValid(firstDay) && isValid(lastDay) && lastDay >= firstDay) {
-        totalTripDays = differenceInCalendarDays(lastDay, firstDay) + 1;
-    }
-
-    const urbanTransportDays = totalTripDays > 1 ? totalTripDays - 1 : 0;
-    let totalUrbanTransportCost = 0;
-    if (transporteUrbanoConfig && urbanTransportDays > 0) {
-        const urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
-        totalUrbanTransportCost = urbanTransportDays * urbanRate;
-    }
-    
-    const foodDays = totalTripDays;
-    let totalFoodCost = 0;
-    if (alimentacionConfig && foodDays > 0) {
-        const foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
-        totalFoodCost = foodDays * foodRate;
-    }
-
     const updatedItems = currentItems.map((item, index) => {
         let newItem = { ...item };
         let nights = 0;
+        let stayDays = 0;
 
-        if (item.fechaSalida && item.fechaRetorno) {
-            const startDate = new Date(item.fechaSalida);
-            const endDate = new Date(item.fechaRetorno);
-            if (isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-                nights = differenceInCalendarDays(endDate, startDate);
+        const startDate = item.fechaSalida ? new Date(item.fechaSalida) : null;
+        const endDate = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+
+        if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+            nights = differenceInCalendarDays(endDate, startDate);
+            // Stay days for per-diem costs, excluding final return day
+            stayDays = (index === currentItems.length - 1 && isSameDay(startDate, endDate)) ? 0 : nights;
+             if (index < currentItems.length - 1) { // For intermediate legs
+                stayDays = nights > 0 ? nights : 1;
             }
         }
-        
-        // --- Urban Transport and Food --
-        newItem.transporteUrbano = 0;
-        newItem.alimentacion = 0;
-        if (index === 0) { // Assign total costs to the first leg
-            newItem.transporteUrbano = totalUrbanTransportCost;
-            newItem.alimentacion = totalFoodCost;
+
+        // --- Urban Transport ---
+        let urbanRate = 0;
+        if (transporteUrbanoConfig && item.destino) {
+            urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
         }
+        newItem.transporteUrbano = urbanRate * stayDays;
+
+        // --- Alimentacion ---
+        let foodRate = 0;
+        if (alimentacionConfig && item.destino) {
+            foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
+        }
+        newItem.alimentacion = foodRate * (stayDays + (isSameDay(startDate!, endDate!) ? 1 : 0) );
+        if (index === currentItems.length - 1 && isSameDay(startDate!, endDate!)) {
+            newItem.alimentacion = 0;
+        }
+
 
         // --- Intermunicipal Transport ---
         let transportRate = 0;
@@ -492,7 +482,11 @@ const handleCalculateTotals = useCallback(() => {
                 transportRate = rates[2] || 0;
             }
         }
-        newItem.transporteIntermunicipal = currentItems.length > 1 ? transportRate / 2 : transportRate;
+        newItem.transporteIntermunicipal = (currentItems.length > 1) ? transportRate / 2 : transportRate;
+        if (index > 0 && index < currentItems.length - 1) { // Intermediate legs
+            newItem.transporteIntermunicipal = transportRate;
+        }
+
 
         // --- Pernoctado / Sin Pernoctar ---
         let pernoctadoRate = 0;
@@ -506,11 +500,9 @@ const handleCalculateTotals = useCallback(() => {
         
         newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
         
-        if (index === currentItems.length - 1 && item.fechaSalida && item.fechaRetorno && isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno))) {
-            newItem.viaticosSinPernotar = sinPernotarRate;
-        } else {
-            newItem.viaticosSinPernotar = 0;
-        }
+        newItem.viaticosSinPernotar = (index === currentItems.length - 1 && isSameDay(startDate!, endDate!))
+            ? sinPernotarRate
+            : 0;
         
         return newItem;
     });
