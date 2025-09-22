@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1564,9 +1565,9 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
       
       const payload = {
         ...validation.data,
-        status: 'Pendiente', // Ensure new viaticos are pending
+        status: 'Pendiente' as const, // Explicitly set status for new viaticos
         consecutivo: consecutivo,
-        fecha: Timestamp.fromDate(new Date(validation.data.fecha!)),
+        fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : null,
         fechaCreacion: Timestamp.now(),
         items: validation.data.items.map(item => ({
           ...item,
@@ -1705,6 +1706,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 

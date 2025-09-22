@@ -1,4 +1,5 @@
 
+
 import { getViaticos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -107,3 +108,4 @@ export default async function ViaticosHistorialPage() {
     </div>
   );
 }
+
