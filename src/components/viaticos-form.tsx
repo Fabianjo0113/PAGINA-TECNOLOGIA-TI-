@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -10,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator, Building, Pencil } from 'lucide-react';
+import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator, Building, Pencil, Upload } from 'lucide-react';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -34,6 +33,7 @@ import Image from 'next/image';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -76,17 +76,41 @@ const SignatureFieldWithDialog = ({
 }) => {
     const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
+    const [uploadedSignature, setUploadedSignature] = useState<string | null>(signatureField.value);
     
     const handleSaveSignature = () => {
-        const dataUrl = signatureCanvasRef.current?.toDataURL();
-        if (dataUrl) {
-          signatureField.onChange(dataUrl);
+        let firmaFinal = '';
+        if (signatureMethod === 'draw') {
+            firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
+        } else {
+            firmaFinal = uploadedSignature || '';
+        }
+        
+        if (firmaFinal) {
+          signatureField.onChange(firmaFinal);
         }
         setIsDialogOpen(false);
     };
 
     const handleClear = () => {
         signatureField.onChange('');
+        setUploadedSignature(null);
+        signatureCanvasRef.current?.clear();
+    };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = reader.result as string;
+          setUploadedSignature(result);
+          signatureField.onChange(result); // Update form state immediately
+        };
+        reader.readAsDataURL(file);
+      }
     };
 
     if (isReadOnly) {
@@ -122,20 +146,46 @@ const SignatureFieldWithDialog = ({
                     </div>
                 ) : (
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
-                        Dibujar Firma
+                        Agregar Firma
                     </Button>
                 )}
             </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Dibujar Firma</DialogTitle>
-                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
+                        <DialogTitle>Agregar Firma</DialogTitle>
+                        <DialogDescription>Dibuja en el recuadro o sube una imagen de tu firma.</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
+                    <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
+                        <TabsList className="grid w-full grid-cols-2 h-9">
+                            <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
+                            <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="draw">
+                            <div className="bg-muted border rounded-md p-1 mt-1">
+                            <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" initialDataURL={signatureField.value} />
+                            </div>
+                            <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
+                        </TabsContent>
+                        <TabsContent value="upload">
+                            <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
+                            {uploadedSignature ? (
+                                <div className="relative">
+                                <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
+                                <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); signatureField.onChange('');}}><Trash2 className="h-3 w-3"/></Button>
+                                </div>
+                            ) : (
+                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
+                                <Upload className="mr-2 h-4 w-4" />Subir imagen
+                                </Button>
+                            )}
+                            <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
+                            </div>
+                        </TabsContent>
+                    </Tabs>
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
-                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
+                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                        <Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -389,71 +439,62 @@ const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
-    // First pass to get intermunicipal transport
-    let updatedItems = currentItems.map((item, index) => {
-        let newItem = { ...item, transporteIntermunicipal: 0 };
+    const updatedItems = currentItems.map((item, index) => {
+        let newItem = { ...item };
+        let days = 0;
+        let nights = 0;
+
+        if (item.fechaSalida && item.fechaRetorno) {
+            const startDate = new Date(item.fechaSalida);
+            const endDate = new Date(item.fechaRetorno);
+            if (isValid(startDate) && isValid(endDate) && endDate >= startDate) {
+                days = differenceInCalendarDays(endDate, startDate) + 1;
+                nights = differenceInCalendarDays(endDate, startDate);
+            }
+        }
+        
+        let urbanTransportCost = 0;
+        let foodCost = 0;
+        const daysForDailyExpenses = Math.max(0, days - 1);
+        if (transporteUrbanoConfig && daysForDailyExpenses > 0) {
+            const urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
+            urbanTransportCost = daysForDailyExpenses * urbanRate;
+        }
+
+        if (alimentacionConfig && daysForDailyExpenses > 0) {
+            const foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
+            foodCost = daysForDailyExpenses * foodRate;
+        }
+        
+        newItem.transporteUrbano = urbanTransportCost;
+        newItem.alimentacion = foodCost;
+
+
+        let transportRate = 0;
+        let pernoctadoRate = 0;
+        let sinPernotarRate = 0;
+
         if (item.origen && item.destino) {
             const rates = getViaticoRates(item.origen, item.destino);
-            if (rates && rates[2] !== undefined) {
-                 const transportCost = rates[2];
-                 // If there's more than one leg, split the cost. Otherwise, use full cost.
-                 newItem.transporteIntermunicipal = currentItems.length > 1 ? transportCost / 2 : transportCost;
-            }
-        }
-        return newItem;
-    });
-
-    // Second pass for daily expenses (urban transport, accommodation, food)
-    if (updatedItems.length > 0) {
-        const fullStartDate = updatedItems[0].fechaSalida ? new Date(updatedItems[0].fechaSalida) : null;
-        const fullEndDate = updatedItems[updatedItems.length - 1].fechaRetorno ? new Date(updatedItems[updatedItems.length - 1].fechaRetorno) : null;
-
-        if (fullStartDate && fullEndDate && isValid(fullStartDate) && isValid(fullEndDate) && fullEndDate >= fullStartDate) {
-            const totalTripDays = differenceInCalendarDays(fullEndDate, fullStartDate) + 1;
-            const urbanTransportDays = Math.max(0, totalTripDays - 1);
-            const foodDays = totalTripDays;
-
-            let urbanTransportCost = 0;
-            if (transporteUrbanoConfig) {
-                 const urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
-                 urbanTransportCost = urbanTransportDays * urbanRate;
-            }
-            
-            let foodCost = 0;
-            if (alimentacionConfig) {
-                const foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
-                foodCost = foodDays * foodRate;
-            }
-            
-            // Assign daily costs to the first item
-            updatedItems[0].transporteUrbano = urbanTransportCost;
-            updatedItems[0].alimentacion = foodCost;
-        }
-    }
-    
-    // Third pass for accommodation and same-day return allowance
-    updatedItems = updatedItems.map((item, index) => {
-        let newItem = {...item, viaticoPernoctado: 0, viaticosSinPernotar: 0};
-        
-        if (item.fechaSalida && item.fechaRetorno && item.origen && item.destino) {
-            const rates = getViaticoRates(item.origen, item.destino);
             if (rates) {
-                const [pernoctadoRate, sinPernotarRate] = rates;
-                const startDate = new Date(item.fechaSalida);
-                const endDate = new Date(item.fechaRetorno);
-                
-                if (isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-                    if (!isSameDay(startDate, endDate)) {
-                        const nights = differenceInCalendarDays(endDate, startDate);
-                        if (aplicaHotel && nights > 0) {
-                            newItem.viaticoPernoctado = (pernoctadoRate || 0) * nights;
-                        }
-                    } else if (index === updatedItems.length - 1) { // Same day return on the last leg
-                        newItem.viaticosSinPernotar = sinPernotarRate || 0;
-                    }
-                }
+                [pernoctadoRate, sinPernotarRate, transportRate] = [rates[0] || 0, rates[1] || 0, rates[2] || 0];
             }
         }
+        
+        newItem.transporteIntermunicipal = currentItems.length > 1 ? transportRate / 2 : transportRate;
+        
+        if (nights > 0 && aplicaHotel) {
+            newItem.viaticoPernoctado = pernoctadoRate * nights;
+        } else {
+            newItem.viaticoPernoctado = 0;
+        }
+        
+        if (isSameDay(new Date(item.fechaSalida!), new Date(item.fechaRetorno!)) && index === currentItems.length - 1) {
+             newItem.viaticosSinPernotar = sinPernotarRate;
+        } else {
+             newItem.viaticosSinPernotar = 0;
+        }
+
         return newItem;
     });
 
