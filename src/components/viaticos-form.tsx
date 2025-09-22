@@ -305,7 +305,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                     <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Intermunicipal:</span> <span>{formatCurrency(itemData?.transporteIntermunicipal)}</span></div>
                     <div className="flex justify-between items-center"><span className="text-muted-foreground">Transporte Urbano:</span> <span>{formatCurrency(itemData?.transporteUrbano)}</span></div>
                     <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático Pernoctado:</span> <span>{formatCurrency(itemData?.viaticoPernoctado)}</span></div>
-                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático sin Pernoctar:</span> <span>{formatCurrency(itemData?.viaticosSinPernotar)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-muted-foreground">Viático sin Pernotar:</span> <span>{formatCurrency(itemData?.viaticosSinPernotar)}</span></div>
                     <div className="flex justify-between items-center"><span className="text-muted-foreground">Alimentación:</span> <span>{formatCurrency(itemData?.alimentacion)}</span></div>
                     <Separator className="my-2"/>
                     <div className="flex justify-between items-center font-bold"><span className="text-foreground">Subtotal Tramo:</span> <span className="text-foreground">{formatCurrency(rowTotal)}</span></div>
@@ -488,7 +488,7 @@ const handleCalculateTotals = useCallback(() => {
         }
 
 
-        // --- Pernoctado / Sin Pernoctar ---
+        // --- Pernoctado / Sin Pernotar ---
         let pernoctadoRate = 0;
         let sinPernotarRate = 0;
         if (item.origen && item.destino) {
@@ -513,8 +513,9 @@ const handleCalculateTotals = useCallback(() => {
 
 
     const handleFormSubmit = (data: ViaticosData) => {
-        if (!onSubmit) return;
-        onSubmit(data);
+        if (onSubmit) {
+            onSubmit(data);
+        }
     };
     
     const handleAddTramo = () => {
@@ -548,35 +549,9 @@ const handleCalculateTotals = useCallback(() => {
         }
     }, [initialData, setValue, form]);
     
-    useEffect(() => {
-        if (!initialData) {
-            const savedData = sessionStorage.getItem('viaticosFormData');
-            if (savedData) {
-                const parsedData = JSON.parse(savedData);
-                // Convert date strings back to Date objects
-                parsedData.fecha = parsedData.fecha ? new Date(parsedData.fecha) : new Date();
-                parsedData.items = parsedData.items.map((item: any) => ({
-                    ...item,
-                    fechaSalida: item.fechaSalida ? new Date(item.fechaSalida) : undefined,
-                    fechaRetorno: item.fechaRetorno ? new Date(item.fechaRetorno) : undefined,
-                }));
-                form.reset(parsedData);
-            }
-        }
-    }, [initialData, form]);
-
-    useEffect(() => {
-        const subscription = watch((value) => {
-            sessionStorage.setItem('viaticosFormData', JSON.stringify(value));
-        });
-        return () => subscription.unsubscribe();
-    }, [watch]);
-    
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
-            onSubmit(data).then(() => {
-                sessionStorage.removeItem('viaticosFormData');
-            });
+            onSubmit(data);
         }
     };
 

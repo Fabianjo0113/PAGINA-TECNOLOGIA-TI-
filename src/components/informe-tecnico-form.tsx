@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Trash2 } from "lucide-react";
+import { DatePicker } from "./ui/date-picker";
 
 
 interface InformeTecnicoFormProps {
@@ -88,7 +89,7 @@ const SignatureFieldWithDialog = ({
     }
     
     return (
-        <div className="space-y-1">
+        <div className="space-y-2">
             <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
             <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
                 <FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
@@ -404,15 +405,12 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                   <tr className="border-b border-black">
                     <td className="p-2 border-r border-black w-1/3">Fecha del informe: 
                       <Controller name="fechaInforme" control={control} render={({ field }) => (
-                        <Popover open={!readOnly && isFechaInformeOpen} onOpenChange={setIsFechaInformeOpen}>
-                          <PopoverTrigger asChild>
-                            <Button disabled={readOnly} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
-                              {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                              <CalendarIcon className="ml-2 h-3 w-3" />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaInformeOpen(false);}} initialFocus /></PopoverContent>
-                        </Popover>
+                          <DatePicker 
+                            date={field.value}
+                            setDate={field.onChange}
+                            isOpen={isFechaInformeOpen}
+                            setIsOpen={setIsFechaInformeOpen}
+                          />
                       )}/>
                     </td>
                     <td className="p-2 border-r border-black w-1/3">Ciudad: 
@@ -475,15 +473,12 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                           <div>
                             Fecha de entrega de equipo: 
                             <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
-                              <Popover open={!readOnly && isFechaEntregaOpen} onOpenChange={setIsFechaEntregaOpen}>
-                                <PopoverTrigger asChild>
-                                  <Button disabled={readOnly} ref={fechaEntregaRef} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 ml-1 font-normal", !field.value && "text-muted-foreground")}>
-                                    {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                                    <CalendarIcon className="ml-2 h-3 w-3" />
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaEntregaOpen(false);}} initialFocus /></PopoverContent>
-                              </Popover>
+                                <DatePicker 
+                                  date={field.value}
+                                  setDate={field.onChange}
+                                  isOpen={isFechaEntregaOpen}
+                                  setIsOpen={setIsFechaEntregaOpen}
+                                />
                             )}/>
                           </div>
                           <div>
@@ -503,15 +498,12 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                         Fecha y hora del evento que ocasionó el daño al equipo de cómputo:
                         <div className="flex items-center gap-1 mt-1">
                           <Controller name="fechaHoraEvento" control={control} render={({ field }) => (
-                              <Popover open={!readOnly && isFechaEventoOpen} onOpenChange={setIsFechaEventoOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button disabled={readOnly} variant={"outline"} className={cn("w-auto h-6 text-xs p-1 font-normal", !field.value && "text-muted-foreground")}>
-                                        {field.value ? format(new Date(field.value), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
-                                        <CalendarIcon className="ml-2 h-3 w-3" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={(date) => {field.onChange(date); setIsFechaEventoOpen(false);}} initialFocus /></PopoverContent>
-                              </Popover>
+                              <DatePicker 
+                                date={field.value}
+                                setDate={field.onChange}
+                                isOpen={isFechaEventoOpen}
+                                setIsOpen={setIsFechaEventoOpen}
+                              />
                           )}/>
                            <div className="flex items-center gap-1">
                                 {readOnly ? <Input value={horaEvento || ''} disabled className="h-6 text-xs p-1" /> : (

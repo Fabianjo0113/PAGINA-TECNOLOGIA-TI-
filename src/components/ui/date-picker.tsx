@@ -18,18 +18,18 @@ import {
 interface DatePickerProps {
     date: Date | undefined;
     setDate: (date: Date | undefined) => void;
+    isOpen: boolean;
+    setIsOpen: (isOpen: boolean) => void;
 }
 
-export function DatePicker({ date, setDate }: DatePickerProps) {
-  const [isOpen, setIsOpen] = React.useState(false);
-
+export function DatePicker({ date, setDate, isOpen, setIsOpen }: DatePickerProps) {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
           variant={"outline"}
           className={cn(
-            "w-full sm:w-[280px] justify-start text-left font-normal",
+            "w-full justify-start text-left font-normal",
             !date && "text-muted-foreground"
           )}
         >
@@ -52,3 +52,4 @@ export function DatePicker({ date, setDate }: DatePickerProps) {
     </Popover>
   )
 }
+
