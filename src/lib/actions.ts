@@ -1565,15 +1565,19 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
       
       const payload = {
         ...validation.data,
-        status: 'Pendiente' as const, // Explicitly set status for new viaticos
+        status: 'Pendiente' as const,
         consecutivo: consecutivo,
-        fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : null,
+        fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : Timestamp.now(),
         fechaCreacion: Timestamp.now(),
-        items: validation.data.items.map(item => ({
-          ...item,
-          fechaSalida: item.fechaSalida ? Timestamp.fromDate(new Date(item.fechaSalida)) : null,
-          fechaRetorno: item.fechaRetorno ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null,
-        }))
+        items: validation.data.items.map(item => {
+            const fechaSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
+            const fechaRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+            return {
+                ...item,
+                fechaSalida: fechaSalida ? Timestamp.fromDate(fechaSalida) : null,
+                fechaRetorno: fechaRetorno ? Timestamp.fromDate(fechaRetorno) : null,
+            };
+        })
       };
       
       const newViaticoRef = doc(collection(db, 'viaticos'));
@@ -1706,6 +1710,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
