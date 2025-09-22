@@ -449,21 +449,18 @@ const handleCalculateTotals = useCallback(() => {
 
         if (startDate && endDate && isValid(startDate) && isValid(endDate) && endDate >= startDate) {
             nights = differenceInCalendarDays(endDate, startDate);
-            // Stay days for per-diem costs, excluding final return day
             stayDays = (index === currentItems.length - 1 && isSameDay(startDate, endDate)) ? 0 : nights;
-             if (index < currentItems.length - 1) { // For intermediate legs
+             if (index < currentItems.length - 1) { 
                 stayDays = nights > 0 ? nights : 1;
             }
         }
 
-        // --- Urban Transport ---
         let urbanRate = 0;
         if (transporteUrbanoConfig && item.destino) {
             urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
         }
         newItem.transporteUrbano = urbanRate * stayDays;
 
-        // --- Alimentacion ---
         let foodRate = 0;
         if (alimentacionConfig && item.destino) {
             foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
@@ -473,8 +470,6 @@ const handleCalculateTotals = useCallback(() => {
             newItem.alimentacion = 0;
         }
 
-
-        // --- Intermunicipal Transport ---
         let transportRate = 0;
         if (item.origen && item.destino) {
             const rates = getViaticoRates(item.origen, item.destino);
@@ -482,13 +477,20 @@ const handleCalculateTotals = useCallback(() => {
                 transportRate = rates[2] || 0;
             }
         }
-        newItem.transporteIntermunicipal = (currentItems.length > 1) ? transportRate / 2 : transportRate;
-        if (index > 0 && index < currentItems.length - 1) { // Intermediate legs
+        
+        const isFirstLeg = index === 0;
+        const isLastLeg = index === currentItems.length - 1;
+        const isRoundTrip = currentItems.length === 1;
+
+        if (isRoundTrip) {
+            newItem.transporteIntermunicipal = transportRate; 
+        } else if (isFirstLeg || isLastLeg) {
+            newItem.transporteIntermunicipal = transportRate / 2;
+        } else { // Intermediate leg
             newItem.transporteIntermunicipal = transportRate;
         }
 
 
-        // --- Pernoctado / Sin Pernotar ---
         let pernoctadoRate = 0;
         let sinPernotarRate = 0;
         if (item.origen && item.destino) {
