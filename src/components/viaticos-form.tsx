@@ -478,18 +478,7 @@ const handleCalculateTotals = useCallback(() => {
             }
         }
         
-        const isFirstLeg = index === 0;
-        const isLastLeg = index === currentItems.length - 1;
-        const isSingleLegTrip = currentItems.length === 1;
-
-        if (isSingleLegTrip) {
-            newItem.transporteIntermunicipal = transportRate / 2; // Ida y vuelta
-        } else if (isFirstLeg || isLastLeg) {
-            newItem.transporteIntermunicipal = transportRate / 2; // Solo ida o solo vuelta
-        } else { // Tramo intermedio
-            newItem.transporteIntermunicipal = transportRate;
-        }
-
+        newItem.transporteIntermunicipal = transportRate / 2;
 
         let pernoctadoRate = 0;
         let sinPernotarRate = 0;
