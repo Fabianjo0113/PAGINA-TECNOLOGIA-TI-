@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { getViaticos } from '@/lib/actions';
+import { getPendingViaticos } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { Plane, Calendar, User, Wrench, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ViaticosPreview } from '@/components/viaticos-preview';
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -25,6 +25,7 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 const calculateTotal = (items: ViaticosData['items']) => {
+    if (!items) return 0;
     return items.reduce((total, item) => {
         return total + 
             (Number(item.transporteIntermunicipal) || 0) +
@@ -38,11 +39,11 @@ const calculateTotal = (items: ViaticosData['items']) => {
 export default function GestionViaticosPage() {
     const [pendingViaticos, setPendingViaticos] = useState<(ViaticosData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedViatico, setSelectedViatico] = useState<(ViaticosData & { id: string }) | null>(null);
     
     const fetchPendingViaticos = async () => {
         setLoading(true);
-        const allViaticos = await getViaticos();
-        const pending = allViaticos.filter(v => v.status === 'Pendiente');
+        const pending = await getPendingViaticos();
         setPendingViaticos(pending);
         setLoading(false);
     };
@@ -53,6 +54,11 @@ export default function GestionViaticosPage() {
     
     const handleActionSuccess = () => {
         fetchPendingViaticos(); // Refresh the list after an action
+        setSelectedViatico(null); // Close the dialog
+    };
+    
+    const handleOpenDialog = (viatico: ViaticosData & { id: string }) => {
+        setSelectedViatico(viatico);
     };
 
     if (loading) {
@@ -91,38 +97,10 @@ export default function GestionViaticosPage() {
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex-grow space-y-4">
-                                <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button className="w-full">
-                                            <Wrench className="mr-2 h-4 w-4" />
-                                            Gestionar Solicitud
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                                        <DialogHeader>
-                                            <DialogTitle>Revisión de Viático #{viatico.consecutivo}</DialogTitle>
-                                            <DialogDescription>
-                                                Revisa los detalles y luego aprueba o rechaza la solicitud.
-                                            </DialogDescription>
-                                        </DialogHeader>
-                                        <div className="space-y-6 py-4">
-                                            <div>
-                                                <h3 className="font-semibold mb-2 text-lg">Acciones</h3>
-                                                <ViaticoStatusActions
-                                                    viaticoId={viatico.id}
-                                                    currentStatus={viatico.status || 'Pendiente'}
-                                                    onActionSuccess={handleActionSuccess}
-                                                />
-                                            </div>
-                                            <div>
-                                                <h3 className="font-semibold mb-2 text-lg">Vista Previa</h3>
-                                                <div className="border rounded-lg p-4">
-                                                    <ViaticosPreview data={viatico} />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </DialogContent>
-                                </Dialog>
+                                <Button onClick={() => handleOpenDialog(viatico)} className="w-full">
+                                    <Wrench className="mr-2 h-4 w-4" />
+                                    Gestionar Solicitud
+                                </Button>
                             </CardContent>
                             <CardFooter className="flex-col items-start space-y-3 bg-muted/50 p-4 rounded-b-lg">
                                 <h3 className="font-semibold text-lg">Resumen Financiero</h3>
@@ -133,6 +111,35 @@ export default function GestionViaticosPage() {
                     ))}
                 </div>
             )}
+
+            <Dialog open={!!selectedViatico} onOpenChange={(open) => !open && setSelectedViatico(null)}>
+                <DialogContent className="max-w-5xl h-[95vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle>Revisión de Viático #{selectedViatico?.consecutivo}</DialogTitle>
+                        <DialogDescription>
+                            Revisa los detalles y luego aprueba o rechaza la solicitud.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {selectedViatico && (
+                        <div className="flex-grow overflow-y-auto space-y-6 pr-4">
+                            <div>
+                                <h3 className="font-semibold mb-2 text-lg">Acciones</h3>
+                                <ViaticoStatusActions
+                                    viaticoId={selectedViatico.id}
+                                    currentStatus={selectedViatico.status || 'Pendiente'}
+                                    onActionSuccess={handleActionSuccess}
+                                />
+                            </div>
+                            <div>
+                                <h3 className="font-semibold mb-2 text-lg">Vista Previa</h3>
+                                <div className="border rounded-lg">
+                                    <ViaticosPreview data={selectedViatico} />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

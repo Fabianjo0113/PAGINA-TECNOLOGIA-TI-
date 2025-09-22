@@ -34,7 +34,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
       acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
       acc.transporteUrbano += Number(item.transporteUrbano) || 0;
       acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
-      acc.viaticosSinPernoctar += Number(item.viaticosSinPernotar) || 0;
+      acc.viaticosSinPernotar += Number(item.viaticosSinPernotar) || 0;
       acc.alimentacion += Number(item.alimentacion) || 0;
       const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
       acc.total += rowTotal;
@@ -50,63 +50,61 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
   }, [items]);
 
   return (
-    <div className="bg-white rounded-md shadow-md p-4 border border-gray-300 text-[10px]/[12px] w-full max-w-4xl mx-auto">
+    <div className="bg-white rounded-md p-4 text-[10px]/[12px] w-full mx-auto">
         {/* Header */}
         <div className="text-center font-bold text-base mb-2">
             FORMATO DE TRANSPORTES Y VIATICOS
         </div>
 
         {/* General Info */}
-        <table className="w-full border-collapse border border-black text-xs">
-            <tbody>
-                <tr>
-                    <td className="border p-1 w-[15%] font-semibold">REGIONAL:</td>
-                    <td className="border p-1 w-[35%]">{data.regional}</td>
-                    <td className="border p-1 w-[15%] font-semibold">CIUDAD/MUNICIPIO:</td>
-                    <td className="border p-1 w-[20%]">{data.ciudadMunicipio}</td>
-                    <td className="border p-1 w-[15%] font-semibold">FECHA:</td>
-                    <td className="border p-1 w-[15%]">{data.fecha ? format(new Date(data.fecha), 'P', { locale: es }) : ''}</td>
-                </tr>
-                <tr>
-                    <td className="border p-1 font-semibold">Nombre del trabajador:</td>
-                    <td colSpan={5} className="border p-1">{data.nombreTrabajador}</td>
-                </tr>
-                <tr>
-                    <td className="border p-1 font-semibold">Documento de identidad:</td>
-                    <td colSpan={5} className="border p-1">{data.documentoIdentidad}</td>
-                </tr>
-                 <tr>
-                    <td className="border p-1 font-semibold">Cargo:</td>
-                    <td colSpan={5} className="border p-1">{data.cargo}</td>
-                </tr>
-                 <tr>
-                    <td className="border p-1 font-semibold">Dependencia/area:</td>
-                    <td colSpan={5} className="border p-1">{data.dependencia}</td>
-                </tr>
-                 <tr>
-                    <td className="border p-1 font-semibold">Nombre superior inmediato:</td>
-                    <td colSpan={5} className="border p-1">{data.nombreSuperior}</td>
-                </tr>
-                 <tr>
-                    <td className="border p-1 font-semibold">Descripcion:</td>
-                    <td colSpan={5} className="border p-1 min-h-[50px] align-top">{data.descripcion}</td>
-                </tr>
-            </tbody>
-        </table>
+        <div className="border border-black text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-6 border-b border-black">
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">REGIONAL:</div>
+              <div className="p-1 border-b md:border-b-0 md:border-r border-black md:col-span-1">{data.regional}</div>
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">CIUDAD/MUNICIPIO:</div>
+              <div className="p-1 border-b md:border-b-0 md:border-r border-black">{data.ciudadMunicipio}</div>
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">FECHA:</div>
+              <div className="p-1">{data.fecha ? format(new Date(data.fecha), 'P', { locale: es }) : ''}</div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6 border-b border-black">
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">Nombre del trabajador:</div>
+              <div className="p-1 md:col-span-5">{data.nombreTrabajador}</div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6 border-b border-black">
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">Documento de identidad:</div>
+              <div className="p-1 md:col-span-5">{data.documentoIdentidad}</div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6 border-b border-black">
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">Cargo:</div>
+              <div className="p-1 md:col-span-5">{data.cargo}</div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6 border-b border-black">
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">Dependencia/area:</div>
+              <div className="p-1 md:col-span-5">{data.dependencia}</div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6 border-b border-black">
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">Nombre superior inmediato:</div>
+              <div className="p-1 md:col-span-5">{data.nombreSuperior}</div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-6">
+              <div className="p-1 font-semibold border-b md:border-b-0 md:border-r border-black">Descripcion:</div>
+              <div className="p-1 md:col-span-5 min-h-[50px] align-top">{data.descripcion}</div>
+          </div>
+        </div>
 
         {/* Itinerary Table */}
-        <div className="mt-2 text-xs">
-          <Table className="border-collapse border border-black">
+        <div className="mt-2 text-xs overflow-x-auto">
+          <Table className="border-collapse border border-black min-w-full">
               <TableHeader>
                   <TableRow className="bg-gray-100 text-center font-semibold [&_th]:p-1 [&_th]:border [&_th]:border-black">
                       <TableHead>Fecha de salida</TableHead>
                       <TableHead>Fecha de retorno</TableHead>
-                      <TableHead>Ciudad/Municipio Origen</TableHead>
-                      <TableHead>Ciudad/Municipio Destino</TableHead>
-                      <TableHead>Transporte Intermunicipal</TableHead>
-                      <TableHead>Transporte Urbano</TableHead>
-                      <TableHead>Viatico Pernoctado</TableHead>
-                      <TableHead>Viaticos sin Pernoctar</TableHead>
+                      <TableHead>Origen</TableHead>
+                      <TableHead>Destino</TableHead>
+                      <TableHead>T. Intermunicipal</TableHead>
+                      <TableHead>T. Urbano</TableHead>
+                      <TableHead>V. Pernoctado</TableHead>
+                      <TableHead>V. sin Pernoctar</TableHead>
                       <TableHead>Alimentación</TableHead>
                       <TableHead>Total</TableHead>
                   </TableRow>
@@ -129,7 +127,6 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                           </TableRow>
                       )
                   })}
-                  {/* Add empty rows if less than 5 items */}
                   {Array.from({ length: Math.max(0, 5 - items.length) }).map((_, i) => (
                       <TableRow key={`empty-${i}`} className="h-6 [&_td]:border [&_td]:border-black">
                           {Array.from({ length: 10 }).map((_, j) => <TableCell key={j}></TableCell>)}
@@ -151,14 +148,10 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
         </div>
 
         {/* Totals in words */}
-        <table className="w-full border-collapse border-l border-r border-b border-black text-xs">
-          <tbody>
-            <tr>
-              <td className="p-1 border-r border-black w-1/5 font-semibold">Valor en letras:</td>
-              <td className="p-1 font-semibold">{data.valorEnLetras}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="border-l border-r border-b border-black text-xs grid grid-cols-6">
+            <div className="p-1 border-r border-black font-semibold col-span-1">Valor en letras:</div>
+            <div className="p-1 font-semibold col-span-5">{data.valorEnLetras}</div>
+        </div>
 
         {/* Signatures */}
         <table className="w-full mt-4 text-xs">
