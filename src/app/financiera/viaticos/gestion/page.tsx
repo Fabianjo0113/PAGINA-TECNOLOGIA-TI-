@@ -28,7 +28,7 @@ const calculateTotal = (items: ViaticosData['items']) => {
             (Number(item.transporteIntermunicipal) || 0) +
             (Number(item.transporteUrbano) || 0) +
             (Number(item.viaticoPernoctado) || 0) +
-            (Number(item.viaticosSinPernoctar) || 0) +
+            (Number(item.viaticosSinPernotar) || 0) +
             (Number(item.alimentacion) || 0);
     }, 0);
 };
