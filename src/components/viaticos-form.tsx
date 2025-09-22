@@ -439,62 +439,79 @@ const handleCalculateTotals = useCallback(() => {
     const currentItems = getValues('items');
     if (!currentItems || currentItems.length === 0) return;
 
+    let transportCostAllocated = false;
+    let foodCostAllocated = false;
+
+    // Calculate total trip duration
+    const firstDay = currentItems[0]?.fechaSalida ? new Date(currentItems[0].fechaSalida) : null;
+    const lastDay = currentItems[currentItems.length - 1]?.fechaRetorno ? new Date(currentItems[currentItems.length - 1].fechaRetorno) : null;
+    let totalTripDays = 0;
+    if (firstDay && lastDay && isValid(firstDay) && isValid(lastDay) && lastDay >= firstDay) {
+        totalTripDays = differenceInCalendarDays(lastDay, firstDay) + 1;
+    }
+
+    const urbanTransportDays = totalTripDays > 1 ? totalTripDays - 1 : 0;
+    let totalUrbanTransportCost = 0;
+    if (transporteUrbanoConfig && urbanTransportDays > 0) {
+        const urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
+        totalUrbanTransportCost = urbanTransportDays * urbanRate;
+    }
+    
+    const foodDays = totalTripDays;
+    let totalFoodCost = 0;
+    if (alimentacionConfig && foodDays > 0) {
+        const foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
+        totalFoodCost = foodDays * foodRate;
+    }
+
     const updatedItems = currentItems.map((item, index) => {
         let newItem = { ...item };
-        let days = 0;
         let nights = 0;
 
         if (item.fechaSalida && item.fechaRetorno) {
             const startDate = new Date(item.fechaSalida);
             const endDate = new Date(item.fechaRetorno);
             if (isValid(startDate) && isValid(endDate) && endDate >= startDate) {
-                days = differenceInCalendarDays(endDate, startDate) + 1;
                 nights = differenceInCalendarDays(endDate, startDate);
             }
         }
         
-        let urbanTransportCost = 0;
-        let foodCost = 0;
-        const daysForDailyExpenses = Math.max(0, days - 1);
-        if (transporteUrbanoConfig && daysForDailyExpenses > 0) {
-            const urbanRate = transporteUrbanoData.find(d => d.ciudad.toUpperCase() === transporteUrbanoConfig.toUpperCase())?.valorDiario || 10000;
-            urbanTransportCost = daysForDailyExpenses * urbanRate;
+        // --- Urban Transport and Food --
+        newItem.transporteUrbano = 0;
+        newItem.alimentacion = 0;
+        if (index === 0) { // Assign total costs to the first leg
+            newItem.transporteUrbano = totalUrbanTransportCost;
+            newItem.alimentacion = totalFoodCost;
         }
 
-        if (alimentacionConfig && daysForDailyExpenses > 0) {
-            const foodRate = alimentacionData.find(d => d.ciudad.toUpperCase() === alimentacionConfig.toUpperCase())?.valorDiario || 30000;
-            foodCost = daysForDailyExpenses * foodRate;
-        }
-        
-        newItem.transporteUrbano = urbanTransportCost;
-        newItem.alimentacion = foodCost;
-
-
+        // --- Intermunicipal Transport ---
         let transportRate = 0;
-        let pernoctadoRate = 0;
-        let sinPernotarRate = 0;
-
         if (item.origen && item.destino) {
             const rates = getViaticoRates(item.origen, item.destino);
             if (rates) {
-                [pernoctadoRate, sinPernotarRate, transportRate] = [rates[0] || 0, rates[1] || 0, rates[2] || 0];
+                transportRate = rates[2] || 0;
+            }
+        }
+        newItem.transporteIntermunicipal = currentItems.length > 1 ? transportRate / 2 : transportRate;
+
+        // --- Pernoctado / Sin Pernoctar ---
+        let pernoctadoRate = 0;
+        let sinPernotarRate = 0;
+        if (item.origen && item.destino) {
+            const rates = getViaticoRates(item.origen, item.destino);
+            if (rates) {
+                [pernoctadoRate, sinPernotarRate] = [rates[0] || 0, rates[1] || 0];
             }
         }
         
-        newItem.transporteIntermunicipal = currentItems.length > 1 ? transportRate / 2 : transportRate;
+        newItem.viaticoPernoctado = (nights > 0 && aplicaHotel) ? (pernoctadoRate * nights) : 0;
         
-        if (nights > 0 && aplicaHotel) {
-            newItem.viaticoPernoctado = pernoctadoRate * nights;
+        if (index === currentItems.length - 1 && item.fechaSalida && item.fechaRetorno && isSameDay(new Date(item.fechaSalida), new Date(item.fechaRetorno))) {
+            newItem.viaticosSinPernotar = sinPernotarRate;
         } else {
-            newItem.viaticoPernoctado = 0;
+            newItem.viaticosSinPernotar = 0;
         }
         
-        if (isSameDay(new Date(item.fechaSalida!), new Date(item.fechaRetorno!)) && index === currentItems.length - 1) {
-             newItem.viaticosSinPernotar = sinPernotarRate;
-        } else {
-             newItem.viaticosSinPernotar = 0;
-        }
-
         return newItem;
     });
 
@@ -528,6 +545,9 @@ const handleCalculateTotals = useCallback(() => {
                 setValue('firmaSolicitanteNombre', profile.displayName || '');
                 if (form.getValues('items').length > 0) {
                     setValue('items.0.origen', profile.location || '');
+                }
+                 if (profile.cargo === 'AUXILIAR DE SERVICIO TI') {
+                    setValue('nombreSuperior', 'DIANA CAROLINA GIRALDO ROSERO');
                 }
               }
             }
@@ -653,7 +673,7 @@ const handleCalculateTotals = useCallback(() => {
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle>Firmas de Aprobación</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>Firma del Solicitante</CardTitle></CardHeader>
                     <CardContent>
                         <FormField control={control} name="firmaSolicitanteFirma" render={({ field }) => (
                            <SignatureFieldWithDialog 
