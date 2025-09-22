@@ -127,21 +127,12 @@ export default function FinancieraConfigPage() {
                 <Separator />
                 <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales</Label>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 items-end">
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 items-end">
                     <div className="space-y-2">
                         <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
-                        <Select
-                          value={transporteUrbano}
-                          onValueChange={setTransporteUrbano}
-                        >
-                          <SelectTrigger id="transporteUrbano">
-                            <SelectValue placeholder="Seleccionar municipio..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getOptionsForAmbito().sort().map(municipio => (
-                                <SelectItem key={`transporte-${municipio}`} value={municipio}>{municipio}</SelectItem>
-                            ))}
-                          </SelectContent>
+                        <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
+                          <SelectTrigger id="transporteUrbano"><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger>
+                          <SelectContent>{getOptionsForAmbito().sort().map(municipio => (<SelectItem key={`transporte-${municipio}`} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
                         </Select>
                     </div>
 
@@ -152,28 +143,20 @@ export default function FinancieraConfigPage() {
                      
                     <div className="space-y-2">
                         <Label htmlFor="alimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>Alimentación</Label>
-                        <Select
-                          value={alimentacion}
-                          onValueChange={setAlimentacion}
-                          disabled={!aplicaAlimentacion}
-                        >
-                          <SelectTrigger id="alimentacion">
-                            <SelectValue placeholder="Seleccionar municipio..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                           {getOptionsForAmbito().sort().map(municipio => (
-                                <SelectItem key={`alimentacion-${municipio}`} value={municipio}>{municipio}</SelectItem>
-                            ))}
-                          </SelectContent>
+                        <Select value={alimentacion} onValueChange={setAlimentacion} disabled={!aplicaAlimentacion}>
+                          <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger>
+                          <SelectContent>{getOptionsForAmbito().sort().map(municipio => (<SelectItem key={`alimentacion-${municipio}`} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
                         </Select>
                     </div>
-                     <div className="md:col-span-3 flex items-center justify-center space-x-6 pt-4">
-                        <div className="flex items-center space-x-2">
-                            <Switch id="aplicaHotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
-                            <Label htmlFor="aplicaHotel" className="flex items-center"><Hotel className="mr-2 h-4 w-4"/>¿Aplica Hotel?</Label>
-                        </div>
+                </div>
+                
+                 <div className="md:col-span-3 flex items-center justify-center pt-4">
+                    <div className="flex items-center space-x-2">
+                        <Switch id="aplicaHotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
+                        <Label htmlFor="aplicaHotel" className="flex items-center"><Hotel className="mr-2 h-4 w-4"/>¿Aplica Hotel?</Label>
                     </div>
                 </div>
+
            </div>
 
           <Separator />
