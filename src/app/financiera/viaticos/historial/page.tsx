@@ -30,6 +30,7 @@ const formatCurrency = (value: number | undefined | null) => {
 };
 
 const calculateTotal = (items: ViaticoItem[]) => {
+  if (!items) return 0;
   return items.reduce((total, item) => {
     return total + 
       (Number(item.transporteIntermunicipal) || 0) +
@@ -49,7 +50,7 @@ export default async function ViaticosHistorialPage() {
       <div className="flex justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Historial de Viáticos</h1>
         <Button asChild>
-          <Link href="/financiera/viaticos">
+          <Link href="/financiera">
             <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Viático
           </Link>
         </Button>
