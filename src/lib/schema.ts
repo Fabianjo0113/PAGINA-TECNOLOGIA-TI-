@@ -72,8 +72,8 @@ const createTasksSchema = (tasks: string[]) => z.object(
 ));
 
 export const ActaDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(), // Added by the server during saveActa
+  id: z.string().optional().default(''),
+  consecutivo: z.string().optional().default(''), // Added by the server during saveActa
   serials: z.array(z.string()).optional(), // For easy querying by serial
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   fechaMantenimiento: z.union([z.date(), z.string()]).optional().default(() => new Date().toISOString()),
@@ -146,8 +146,8 @@ const SoftwareInstaladoItemSchema = z.object({
 });
 
 export const EntregaRetiroActaDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
+  id: z.string().optional().default(''),
+  consecutivo: z.string().optional().default(''),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   
   objetivo: z.string().default('Registrar informacion de equipos de computo, dispositivos y periféricos de carácter tecnológico suministrado/retirado por Mutual Ser Epss a los empleados de la organización.'),
@@ -192,8 +192,8 @@ export const ItemRemisionSchema = z.object({
 export type ItemRemision = z.infer<typeof ItemRemisionSchema>;
 
 export const RemisionDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
+  id: z.string().optional().default(''),
+  consecutivo: z.string().optional().default(''),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   fechaSolicitud: z.union([z.date(), z.string()]).optional().default(() => new Date().toISOString()),
   origen: z.string().trim().min(1, { message: 'El origen es requerido.' }).default(''),
@@ -265,14 +265,14 @@ export type OrderData = z.infer<typeof OrderSchema>;
 export const UserProfileSchema = z.object({
   id: z.string(),
   email: z.string().email(),
-  displayName: z.string().optional(),
+  displayName: z.string().optional().default(''),
   photoURL: z.string().url().or(z.literal('')).optional().nullable(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  cargo: z.string().optional(),
-  regional: z.string().optional(),
-  phoneNumber: z.string().optional(),
-  location: z.string().optional(),
+  firstName: z.string().optional().default(''),
+  lastName: z.string().optional().default(''),
+  cargo: z.string().optional().default(''),
+  regional: z.string().optional().default(''),
+  phoneNumber: z.string().optional().default(''),
+  location: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
@@ -291,8 +291,8 @@ export const ViaticoItemSchema = z.object({
 export type ViaticoItem = z.infer<typeof ViaticoItemSchema>;
 
 export const ViaticosDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
+  id: z.string().optional().default(''),
+  consecutivo: z.string().optional().default(''),
   fecha: z.union([z.date(), z.string()]),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   
@@ -316,12 +316,12 @@ export const ViaticosDataSchema = z.object({
   firmaAutorizaFirma: z.string().optional().default(''),
   
   status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Pagado']).default('Pendiente'),
-  rejectionReason: z.string().optional(),
+  rejectionReason: z.string().optional().default(''),
 });
 export type ViaticosData = z.infer<typeof ViaticosDataSchema>;
 
 export const SatisfaccionMantenimientoSchema = z.object({
-    id: z.string().optional(),
+    id: z.string().optional().default(''),
     actaId: z.string(),
     actaConsecutivo: z.string(),
     fechaCreacion: z.union([z.date(), z.string()]).optional(),
@@ -333,7 +333,7 @@ export const SatisfaccionMantenimientoSchema = z.object({
 export type SatisfaccionMantenimientoData = z.infer<typeof SatisfaccionMantenimientoSchema>;
 
 export const MantenimientoProgramadoSchema = z.object({
-  id: z.string().optional(),
+  id: z.string().optional().default(''),
   title: z.string().min(1, "El título es requerido."),
   date: z.date({ required_error: "La fecha es requerida." }),
   municipio: z.string().min(1, "El municipio es requerido."),
@@ -344,8 +344,8 @@ export const MantenimientoProgramadoSchema = z.object({
 export type MantenimientoProgramadoData = z.infer<typeof MantenimientoProgramadoSchema>;
 
 export const InformeTecnicoDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
+  id: z.string().optional().default(''),
+  consecutivo: z.string().optional().default(''),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   fechaInforme: z.union([z.date(), z.string()]).optional(),
   ciudad: z.string().min(1, "La ciudad es requerida.").default(''),
@@ -382,7 +382,7 @@ export const TelepresenciaRoomEnum = [
 ] as const;
 
 export const TelepresenciaEventSchema = z.object({
-  id: z.string().optional(),
+  id: z.string().optional().default(''),
   title: z.string().min(1, "El título es requerido."),
   observation: z.string().optional().default(''),
   start: z.date({ required_error: "La fecha y hora de inicio son requeridas." }),
@@ -438,8 +438,8 @@ const EscenarioPrestamoSchema = z.object({
 }).default({});
 
 export const PrestamoEquipoDataSchema = z.object({
-  id: z.string().optional(),
-  consecutivo: z.string().optional(),
+  id: z.string().optional().default(''),
+  consecutivo: z.string().optional().default(''),
   fechaSolicitud: z.union([z.date(), z.string(), z.null()]).optional(),
   fechaCreacion: z.union([z.date(), z.string(), z.null()]).optional(),
   fechaInicio: z.union([z.date(), z.string(), z.null()]).optional(),
@@ -507,3 +507,5 @@ export const PrestamoEquipoDataSchema = z.object({
 });
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
+
+    
