@@ -1,3 +1,4 @@
+
 import { getViatico } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { ViaticosData } from '@/lib/schema';
@@ -38,12 +39,9 @@ export default async function ViaticoDetailPage({ params }: ViaticoDetailPagePro
         </Alert>
       )}
 
-       <div className="print-only">
+      <div className="print-section">
           <ViaticosPreview data={serializableViatico} />
-       </div>
-       <div className="no-print">
-          <ViaticosPreview data={serializableViatico} />
-       </div>
+      </div>
     </div>
   );
 }
