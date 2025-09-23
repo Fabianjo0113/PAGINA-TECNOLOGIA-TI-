@@ -24,15 +24,25 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
         if (url.startsWith('data:image')) return url;
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
-        if (!response.ok) return null;
+        if (!response.ok) {
+            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
+            return null;
+        }
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
             const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
+            reader.onloadend = () => {
+                if (typeof reader.result === 'string') {
+                    resolve(reader.result);
+                } else {
+                    reject(new Error("Failed to read file as Base64."));
+                }
+            };
             reader.onerror = reject;
+            reader.readAsDataURL(blob);
         });
     } catch (error) {
-        console.error("Error fetching image:", error);
+        console.error("Error fetching or converting image:", error);
         return null;
     }
 };
@@ -64,7 +74,7 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
         const [icontecImg, iqnetImg, mutualserImg, supersaludImg, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/LQrM2v7/icontec.png"),
             fetchImageAsBase64("https://i.ibb.co/VvZvB15/iqnet.png"),
-            fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            fetchImageAsBase64("https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/wYy5B2B/vigilado.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
@@ -72,22 +82,19 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
         
         pdf.setFont('helvetica', 'bold');
         pdf.setFontSize(12);
-        pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, y + 5);
         
-        // Logos
-        const logoWidth = 20;
-        const logoHeight = 20;
-        const logoY = y - 2;
-        if(icontecImg) pdf.addImage(icontecImg, 'PNG', pageWidth - margin - logoWidth * 3 - 10, logoY, logoWidth, logoHeight);
-        if(iqnetImg) pdf.addImage(iqnetImg, 'PNG', pageWidth - margin - logoWidth * 2 - 5, logoY, logoWidth, logoHeight);
-        if(mutualserImg) pdf.addImage(mutualserImg, 'PNG', pageWidth - margin - logoWidth, logoY - 5, logoWidth + 5, logoHeight + 5);
-
-        pdf.setFontSize(7);
-        pdf.setFont('helvetica', 'normal');
-        if(icontecImg) pdf.text('SC-CER812220', pageWidth - margin - logoWidth * 3 - 10, logoY + logoHeight + 2);
-        if(iqnetImg) pdf.text('CO-SC-CER812220', pageWidth - margin - logoWidth * 2 - 5, logoY + logoHeight + 2);
-
-        y += 20;
+        // Main Header Image
+        if(mutualserImg) {
+            const headerProps = pdf.getImageProperties(mutualserImg);
+            const headerAspectRatio = headerProps.height / headerProps.width;
+            const headerWidth = pageWidth - (margin * 2);
+            const headerHeight = headerWidth * headerAspectRatio;
+            pdf.addImage(mutualserImg, 'PNG', margin, y, headerWidth, headerHeight);
+            y += headerHeight + 2;
+        } else {
+            pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, y + 5);
+            y += 20;
+        }
 
         const tableBody = [
             [
@@ -212,8 +219,8 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
                 { content: '', styles: { minCellHeight: 25, halign: 'center' } }
             ],
             [
-                { content: 'Nombre y Firma Solicitante:', styles: { halign: 'center', valign: 'top' } },
-                { content: 'Nombre y Firma de quien autoriza:', styles: { halign: 'center', valign: 'top' } }
+                { content: `______________________________\n${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center', valign: 'top' } },
+                { content: `______________________________\n${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
             ]
         ];
 
@@ -295,3 +302,5 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
     </>
   );
 }
+
+    
