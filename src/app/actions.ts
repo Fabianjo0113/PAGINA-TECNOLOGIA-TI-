@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1754,6 +1753,35 @@ export async function updateViaticoStatus(
   }
 }
 
+export async function updateViatico(id: string, data: ViaticosData): Promise<{ success: boolean; error?: string }> {
+    const validation = ViaticosDataSchema.safeParse(data);
+    if (!validation.success) {
+        console.error("Viaticos update validation failed:", validation.error.format());
+        return { success: false, error: "Validation failed" };
+    }
+    
+    const docRef = doc(db, 'viaticos', id);
+    try {
+        const payloadToUpdate = {
+            ...validation.data,
+            status: 'Pendiente' as const, // Reset status to pending
+            rejectionReason: '', // Clear rejection reason
+            firmaAutorizaNombre: '', // Clear approval info
+            firmaAutorizaFirma: '', // Clear approval info
+        };
+
+        await updateDoc(docRef, payloadToUpdate as any);
+
+        revalidatePath('/financiera/viaticos/historial');
+        revalidatePath(`/financiera/viaticos/${id}`);
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating viatico:", error);
+        return { success: false, error: `Failed to update viatico. Details: ${error.message}` };
+    }
+}
+
+
 export async function findInventarioByCedula(cedula: string): Promise<(InformeTecnicoData & { id: string }) | null> {
   if (!cedula || cedula.trim() === '') {
       return null;
@@ -1808,5 +1836,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
 
+
+    
 
     
