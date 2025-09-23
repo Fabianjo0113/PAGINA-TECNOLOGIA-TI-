@@ -16,6 +16,7 @@ import { es } from 'date-fns/locale';
 
 interface ViaticoDetailHeaderProps {
   viatico: ViaticosData & { id: string };
+  onActionSuccess?: () => void;
 }
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
@@ -57,7 +58,7 @@ const formatCurrencyForPdf = (value: number | undefined | null) => {
 };
 
 
-export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
+export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailHeaderProps) {
   const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
 
@@ -296,11 +297,9 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
           </div>
         </CardHeader>
         <CardContent>
-           <ViaticoStatusActions viaticoId={viatico.id} currentStatus={viatico.status || 'Pendiente'} />
+           <ViaticoStatusActions viaticoId={viatico.id} currentStatus={viatico.status || 'Pendiente'} onActionSuccess={onActionSuccess} />
         </CardContent>
       </Card>
     </>
   );
 }
-
-    

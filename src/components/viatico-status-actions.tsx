@@ -28,7 +28,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { Input } from './ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import Image from 'next/image';
 import { auth } from '@/lib/firebase';
 import { Badge } from '@/components/ui/badge';
@@ -224,7 +224,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     return null;
   };
 
-  const isFinalState = currentStatus === 'Aprobado' || currentStatus === 'Rechazado' || currentStatus === 'Pagado';
+  const isFinalState = currentStatus === 'Rechazado' || currentStatus === 'Pagado';
 
   if (!isAdmin) {
     return (

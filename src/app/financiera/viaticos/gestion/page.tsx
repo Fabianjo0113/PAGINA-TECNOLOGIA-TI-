@@ -12,6 +12,9 @@ import { Wrench, Package, Loader2, User, Clock, DollarSign } from 'lucide-react'
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { ViaticoDetailHeader } from '@/components/viatico-detail-header';
+import { ViaticosPreview } from '@/components/viaticos-preview';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -45,6 +48,8 @@ const calculateTotal = (items: ViaticosData['items']) => {
 export default function GestionViaticosPage() {
     const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedViatico, setSelectedViatico] = useState<(ViaticosData & { id: string }) | null>(null);
+    const [isManagementDialogOpen, setIsManagementDialogOpen] = useState(false);
 
     const fetchViaticos = async () => {
         setLoading(true);
@@ -56,6 +61,17 @@ export default function GestionViaticosPage() {
     useEffect(() => {
         fetchViaticos();
     }, []);
+
+    const handleOpenManagementDialog = (viatico: ViaticosData & { id: string }) => {
+        setSelectedViatico(viatico);
+        setIsManagementDialogOpen(true);
+    };
+
+    const handleActionSuccess = () => {
+        fetchViaticos();
+        setIsManagementDialogOpen(false);
+        setSelectedViatico(null);
+    };
 
     if (loading) {
         return (
@@ -107,11 +123,9 @@ export default function GestionViaticosPage() {
                                             </div>
                                        </CardContent>
                                        <div className="p-2 bg-primary">
-                                            <Button size="sm" asChild className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none">
-                                                <Link href={`/financiera/viaticos/${viatico.id}`}>
-                                                    <Wrench className="mr-2 h-4 w-4" />
-                                                    Gestionar
-                                                </Link>
+                                            <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => handleOpenManagementDialog(viatico)}>
+                                                   <Wrench className="mr-2 h-4 w-4" />
+                                                   Gestionar
                                             </Button>
                                        </div>
                                    </Card>
@@ -121,6 +135,25 @@ export default function GestionViaticosPage() {
                     )}
                 </CardContent>
             </Card>
+
+            <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
+                <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle>Gestionar Viático #{selectedViatico?.consecutivo}</DialogTitle>
+                        <DialogDescription>
+                            Revisa la información y aprueba o rechaza la solicitud.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {selectedViatico && (
+                        <div className="flex-grow overflow-y-auto pr-6 -mr-6">
+                            <div className="space-y-4">
+                                <ViaticoStatusActions viaticoId={selectedViatico.id} currentStatus={selectedViatico.status || 'Pendiente'} onActionSuccess={handleActionSuccess}/>
+                                <ViaticosPreview data={selectedViatico} />
+                            </div>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
