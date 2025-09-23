@@ -30,13 +30,22 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
             const reader = new FileReader();
             reader.onloadend = () => resolve(reader.result as string);
             reader.onerror = reject;
-            reader.readAsDataURL(blob);
         });
     } catch (error) {
         console.error("Error fetching image:", error);
         return null;
     }
 };
+
+const formatCurrencyForPdf = (value: number | undefined | null) => {
+    if (value === undefined || value === null) return '0';
+    return new Intl.NumberFormat('es-CO', {
+        style: 'decimal',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+    }).format(value);
+};
+
 
 export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
   const [isDownloading, setIsDownloading] = useState(false);
@@ -47,156 +56,194 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
     toast({ title: "Generando PDF...", description: "Por favor espera." });
 
     try {
-        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-        const margin = 15;
-        const footerHeight = 20; // Increased footer height
+        const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'letter' });
+        const margin = 10;
         const pageWidth = pdf.internal.pageSize.getWidth();
-        const pageHeight = pdf.internal.pageSize.getHeight();
         let y = margin;
 
-        const [headerImgBase64, footerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png"),
-            fetchImageAsBase64("https://i.ibb.co/27PYMXbj/PIE-DE-PAGINA-VIATICOS.png"),
+        const [icontecImg, iqnetImg, mutualserImg, supersaludImg, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
+            fetchImageAsBase64("https://i.ibb.co/LQrM2v7/icontec.png"),
+            fetchImageAsBase64("https://i.ibb.co/VvZvB15/iqnet.png"),
+            fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            fetchImageAsBase64("https://i.ibb.co/wYy5B2B/vigilado.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
         ]);
-
-        const addHeaderAndFooter = (doc: jsPDF) => {
-            if (headerImgBase64) {
-                const imgProps = doc.getImageProperties(headerImgBase64);
-                const aspectRatio = imgProps.height / imgProps.width;
-                const imgWidth = pageWidth;
-                const imgHeight = imgWidth * aspectRatio;
-                doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
-            }
-            if (footerImgBase64) {
-                const footerProps = doc.getImageProperties(footerImgBase64);
-                const footerAspectRatio = footerProps.height / footerProps.width;
-                const footerWidth = pageWidth;
-                const calculatedFooterHeight = footerWidth * footerAspectRatio;
-                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - calculatedFooterHeight, footerWidth, calculatedFooterHeight);
-            }
-        };
-
-        addHeaderAndFooter(pdf);
-        y = headerImgBase64 ? 25 : margin;
-
-        // --- Header Tables ---
-        const leftHeaderInfo = [
-            [{ content: 'REGIONAL:', styles: { fontStyle: 'bold' } }, viatico.regional || ''],
-            [{ content: 'CIUDAD/MUNICIPIO:', styles: { fontStyle: 'bold' } }, viatico.ciudadMunicipio || ''],
-            [{ content: 'FECHA:', styles: { fontStyle: 'bold' } }, viatico.fecha ? new Date(viatico.fecha).toLocaleDateString('es-CO') : ''],
-        ];
-
-        (pdf as any).autoTable({
-            startY: y,
-            body: leftHeaderInfo,
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 0.5, lineWidth: 0.1, lineColor: 0 },
-            columnStyles: { 0: { cellWidth: 35 } },
-            margin: { left: margin, right: pageWidth / 2 + 5 }
-        });
-
-        const rightHeaderInfo = [
-            [{ content: 'FORMATO SOLICITUD DE VIATICOS Y LEGALIZACION', styles: { fontStyle: 'bold', halign: 'center' } }],
-            [{ content: `Consecutivo: ${viatico.consecutivo || 'N/A'}`, styles: { halign: 'center' } }]
-        ];
         
-        (pdf as any).autoTable({
-            startY: y,
-            body: rightHeaderInfo,
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 0.5, lineWidth: 0.1, lineColor: 0 },
-            margin: { left: pageWidth / 2 + 5, right: margin }
-        });
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(12);
+        pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, y + 5);
+        
+        // Logos
+        const logoWidth = 20;
+        const logoHeight = 20;
+        const logoY = y - 2;
+        if(icontecImg) pdf.addImage(icontecImg, 'PNG', pageWidth - margin - logoWidth * 3 - 10, logoY, logoWidth, logoHeight);
+        if(iqnetImg) pdf.addImage(iqnetImg, 'PNG', pageWidth - margin - logoWidth * 2 - 5, logoY, logoWidth, logoHeight);
+        if(mutualserImg) pdf.addImage(mutualserImg, 'PNG', pageWidth - margin - logoWidth, logoY - 5, logoWidth + 5, logoHeight + 5);
 
-        y = (pdf as any).lastAutoTable.finalY + 5;
+        pdf.setFontSize(7);
+        pdf.setFont('helvetica', 'normal');
+        if(icontecImg) pdf.text('SC-CER812220', pageWidth - margin - logoWidth * 3 - 10, logoY + logoHeight + 2);
+        if(iqnetImg) pdf.text('CO-SC-CER812220', pageWidth - margin - logoWidth * 2 - 5, logoY + logoHeight + 2);
 
+        y += 20;
 
-        // --- Main Info Table ---
-        const info = [
-            [{ content: "Nombre del trabajador:", styles: { fontStyle: 'bold'} }, { content: viatico.nombreTrabajador || '', colSpan: 3 }],
-            [{ content: "Documento de identidad:", styles: { fontStyle: 'bold'} }, { content: viatico.documentoIdentidad || '', colSpan: 3 }],
-            [{ content: "Cargo:", styles: { fontStyle: 'bold'} }, { content: viatico.cargo || '', colSpan: 3 }],
-            [{ content: "Dependencia/area:", styles: { fontStyle: 'bold'} }, { content: viatico.dependencia || '', colSpan: 3 }],
-            [{ content: "Nombre superior inmediato:", styles: { fontStyle: 'bold'} }, { content: viatico.nombreSuperior || '', colSpan: 3 }],
-            [{ content: "Descripcion:", styles: { fontStyle: 'bold'} }, { content: viatico.descripcion || '', colSpan: 3, styles: { minCellHeight: 20 } }],
+        const tableBody = [
+            [
+                { content: 'REGIONAL:', styles: { fontStyle: 'bold', cellWidth: 30 } }, 
+                { content: viatico.regional || '', colSpan: 2 },
+                { content: 'CIUDAD/MUNICIPIO:', styles: { fontStyle: 'bold', cellWidth: 40 } },
+                { content: viatico.ciudadMunicipio || '', colSpan: 2 },
+                { content: 'FECHA:', styles: { fontStyle: 'bold', cellWidth: 20 } },
+                { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '', colSpan: 2 }
+            ],
+            [
+                { content: 'Nombre del trabajador:', styles: { fontStyle: 'bold' } },
+                { content: viatico.nombreTrabajador || '', colSpan: 7 }
+            ],
+            [
+                { content: 'Documento de Identidad:', styles: { fontStyle: 'bold' } },
+                { content: viatico.documentoIdentidad || '', colSpan: 7 }
+            ],
+            [
+                { content: 'Cargo:', styles: { fontStyle: 'bold' } },
+                { content: viatico.cargo || '', colSpan: 7 }
+            ],
+            [
+                { content: 'Dependencia/area:', styles: { fontStyle: 'bold' } },
+                { content: viatico.dependencia || '', colSpan: 7 }
+            ],
+            [
+                { content: 'Nombre superior inmediato:', styles: { fontStyle: 'bold' } },
+                { content: viatico.nombreSuperior || '', colSpan: 7 }
+            ],
+            [
+                { content: 'Descripcion:', styles: { fontStyle: 'bold' } },
+                { content: viatico.descripcion || '', colSpan: 7, styles: { minCellHeight: 30 } }
+            ]
         ];
 
         (pdf as any).autoTable({
             startY: y,
-            body: info,
+            body: tableBody,
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            columnStyles: { 0: { cellWidth: 40 } },
+            styles: { fontSize: 9, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
             margin: { left: margin, right: margin }
-        });
-
-        y = (pdf as any).lastAutoTable.finalY + 5;
-        
-        const items = viatico.items || [];
-        const body = items.map(item => [
-            item.fechaSalida ? new Date(item.fechaSalida).toLocaleDateString('es-CO') : '',
-            item.fechaRetorno ? new Date(item.fechaRetorno).toLocaleDateString('es-CO') : '',
-            item.origen,
-            item.destino,
-            item.transporteIntermunicipal,
-            item.transporteUrbano,
-            item.viaticoPernoctado,
-            item.viaticosSinPernotar,
-            item.alimentacion,
-        ]);
-        
-        (pdf as any).autoTable({
-            startY: y,
-            head: [['Fecha de salida', 'Fecha de retorno', 'Origen', 'Destino', 'T. Intermunicipal', 'T. Urbano', 'V. Pernoctado', 'V. sin Pernotar', 'Alimentación']],
-            body: body,
-            theme: 'grid',
-            headStyles: { fillColor: [220, 220, 220], textColor: 0, fontStyle: 'bold', fontSize: 7 },
-            styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
         });
 
         y = (pdf as any).lastAutoTable.finalY;
 
-        (pdf as any).autoTable({
-            startY: y,
-            body: [[{ content: `Valor en letras: ${viatico.valorEnLetras}`, styles: { fontStyle: 'bold' }, colSpan: 9 }]],
-            theme: 'grid',
+        const items = viatico.items || [];
+        const itineraryBody = items.map(item => {
+            const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+            return [
+                item.fechaSalida ? format(new Date(item.fechaSalida), 'dd/MM/yyyy') : '',
+                item.fechaRetorno ? format(new Date(item.fechaRetorno), 'dd/MM/yyyy') : '',
+                item.origen,
+                item.destino,
+                formatCurrencyForPdf(item.transporteIntermunicipal),
+                formatCurrencyForPdf(item.transporteUrbano),
+                formatCurrencyForPdf(item.viaticoPernoctado),
+                formatCurrencyForPdf(item.viaticosSinPernotar),
+                formatCurrencyForPdf(item.alimentacion),
+                formatCurrencyForPdf(rowTotal),
+            ];
         });
-        
-        y = (pdf as any).lastAutoTable.finalY + 20;
-        
-        if (y + 40 > pageHeight - footerHeight) {
-            pdf.addPage();
-            y = margin + 35;
-        }
 
-        const signatureTableY = y;
-        
-        const signatureTableBody = [
-          [
-            { content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } },
-            { content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
-          ],
-          [
-            { content: `______________________________\n${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center', valign: 'top' } },
-            { content: `______________________________\n${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
-          ]
+        const totals = items.reduce((acc, item) => {
+            acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
+            acc.transporteUrbano += Number(item.transporteUrbano) || 0;
+            acc.viaticoPernoctado += Number(item.viaticoPernoctado) || 0;
+            acc.viaticosSinPernotar += Number(item.viaticosSinPernotar) || 0;
+            acc.alimentacion += Number(item.alimentacion) || 0;
+            acc.total += (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
+            return acc;
+        }, { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0, total: 0 });
+
+        const footerRow = [
+            { content: 'Total', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
+            formatCurrencyForPdf(totals.transporteIntermunicipal),
+            formatCurrencyForPdf(totals.transporteUrbano),
+            formatCurrencyForPdf(totals.viaticoPernoctado),
+            formatCurrencyForPdf(totals.viaticosSinPernotar),
+            formatCurrencyForPdf(totals.alimentacion),
+            formatCurrencyForPdf(totals.total),
         ];
 
         (pdf as any).autoTable({
-            startY: signatureTableY,
-            body: signatureTableBody,
-            theme: 'plain',
-            styles: { fontSize: 8, cellPadding: 1 },
-            margin: { left: margin, right: margin },
+            startY: y,
+            head: [['Fecha de salida', 'Fecha de retorno', 'Ciudad/ Municipio Origen', 'Ciudad/ Municipio Destino', 'Transporte Intermunicipal', 'Transporte Urbano', 'Viatico Pernoctado', 'Viaticos sin Pernotar', 'Alimentación', 'Total']],
+            body: [...itineraryBody, footerRow],
+            theme: 'grid',
+            headStyles: { fillColor: [229, 231, 235], textColor: 0, fontStyle: 'bold', fontSize: 7, halign: 'center' },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
+            columnStyles: {
+                4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' },
+                7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right', fontStyle: 'bold' }
+            },
+            margin: { left: margin, right: margin }
+        });
+        
+        y = (pdf as any).lastAutoTable.finalY;
+
+        (pdf as any).autoTable({
+            startY: y,
+            body: [[
+                { content: 'Valor en letras:', styles: { fontStyle: 'bold' } },
+                { content: viatico.valorEnLetras || '', colSpan: 9 }
+            ]],
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
+            margin: { left: margin, right: margin }
         });
 
-        const totalPages = pdf.internal.getNumberOfPages();
-        for (let i = 1; i <= totalPages; i++) {
-            pdf.setPage(i);
-            addHeaderAndFooter(pdf);
+        y = (pdf as any).lastAutoTable.finalY + 20;
+
+        // Signatures
+        if (y + 40 > pdf.internal.pageSize.getHeight()) {
+            pdf.addPage();
+            y = margin;
         }
+
+        const signatureTableBody = [
+            [
+                { content: '', styles: { minCellHeight: 25, halign: 'center' } },
+                { content: '', styles: { minCellHeight: 25, halign: 'center' } }
+            ],
+            [
+                { content: 'Nombre y Firma Solicitante:', styles: { halign: 'center', valign: 'top' } },
+                { content: 'Nombre y Firma de quien autoriza:', styles: { halign: 'center', valign: 'top' } }
+            ]
+        ];
+
+        (pdf as any).autoTable({
+            startY: y,
+            body: signatureTableBody,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            margin: { left: margin, right: margin }
+        });
+
+        const signatureY = y + 5;
+        if (firmaSolicitanteBase64) {
+            pdf.addImage(firmaSolicitanteBase64, 'PNG', margin + 30, signatureY, 60, 20);
+        }
+        if (firmaAutorizaBase64) {
+            pdf.addImage(firmaAutorizaBase64, 'PNG', pageWidth/2 + 25, signatureY, 60, 20);
+        }
+
+        y = (pdf as any).lastAutoTable.finalY + 10;
+        
+        // Footer text and image
+        pdf.setFontSize(8);
+        pdf.text('FOR-ADM-03 Versión 03 Aprobado 2022-05-13', margin, y);
+        pdf.text('Aprobó: Junta Directiva', margin, y + 4);
+        
+        if (supersaludImg) {
+            pdf.addImage(supersaludImg, 'PNG', pageWidth - margin - 15, 30, 8, 100);
+        }
+
 
         pdf.save(`viatico-${viatico.consecutivo || 'doc'}.pdf`);
         toast({ title: "PDF Generado", description: "El viático se ha descargado." });
@@ -221,7 +268,7 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
         <Button onClick={handlePrint} disabled={isDownloading}>
             {isDownloading ? (
                 <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando PDF...
                 </>
             ) : (
                 <>
