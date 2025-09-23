@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -1835,8 +1836,3 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
 
-
-
-    
-
-    
