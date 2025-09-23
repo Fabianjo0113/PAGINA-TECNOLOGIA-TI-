@@ -193,12 +193,15 @@ const SignatureFieldWithDialog = ({
 };
 
 const defaultFormValues = {
-    ...ActaDataSchema.omit({ 
-        firmaRecibiFirma: true, 
-        firmaEntregaFirma: true 
-    }).parse({}),
-    firmaRecibiFirma: '',
-    firmaEntregaFirma: '',
+  ...ActaDataSchema.omit({
+    firmaRecibiFirma: true,
+    firmaEntregaFirma: true,
+  }).parse({
+    firmaRecibiNombre: "",
+    firmaEntregaNombre: "",
+  }),
+  firmaRecibiFirma: "",
+  firmaEntregaFirma: "",
 };
 
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
