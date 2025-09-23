@@ -1618,8 +1618,7 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
       } as ViaticosData & { id: string };
     });
 
-    // Filter in the backend code
-    return allViaticos.filter(v => v.status !== 'Pendiente');
+    return allViaticos;
   } catch (error) {
     console.error("Error fetching processed viaticos:", error);
     return [];
@@ -1726,3 +1725,4 @@ export async function updateViaticoStatus(
 
 
     
+
