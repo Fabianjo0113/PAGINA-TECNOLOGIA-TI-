@@ -32,7 +32,7 @@ function ViaticosPageContent() {
         title: "Viático Guardado",
         description: `El viático ha sido guardado con consecutivo: ${result.consecutivoPlaceholder}.`,
       });
-      router.push(`/financiera/viaticos/historial`);
+      router.push(`/financiera/viaticos/gestion`);
     } else {
       toast({
         title: "Error al Guardar",
