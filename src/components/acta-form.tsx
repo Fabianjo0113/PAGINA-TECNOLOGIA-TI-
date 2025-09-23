@@ -24,7 +24,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { findLatestActaBySerial } from '@/app/actions';
+import { findLatestActaBySerial } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 
@@ -193,7 +193,7 @@ const SignatureFieldWithDialog = ({
     );
 };
 
-const defaultFormValues: Partial<ActaData> = ActaDataSchema.parse({});
+const defaultFormValues: Partial<ActaData> = {};
 
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
@@ -479,6 +479,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-
-
-    

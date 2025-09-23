@@ -99,9 +99,9 @@ export const ActaDataSchema = z.object({
   
   observaciones: z.string().trim().optional().default(''),
   
-  firmaRecibiNombre: z.string().min(1, "El nombre de quien recibe es requerido."),
+  firmaRecibiNombre: z.string().optional().default(''), 
   firmaRecibiFirma: z.string().optional().default(""), 
-  firmaEntregaNombre: z.string().min(1, "El nombre de quien entrega es requerido."),
+  firmaEntregaNombre: z.string().optional().default(''),
   firmaEntregaFirma: z.string().optional().default(""),
   
   encuestaCompletada: z.boolean().optional().default(false),
@@ -507,5 +507,3 @@ export const PrestamoEquipoDataSchema = z.object({
 });
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
-
-    
