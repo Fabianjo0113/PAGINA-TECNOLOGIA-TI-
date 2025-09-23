@@ -1603,12 +1603,10 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   try {
     const q = query(
       collection(db, 'viaticos'),
-      where('status', '!=', 'Pendiente'),
-      orderBy('status'), // This orderBy is needed for the inequality filter
       orderBy('fechaCreacion', 'desc')
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
+    const allViaticos = querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
@@ -1622,6 +1620,9 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
         })),
       } as ViaticosData & { id: string };
     });
+
+    // Filter in the backend code
+    return allViaticos.filter(v => v.status !== 'Pendiente');
   } catch (error) {
     console.error("Error fetching processed viaticos:", error);
     return [];
@@ -1711,6 +1712,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
