@@ -1569,16 +1569,11 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
         consecutivo: consecutivo,
         fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : Timestamp.now(),
         fechaCreacion: Timestamp.now(),
-        items: validation.data.items.map(item => {
-            // Ensure dates are valid before converting
-            const fechaSalida = item.fechaSalida && new Date(item.fechaSalida).getTime() ? Timestamp.fromDate(new Date(item.fechaSalida)) : null;
-            const fechaRetorno = item.fechaRetorno && new Date(item.fechaRetorno).getTime() ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null;
-            return {
-                ...item,
-                fechaSalida,
-                fechaRetorno,
-            };
-        })
+        items: validation.data.items.map(item => ({
+            ...item,
+            fechaSalida: item.fechaSalida ? Timestamp.fromDate(new Date(item.fechaSalida)) : null,
+            fechaRetorno: item.fechaRetorno ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null,
+        }))
       };
       
       const newViaticoRef = doc(collection(db, 'viaticos'));
@@ -1608,19 +1603,21 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   try {
     const q = query(collection(db, 'viaticos'), orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        fecha: (data.fecha as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        items: (data.items || []).map((item: any) => ({
-          ...item,
-          fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
-          fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
-        })),
-      } as ViaticosData & { id: string };
+    return querySnapshot.docs
+      .filter(doc => doc.data().status !== 'Pendiente')
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          fecha: (data.fecha as Timestamp)?.toDate(),
+          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+          items: (data.items || []).map((item: any) => ({
+            ...item,
+            fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
+            fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
+          })),
+        } as ViaticosData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching viaticos:", error);
@@ -1645,8 +1642,8 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
         items: (data.items || []).map((item: any) => ({
           ...item,
-          fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
-          fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
+          fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
+          fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
         })),
       } as ViaticosData & { id: string };
     });
@@ -1670,8 +1667,8 @@ export async function getViatico(id: string): Promise<(ViaticosData & { id: stri
         fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
         items: (data.items || []).map((item: any) => ({
           ...item,
-          fechaSalida: (item.fechaSalida as Timestamp)?.toDate(),
-          fechaRetorno: (item.fechaRetorno as Timestamp)?.toDate(),
+          fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
+          fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
         })),
       } as ViaticosData & { id: string };
     }
@@ -1711,6 +1708,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 

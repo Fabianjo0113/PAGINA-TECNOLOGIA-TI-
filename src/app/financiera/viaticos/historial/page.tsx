@@ -1,5 +1,6 @@
 
 
+
 import { getViaticos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -43,8 +44,7 @@ const calculateTotal = (items: ViaticoItem[]) => {
 };
 
 export default async function ViaticosHistorialPage() {
-  const allViaticos = await getViaticos();
-  const viaticos = allViaticos.filter(v => v.status !== 'Pendiente');
+  const viaticos = await getViaticos();
 
   return (
     <div className="w-full">
@@ -108,5 +108,6 @@ export default async function ViaticosHistorialPage() {
     </div>
   );
 }
+
 
 
