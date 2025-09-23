@@ -1601,10 +1601,7 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
 
 export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> {
   try {
-    const q = query(
-      collection(db, 'viaticos'),
-      orderBy('fechaCreacion', 'desc')
-    );
+    const q = query(collection(db, 'viaticos'), orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
     const allViaticos = querySnapshot.docs.map(doc => {
       const data = doc.data();
@@ -1633,11 +1630,10 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
   try {
     const q = query(
       collection(db, 'viaticos'), 
-      where('status', '==', 'Pendiente'),
-      orderBy('fechaCreacion', 'desc')
+      where('status', '==', 'Pendiente')
     );
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
+    const viaticos = querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
@@ -1651,6 +1647,8 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
         })),
       } as ViaticosData & { id: string };
     });
+    // Sort manually after fetching
+    return viaticos.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
   } catch (error) {
     console.error("Error fetching pending viaticos:", error);
     return [];
