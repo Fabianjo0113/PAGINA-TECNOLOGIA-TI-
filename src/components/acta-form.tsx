@@ -192,17 +192,41 @@ const SignatureFieldWithDialog = ({
     );
 };
 
-const defaultFormValues = {
-  ...ActaDataSchema.omit({
-    firmaRecibiFirma: true,
-    firmaEntregaFirma: true,
-  }).parse({
-    firmaRecibiNombre: "",
-    firmaEntregaNombre: "",
-  }),
-  firmaRecibiFirma: "",
-  firmaEntregaFirma: "",
+const defaultFormValues: ActaData = {
+  fechaMantenimiento: new Date().toISOString(),
+  nombreUsuario: '',
+  cedula: '',
+  semestre: '',
+  cargo: '',
+  nivel: '',
+  sede: '',
+  piso: '',
+  tel: '',
+  equipos: [],
+  componentes: Object.fromEntries(
+    ComponentesEnum.map(key => [key, true])
+  ) as Record<ComponenteKey, boolean>,
+  novedadEncontrada: '',
+  hardwareSoftwareTasks: Object.fromEntries(
+    hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
+  ),
+  conectividadTasks: Object.fromEntries(
+    conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
+  ),
+  capacitacionTasks: Object.fromEntries(
+    capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
+  ),
+  evidenciasTasks: Object.fromEntries(
+    evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
+  ),
+  observaciones: '',
+  firmaRecibiNombre: '',
+  firmaRecibiFirma: '',
+  firmaEntregaNombre: '',
+  firmaEntregaFirma: '',
+  encuestaCompletada: false,
 };
+
 
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
