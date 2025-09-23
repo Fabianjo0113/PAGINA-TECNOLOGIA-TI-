@@ -278,8 +278,8 @@ export const UserProfileSchema = z.object({
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
 
 export const ViaticoItemSchema = z.object({
-  fechaSalida: z.union([z.date(), z.string()]).optional(),
-  fechaRetorno: z.union([z.date(), z.string()]).optional(),
+  fechaSalida: z.union([z.date(), z.string()]).optional().nullable(),
+  fechaRetorno: z.union([z.date(), z.string()]).optional().nullable(),
   origen: z.string().optional().default(''),
   destino: z.string().optional().default(''),
   transporteIntermunicipal: z.coerce.number().optional().default(0),
@@ -293,7 +293,7 @@ export type ViaticoItem = z.infer<typeof ViaticoItemSchema>;
 export const ViaticosDataSchema = z.object({
   id: z.string().optional(),
   consecutivo: z.string().optional(),
-  fecha: z.union([z.date(), z.string()]).optional(),
+  fecha: z.union([z.date(), z.string()]),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   
   nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido."),
@@ -518,6 +518,7 @@ export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
   
     
+
 
 
 

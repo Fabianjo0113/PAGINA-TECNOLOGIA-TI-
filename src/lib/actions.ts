@@ -1547,6 +1547,7 @@ export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData
 export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ViaticosDataSchema.safeParse(data);
   if (!validation.success) {
+    console.error("Viaticos validation failed:", validation.error.format());
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
@@ -1565,9 +1566,8 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
       
       const payload = {
         ...validation.data,
-        status: 'Pendiente' as const,
         consecutivo: consecutivo,
-        fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : Timestamp.now(),
+        fecha: Timestamp.fromDate(new Date(validation.data.fecha)),
         fechaCreacion: Timestamp.now(),
         items: validation.data.items.map(item => ({
             ...item,
@@ -1708,6 +1708,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
