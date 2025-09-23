@@ -13,7 +13,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { ViaticoDetailHeader } from '@/components/viatico-detail-header';
+import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import { ViaticosPreview } from '@/components/viaticos-preview';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
