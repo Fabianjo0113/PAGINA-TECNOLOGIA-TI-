@@ -1,7 +1,5 @@
 
 
-
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -13,6 +11,8 @@ import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import { createEvents } from 'ics';
+import { findUserByCedula } from '@/lib/inventory-actions';
 
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -903,38 +903,6 @@ export async function updateUserProfileByAdmin(uid: string, data: Partial<UserPr
     }
 }
 
-export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
-    if (!cedula || cedula.trim() === '') {
-        return null;
-    }
-    try {
-        const usersCollection = collection(db, 'users');
-        const q = query(
-            usersCollection,
-            where('documentoIdentidad', '==', cedula.trim()),
-            limit(1)
-        );
-        const querySnapshot = await getDocs(q);
-
-        if (querySnapshot.empty) {
-            return null;
-        }
-
-        const userDoc = querySnapshot.docs[0];
-        const data = userDoc.data();
-        
-        return {
-            id: userDoc.id,
-            ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-        } as UserProfileData & { id: string };
-
-    } catch (error) {
-        console.error("Error fetching user by cedula: ", error);
-        return null;
-    }
-}
-
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
     const userDocRef = doc(db, 'users', user.uid);
@@ -1710,21 +1678,3 @@ export async function updateViaticoStatus(
 }
 
     
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-

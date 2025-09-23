@@ -1,5 +1,4 @@
 
-
 import { z } from 'zod';
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
@@ -197,8 +196,8 @@ export const RemisionDataSchema = z.object({
   consecutivo: z.string().optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   fechaSolicitud: z.union([z.date(), z.string()]).optional().default(() => new Date().toISOString()),
-  origen: z.string().trim().min(1, { message: 'El origen es requerido.' }).optional().default(''),
-  destino: z.string().trim().min(1, { message: 'El destino es requerido.' }).optional().default(''),
+  origen: z.string().trim().min(1, { message: 'El origen es requerido.' }).default(''),
+  destino: z.string().trim().min(1, { message: 'El destino es requerido.' }).default(''),
   tiposItems: z.object({
     equipos: z.boolean().optional().default(false),
     facturas: z.boolean().optional().default(false),
@@ -207,11 +206,11 @@ export const RemisionDataSchema = z.object({
   elementos: z.array(ItemRemisionSchema).min(1, { message: "Debe haber al menos un elemento en la remisión." }).default([{ serial: '', cantidad: 1, descripcion: '' }]),
   observaciones: z.string().trim().optional().default(''),
   estado: z.enum(['Pendiente', 'Recibido']).default('Pendiente'),
-  entregaNombre: z.string().trim().optional(),
-  entregaCC: z.string().trim().optional(),
+  entregaNombre: z.string().trim().optional().default(''),
+  entregaCC: z.string().trim().optional().default(''),
   entregaFirma: z.string().optional().default(''),
   recibeNombre: z.string().trim().optional().default(''),
-  recibeCC: z.string().trim().optional(),
+  recibeCC: z.string().trim().optional().default(''),
   recibeFirma: z.string().optional().default(''),
 });
 export type RemisionData = z.infer<typeof RemisionDataSchema>;
@@ -297,21 +296,21 @@ export const ViaticosDataSchema = z.object({
   fecha: z.union([z.date(), z.string()]),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   
-  nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido."),
-  documentoIdentidad: z.string().min(1, "El documento es requerido."),
-  cargo: z.string().min(1, "El cargo es requerido."),
-  dependencia: z.string().min(1, "La dependencia es requerida."),
-  nombreSuperior: z.string().min(1, "El nombre del superior es requerido."),
-  cargoSuperior: z.string().min(1, "El cargo del superior es requerido."),
-  ciudadMunicipio: z.string().min(1, "La ciudad/municipio es requerida."),
-  regional: z.string().min(1, "La regional es requerida."),
-  descripcion: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
+  nombreTrabajador: z.string().min(1, "El nombre del trabajador es requerido.").default(''),
+  documentoIdentidad: z.string().min(1, "El documento es requerido.").default(''),
+  cargo: z.string().min(1, "El cargo es requerido.").default(''),
+  dependencia: z.string().min(1, "La dependencia es requerida.").default(''),
+  nombreSuperior: z.string().min(1, "El nombre del superior es requerido.").default(''),
+  cargoSuperior: z.string().min(1, "El cargo del superior es requerido.").default(''),
+  ciudadMunicipio: z.string().min(1, "La ciudad/municipio es requerida.").default(''),
+  regional: z.string().min(1, "La regional es requerida.").default(''),
+  descripcion: z.string().min(10, "La descripción debe tener al menos 10 caracteres.").default(''),
   
   items: z.array(ViaticoItemSchema).min(1, "Debe haber al menos un tramo en el itinerario."),
   
-  valorEnLetras: z.string().min(1, "El valor en letras es requerido."),
+  valorEnLetras: z.string().min(1, "El valor en letras es requerido.").default(''),
   
-  firmaSolicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido."),
+  firmaSolicitanteNombre: z.string().min(1, "El nombre del solicitante es requerido.").default(''),
   firmaSolicitanteFirma: z.string().optional().default(''),
   firmaAutorizaNombre: z.string().optional().default(''),
   firmaAutorizaFirma: z.string().optional().default(''),
@@ -349,31 +348,31 @@ export const InformeTecnicoDataSchema = z.object({
   consecutivo: z.string().optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   fechaInforme: z.union([z.date(), z.string()]).optional(),
-  ciudad: z.string().min(1, "La ciudad es requerida."),
-  documentoIdentidad: z.string().min(1, "El documento es requerido."),
-  nombreTrabajador: z.string().min(1, "El nombre es requerido."),
-  cargoTrabajador: z.string().min(1, "El cargo es requerido."),
-  nombreAuxiliar: z.string().min(1, "El nombre del auxiliar es requerido."),
-  oficinaTrabajo: z.string().min(1, "La oficina es requerida."),
+  ciudad: z.string().min(1, "La ciudad es requerida.").default(''),
+  documentoIdentidad: z.string().min(1, "El documento es requerido.").default(''),
+  nombreTrabajador: z.string().min(1, "El nombre es requerido.").default(''),
+  cargoTrabajador: z.string().min(1, "El cargo es requerido.").default(''),
+  nombreAuxiliar: z.string().min(1, "El nombre del auxiliar es requerido.").default('FABIAN JOSE CARBAL GONZALEZ'),
+  oficinaTrabajo: z.string().min(1, "La oficina es requerida.").default(''),
   fechaEntregaEquipo: z.union([z.date(), z.string()]).optional(),
   tieneActa: z.enum(['si', 'no']).nullable().optional(),
   fechaHoraEvento: z.union([z.date(), z.string()]).optional(),
-  horaEvento: z.string().optional(),
-  lugarEvento: z.string().optional(),
+  horaEvento: z.string().optional().default(''),
+  lugarEvento: z.string().optional().default(''),
   eventos: z.record(z.boolean()).optional(),
-  otroEvento: z.string().optional(),
-  descripcion: z.string().min(1, "La descripción es requerida."),
+  otroEvento: z.string().optional().default(''),
+  descripcion: z.string().min(1, "La descripción es requerida.").default(''),
   partesAfectadas: z.record(z.boolean()).optional(),
-  otraParteCual: z.string().optional(),
-  diagnosticoTecnico: z.string().min(1, "El diagnóstico es requerido."),
-  accionRecomendada: z.string().min(1, "La acción es requerida."),
+  otraParteCual: z.string().optional().default(''),
+  diagnosticoTecnico: z.string().min(1, "El diagnóstico es requerido.").default(''),
+  accionRecomendada: z.string().min(1, "La acción es requerida.").default(''),
   fotos: z.array(z.string()).optional().default([]),
-  entregaNombre: z.string().optional(),
-  entregaCargo: z.string().optional(),
-  entregaFirma: z.string().optional(),
-  recibeNombre: z.string().optional(),
-  recibeCargo: z.string().optional(),
-  recibeFirma: z.string().optional(),
+  entregaNombre: z.string().optional().default(''),
+  entregaCargo: z.string().optional().default(''),
+  entregaFirma: z.string().optional().default(''),
+  recibeNombre: z.string().optional().default(''),
+  recibeCargo: z.string().optional().default(''),
+  recibeFirma: z.string().optional().default(''),
 });
 export type InformeTecnicoData = z.infer<typeof InformeTecnicoDataSchema>;
 
@@ -416,13 +415,6 @@ const EquipoEntregadoSchema = z.object({
     modelo: z.string().optional().default(''),
     serial: z.string().optional().default(''),
     placa: z.string().optional().default(''),
-});
-
-const PrestamoDispositivoSchema = z.object({
-  marca: z.string().optional().default(''),
-  modelo: z.string().optional().default(''),
-  serial: z.string().optional().default(''),
-  placa: z.string().optional().default(''),
 });
 
 export const OtrosDispositivosEnum = [
@@ -476,7 +468,7 @@ export const PrestamoEquipoDataSchema = z.object({
   
   observacionesPrestamo: z.string().optional().default(''),
   observacionesDevolucion: z.string().optional().default(''),
-  observacionesEntrega: z.string().optional(),
+  observacionesEntrega: z.string().optional().default(''),
   
   datosFuncionario: z.object({
     entrega: z.object({
@@ -490,19 +482,19 @@ export const PrestamoEquipoDataSchema = z.object({
   }).optional(),
 
   status: z.enum(['Pendiente', 'Aprobado', 'Rechazado', 'Entregado', 'Devuelto']).default('Pendiente'),
-  motivoRechazo: z.string().optional(),
+  motivoRechazo: z.string().optional().default(''),
   aprobadoPorNombre: z.string().optional().default(''),
   aprobadoPorFirma: z.string().optional().default(''),
   fechaAprobacion: z.union([z.date(), z.string(), z.null()]).optional(),
   
-  entregaFirma: z.string().optional(),
+  entregaFirma: z.string().optional().default(''),
   equiposEntregados: z.array(EquipoEntregadoSchema).optional(),
   
   devueltoPorNombre: z.string().optional().default(''),
   devueltoPorCedula: z.string().optional().default(''),
-  devolucionFirma: z.string().optional(),
-  recibidoPorNombre: z.string().optional(),
-  recibidoPorFirma: z.string().optional(),
+  devolucionFirma: z.string().optional().default(''),
+  recibidoPorNombre: z.string().optional().default(''),
+  recibidoPorFirma: z.string().optional().default(''),
 
 }).refine(data => {
   if (data.fechaInicio && data.fechaFin) {
@@ -516,15 +508,4 @@ export const PrestamoEquipoDataSchema = z.object({
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
 
-  
-  
     
-
-
-
-
-
-
-
-
-

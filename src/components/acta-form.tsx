@@ -193,32 +193,12 @@ const SignatureFieldWithDialog = ({
     );
 };
 
-const defaultFormValues: Partial<ActaData> = {
-  fechaMantenimiento: new Date().toISOString(),
-  equipos: [],
-  componentes: Object.fromEntries(
-    ComponentesEnum.map(key => [key, true])
-  ) as Record<ComponenteKey, boolean>,
-  hardwareSoftwareTasks: Object.fromEntries(
-    hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  ),
-  conectividadTasks: Object.fromEntries(
-    conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  ),
-  capacitacionTasks: Object.fromEntries(
-    capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  ),
-  evidenciasTasks: Object.fromEntries(
-    evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
-  ),
-  encuestaCompletada: false,
-};
-
+const defaultFormValues: Partial<ActaData> = ActaDataSchema.parse({});
 
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
-    defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
+    defaultValues: defaultFormValues,
   });
   const { toast } = useToast();
   
@@ -323,34 +303,34 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <FormMessage /></FormItem>
                 )} />
                  <FormField control={form.control} name="semestre" render={({ field }) => (
-                  <FormItem><FormLabel>Semestre</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  <FormItem><FormLabel>Semestre</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                 )} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
                  <FormField control={form.control} name="nombreUsuario" render={({ field }) => (
-                  <FormItem><FormLabel>Nombre del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  <FormItem><FormLabel>Nombre del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                 )} />
                  <FormField control={form.control} name="cedula" render={({ field }) => (
-                  <FormItem><FormLabel>Cédula</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                  <FormItem><FormLabel>Cédula</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                 )} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
                   <FormField control={form.control} name="cargo" render={({ field }) => (
-                    <FormItem><FormLabel>Cargo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                    <FormItem><FormLabel>Cargo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="nivel" render={({ field }) => (
-                    <FormItem><FormLabel>Nivel</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                    <FormItem><FormLabel>Nivel</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                   )} />
               </div>
                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:col-span-2">
                    <FormField control={form.control} name="tel" render={({ field }) => (
-                    <FormItem className="lg:col-span-1"><FormLabel>Teléfono</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                    <FormItem className="lg:col-span-1"><FormLabel>Teléfono</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="sede" render={({ field }) => (
-                    <FormItem className="lg:col-span-1"><FormLabel>Sede</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                    <FormItem className="lg:col-span-1"><FormLabel>Sede</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="piso" render={({ field }) => (
-                    <FormItem className="lg:col-span-1"><FormLabel>Piso</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                    <FormItem className="lg:col-span-1"><FormLabel>Piso</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                   )} />
               </div>
           </CardContent>
@@ -375,18 +355,18 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (<FormItem><FormLabel>Tipo</FormLabel><Input {...field} disabled /></FormItem>)}/>
-                            <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}</FormItem>)}/>
+                            <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
                             <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
                                 <FormItem><FormLabel>Serial</FormLabel>
                                   {readOnly ? <p className="text-sm pt-2">{formField.value || 'N/A'}</p> : (
                                     <div className="flex items-center gap-2">
-                                        <FormControl><Input {...formField} disabled={isSearchingSerial} /></FormControl>
+                                        <FormControl><Input {...formField} value={formField.value || ''} disabled={isSearchingSerial} /></FormControl>
                                         <Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearchingSerial}>{isSearchingSerial ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
                                     </div>
                                   )}
                                 </FormItem>
                             )}/>
-                            <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} /></FormControl>}</FormItem>)}/>
+                            <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
                         </div>
                         {!readOnly && <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
                     </div>
@@ -416,7 +396,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     </div>
                 </div>
                  <FormField control={form.control} name="novedadEncontrada" render={({ field }) => (
-                    <FormItem><FormLabel>Novedad Encontrada</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} rows={3} /></FormControl>}<FormMessage /></FormItem>
+                    <FormItem><FormLabel>Novedad Encontrada</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} rows={3} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                 )} />
             </CardContent>
         </Card>
@@ -449,7 +429,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         <FormItem className="flex-grow flex flex-col">
                             <FormLabel>Observaciones adicionales</FormLabel>
                              {readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap flex-grow">{field.value || 'N/A'}</p> :
-                                <FormControl><Textarea {...field} rows={4} className="flex-grow resize-none" /></FormControl>
+                                <FormControl><Textarea {...field} rows={4} className="flex-grow resize-none" value={field.value || ''} /></FormControl>
                              }
                             <FormMessage />
                         </FormItem>
@@ -489,7 +469,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                    <Button type="button" variant="outline" size="lg" onClick={() => router.back()}>
                       <X className="mr-2 h-4 w-4" /> Cancelar
                   </Button>
-                  <Button type="submit" disabled={isLoading} size="lg">
+                  <Button type="submit" disabled={!form.formState.isValid || isLoading} size="lg">
                       {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
                   </Button>
               </div>
@@ -500,3 +480,5 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   );
 }
 
+
+    

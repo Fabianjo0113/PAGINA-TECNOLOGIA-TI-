@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -79,10 +80,10 @@ const SignatureFieldWithDialog = ({
         <div className="space-y-2">
             <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
             <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
-                <FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" value={field.value || ''}/></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={ccField.control} name={ccField.name} render={({ field }) => (
-                <FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} placeholder="Número de cédula" className="h-8 text-xs" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} placeholder="Número de cédula" className="h-8 text-xs" value={field.value || ''}/></FormControl><FormMessage /></FormItem>
             )} />
             <FormItem>
                 <FormLabel className="text-xs">Firma</FormLabel>
@@ -116,30 +117,12 @@ const SignatureFieldWithDialog = ({
 };
 
 
-const defaultFormValues: RemisionData = {
-  fechaSolicitud: new Date(),
-  origen: '',
-  destino: '',
-  tiposItems: {
-    equipos: false,
-    facturas: false,
-    otros: false,
-  },
-  elementos: [{ serial: '', cantidad: 1, descripcion: '' }],
-  observaciones: '',
-  estado: 'Pendiente',
-  entregaNombre: '',
-  entregaCC: '',
-  entregaFirma: '',
-  recibeNombre: '',
-  recibeCC: '',
-  recibeFirma: '',
-};
+const defaultFormValues: RemisionData = RemisionDataSchema.parse({});
 
 export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoading = false }: RemisionFormProps) {
   const form = useForm<RemisionData>({
     resolver: zodResolver(RemisionDataSchema),
-    defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
+    defaultValues: defaultFormValues,
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -147,6 +130,10 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     name: "elementos",
   });
   
+  useEffect(() => {
+    form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
+  }, [initialData, form]);
+
   useEffect(() => {
     if (!initialData) {
       const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -232,13 +219,13 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                               )}
                               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                   <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
-                                      <FormItem className="md:col-span-3"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                                      <FormItem className="md:col-span-3"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} value={field.value || ''}/></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                                   <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
                                       <FormItem className="md:col-span-2"><FormLabel>Cantidad</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                                    <FormField control={form.control} name={`elementos.${index}.descripcion`} render={({ field }) => (
-                                      <FormItem className="md:col-span-7"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} /></FormControl>}<FormMessage /></FormItem>
+                                      <FormItem className="md:col-span-7"><FormLabel>Descripción</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                               </div>
                           </div>
@@ -254,7 +241,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <AccordionTrigger className="text-lg font-semibold">Observaciones</AccordionTrigger>
                     <AccordionContent className="pt-4">
                        <FormField control={form.control} name="observaciones" render={({ field }) => (
-                          <FormItem><FormLabel>Observaciones adicionales</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} rows={3} /></FormControl>}<FormMessage /></FormItem>
+                          <FormItem><FormLabel>Observaciones adicionales</FormLabel>{readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap">{field.value || 'N/A'}</p> : <FormControl><Textarea {...field} rows={3} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                        )} />
                     </AccordionContent>
                 </AccordionItem>
@@ -300,3 +287,5 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     </Form>
   );
 }
+
+    
