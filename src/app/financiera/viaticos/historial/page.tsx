@@ -1,14 +1,10 @@
-
-
-
-
 import { getViaticos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle } from 'lucide-react';
+import { Eye, PlusCircle, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import type { ViaticoItem, ViaticosData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
@@ -92,12 +88,19 @@ export default async function ViaticosHistorialPage() {
                           {viatico.status || 'Pendiente'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right flex items-center justify-end gap-2">
                       <Button variant="outline" size="sm" asChild>
                         <Link href={`/financiera/viaticos/${viatico.id}`}>
                           <Eye className="mr-2 h-4 w-4" /> Ver
                         </Link>
                       </Button>
+                       {viatico.status === 'Rechazado' && (
+                        <Button variant="secondary" size="sm" asChild>
+                          <Link href={`/financiera/viaticos/${viatico.id}/edit`}>
+                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                          </Link>
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

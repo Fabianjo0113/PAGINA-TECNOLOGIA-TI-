@@ -122,7 +122,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
+        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : new Date(),
         fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
       } as ActaData & { id: string };
     });
@@ -842,6 +842,52 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
   } catch (error) {
     console.error("Error fetching entrega/retiro actas count: ", error);
     return 0;
+  }
+}
+
+// New Inventory Actions
+// The schema reference is corrected here from InformeTecnicoDataSchema to InformeTecnicoDataSchema
+export async function saveInventarioEquipo(data: InformeTecnicoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = InformeTecnicoDataSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+  
+  try {
+    const payload = {
+      ...validation.data,
+      createdAt: Timestamp.now(),
+      fechaCompra: validation.data.fechaEntregaEquipo ? Timestamp.fromDate(new Date(validation.data.fechaEntregaEquipo)) : null,
+      fechaGarantia: validation.data.fechaHoraEvento ? Timestamp.fromDate(new Date(validation.data.fechaHoraEvento)) : null,
+    };
+    
+    const docRef = await addDoc(collection(db, 'inventario'), payload);
+    revalidatePath('/inventario');
+    return { id: docRef.id };
+  } catch (error: any) {
+    console.error("Error saving inventory item: ", error);
+    return { error: `Failed to save item. Details: ${error.message}` };
+  }
+}
+
+export async function getInventarioEquipos(): Promise<(InformeTecnicoData & { id: string })[]> {
+  try {
+    const collectionRef = collection(db, 'inventario');
+    const q = query(collectionRef, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        fechaCompra: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
+        fechaGarantia: (data.fechaHoraEvento as Timestamp)?.toDate(),
+      } as InformeTecnicoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching inventory items: ", error);
+    return [];
   }
 }
 
@@ -1704,10 +1750,72 @@ export async function updateViaticoStatus(
     return { success: true };
   } catch (error: any) {
     console.error("Error updating viatico status:", error);
-    return { error: `Failed to update status. Details: ${error.message}` };
+    return { success: false, error: `Failed to update status. Details: ${error.message}` };
   }
 }
 
+export async function updateViatico(id: string, data: ViaticosData): Promise<{ success: boolean; error?: string }> {
+    const validation = ViaticosDataSchema.safeParse(data);
+    if (!validation.success) {
+        console.error("Viaticos update validation failed:", validation.error.format());
+        return { success: false, error: "Validation failed" };
+    }
+    
+    const docRef = doc(db, 'viaticos', id);
+    try {
+        const payloadToUpdate = {
+            ...validation.data,
+            status: 'Pendiente' as const, // Reset status to pending
+            rejectionReason: '', // Clear rejection reason
+            firmaAutorizaNombre: '', // Clear approval info
+            firmaAutorizaFirma: '', // Clear approval info
+        };
+
+        await updateDoc(docRef, payloadToUpdate as any);
+
+        revalidatePath('/financiera/viaticos/historial');
+        revalidatePath(`/financiera/viaticos/${id}`);
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating viatico:", error);
+        return { success: false, error: `Failed to update viatico. Details: ${error.message}` };
+    }
+}
+
+
+export async function findInventarioByCedula(cedula: string): Promise<(InformeTecnicoData & { id: string }) | null> {
+  if (!cedula || cedula.trim() === '') {
+      return null;
+  }
+  try {
+      const inventarioCollection = collection(db, 'inventario');
+      const q = query(
+          inventarioCollection,
+          where('documentoIdentidad', '==', cedula.trim()),
+          orderBy('fechaCreacion', 'desc'),
+          limit(1)
+      );
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+          return null;
+      }
+
+      const docSnap = querySnapshot.docs[0];
+      const data = docSnap.data();
+      
+      return {
+          id: docSnap.id,
+          ...data,
+          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+          // Add other date conversions if necessary
+      } as InformeTecnicoData & { id: string };
+
+  } catch (error) {
+      console.error("Error fetching inventory by cedula: ", error);
+      return null;
+  }
+}
     
 
 
@@ -1725,4 +1833,5 @@ export async function updateViaticoStatus(
 
 
     
+
 
