@@ -252,7 +252,11 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                     </SelectTrigger>
                     <SelectContent>
                         {allStatuses.map(status => (
-                        <SelectItem key={status} value={status} disabled={statusOrder.indexOf(status) < statusOrder.indexOf(currentStatus)}>
+                        <SelectItem 
+                            key={status} 
+                            value={status} 
+                            disabled={status !== 'Rechazado' && statusOrder.indexOf(status) < statusOrder.indexOf(currentStatus)}
+                        >
                             {status}
                         </SelectItem>
                         ))}
