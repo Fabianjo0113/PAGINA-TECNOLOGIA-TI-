@@ -65,31 +65,62 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
             if (headerImgBase64) {
                 const imgProps = doc.getImageProperties(headerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
-                const imgWidth = pageWidth - (margin * 2);
+                const imgWidth = pageWidth;
                 const imgHeight = imgWidth * aspectRatio;
-                doc.addImage(headerImgBase64, 'PNG', margin, margin, imgWidth, imgHeight);
+                doc.addImage(headerImgBase64, 'PNG', 0, 0, imgWidth, imgHeight);
             }
             if (footerImgBase64) {
                 const footerProps = doc.getImageProperties(footerImgBase64);
                 const footerAspectRatio = footerProps.height / footerProps.width;
-                const footerWidth = pageWidth - (margin * 2);
+                const footerWidth = pageWidth;
                 const calculatedFooterHeight = footerWidth * footerAspectRatio;
-                doc.addImage(footerImgBase64, 'PNG', margin, pageHeight - calculatedFooterHeight - 5, footerWidth, calculatedFooterHeight);
+                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - calculatedFooterHeight, footerWidth, calculatedFooterHeight);
             }
         };
 
         addHeaderAndFooter(pdf);
-        y = headerImgBase64 ? margin + 35 : margin;
+        y = headerImgBase64 ? 25 : margin;
 
+        // --- Header Tables ---
+        const leftHeaderInfo = [
+            [{ content: 'REGIONAL:', styles: { fontStyle: 'bold' } }, viatico.regional || ''],
+            [{ content: 'CIUDAD/MUNICIPIO:', styles: { fontStyle: 'bold' } }, viatico.ciudadMunicipio || ''],
+            [{ content: 'FECHA:', styles: { fontStyle: 'bold' } }, viatico.fecha ? new Date(viatico.fecha).toLocaleDateString('es-CO') : ''],
+        ];
+
+        (pdf as any).autoTable({
+            startY: y,
+            body: leftHeaderInfo,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 0.5, lineWidth: 0.1, lineColor: 0 },
+            columnStyles: { 0: { cellWidth: 35 } },
+            margin: { left: margin, right: pageWidth / 2 + 5 }
+        });
+
+        const rightHeaderInfo = [
+            [{ content: 'FORMATO SOLICITUD DE VIATICOS Y LEGALIZACION', styles: { fontStyle: 'bold', halign: 'center' } }],
+            [{ content: `Consecutivo: ${viatico.consecutivo || 'N/A'}`, styles: { halign: 'center' } }]
+        ];
+        
+        (pdf as any).autoTable({
+            startY: y,
+            body: rightHeaderInfo,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 0.5, lineWidth: 0.1, lineColor: 0 },
+            margin: { left: pageWidth / 2 + 5, right: margin }
+        });
+
+        y = (pdf as any).lastAutoTable.finalY + 5;
+
+
+        // --- Main Info Table ---
         const info = [
-            ["REGIONAL:", viatico.regional || '', "CIUDAD/MUNICIPIO:", viatico.ciudadMunicipio || ''],
-            ["FECHA:", viatico.fecha ? new Date(viatico.fecha).toLocaleDateString('es-CO') : ''],
-            ["Nombre del trabajador:", { content: viatico.nombreTrabajador || '', colSpan: 3 }],
-            ["Documento de identidad:", { content: viatico.documentoIdentidad || '', colSpan: 3 }],
-            ["Cargo:", { content: viatico.cargo || '', colSpan: 3 }],
-            ["Dependencia/area:", { content: viatico.dependencia || '', colSpan: 3 }],
-            ["Nombre superior inmediato:", { content: viatico.nombreSuperior || '', colSpan: 3 }],
-            ["Descripcion:", { content: viatico.descripcion || '', colSpan: 3, styles: { minCellHeight: 20 } }],
+            [{ content: "Nombre del trabajador:", styles: { fontStyle: 'bold'} }, { content: viatico.nombreTrabajador || '', colSpan: 3 }],
+            [{ content: "Documento de identidad:", styles: { fontStyle: 'bold'} }, { content: viatico.documentoIdentidad || '', colSpan: 3 }],
+            [{ content: "Cargo:", styles: { fontStyle: 'bold'} }, { content: viatico.cargo || '', colSpan: 3 }],
+            [{ content: "Dependencia/area:", styles: { fontStyle: 'bold'} }, { content: viatico.dependencia || '', colSpan: 3 }],
+            [{ content: "Nombre superior inmediato:", styles: { fontStyle: 'bold'} }, { content: viatico.nombreSuperior || '', colSpan: 3 }],
+            [{ content: "Descripcion:", styles: { fontStyle: 'bold'} }, { content: viatico.descripcion || '', colSpan: 3, styles: { minCellHeight: 20 } }],
         ];
 
         (pdf as any).autoTable({
@@ -97,7 +128,8 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
             body: info,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            columnStyles: { 0: { fontStyle: 'bold', cellWidth: 40 }, 2: { fontStyle: 'bold', cellWidth: 40 } },
+            columnStyles: { 0: { cellWidth: 40 } },
+            margin: { left: margin, right: margin }
         });
 
         y = (pdf as any).lastAutoTable.finalY + 5;
@@ -124,11 +156,11 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
             styles: { fontSize: 7, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
         });
 
-        y = (pdf as any).lastAutoTable.finalY + 5;
+        y = (pdf as any).lastAutoTable.finalY;
 
         (pdf as any).autoTable({
             startY: y,
-            body: [[{ content: `Valor en letras: ${viatico.valorEnLetras}`, styles: { fontStyle: 'bold' } }]],
+            body: [[{ content: `Valor en letras: ${viatico.valorEnLetras}`, styles: { fontStyle: 'bold' }, colSpan: 9 }]],
             theme: 'grid',
         });
         
@@ -139,18 +171,25 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
             y = margin + 35;
         }
 
-        if (firmaSolicitanteBase64) pdf.addImage(firmaSolicitanteBase64, 'PNG', margin, y, 60, 20);
-        if (firmaAutorizaBase64) pdf.addImage(firmaAutorizaBase64, 'PNG', pageWidth / 2, y, 60, 20);
+        const signatureTableY = y;
         
-        y += 25;
-        
+        const signatureTableBody = [
+          [
+            { content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } },
+            { content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
+          ],
+          [
+            { content: `______________________________\n${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center', valign: 'top' } },
+            { content: `______________________________\n${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
+          ]
+        ];
+
         (pdf as any).autoTable({
-            startY: y,
-            body: [[
-                { content: `${viatico.firmaSolicitanteNombre}\nFirma Solicitante`, styles: { halign: 'center' } },
-                { content: `${viatico.firmaAutorizaNombre}\nFirma de quien autoriza`, styles: { halign: 'center' } }
-            ]],
+            startY: signatureTableY,
+            body: signatureTableBody,
             theme: 'plain',
+            styles: { fontSize: 8, cellPadding: 1 },
+            margin: { left: margin, right: margin },
         });
 
         const totalPages = pdf.internal.getNumberOfPages();
