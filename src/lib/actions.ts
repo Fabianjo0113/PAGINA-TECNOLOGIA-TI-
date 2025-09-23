@@ -1570,12 +1570,13 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
         fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : Timestamp.now(),
         fechaCreacion: Timestamp.now(),
         items: validation.data.items.map(item => {
-            const fechaSalida = item.fechaSalida ? new Date(item.fechaSalida) : null;
-            const fechaRetorno = item.fechaRetorno ? new Date(item.fechaRetorno) : null;
+            // Ensure dates are valid before converting
+            const fechaSalida = item.fechaSalida && new Date(item.fechaSalida).getTime() ? Timestamp.fromDate(new Date(item.fechaSalida)) : null;
+            const fechaRetorno = item.fechaRetorno && new Date(item.fechaRetorno).getTime() ? Timestamp.fromDate(new Date(item.fechaRetorno)) : null;
             return {
                 ...item,
-                fechaSalida: fechaSalida ? Timestamp.fromDate(fechaSalida) : null,
-                fechaRetorno: fechaRetorno ? Timestamp.fromDate(fechaRetorno) : null,
+                fechaSalida,
+                fechaRetorno,
             };
         })
       };
@@ -1710,6 +1711,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
