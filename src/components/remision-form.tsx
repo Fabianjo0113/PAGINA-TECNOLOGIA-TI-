@@ -24,7 +24,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile } from '@/lib/actions';
+import { getUserProfile } from '@/app/actions';
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
@@ -185,10 +185,10 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         <FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="origen" render={({ field }) => (
-                        <FormItem><FormLabel>Oficina Origen</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} readOnly className="bg-muted" /></FormControl>}<FormMessage /></FormItem>
+                        <FormItem><FormLabel>Oficina Origen</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} readOnly className="bg-muted" /></FormControl>}<FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="destino" render={({ field }) => (
-                        <FormItem><FormLabel>Destino</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} placeholder="Ej: CONCEPCION CARTAGENA"/></FormControl>}<FormMessage /></FormItem>
+                        <FormItem><FormLabel>Destino</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} placeholder="Ej: CONCEPCION CARTAGENA"/></FormControl>}<FormMessage /></FormItem>
                       )} />
                       <div className="md:col-span-3">
                         <FormLabel className="text-sm font-medium">Tipos de Ítems en Remisión</FormLabel>
@@ -219,7 +219,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                               )}
                               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                   <FormField control={form.control} name={`elementos.${index}.serial`} render={({ field }) => (
-                                      <FormItem className="md:col-span-3"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} value={field.value || ''}/></FormControl>}<FormMessage /></FormItem>
+                                      <FormItem className="md:col-span-3"><FormLabel>Serial/ID</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                                   )}/>
                                   <FormField control={form.control} name={`elementos.${index}.cantidad`} render={({ field }) => (
                                       <FormItem className="md:col-span-2"><FormLabel>Cantidad</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value}</p> : <FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 1)} min="1" /></FormControl>}<FormMessage /></FormItem>
