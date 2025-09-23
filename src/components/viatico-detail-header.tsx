@@ -50,23 +50,25 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
         const pageWidth = pdf.internal.pageSize.getWidth();
         let y = margin;
 
-        const [logoBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+        const [headerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
+            fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
         ]);
 
-        if (logoBase64) {
-            const imgProps = pdf.getImageProperties(logoBase64);
+        if (headerImgBase64) {
+            const imgProps = pdf.getImageProperties(headerImgBase64);
             const aspectRatio = imgProps.height / imgProps.width;
-            const imgWidth = 60;
+            const imgWidth = pageWidth - (margin * 2);
             const imgHeight = imgWidth * aspectRatio;
-            pdf.addImage(logoBase64, 'PNG', pageWidth - margin - imgWidth, y, imgWidth, imgHeight);
+            pdf.addImage(headerImgBase64, 'PNG', margin, y, imgWidth, imgHeight);
+            y += imgHeight + 5;
+        } else {
+            pdf.setFontSize(14).setFont(undefined, 'bold');
+            pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, y + 10);
+            y += 25;
         }
 
-        pdf.setFontSize(14).setFont(undefined, 'bold');
-        pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, y + 10);
-        y += 25;
 
         const info = [
             ["REGIONAL:", viatico.regional || '', "CIUDAD/MUNICIPIO:", viatico.ciudadMunicipio || ''],

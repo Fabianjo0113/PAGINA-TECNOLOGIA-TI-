@@ -28,7 +28,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
   
   const totals = React.useMemo(() => {
     if (!items || !Array.isArray(items)) {
-      return { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernoctar: 0, alimentacion: 0, total: 0 };
+      return { transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0, total: 0 };
     }
     return items.reduce((acc, item) => {
       acc.transporteIntermunicipal += Number(item.transporteIntermunicipal) || 0;
@@ -43,7 +43,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
       transporteIntermunicipal: 0,
       transporteUrbano: 0,
       viaticoPernoctado: 0,
-      viaticosSinPernoctar: 0,
+      viaticosSinPernotar: 0,
       alimentacion: 0,
       total: 0,
     });
@@ -52,9 +52,10 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
   return (
     <div className="bg-white rounded-md p-4 text-[10px]/[12px] w-full mx-auto">
         {/* Header */}
-        <div className="text-center font-bold text-base mb-2">
-            FORMATO DE TRANSPORTES Y VIATICOS
+        <div className="w-full mb-2">
+            <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={150} className="w-full h-auto object-contain" />
         </div>
+
 
         {/* General Info */}
         <div className="border border-black text-xs">
@@ -104,7 +105,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                       <TableHead>T. Intermunicipal</TableHead>
                       <TableHead>T. Urbano</TableHead>
                       <TableHead>V. Pernoctado</TableHead>
-                      <TableHead>V. sin Pernoctar</TableHead>
+                      <TableHead>V. sin Pernotar</TableHead>
                       <TableHead>Alimentación</TableHead>
                       <TableHead>Total</TableHead>
                   </TableRow>
@@ -139,7 +140,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
                        <TableCell>{formatCurrency(totals.transporteIntermunicipal)}</TableCell>
                        <TableCell>{formatCurrency(totals.transporteUrbano)}</TableCell>
                        <TableCell>{formatCurrency(totals.viaticoPernoctado)}</TableCell>
-                       <TableCell>{formatCurrency(totals.viaticosSinPernoctar)}</TableCell>
+                       <TableCell>{formatCurrency(totals.viaticosSinPernotar)}</TableCell>
                        <TableCell>{formatCurrency(totals.alimentacion)}</TableCell>
                        <TableCell>{formatCurrency(totals.total)}</TableCell>
                   </TableRow>
