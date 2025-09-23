@@ -3,7 +3,7 @@
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Printer, ArrowLeft } from 'lucide-react';
+import { Download, ArrowLeft } from 'lucide-react';
 import type { ViaticosData } from '@/lib/schema';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import Link from 'next/link';
@@ -21,15 +21,15 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
 
   return (
     <>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-6 print-hide">
         <Button asChild variant="outline">
           <Link href="/financiera/viaticos/historial">
             <ArrowLeft className="mr-2 h-4 w-4" /> Volver al historial
           </Link>
         </Button>
-        <Button onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Imprimir</Button>
+        <Button onClick={handlePrint}><Download className="mr-2 h-4 w-4" /> Descargar PDF</Button>
       </div>
-      <Card>
+      <Card className="print-hide">
         <CardHeader>
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <div>
@@ -41,7 +41,7 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
           </div>
         </CardHeader>
         <CardContent>
-          <ViaticoStatusActions viaticoId={viatico.id} currentStatus={viatico.status || 'Pendiente'} />
+           <ViaticoStatusActions viaticoId={viatico.id} currentStatus={viatico.status || 'Pendiente'} />
         </CardContent>
       </Card>
     </>
