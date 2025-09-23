@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -23,7 +24,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { findLatestActaBySerial } from '@/lib/actions';
+import { findLatestActaBySerial } from '@/app/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 
@@ -153,7 +154,7 @@ const SignatureFieldWithDialog = ({
                 <FormItem>
                     <FormLabel>{label}</FormLabel>
                     {isReadOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
-                        <FormControl><Input placeholder="Nombre Completo" {...field} value={field.value || ''} /></FormControl>
+                        <FormControl><Input placeholder="Nombre Completo" {...field} /></FormControl>
                     }
                     <FormMessage />
                 </FormItem>
@@ -192,21 +193,12 @@ const SignatureFieldWithDialog = ({
     );
 };
 
-const defaultFormValues: ActaData = {
+const defaultFormValues: Partial<ActaData> = {
   fechaMantenimiento: new Date().toISOString(),
-  nombreUsuario: '',
-  cedula: '',
-  semestre: '',
-  cargo: '',
-  nivel: '',
-  sede: '',
-  piso: '',
-  tel: '',
   equipos: [],
   componentes: Object.fromEntries(
     ComponentesEnum.map(key => [key, true])
   ) as Record<ComponenteKey, boolean>,
-  novedadEncontrada: '',
   hardwareSoftwareTasks: Object.fromEntries(
     hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
   ),
@@ -219,11 +211,6 @@ const defaultFormValues: ActaData = {
   evidenciasTasks: Object.fromEntries(
     evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }])
   ),
-  observaciones: '',
-  firmaRecibiNombre: '',
-  firmaRecibiFirma: '',
-  firmaEntregaNombre: '',
-  firmaEntregaFirma: '',
   encuestaCompletada: false,
 };
 
@@ -502,7 +489,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                    <Button type="button" variant="outline" size="lg" onClick={() => router.back()}>
                       <X className="mr-2 h-4 w-4" /> Cancelar
                   </Button>
-                  <Button type="submit" disabled={isLoading || !form.formState.isValid} size="lg">
+                  <Button type="submit" disabled={isLoading} size="lg">
                       {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
                   </Button>
               </div>
@@ -512,3 +499,4 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
+
