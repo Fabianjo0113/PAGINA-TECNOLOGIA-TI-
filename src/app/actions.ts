@@ -120,7 +120,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
+        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : new Date(),
         fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
       } as ActaData & { id: string };
     });
