@@ -11,6 +11,8 @@ import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 interface ViaticoDetailHeaderProps {
   viatico: ViaticosData & { id: string };
@@ -53,7 +55,7 @@ export function ViaticoDetailHeader({ viatico }: ViaticoDetailHeaderProps) {
         let y = margin;
 
         const [headerImgBase64, footerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/27PYMXbj/PIE-DE-PAGINA-VIATICOS.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
