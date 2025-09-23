@@ -171,6 +171,11 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
             </tr>
           </tbody>
         </table>
+
+        {/* Footer Image */}
+        <div className="w-full mt-4">
+            <Image src="https://i.ibb.co/27PYMXbj/PIE-DE-PAGINA-VIATICOS.png" alt="Pie de página de viáticos" width={1200} height={50} className="w-full h-auto object-contain" />
+        </div>
     </div>
   );
 }
