@@ -1,4 +1,5 @@
 
+
 import { z } from 'zod';
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
@@ -278,8 +279,8 @@ export const UserProfileSchema = z.object({
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
 
 export const ViaticoItemSchema = z.object({
-  fechaSalida: z.union([z.date(), z.string()]).optional().nullable(),
-  fechaRetorno: z.union([z.date(), z.string()]).optional().nullable(),
+  fechaSalida: z.union([z.date(), z.string()]).nullable(),
+  fechaRetorno: z.union([z.date(), z.string()]).nullable(),
   origen: z.string().optional().default(''),
   destino: z.string().optional().default(''),
   transporteIntermunicipal: z.coerce.number().optional().default(0),
@@ -518,6 +519,7 @@ export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
   
   
     
+
 
 
 

@@ -1567,7 +1567,7 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
       const payload = {
         ...validation.data,
         consecutivo: consecutivo,
-        fecha: Timestamp.fromDate(new Date(validation.data.fecha)),
+        fecha: validation.data.fecha ? Timestamp.fromDate(new Date(validation.data.fecha)) : Timestamp.now(),
         fechaCreacion: Timestamp.now(),
         items: validation.data.items.map(item => ({
             ...item,
@@ -1590,7 +1590,6 @@ export async function saveViatico(data: ViaticosData): Promise<{ id?: string; co
 
     revalidatePath('/financiera/viaticos/historial');
     revalidatePath(`/financiera/viaticos/${newViaticoId}`);
-    revalidatePath('/financiera/viaticos/gestion');
     return { id: newViaticoId, consecutivoPlaceholder };
 
   } catch (error: any) {
@@ -1603,37 +1602,7 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   try {
     const q = query(collection(db, 'viaticos'), orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs
-      .filter(doc => doc.data().status !== 'Pendiente')
-      .map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          fecha: (data.fecha as Timestamp)?.toDate(),
-          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-          items: (data.items || []).map((item: any) => ({
-            ...item,
-            fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
-            fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
-          })),
-        } as ViaticosData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching viaticos:", error);
-    return [];
-  }
-}
-
-export async function getPendingViaticos(): Promise<(ViaticosData & { id: string })[]> {
-  try {
-    const q = query(
-      collection(db, "viaticos"),
-      where("status", "==", "Pendiente"),
-      orderBy("fechaCreacion", "desc")
-    );
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => {
+    return querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
@@ -1648,11 +1617,10 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
       } as ViaticosData & { id: string };
     });
   } catch (error) {
-    console.error("Error fetching pending viaticos:", error);
+    console.error("Error fetching viaticos:", error);
     return [];
   }
 }
-
 
 export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
   try {
@@ -1708,6 +1676,7 @@ export async function updateViaticoStatus(
 }
 
     
+
 
 
 
