@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -103,12 +102,7 @@ const navConfig = [
     label: 'Presentaciones',
     icon: Presentation,
     roles: ['ADMINISTRADOR'],
-    subItems: [
-      { href: '/presentacion', label: 'Presentación General', icon: Presentation, roles: ['ADMINISTRADOR'] },
-      { href: '/presentacion/auxiliares', label: 'Flujo Auxiliares', icon: Users, roles: ['ADMINISTRADOR'] },
-      { href: '/presentacion/flujo', label: 'Flujograma General', icon: FileText, roles: ['ADMINISTRADOR'] },
-      { href: '/actas/flujo', label: 'Flujo de Mantenimiento', icon: Workflow, roles: ['ADMINISTRADOR'] },
-    ]
+    href: '/presentacion'
   },
   {
     label: 'Administración',
@@ -542,9 +536,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
-
-    
-
-
