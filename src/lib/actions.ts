@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -463,26 +464,6 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
   }
 }
 
-export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
-  try {
-    const remisionesCollection = collection(db, 'remisiones');
-    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'), orderBy('fechaCreacion', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
-      } as RemisionData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching pending remisiones: ", error);
-    return [];
-  }
-}
-
 export async function getRemision(id: string): Promise<(RemisionData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'remisiones', id);
@@ -510,7 +491,6 @@ export async function updateRemision(id: string, data: Partial<RemisionData>): P
   try {
       await updateDoc(docRef, data);
       revalidatePath(`/remisiones/historial`);
-      revalidatePath(`/remisiones/gestion`);
       revalidatePath(`/remisiones/${id}`);
       return { success: true };
   } catch (error: any) {
@@ -1750,8 +1730,8 @@ export async function getViatico(id: string): Promise<(ViaticosData & { id: stri
 export async function updateViaticoStatus(
   id: string,
   status: ViaticosData['status'],
-  autorizaNombre: string,
-  autorizaFirma: string,
+  autorizaNombre?: string,
+  autorizaFirma?: string,
   rejectionReason?: string
 ): Promise<{ success: boolean; error?: string }> {
   const docRef = doc(db, 'viaticos', id);
@@ -1760,8 +1740,7 @@ export async function updateViaticoStatus(
     if (status === 'Aprobado') {
       payload.firmaAutorizaNombre = autorizaNombre;
       payload.firmaAutorizaFirma = autorizaFirma;
-    }
-    if (status === 'Rechazado') {
+    } else if (status === 'Rechazado') {
       payload.rejectionReason = rejectionReason;
     }
     await updateDoc(docRef, payload);
@@ -1857,3 +1836,8 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
 
+
+
+
+
+  

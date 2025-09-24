@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useRef, useMemo, useEffect } from 'react';
@@ -75,12 +76,12 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      if (currentUser) {
+      if (currentUser && dialogType === 'approve') {
         setAutorizaNombre(currentUser.displayName || '');
       }
     });
     return () => unsubscribe();
-  }, []);
+  }, [dialogType]);
   
   const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase(), [user]);
 
@@ -94,19 +95,36 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
         setDialogType('approve');
         setIsDialogOpen(true);
     } else {
-      // For other statuses like 'Pagado'
       handleConfirmUpdate(selectedStatus);
     }
   };
 
-  const handleConfirmUpdate = async (status: ViaticosData['status'], reason?: string, firma?: string, nombre?: string) => {
+  const handleConfirmUpdate = async (status: ViaticosData['status'], reason?: string) => {
     setIsLoading(true);
-    const result = await updateViaticoStatus(viaticoId, status, nombre || '', firma || '', reason);
+
+    let firma = '';
+    let nombre = '';
+
+    if (status === 'Aprobado') {
+        firma = signatureMethod === 'draw' ? autorizaSignatureRef.current?.toDataURL() || '' : uploadedSignature || '';
+        nombre = autorizaNombre;
+
+        if (!nombre.trim() || !firma) {
+            toast({ title: "Datos incompletos", description: "El nombre y la firma son requeridos para aprobar.", variant: "destructive" });
+            setIsLoading(false);
+            return;
+        }
+    }
+
+    const result = await updateViaticoStatus(viaticoId, status, nombre, firma, reason);
     setIsLoading(false);
     setIsDialogOpen(false);
-    setRejectionReason(''); // Reset reason
+    
+    // Reset state after action
+    setRejectionReason('');
     setUploadedSignature(null);
     autorizaSignatureRef.current?.clear();
+
 
     if (result.success) {
       toast({
@@ -210,10 +228,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
           </div>
           <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={() => {
-                let firma = signatureMethod === 'draw' ? autorizaSignatureRef.current?.toDataURL() || '' : uploadedSignature || '';
-                handleConfirmUpdate('Aprobado', undefined, firma, autorizaNombre);
-              }} disabled={isLoading || !autorizaNombre.trim()}>
+              <AlertDialogAction onClick={() => handleConfirmUpdate('Aprobado')} disabled={isLoading || !autorizaNombre.trim()}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                   Confirmar Aprobación
               </AlertDialogAction>
@@ -278,3 +293,4 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     </>
   );
 }
+

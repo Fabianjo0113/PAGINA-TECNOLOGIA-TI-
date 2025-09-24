@@ -303,11 +303,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
               <SidebarMenuItem key={index}>
                 {item.subItems ? (
                   <SidebarMenuSub open={openMenus === item.label}>
-                    <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href))}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                         <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-90")} />
-                    </SidebarMenuButton>
+                    <SidebarMenuSubButton asChild>
+                      <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                           <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-90")} />
+                      </button>
+                    </SidebarMenuSubButton>
                     <SidebarMenuSubItem>
                       {item.subItems.map((sub, subIndex) => (
                          <SidebarMenuSubItem key={subIndex} asChild>
@@ -506,3 +508,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
