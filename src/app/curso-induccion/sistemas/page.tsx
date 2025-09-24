@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -110,23 +109,31 @@ export default function CampusTIPage() {
         </div>
       </header>
 
-      <div className="bg-indigo-900 text-white px-4 py-3 rounded-lg flex items-center justify-between">
-        <h2 className="font-semibold">Categorías de curso: Campus TI</h2>
-      </div>
-
-       <Card className="!mt-0">
+      <Card className="!mt-0 overflow-hidden">
         <CardContent className="p-0">
-            <div className="grid grid-cols-1 md:grid-cols-2">
-                <div className="p-8 flex flex-col justify-center">
-                    <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="PEC Logo" width={180} height={60} className="mb-4" data-ai-hint="logo company" />
-                    <h2 className="text-4xl font-bold text-green-600 leading-tight">BIENVENIDOS AL CAMPUS DE</h2>
-                    <h2 className="text-4xl font-bold text-green-600 leading-tight">TECNOLOGÍA DE INFORMACIÓN</h2>
-                    <p className="mt-4 text-yellow-500 font-semibold">- Educación sin límites -</p>
-                </div>
-                <div className="relative h-64 md:h-auto">
-                    <Image src="https://i.ibb.co/bR7GVs2n/digital-transformation-trends-enhancing-education-2023-768x403-jpg.webp" alt="Equipo de TI trabajando" fill className="object-cover" data-ai-hint="team working office" />
-                </div>
+          <div className="relative h-64 md:h-80 w-full">
+            <Image
+              src="https://i.ibb.co/bR7GVs2n/digital-transformation-trends-enhancing-education-2023-768x403-jpg.webp"
+              alt="Bienvenida al Campus de TI"
+              fill
+              className="object-cover"
+              data-ai-hint="team working office"
+            />
+            <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white p-8 text-center">
+              <Image
+                src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
+                alt="PEC Logo"
+                width={180}
+                height={60}
+                className="mb-4"
+                data-ai-hint="logo company"
+              />
+              <h2 className="text-3xl md:text-4xl font-bold leading-tight">
+                BIENVENIDOS AL CAMPUS DE <br /> TECNOLOGÍA DE INFORMACIÓN
+              </h2>
+              <p className="mt-4 text-yellow-400 font-semibold">- Educación sin límites -</p>
             </div>
+          </div>
         </CardContent>
       </Card>
       
