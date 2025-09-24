@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -714,12 +713,14 @@ SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 const SidebarMenuSubButton = React.forwardRef<
   HTMLAnchorElement,
   React.ComponentProps<"a"> & {
+    asChild?: boolean
     size?: "sm" | "md"
     isActive?: boolean
   }
->(({ size = "md", isActive, className, ...props }, ref) => {
+>(({ size = "md", isActive, asChild = false, className, ...props }, ref) => {
+  const Comp = asChild ? Slot : "a"
   return (
-    <Slot
+    <Comp
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
