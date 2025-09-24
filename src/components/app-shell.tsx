@@ -310,7 +310,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </SidebarMenuButton>
                     <SidebarMenuSubItem>
                         {item.subItems.map((sub, subIndex) => (
-                           <Link href={sub.href} key={subIndex}>
+                           <Link href={sub.href} key={subIndex} passHref>
                                 <SidebarMenuSubButton isActive={pathname === sub.href}>
                                     <sub.icon />
                                     <span>{sub.label}</span>
@@ -504,5 +504,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
