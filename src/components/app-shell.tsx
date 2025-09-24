@@ -27,23 +27,24 @@ const navConfig = [
     icon: Home,
   },
   {
-    label: 'Gestión Actas',
-    icon: FileText,
+    label: 'Mantenimiento',
+    icon: Wrench,
     subItems: [
-      { href: '/mantenimiento', label: 'Mantenimiento', icon: Wrench },
-      { href: '/crear-acta', label: 'Nueva Acta Mant.', icon: FilePlus },
-      { href: '/actas', label: 'Listado Actas Mant.', icon: List },
+      { href: '/mantenimiento/cronograma', label: 'Cronograma', icon: Calendar },
+      { href: '/mantenimiento', label: 'Buscar Acta', icon: FileText },
     ]
   },
   {
-    label: 'Actas Entrega/Retiro',
-    icon: Package,
+    label: 'Gestión Documental',
+    icon: FileText,
     subItems: [
-      { href: '/entrega-retiro-equipos', label: 'Nueva Acta', icon: PackageOpen },
-      { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List },
+      { href: '/actas', label: 'Actas Mantenimiento', icon: List },
+      { href: '/actas-entrega-retiro', label: 'Actas Entrega/Retiro', icon: List },
+      { href: '/remisiones/historial', label: 'Remisiones', icon: List },
+      { href: '/gestion-actas/informe-tecnico/historial', label: 'Informes Técnicos', icon: List },
     ]
   },
-   {
+  {
     label: 'Préstamo de Equipos',
     icon: Package,
     subItems: [
@@ -51,15 +52,6 @@ const navConfig = [
       { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
       { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar },
       { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
-    ]
-  },
-  {
-    label: 'Remisiones',
-    icon: Truck,
-    subItems: [
-      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
-      { href: '/remisiones/historial', label: 'Historial', icon: List },
-      { href: '/remisiones/gestion', label: 'Gestión Remisiones', icon: Wrench },
     ]
   },
   {
@@ -81,6 +73,16 @@ const navConfig = [
       { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
       { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList },
     ]
+  },
+  {
+    label: 'Curso Inducción',
+    icon: BookOpen,
+    href: '/curso-induccion',
+  },
+   {
+    label: 'Tutoriales',
+    icon: Video,
+    href: '/tutoriales'
   },
   {
     label: 'Utilidades',
