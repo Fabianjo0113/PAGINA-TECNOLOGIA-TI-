@@ -232,7 +232,7 @@ const Sidebar = React.forwardRef<
           className={cn(
             "duration-200 relative h-svh w-[--sidebar-width] bg-transparent transition-[width] ease-linear",
             "group-data-[collapsible=offcanvas]:w-0",
-            "group-data-[side=right]:rotate-180",
+            "group-data-[side=left]:rotate-180",
             variant === "floating" || variant === "inset"
               ? "group-data-[collapsible=offcanvas]:w-0"
               : "group-data-[collapsible=offcanvas]:w-0 group-data-[side=left]:border-r group-data-[side=right]:border-l",
@@ -710,29 +710,19 @@ SidebarMenuSub.displayName = "SidebarMenuSub"
 
 const SidebarMenuSubItem = React.forwardRef<
   HTMLLIElement,
-  React.ComponentProps<"li"> & { asChild?: boolean }
->(({ asChild, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "li";
-  return (
-    <Comp
-      ref={ref}
-      data-sidebar="menu-sub-item"
-      className={cn("list-none", className)}
-      {...props}
-    />
-  )
-});
+  React.ComponentProps<"li">
+>(({ ...props }, ref) => <li ref={ref} {...props} />)
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
 const SidebarMenuSubButton = React.forwardRef<
-  React.ElementRef<typeof Slot>,
-  React.ComponentProps<typeof Slot> & {
+  React.ElementRef<"a">,
+  React.ComponentProps<"a"> & {
     size?: "sm" | "md"
     isActive?: boolean
   }
 >(({ size = "md", isActive, className, ...props }, ref) => {
   return (
-    <Slot
+    <a
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
