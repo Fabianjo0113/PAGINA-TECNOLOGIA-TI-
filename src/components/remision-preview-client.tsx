@@ -54,7 +54,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
   
   const generateDocx = async (remisionData: RemisionData & { id: string }) => {
      try {
-        const [footerImageBuffer, entregaFirmaBuffer, recibeFirmaBuffer] = await Promise.all([
+        const [headerImageBuffer, footerImageBuffer, entregaFirmaBuffer, recibeFirmaBuffer] = await Promise.all([
+          fetchImageAsBuffer("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
           fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
           fetchImageAsBuffer(remisionData.entregaFirma || ''),
           fetchImageAsBuffer(remisionData.recibeFirma || '')
@@ -81,6 +82,13 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
 
         const doc = new Document({
             sections: [{
+                 headers: {
+                    default: new Header({
+                        children: headerImageBuffer ? [new Paragraph({
+                            children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
+                        })] : [],
+                    }),
+                },
                  footers: {
                     default: new Footer({
                         children: footerImageBuffer ? [new Paragraph({
