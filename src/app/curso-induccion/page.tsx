@@ -116,7 +116,7 @@ export default function InductionCoursePage() {
       }, 0);
   }, [completedLessons]);
   
-  const progress = totalLessonsCount > 0 ? (completedCount / totalLessonsCount) * 100 : 0;
+  const progress = totalLessonsCount > 0 ? (completedLessonsCount / totalLessonsCount) * 100 : 0;
 
   return (
     <div className="w-full space-y-8">
