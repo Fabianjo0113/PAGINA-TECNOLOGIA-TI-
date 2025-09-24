@@ -1,158 +1,163 @@
 
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import Image from 'next/image';
-import { ChevronUp, ArrowRight, ArrowLeft } from 'lucide-react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import { CourseProgressIndicator } from '@/components/course-progress-indicator';
-import { LessonCompletionButton } from '@/components/lesson-completion-button';
+import Link from "next/link";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench, BrainCircuit, Gavel, Smartphone, Lightbulb } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useEffect, useState, useMemo } from "react";
+import { auth } from "@/lib/firebase";
+import { getUserCourseProgress } from "@/lib/actions";
+import { onAuthStateChanged } from "firebase/auth";
+import Image from "next/image";
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
+import Autoplay from "embla-carousel-autoplay";
 
-const hardwareRecommendations = [
-    "El uso de los equipos informáticos es personal e intransferible, y deberá ser utilizado para realizar actividades relacionadas con su cargo.",
-    "No coma ni deje alimentos y/o bebidas cerca y/o encima del equipo.",
-    "Mantenga todos los elementos electromagnéticos como imanes, teléfonos, radios, ventiladores, etc. Lejos de la CPU, monitor (pantalla).",
-    "El uso de impresoras y escáneres es exclusivamente para actividades relacionados con el trabajo de cada área, observando una buena cultura de ahorro en suministros y ecología.",
-    "No se debe mover ni trasladar el equipo y/o periféricos de un lugar a otro, porque pueden deteriorarse por una manipulación inadecuada.",
-    "Está prohibido desmontar, abrir o manipular los dispositivos para retirar o reemplazar componentes del equipo.",
-    "Dentro y fuera de Mutual SER EPS, el usuario es responsable de la integridad de los equipos informáticos, hardware, software y/o periféricos que se encuentren asignados."
+const lessons = [
+  { id: 'sistemas', title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
+  { id: 'dominio', title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
+  { id: 'contrasena', title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
+  { id: 'jira', title: "Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, description: "Cómo solicitar soporte y reportar incidentes." },
+  { id: 'teamviewer', title: "TeamViewer", href: "/curso-induccion/teamviewer", icon: Users, description: "Uso de la herramienta para soporte remoto." },
+  { id: 'marca', title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, description: "Uso correcto de la identidad visual de la empresa." },
+  { 
+    id: 'onedrive', 
+    title: "OneDrive", 
+    href: "/curso-induccion/onedrive/conceptos", 
+    icon: Cloud, 
+    description: "Manejo y respaldo de archivos en la nube.",
+    subLessons: [
+      { id: 'onedrive-conceptos' },
+      { id: 'onedrive-configuracion' },
+      { id: 'onedrive-movil' },
+    ]
+  },
+  { 
+    id: 'outlook', 
+    title: "Outlook", 
+    href: "/curso-induccion/outlook/agregar-cuenta", 
+    icon: Mail, 
+    description: "Configuración y uso del correo electrónico.",
+    subLessons: [
+      { id: 'outlook-agregar-cuenta' },
+      { id: 'outlook-correos' },
+      { id: 'outlook-adjuntos' },
+      { id: 'outlook-recuperar' },
+      { id: 'outlook-firma' },
+    ]
+  },
 ];
 
-const softwareRecommendations = [
-    "Es facultad exclusiva de la Gerencia de Tecnología de la Información realizar la instalación, manipulación y desinstalación de software en los equipos de cómputo propiedad de Mutual SER EPS.",
-    "No es responsabilidad de la Gerencia de Tecnología de la Información, el soporte de aplicaciones o dispositivos que no estén estipulados en la tabla de homogenización y que no sean de propiedad o uso de la empresa.",
-    "La solicitud de software especializado deberá ser solicitado por un gerente o líder de área a la cual el usuario pertenece, por medio de la mesa de ayuda.",
-    "Todo proceso de desarrollo, demostración, adquisición o implementación de aplicaciones del sistema de información debe ser aprobado y supervisado por la Gerencia de Tecnología de la Información, de acuerdo con los lineamientos establecidos.",
-    "Juegos y/o entretenimientos. Con independencia de contar o no con licencia de uso respectiva, ningún tipo de software de entretenimiento deberá ser utilizado en los equipos propiedad de MUTUALSER EPS.",
-    "Material considerado pornográfico, queda estrictamente prohibida la visualización, descarga y acceso a este tipo de material en los dispositivos suministrados para cumplir sus funciones.",
-    "Instalación de software “pirata”. Programas o paquetería, en donde el usuario no cuenta con la licencia y/o el documenta expedido por Instituciones externas, fabricante o autor que ampare su instalación en los equipos de MUTUALSER EPS."
+
+const carouselImages = [
+    { src: 'https://i.ibb.co/VWKHwtkh/logo-mutualser.png', alt: 'PEC Logo', dataAiHint: 'logo company' },
 ];
 
-export default function SystemInductionPage() {
+export default function CampusTIPage() {
+  const [completedLessons, setCompletedLessons] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const progress = await getUserCourseProgress(user.uid);
+        setCompletedLessons(progress);
+      }
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const totalLessonsCount = useMemo(() => lessons.reduce((acc, lesson) => acc + (lesson.subLessons?.length || 1), 0), []);
+  
+  const completedLessonsCount = useMemo(() => {
+      return lessons.reduce((acc, lesson) => {
+          if (lesson.subLessons) {
+              return acc + lesson.subLessons.filter(sub => completedLessons.includes(sub.id)).length;
+          }
+          return acc + (completedLessons.includes(lesson.id) ? 1 : 0);
+      }, 0);
+  }, [completedLessons]);
+  
+  const progress = totalLessonsCount > 0 ? (completedLessonsCount / totalLessonsCount) * 100 : 0;
+  
+  const getIsLessonCompleted = (lessonId: string, subLessons?: { id: string }[]) => {
+      if (subLessons) {
+          return subLessons.every(sub => completedLessons.includes(sub.id));
+      }
+      return completedLessons.includes(lessonId);
+  }
+
   return (
-    <div className="w-full space-y-4">
-       <div className="flex justify-between items-center mb-4">
-        {/* The H1 title was removed from here */}
-        <div/> {/* Empty div to keep the layout consistent */}
-        <Button asChild variant="outline">
-          <Link href="/curso-induccion">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Curso
-          </Link>
-        </Button>
-      </div>
-
-      <header
-        className="relative w-full h-48 md:h-64 bg-cover bg-center rounded-lg overflow-hidden"
-        style={{ backgroundImage: "url('https://i.ibb.co/k248SrG2/descarga-3.png')" }}
-      >
-        <div className="absolute inset-0 bg-blue-900/60 flex items-center justify-center">
-          <h1 className="text-3xl md:text-5xl font-bold text-white text-center tracking-tight">
-            INDUCCIÓN ESPECÍFICA DE BUEN USO <br /> DE SISTEMAS DE INFORMACIÓN
-          </h1>
+    <div className="w-full space-y-8">
+      <header className="space-y-2">
+        <div className="relative w-full h-40 rounded-lg overflow-hidden bg-gray-100">
+          <Image src="https://i.ibb.co/K7wK1k5/image.png" alt="Banner Plataforma de Educación Continua" fill className="object-cover" data-ai-hint="abstract background" />
+          <div className="absolute inset-0 bg-black/20 flex flex-col justify-center items-center text-white text-center p-4">
+            <h1 className="text-4xl font-bold">Plataforma de Educación Continua</h1>
+            <p className="text-lg mt-1">Educación sin límites</p>
+          </div>
+        </div>
+        <div className="bg-gray-100 dark:bg-gray-800 text-sm text-gray-600 dark:text-gray-300 px-4 py-2 rounded-b-lg">
+          <Link href="/" className="hover:text-primary">Página Principal</Link>
+          <span className="mx-2">→</span>
+          <Link href="/curso-induccion" className="hover:text-primary">Cursos</Link>
+          <span className="mx-2">→</span>
+          <span className="font-semibold text-foreground">Campus TI</span>
         </div>
       </header>
 
-      <section className="bg-teal-600 text-white p-6 rounded-lg text-center">
-        <h2 className="text-xl font-semibold uppercase tracking-wider mb-2">Objetivos</h2>
-        <p className="max-w-4xl mx-auto text-sm md:text-base">
-          Dar a conocer las recomendaciones de buen uso de dispositivos tecnológicos, Software y demás recursos que asigne Mutual SER EPS para sus funciones dentro de la organización, esto con el fin de garantizar la seguridad e integridad de la información, así como la integridad física de los equipos; y bajo los criterios de austeridad, eficiencia y racionalidad.
-        </p>
-      </section>
+      <div className="bg-indigo-900 text-white px-4 py-3 rounded-lg flex items-center justify-between">
+        <h2 className="font-semibold">Categorías de curso: Campus TI</h2>
+      </div>
 
-      <section className="bg-teal-700 text-white p-6 rounded-lg">
-        <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
-            <AccordionItem value="item-1" className="border-b-0">
-                <AccordionTrigger className="w-full text-xl font-semibold uppercase tracking-wider hover:no-underline [&>svg]:hidden">
-                    <div className="w-full flex justify-center items-center gap-2">
-                        <span>RECOMENDACIONES BUEN USO DISPOSITIVOS TECNOLÓGICOS</span>
-                        <ChevronUp className="h-6 w-6 transition-transform duration-200" />
-                    </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                    <div className="flex flex-col md:flex-row items-center gap-8 mt-4">
-                        <div className="flex-shrink-0">
-                             <Image 
-                                src="https://i.ibb.co/nN80GCWL/que-es-hardware.png" 
-                                alt="Componentes de hardware" 
-                                width={300} 
-                                height={300} 
-                                className="rounded-lg shadow-lg border-4 border-white/50 object-cover"
-                                data-ai-hint="computer hardware"
-                              />
-                              <Image 
-                                src="https://i.ibb.co/xSCfT7qv/hardware1.png" 
-                                alt="Componentes de hardware" 
-                                width={300} 
-                                height={300} 
-                                className="rounded-lg shadow-lg border-4 border-white/50 object-cover mt-4"
-                                data-ai-hint="computer hardware"
-                              />
-                        </div>
-                        <div className="space-y-4 text-base">
-                            <p className="font-semibold italic">
-                                Hardware (CPU, monitor, teclado, ratón; periféricos: impresora, scanner, unidades externas, etc), el equipo de cómputo deberá utilizarse como herramienta de apoyo y está limitado a labores específicamente relacionadas con funciones asignadas al cargo de cada colaborador.
-                            </p>
-                             <ul className="list-disc list-inside space-y-2">
-                                {hardwareRecommendations.map((rec, index) => (
-                                    <li key={index}>{rec}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
-                </AccordionContent>
-            </AccordionItem>
-        </Accordion>
-      </section>
+       <Card className="!mt-0">
+        <CardContent className="p-0">
+            <div className="grid grid-cols-1 md:grid-cols-2">
+                <div className="p-8 flex flex-col justify-center">
+                    <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="PEC Logo" width={180} height={60} className="mb-4" data-ai-hint="logo company" />
+                    <h2 className="text-4xl font-bold text-green-600 leading-tight">BIENVENIDOS AL CAMPUS DE</h2>
+                    <h2 className="text-4xl font-bold text-green-600 leading-tight">TECNOLOGÍA DE INFORMACIÓN</h2>
+                    <p className="mt-4 text-yellow-500 font-semibold">- Educación sin límites -</p>
+                </div>
+                <div className="relative h-64 md:h-auto">
+                    <Image src="https://i.ibb.co/YyT3R3M/image.png" alt="Equipo de TI trabajando" fill className="object-cover" data-ai-hint="team working office" />
+                </div>
+            </div>
+        </CardContent>
+      </Card>
       
-      <section className="bg-teal-700 text-white p-6 rounded-lg">
-        <Accordion type="single" collapsible className="w-full" defaultValue="item-1">
-            <AccordionItem value="item-1" className="border-b-0">
-                <AccordionTrigger className="w-full text-xl font-semibold uppercase tracking-wider hover:no-underline [&>svg]:hidden">
-                    <div className="w-full flex justify-center items-center gap-2">
-                        <span>RECOMENDACIONES BUEN USO DE SOFTWARE</span>
-                        <ChevronUp className="h-6 w-6 transition-transform duration-200" />
-                    </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                    <div className="flex flex-col md:flex-row items-center gap-8 mt-4">
-                        <div className="flex-shrink-0">
-                             <Image 
-                                src="https://i.ibb.co/Ssvz0J4/software.png" 
-                                alt="Software concepts" 
-                                width={250} 
-                                height={250} 
-                                className="rounded-lg shadow-lg border-4 border-white/50 object-cover"
-                                data-ai-hint="software interface"
-                              />
-                              <Image 
-                                src="https://i.ibb.co/wVqqBNy/hardware2.png" 
-                                alt="Software concepts" 
-                                width={250} 
-                                height={250} 
-                                className="rounded-lg shadow-lg border-4 border-white/50 object-cover mt-4"
-                                data-ai-hint="software interface"
-                              />
-                        </div>
-                        <div className="space-y-4 text-base">
-                             <ul className="list-disc list-inside space-y-2">
-                                {softwareRecommendations.map((rec, index) => (
-                                    <li key={index}>{rec}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
-                </AccordionContent>
-            </AccordionItem>
-        </Accordion>
-      </section>
-      
-      <CourseProgressIndicator />
+      <div className="space-y-2">
+        <h2 className="text-2xl font-bold">Cursos Disponibles</h2>
+        <p className="text-muted-foreground">Selecciona una lección para comenzar o continuar tu aprendizaje.</p>
+      </div>
 
-       <div className="flex justify-between items-center">
-            <span /> {/* Placeholder to push the buttons to the right */}
-            <LessonCompletionButton lessonId="sistemas" nextLessonUrl="/curso-induccion/dominio" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {lessons.map((lesson) => {
+          const isCompleted = getIsLessonCompleted(lesson.id, lesson.subLessons);
+          return (
+            <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+              <CardHeader className="flex-grow">
+                  <div className="flex justify-between items-start">
+                    <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
+                        <lesson.icon className="h-8 w-8" />
+                    </div>
+                    {isCompleted && <CheckCircle className="h-5 w-5 text-green-500" />}
+                  </div>
+                <CardTitle>{lesson.title}</CardTitle>
+                <CardDescription>{lesson.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
+                  <Link href={lesson.href}>
+                    {isCompleted ? "Repasar Lección" : "Comenzar"} <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
