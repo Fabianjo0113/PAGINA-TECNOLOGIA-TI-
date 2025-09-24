@@ -309,18 +309,18 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                          <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-90")} />
                     </SidebarMenuButton>
                     <SidebarMenuSubItem>
-                      <ul>
-                        {item.subItems.map((sub, subIndex) => (
-                          <li key={subIndex}>
-                           <Link href={sub.href} passHref>
-                                <SidebarMenuSubButton isActive={pathname === sub.href}>
-                                    <sub.icon />
-                                    <span>{sub.label}</span>
-                                </SidebarMenuSubButton>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+                        <ul>
+                            {item.subItems.map((sub, subIndex) => (
+                                <li key={subIndex}>
+                                    <Link href={sub.href} passHref legacyBehavior>
+                                        <SidebarMenuSubButton isActive={pathname === sub.href}>
+                                            <sub.icon />
+                                            <span>{sub.label}</span>
+                                        </SidebarMenuSubButton>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
                     </SidebarMenuSubItem>
                   </SidebarMenuSub>
                 ) : item.href ? (

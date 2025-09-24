@@ -708,23 +708,16 @@ SidebarMenuSub.displayName = "SidebarMenuSub"
 const SidebarMenuSubItem = React.forwardRef<
   HTMLLIElement,
   React.ComponentProps<"li">
->(({ className, ...props }, ref) => (
-  <li
-    ref={ref}
-    data-sidebar="menu-sub-item"
-    className={cn("", className)}
-    {...props}
-  />
-))
+>(({ ...props }, ref) => <li ref={ref} {...props} />)
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
 const SidebarMenuSubButton = React.forwardRef<
-  HTMLAnchorElement,
+  React.ElementRef<"a">,
   React.ComponentProps<"a"> & {
     size?: "sm" | "md"
     isActive?: boolean
   }
->(({ size = "md", isActive, className, children, ...props }, ref) => {
+>(({ size = "md", isActive, className, ...props }, ref) => {
   return (
     <a
       ref={ref}
@@ -739,9 +732,7 @@ const SidebarMenuSubButton = React.forwardRef<
         className
       )}
       {...props}
-    >
-      {children}
-    </a>
+    />
   )
 })
 SidebarMenuSubButton.displayName = "SidebarMenuSubButton"
