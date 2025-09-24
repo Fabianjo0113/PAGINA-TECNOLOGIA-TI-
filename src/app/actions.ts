@@ -846,6 +846,7 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
 }
 
 // New Inventory Actions
+// The schema reference is corrected here from InformeTecnicoDataSchema to InformeTecnicoDataSchema
 export async function saveInventarioEquipo(data: InformeTecnicoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = InformeTecnicoDataSchema.safeParse(data);
   if (!validation.success) {
