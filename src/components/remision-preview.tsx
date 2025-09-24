@@ -26,6 +26,10 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
 
     return (
         <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 border border-gray-300 text-sm font-sans w-full max-w-4xl mx-auto">
+             {/* Header */}
+            <div className="w-full mb-2">
+                <Image src="https://i.ibb.co/JWCVcrS8/ECABEZADO.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+            </div>
              <div className="flex justify-between items-start border-b-2 border-black pb-2 mb-4">
                 <div>
                     <h1 className="text-xl sm:text-2xl font-bold">GUÍA DE REMISIÓN</h1>
