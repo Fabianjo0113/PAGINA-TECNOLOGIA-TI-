@@ -728,12 +728,10 @@ const SidebarMenuSubButton = React.forwardRef<
   React.ComponentProps<"a"> & {
     size?: "sm" | "md"
     isActive?: boolean
-    asChild?: boolean
   }
->(({ size = "md", isActive, asChild = false, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "a"
+>(({ size = "md", isActive, className, children, ...props }, ref) => {
   return (
-    <Comp
+    <a
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
@@ -746,10 +744,13 @@ const SidebarMenuSubButton = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </a>
   )
 })
 SidebarMenuSubButton.displayName = "SidebarMenuSubButton"
+
 
 export {
   Sidebar,
@@ -777,3 +778,5 @@ export {
   SidebarTrigger,
   useSidebar,
 }
+
+    
