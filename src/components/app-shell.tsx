@@ -197,19 +197,20 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     if (!userRole) {
       return [];
     }
-    return navConfig.filter(item => 
-        item.roles && item.roles.includes(userRole)
-    ).map(item => {
-        if (item.subItems) {
-            return {
-                ...item,
-                subItems: item.subItems.filter(subItem => 
-                    !subItem.roles || subItem.roles.includes(userRole)
-                )
-            };
-        }
-        return item;
-    });
+    return navConfig
+        .filter(item => item.roles && item.roles.includes(userRole))
+        .map(item => {
+            if (item.subItems) {
+                return {
+                    ...item,
+                    subItems: item.subItems.filter(subItem => 
+                        !subItem.roles || subItem.roles.includes(userRole)
+                    )
+                };
+            }
+            return item;
+        })
+        .filter(item => !item.subItems || item.subItems.length > 0); // Remove empty menus
   }, [userRole, isAdmin]);
 
   useEffect(() => {
@@ -333,7 +334,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           <SidebarMenu>
             {navItems.map((item, index) => (
               <SidebarMenuItem key={index}>
-                {item.subItems ? (
+                {item.subItems && item.subItems.length > 0 ? (
                   <SidebarMenuSub open={openMenus === item.label}>
                     <SidebarMenuSubButton asChild>
                       <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
@@ -540,5 +541,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
