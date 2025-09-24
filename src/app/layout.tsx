@@ -12,6 +12,7 @@ import { auth } from '@/lib/firebase';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { HomePageHeader } from '@/components/home-page-header';
+import { FloatingChat } from '@/components/floating-chat';
 
 export default function RootLayout({
   children,
@@ -22,6 +23,7 @@ export default function RootLayout({
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -77,6 +79,7 @@ export default function RootLayout({
             </>
           )}
           <CartSidePanel />
+          <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
         </CartProvider>
         <Toaster />
       </body>
