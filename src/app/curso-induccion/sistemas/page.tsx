@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench, BrainCircuit, Gavel, Smartphone, Lightbulb, PlayCircle, File } from "lucide-react";
+import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench, BrainCircuit, Gavel, Smartphone, Lightbulb, PlayCircle, File, Award, Star, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, useMemo } from "react";
 import { auth } from "@/lib/firebase";
@@ -37,7 +37,15 @@ const lessonModules = [
       { id: 'onedrive', title: "OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, description: "Manejo y respaldo de archivos en la nube." },
       { id: 'outlook', title: "Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, description: "Configuración y uso del correo electrónico." },
     ]
-  }
+  },
+   {
+    title: "Pasos Finales",
+    lessons: [
+      { id: 'foro', title: "Foro de Preguntas", href: "/curso-induccion/foro", icon: MessageCircle, description: "Comparte tus dudas y consulta las de otros." },
+      { id: 'valoracion', title: "Valoración del Curso", href: "/curso-induccion/valoracion", icon: Star, description: "Ayúdanos a mejorar con tu opinión." },
+      { id: 'evaluacion', title: "Evaluación Final", href: "/curso-induccion/evaluacion", icon: Award, description: "Demuestra lo aprendido y obtén tu certificado." },
+    ]
+  },
 ];
 
 export default function CampusTIPage() {
@@ -67,7 +75,7 @@ export default function CampusTIPage() {
 
   return (
     <div className="w-full space-y-6">
-        <header className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white">
+       <header className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white">
             <Image
               src="https://i.ibb.co/VvzSZgM/descarga-1.png"
               alt="Bienvenida al Campus TI"
@@ -91,7 +99,7 @@ export default function CampusTIPage() {
             <CardDescription>Explora los módulos para comenzar tu aprendizaje sobre nuestras herramientas y procesos.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Accordion type="multiple" className="w-full">
+            <Accordion type="multiple" defaultValue={['Introducción y Acceso']} className="w-full">
               {lessonModules.map((module) => (
                 <AccordionItem value={module.title} key={module.title}>
                   <AccordionTrigger className="text-lg font-semibold hover:no-underline">

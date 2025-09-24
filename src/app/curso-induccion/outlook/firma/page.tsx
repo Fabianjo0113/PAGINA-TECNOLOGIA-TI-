@@ -101,7 +101,7 @@ export default function OutlookSignaturePage() {
                 <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
               </Link>
           </Button>
-          <LessonCompletionButton lessonId="outlook-firma" nextLessonUrl="/curso-induccion" />
+          <LessonCompletionButton lessonId="outlook-firma" nextLessonUrl="/curso-induccion/foro" />
       </div>
     </div>
   );
