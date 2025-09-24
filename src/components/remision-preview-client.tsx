@@ -197,7 +197,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
           fetchImageAsBuffer(remision.recibeFirma || ''),
         ]);
 
-        const addHeaderAndFooter = (doc: jsPDF) => {
+        const addHeaderAndFooter = (doc: jsPDF, footerBase64: string | null) => {
             if (headerImgBase64) {
                 const headerProps = doc.getImageProperties(headerImgBase64);
                 const headerAspectRatio = headerProps.width / headerProps.height;
@@ -205,16 +205,16 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                 const headerPdfHeight = headerPdfWidth / headerAspectRatio;
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, headerPdfWidth, headerPdfHeight);
             }
-            if (footerImageBase64) {
-                const footerProps = doc.getImageProperties(footerImageBase64);
+            if (footerBase64) {
+                const footerProps = doc.getImageProperties(footerBase64);
                 const footerAspectRatio = footerProps.width / footerProps.height;
                 const footerPdfWidth = doc.internal.pageSize.getWidth();
                 const footerPdfHeight = footerPdfWidth / footerAspectRatio;
-                doc.addImage(footerImageBase64, 'PNG', 0, doc.internal.pageSize.getHeight() - footerPdfHeight, footerPdfWidth, footerPdfHeight);
+                doc.addImage(footerBase64, 'PNG', 0, doc.internal.pageSize.getHeight() - footerPdfHeight, footerPdfWidth, footerPdfHeight);
             }
         };
         
-        addHeaderAndFooter(pdf);
+        addHeaderAndFooter(pdf, footerImgBase64);
         let yPos = headerImgBase64 ? (pdf.internal.pageSize.getWidth() / pdf.getImageProperties(headerImgBase64).width * pdf.getImageProperties(headerImgBase64).height) + 5 : 20;
 
         pdf.setFontSize(16);
