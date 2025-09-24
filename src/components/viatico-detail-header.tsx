@@ -75,7 +75,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const [icontecImg, iqnetImg, mutualserImg, supersaludImg, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/vjKk1LL/icontec.png"),
             fetchImageAsBase64("https://i.ibb.co/VvZvB15/iqnet.png"),
-            fetchImageAsBase64("https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/xtrs6S1/ENCABEZADO-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/wYy5B2B/vigilado.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
@@ -99,44 +99,34 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
         const tableBody = [
             [
-                { content: 'REGIONAL:', styles: { fontStyle: 'bold', cellWidth: 30 } }, 
-                { content: viatico.regional || '', colSpan: 2 },
-                { content: 'CIUDAD/MUNICIPIO:', styles: { fontStyle: 'bold', cellWidth: 40 } },
-                { content: viatico.ciudadMunicipio || '', colSpan: 2 },
-                { content: 'FECHA:', styles: { fontStyle: 'bold', cellWidth: 20 } },
-                { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '', colSpan: 2 }
+                { content: 'REGIONAL:', styles: { fontStyle: 'bold' } }, 
+                { content: viatico.regional || ''},
+                { content: 'CIUDAD/MUNICIPIO:', styles: { fontStyle: 'bold' } },
+                { content: viatico.ciudadMunicipio || ''},
+                { content: 'FECHA:', styles: { fontStyle: 'bold' } },
+                { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' }
             ],
-            [
-                { content: 'Nombre del trabajador:', styles: { fontStyle: 'bold' } },
-                { content: viatico.nombreTrabajador || '', colSpan: 7 }
-            ],
-            [
-                { content: 'Documento de Identidad:', styles: { fontStyle: 'bold' } },
-                { content: viatico.documentoIdentidad || '', colSpan: 7 }
-            ],
-            [
-                { content: 'Cargo:', styles: { fontStyle: 'bold' } },
-                { content: viatico.cargo || '', colSpan: 7 }
-            ],
-            [
-                { content: 'Dependencia/area:', styles: { fontStyle: 'bold' } },
-                { content: viatico.dependencia || '', colSpan: 7 }
-            ],
-            [
-                { content: 'Nombre superior inmediato:', styles: { fontStyle: 'bold' } },
-                { content: viatico.nombreSuperior || '', colSpan: 7 }
-            ],
-            [
-                { content: 'Descripcion:', styles: { fontStyle: 'bold' } },
-                { content: viatico.descripcion || '', colSpan: 7, styles: { minCellHeight: 30 } }
-            ]
+            [ { content: 'Nombre del trabajador:', styles: { fontStyle: 'bold' } }, { content: viatico.nombreTrabajador || '', colSpan: 5 } ],
+            [ { content: 'Documento de Identidad:', styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', colSpan: 5 } ],
+            [ { content: 'Cargo:', styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', colSpan: 5 } ],
+            [ { content: 'Dependencia/area:', styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', colSpan: 5 } ],
+            [ { content: 'Nombre superior inmediato:', styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', colSpan: 5 } ],
+            [ { content: 'Descripcion:', styles: { fontStyle: 'bold', valign: 'top' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 20 } } ]
         ];
 
         (pdf as any).autoTable({
             startY: y,
             body: tableBody,
             theme: 'grid',
-            styles: { fontSize: 9, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
+            columnStyles: { 
+                0: { cellWidth: 40 },
+                1: { cellWidth: 'auto' }, 
+                2: { cellWidth: 35 },
+                3: { cellWidth: 'auto' },
+                4: { cellWidth: 15 },
+                5: { cellWidth: 'auto' },
+            },
             margin: { left: margin, right: margin }
         });
 
