@@ -25,6 +25,9 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/app/actions';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { regionalData } from '@/lib/nomenclatura-data';
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
@@ -143,6 +146,11 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     control: form.control,
     name: "elementos",
   });
+
+  const allMunicipios = React.useMemo(() => {
+    const unique = [...new Set(regionalData.map(item => item.municipio.trim()))];
+    return unique.sort().map(m => ({ label: m, value: m }));
+  }, []);
   
   useEffect(() => {
     form.reset(initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues);
@@ -199,10 +207,24 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         <FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="origen" render={({ field }) => (
-                        <FormItem><FormLabel>Oficina Origen</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} readOnly className="bg-muted" /></FormControl>}<FormMessage /></FormItem>
+                        <FormItem><FormLabel>Oficina Origen</FormLabel>
+                          {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : 
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar origen..." /></SelectTrigger></FormControl>
+                              <SelectContent><ScrollArea className="h-[200px]">{allMunicipios.map(m => <SelectItem key={`origen-${m.value}`} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent>
+                            </Select>
+                          }
+                        <FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="destino" render={({ field }) => (
-                        <FormItem><FormLabel>Destino</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} placeholder="Ej: CONCEPCION CARTAGENA"/></FormControl>}<FormMessage /></FormItem>
+                        <FormItem><FormLabel>Destino</FormLabel>
+                          {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : 
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger></FormControl>
+                              <SelectContent><ScrollArea className="h-[200px]">{allMunicipios.map(m => <SelectItem key={`destino-${m.value}`} value={m.value}>{m.label}</SelectItem>)}</ScrollArea></SelectContent>
+                            </Select>
+                          }
+                        <FormMessage /></FormItem>
                       )} />
                       <div className="md:col-span-3">
                         <FormLabel className="text-sm font-medium">Tipos de Ítems en Remisión</FormLabel>
@@ -301,5 +323,3 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
     </Form>
   );
 }
-
-    

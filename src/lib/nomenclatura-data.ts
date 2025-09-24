@@ -1,4 +1,28 @@
 
+
+export const lideresDeProceso = [
+  {
+    nombre: 'DIANA CAROLINA GIRALDO ROSERO',
+    cargo: 'COORDINADOR DE SOPORTE',
+    area: 'GERENCIA DE TI',
+  },
+  {
+    nombre: 'DAYANA ALEJANDRA RODRIGUEZ PEREZ',
+    cargo: 'ASISTENTE ADMINISTRATIVO',
+    area: 'ADMINISTRATIVA',
+  },
+  {
+    nombre: 'NARVAEZ SAENZ ANGELA ESTHER',
+    cargo: 'COORDINADORA REGIONAL BSUR',
+    area: 'SERVICIOS',
+  },
+  {
+    nombre: 'CLAUDIA PATRICIA IBAÑEZ PAREDES',
+    cargo: 'ANALISTA DE OPERACIONES',
+    area: 'OPERACIONES',
+  },
+];
+
 export const nomenclatureData = [
     { item: 1, cargo: "ANALISTA DE TI", nom: "ANA-DTI" },
     { item: 2, cargo: "ANALISTA DE CONTABILIDAD", nom: "ANA-CON" },
@@ -320,7 +344,7 @@ export const viaticosData = [
   // BOLIVAR SUR
   { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
   { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
-  { municipio: "ALTO DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "ALTOS DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "MOMPOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 70000] },
   { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
   { municipio: "RIO VIEJO", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
@@ -359,9 +383,10 @@ export const transporteUrbanoData = [
   { ciudad: 'BARRANQUILLA', valorDiario: 30000, trasladoAeropuerto: null },
   { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 15000, trasladoAeropuerto: null },
   { ciudad: 'MAGANGUE', valorDiario: 15000, trasladoAeropuerto: null },
-  { ciudad: 'SINCELEJO SANTA MARTA', valorDiario: 20000, trasladoAeropuerto: null },
+  { ciudad: 'SINCELEJO', valorDiario: 20000, trasladoAeropuerto: null },
+  { ciudad: 'SANTA MARTA', valorDiario: 20000, trasladoAeropuerto: null },
   { ciudad: 'MONTERIA', valorDiario: 20000, trasladoAeropuerto: 40000 },
-  { ciudad: 'BOGOTA', valorDiario: 30000, trasladoAeropuerto: 30000 },
+  { ciudad: 'BOGOTA', valorDiario: 50000, trasladoAeropuerto: 50000 },
   { ciudad: 'MUNICIPIOS', valorDiario: 10000, trasladoAeropuerto: null },
 ];
 
@@ -370,7 +395,8 @@ export const alimentacionData = [
   { ciudad: 'BARRANQUILLA', valorDiario: 20000 },
   { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 20000 },
   { ciudad: 'MAGANGUE', valorDiario: 20000 },
-  { ciudad: 'SINCELEJO SANTA MARTA', valorDiario: 20000 },
+  { ciudad: 'SINCELEJO', valorDiario: 20000 },
+  { ciudad: 'SANTA MARTA', valorDiario: 20000 },
   { ciudad: 'MONTERIA', valorDiario: 20000 },
   { ciudad: 'BOGOTA', valorDiario: 60000 },
   { ciudad: 'MUNICIPIOS', valorDiario: 30000 },
@@ -390,32 +416,80 @@ const cityMap: { [key: string]: CityKey } = {
     MAGANGUE: 'magangue',
 };
 
-export function getViaticoRates(municipioDestino: string, ciudadOrigen: string): RateTuple | null {
-    const destinoUpper = municipioDestino?.trim().toUpperCase();
-    const origenUpper = ciudadOrigen?.trim().toUpperCase();
+const HUB_MUNICIPIO = 'MAGANGUE'; // Define a primary hub for indirect routes
 
-    if (!destinoUpper || !origenUpper) return null;
+export function getViaticoRates(municipioA: string, municipioB: string): RateTuple | null {
+    const aUpper = municipioA?.trim().toUpperCase();
+    const bUpper = municipioB?.trim().toUpperCase();
 
-    // Find the key for the origin city (it must be a hub)
-    const cityKey = cityMap[origenUpper];
-    if (!cityKey) {
-        // If the provided origin is not a hub, we cannot find a rate.
+    if (!aUpper || !bUpper) return null;
+
+    const getRatesFromEntry = (entry: any, hubKey: CityKey): RateTuple | null => {
+        const rates = entry[hubKey as keyof typeof entry] as unknown;
+        if (Array.isArray(rates) && rates.length > 0) {
+            return [rates[0], rates[1], rates[2]];
+        }
         return null;
+    };
+    
+    // --- 1. Direct Route Check (A is a Hub) ---
+    const hubKeyA = cityMap[aUpper];
+    if (hubKeyA) {
+        const entryB = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
+        if (entryB) {
+            const rates = getRatesFromEntry(entryB, hubKeyA);
+            if (rates && rates[2] !== undefined) return rates;
+        }
     }
 
-    // Find the row for the destination municipality in the data
-    const entry = viaticosData.find(item => item.municipio.toUpperCase() === destinoUpper);
-    if (!entry) {
-        // Destination not found
-        return null;
+    // --- 2. Direct Route Check (B is a Hub) ---
+    const hubKeyB = cityMap[bUpper];
+    if (hubKeyB) {
+        const entryA = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+        if (entryA) {
+            const rates = getRatesFromEntry(entryA, hubKeyB);
+            if (rates && rates[2] !== undefined) return rates;
+        }
     }
     
-    // Get the rates from the correct column (origin hub) in the destination's row
-    const rates = entry[cityKey as keyof typeof entry] as unknown;
-    if (Array.isArray(rates) && rates.length > 0) {
-        const [pernoctado, sinPernoctar, transporte] = rates;
-        return [pernoctado, sinPernoctar, transporte];
-    }
+    // --- 3. Indirect Route through a Primary Hub (e.g., Magangué) ---
+    // If no direct route is found, assume the travel is via a main hub.
+    // The transport cost is based on the destination's connection to the hub.
+    const hubKeyMagangue = cityMap[HUB_MUNICIPIO];
+    const entryA_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
+    const entryB_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
 
+    if (entryA_fromHub && entryB_fromHub) {
+        const ratesA = getRatesFromEntry(entryA_fromHub, hubKeyMagangue);
+        const ratesB = getRatesFromEntry(entryB_fromHub, hubKeyMagangue);
+        
+        // Take the transport cost of the destination from the hub
+        if (ratesB && ratesB[2] !== undefined) {
+            return [ratesB[0], ratesB[1], ratesB[2]];
+        }
+         // Fallback to origin's transport cost if destination is not connected
+        if (ratesA && ratesA[2] !== undefined) {
+             return [ratesA[0], ratesA[1], ratesA[2]];
+        }
+    }
+    
+    // Fallback if no direct or indirect route is found
     return null;
 }
+
+export const auxiliaresPorRegional: { [key: string]: string } = {
+    'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
+    'MAGDALENA': 'Elkin Damian Gomez Fuentes',
+    'BOLIVAR NORTE': 'Luis Angel Chiquillo Ruiz',
+    'BOLIVAR CENTRO': 'Kevin Andres Julio Ramos',
+    'BOLIVAR SUR': 'Fabian Jose Carbal Gonzalez',
+    'CORDOBA BAJO SINU': 'Jairo David Ayala Parra',
+    'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
+    'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
+    'SUCRE': 'Jose Gregorio Dominguez Madera',
+};
+
+
+
+
+
