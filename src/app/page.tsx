@@ -23,31 +23,31 @@ const carouselItems = [
       src: 'https://i.ibb.co/PZKJC6VM/descarga-13.png', 
       alt: 'Banner de bienvenida',
       title: (name: string) => `Hola, ${name}`,
-      description: 'Bienvenido al Portal de Gestión Integral de TI.'
+      description: 'Bienvenido al Portal de Gestión Integral de TI. Tu centro para la eficiencia y la colaboración.'
     },
     { 
       src: 'https://i.ibb.co/jvDddSLQ/descarga-20.png', 
       alt: 'Infraestructura de Servidores',
-      title: () => "Infraestructura Robusta y Segura",
-      description: 'Garantizamos la continuidad y seguridad de nuestros servicios con tecnología de punta.'
+      title: () => "Educación Continua",
+      description: 'Fomentamos tu desarrollo profesional con nuestro campus virtual. ¡El conocimiento es poder!'
     },
     { 
       src: 'https://i.ibb.co/DP6nHQfM/descarga-5.png', 
       alt: 'Equipo de TI colaborando',
-      title: () => "Soporte y Colaboración",
-      description: 'Trabajamos en equipo para brindarte soluciones eficientes y oportunas a tus necesidades.'
+      title: () => "Innovación a tu Alcance",
+      description: 'Explora nuestras herramientas y recursos diseñados para potenciar tu trabajo diario.'
     },
     { 
       src: 'https://i.ibb.co/bjHrKqVG/descarga-4.png', 
       alt: 'Visualización de datos y redes',
-      title: () => "Innovación y Futuro",
-      description: 'Implementando las mejores tecnologías para impulsar el crecimiento y la eficiencia.'
+      title: () => "Conectando Ideas",
+      description: 'Nuestra plataforma une a los equipos, facilitando la comunicación y la gestión de proyectos.'
     },
     { 
       src: 'https://i.ibb.co/BVbLmFzb/descarga-2.png', 
       alt: 'Oficina moderna',
-      title: () => "Un Entorno para Crecer",
-      description: 'Fomentando un espacio de trabajo moderno y colaborativo para el desarrollo profesional.'
+      title: () => "Un Futuro Digital",
+      description: 'Estamos comprometidos con la transformación digital para ofrecerte el mejor servicio.'
     },
 ];
 
