@@ -216,20 +216,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
-  const navItems = useMemo(() => {
-    if (!userRole) return [];
-    return navConfig
-        .filter(item => item.roles.includes(userRole)) 
-        .map(item => {
-            if (item.subItems) {
-                const filteredSubItems = item.subItems.filter(sub => sub.roles.includes(userRole));
-                if (filteredSubItems.length === 0) return null;
-                return { ...item, subItems: filteredSubItems };
-            }
-            return item;
-        })
-        .filter(Boolean) as (typeof navConfig[number] & { subItems?: typeof navConfig[number]['subItems'] })[];
-  }, [userRole]);
+  const navItems = navConfig;
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;

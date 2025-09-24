@@ -143,17 +143,8 @@ export default function MainMenuPage() {
         return () => unsubscribe();
     }, []);
     
-    const services = allServices.filter(service => {
-        if (userRole === 'ASISTENTE ADMINISTRATIVO') {
-            return service.title === 'Financiera';
-        }
-        if (userRole === 'ADMINISTRADOR') return true;
-        if (userRole === 'FINANCIERA') return service.roles.includes('FINANCIERA');
-        if (userRole === 'AUXILIAR DE SERVICIO TI') {
-            return service.roles.includes('AUXILIAR DE SERVICIO TI');
-        }
-        return true; 
-    });
+    // Show all services to all users
+    const services = allServices;
 
     if (loading) {
         return (
