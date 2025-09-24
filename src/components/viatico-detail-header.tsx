@@ -73,7 +73,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let y = margin;
 
         const [icontecImg, iqnetImg, mutualserImg, supersaludImg, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/LQrM2v7/icontec.png"),
+            fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
             fetchImageAsBase64("https://i.ibb.co/PGrxG7B/iqnet.png"),
             fetchImageAsBase64("https://i.ibb.co/xtrs6S1/ENCABEZADO-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/wYy5B2B/vigilado.png"),
@@ -97,35 +97,27 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             y += 20;
         }
 
-        const tableBody = [
-            [
-                { content: 'REGIONAL:', styles: { fontStyle: 'bold' } }, 
-                { content: viatico.regional || ''},
-                { content: 'CIUDAD/MUNICIPIO:', styles: { fontStyle: 'bold' } },
-                { content: viatico.ciudadMunicipio || ''},
-                { content: 'FECHA:', styles: { fontStyle: 'bold' } },
-                { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' }
-            ],
-            [ { content: 'Nombre del trabajador:', styles: { fontStyle: 'bold' } }, { content: viatico.nombreTrabajador || '', colSpan: 5 } ],
-            [ { content: 'Documento de Identidad:', styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', colSpan: 5 } ],
-            [ { content: 'Cargo:', styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', colSpan: 5 } ],
-            [ { content: 'Dependencia/area:', styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', colSpan: 5 } ],
-            [ { content: 'Nombre superior inmediato:', styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', colSpan: 5 } ],
-            [ { content: 'Descripcion:', styles: { fontStyle: 'bold', valign: 'top' } }, { content: viatico.descripcion || '', colSpan: 5, styles: { minCellHeight: 20 } } ]
-        ];
-
         (pdf as any).autoTable({
             startY: y,
-            body: tableBody,
+            body: [
+                [{ content: `REGIONAL: ${viatico.regional || ''}`, styles: { halign: 'left' } }, { content: `CIUDAD/MUNICIPIO: ${viatico.ciudadMunicipio || ''}` }, { content: `FECHA: ${viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : ''}` }],
+                [{ content: `Nombre del trabajador: ${viatico.nombreTrabajador || ''}`, colSpan: 3 }],
+                [{ content: `Documento de Identidad: ${viatico.documentoIdentidad || ''}`, colSpan: 3 }],
+                [{ content: `Cargo: ${viatico.cargo || ''}`, colSpan: 3 }],
+                [{ content: `Dependencia/area: ${viatico.dependencia || ''}`, colSpan: 3 }],
+                [{ content: `Nombre superior inmediato: ${viatico.nombreSuperior || ''}`, colSpan: 3 }],
+                [{ content: `Descripcion: ${viatico.descripcion || ''}`, colSpan: 3, styles: { minCellHeight: 20, valign: 'top' } }],
+            ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
             columnStyles: { 
-                0: { cellWidth: 40 },
-                2: { cellWidth: 35 },
-                4: { cellWidth: 15 },
+                0: { cellWidth: (pageWidth - margin * 2) * 0.33 },
+                1: { cellWidth: (pageWidth - margin * 2) * 0.34 },
+                2: { cellWidth: (pageWidth - margin * 2) * 0.33 },
             },
             margin: { left: margin, right: margin }
         });
+
 
         y = (pdf as any).lastAutoTable.finalY;
 
@@ -185,13 +177,13 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         (pdf as any).autoTable({
             startY: y,
             body: [[
-                { content: 'Valor en letras:', styles: { fontStyle: 'bold' } },
-                { content: viatico.valorEnLetras || '', colSpan: 9 }
+                { content: `Valor en letras: ${viatico.valorEnLetras || ''}`, colSpan: 10, styles: { fontStyle: 'bold', valign: 'middle' } },
             ]],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
             margin: { left: margin, right: margin }
         });
+
 
         y = (pdf as any).lastAutoTable.finalY + 20;
 
