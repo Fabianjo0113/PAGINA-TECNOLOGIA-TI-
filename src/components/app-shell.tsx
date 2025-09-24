@@ -216,7 +216,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
-  const navItems = navConfig;
+  const navItems = navConfig.filter(item => {
+    if (!userRole) return false;
+    return item.roles?.includes(userRole);
+  });
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;
@@ -309,44 +312,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
         <SidebarContent>
           <SidebarMenu>
-            {navItems.map((item) => (
-              item && (
-                <SidebarMenuItem key={item.label}>
-                  {item.subItems ? (
-                    <>
-                      <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={item.href ? getIsActive(item.href) : item.subItems.some(si => getIsActive(si.href))} className="justify-between">
-                        <div className="flex gap-2 items-center">
-                            <item.icon className="h-4 w-4 shrink-0" />
-                            <span>{item.label}</span>
-                        </div>
-                        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-180")} />
-                      </SidebarMenuButton>
-                      <SidebarMenuSub data-state={openMenus === item.label ? 'open' : 'closed'} className="border-sidebar-border/50">
-                        {item.subItems.map(subItem => (
-                          <SidebarMenuSubItem key={subItem.href}>
-                            <SidebarMenuSubButton asChild isActive={getIsActive(subItem.href)}>
-                              <Link href={subItem.href}>
-                                <subItem.icon/>
-                                <span>{subItem.label}</span>
-                              </Link>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
-                    </>
-                  ) : (
-                    <SidebarMenuButton asChild isActive={getIsActive(item.href!)}>
-                      <Link href={item.href!} className="justify-between">
-                        <div className="flex gap-2 items-center">
-                          <item.icon className="h-4 w-4 shrink-0" />
-                          <span>{item.label}</span>
-                        </div>
-                      </Link>
-                    </SidebarMenuButton>
-                  )}
-                </SidebarMenuItem>
-              )
-            ))}
+            {/* The menu items have been removed as per the user's request */}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter className="p-4 mt-auto">
