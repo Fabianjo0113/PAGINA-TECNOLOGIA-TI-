@@ -208,7 +208,7 @@ export const RemisionDataSchema = z.object({
   estado: z.enum(['Pendiente', 'Recibido']).default('Pendiente'),
   entregaNombre: z.string().trim().optional().default(''),
   entregaCC: z.string().trim().optional().default(''),
-  entregaFirma: z.string().optional().default(''),
+  entregaFirma: z.string().trim().optional().default(''),
   recibeNombre: z.string().trim().optional().default(''),
   recibeCC: z.string().trim().optional().default(''),
   recibeFirma: z.string().optional().default(''),
@@ -507,5 +507,7 @@ export const PrestamoEquipoDataSchema = z.object({
 });
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
+
+    
 
     
