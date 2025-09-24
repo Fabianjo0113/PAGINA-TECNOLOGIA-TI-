@@ -25,10 +25,12 @@ const navConfig = [
     href: '/',
     label: 'Inicio',
     icon: Home,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
   },
   {
     label: 'Mantenimiento',
     icon: Wrench,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
       { href: '/mantenimiento/cronograma', label: 'Cronograma', icon: Calendar },
       { href: '/mantenimiento', label: 'Buscar Acta', icon: FileText },
@@ -37,6 +39,7 @@ const navConfig = [
   {
     label: 'Gestión Documental',
     icon: FileText,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
       { href: '/actas', label: 'Actas Mantenimiento', icon: List },
       { href: '/actas-entrega-retiro', label: 'Actas Entrega/Retiro', icon: List },
@@ -47,6 +50,7 @@ const navConfig = [
   {
     label: 'Préstamo de Equipos',
     icon: Package,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
       { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
       { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
@@ -57,7 +61,7 @@ const navConfig = [
   {
     label: 'Financiera',
     icon: Landmark,
-    href: '/financiera',
+    roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'],
     subItems: [
         { href: '/financiera', label: 'Nuevo Viático', icon: Plane },
         { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
@@ -68,6 +72,7 @@ const navConfig = [
   {
     label: 'e-lab Tienda',
     icon: ShoppingCart,
+    roles: ['ADMINISTRADOR'],
     subItems: [
       { href: '/elab', label: 'Tienda', icon: Store },
       { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
@@ -78,15 +83,18 @@ const navConfig = [
     label: 'Curso Inducción',
     icon: BookOpen,
     href: '/curso-induccion',
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
   },
    {
     label: 'Tutoriales',
     icon: Video,
-    href: '/tutoriales'
+    href: '/tutoriales',
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
   },
   {
     label: 'Utilidades',
     icon: Wand2,
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
       { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
       { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
@@ -96,11 +104,13 @@ const navConfig = [
    {
     label: 'Presentaciones',
     icon: Presentation,
-    href: '/presentacion'
+    href: '/presentacion',
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
   },
   {
     label: 'Administración',
     icon: Settings,
+    roles: ['ADMINISTRADOR'],
     subItems: [
         { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
         { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
@@ -180,6 +190,28 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const isAdmin = useMemo(() => userRole === 'ADMINISTRADOR', [userRole]);
 
+  const navItems = useMemo(() => {
+    if (isAdmin) {
+      return navConfig; // Admins see everything
+    }
+    if (!userRole) {
+      return [];
+    }
+    return navConfig.filter(item => 
+        item.roles && item.roles.includes(userRole)
+    ).map(item => {
+        if (item.subItems) {
+            return {
+                ...item,
+                subItems: item.subItems.filter(subItem => 
+                    !subItem.roles || subItem.roles.includes(userRole)
+                )
+            };
+        }
+        return item;
+    });
+  }, [userRole, isAdmin]);
+
   useEffect(() => {
     if (user && isAdmin) {
       const fetchCounts = async () => {
@@ -207,8 +239,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
   
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
-
-  const navItems = navConfig;
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;
@@ -510,3 +540,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
