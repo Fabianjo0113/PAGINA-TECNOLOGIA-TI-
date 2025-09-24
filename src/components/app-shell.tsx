@@ -309,18 +309,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                          <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-90")} />
                     </SidebarMenuButton>
                     <SidebarMenuSubItem>
-                        <ul>
-                            {item.subItems.map((sub, subIndex) => (
-                                <li key={subIndex}>
-                                    <Link href={sub.href} passHref>
-                                        <SidebarMenuSubButton isActive={pathname === sub.href}>
-                                            <sub.icon />
-                                            <span>{sub.label}</span>
-                                        </SidebarMenuSubButton>
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
+                      {item.subItems.map((sub, subIndex) => (
+                        <Link href={sub.href} passHref key={subIndex} asChild>
+                          <SidebarMenuSubButton isActive={pathname === sub.href}>
+                              <sub.icon />
+                              <span>{sub.label}</span>
+                          </SidebarMenuSubButton>
+                        </Link>
+                      ))}
                     </SidebarMenuSubItem>
                   </SidebarMenuSub>
                 ) : item.href ? (
@@ -350,7 +346,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
             {/* Left Group */}
             <div className="flex items-center gap-6">
-                <SidebarTrigger className="md:flex" />
+                <SidebarTrigger className="md:hidden" />
                 <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
                     <Image src="https://i.ibb.co/4wfyS71/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
                 </div>

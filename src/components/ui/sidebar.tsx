@@ -505,18 +505,17 @@ SidebarMenu.displayName = "SidebarMenu"
 
 const SidebarMenuItem = React.forwardRef<
   HTMLLIElement,
-  React.ComponentProps<"li"> & { asChild?: boolean }
->(({ asChild = false, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "li";
+  React.ComponentProps<"li">
+>(({ className, ...props }, ref) => {
   return (
-    <Comp
+    <li
       ref={ref}
       data-sidebar="menu-item"
       className={cn("group/menu-item relative", className)}
       {...props}
     />
-  );
-});
+  )
+})
 SidebarMenuItem.displayName = "SidebarMenuItem"
 
 const sidebarMenuButtonVariants = cva(
@@ -710,19 +709,31 @@ SidebarMenuSub.displayName = "SidebarMenuSub"
 
 const SidebarMenuSubItem = React.forwardRef<
   HTMLLIElement,
-  React.ComponentProps<"li">
->(({ ...props }, ref) => <li ref={ref} {...props} />)
+  React.ComponentProps<"li"> & { asChild?: boolean }
+>(({ asChild = false, ...props }, ref) => {
+  const Comp = asChild ? Slot : "li"
+  return (
+    <Comp
+      ref={ref}
+      data-sidebar="menu-sub-item"
+      className="list-none"
+      {...props}
+    />
+  )
+})
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
 const SidebarMenuSubButton = React.forwardRef<
-  React.ElementRef<"a">,
+  HTMLAnchorElement,
   React.ComponentProps<"a"> & {
     size?: "sm" | "md"
     isActive?: boolean
+    asChild?: boolean
   }
->(({ size = "md", isActive, className, ...props }, ref) => {
+>(({ size = "md", isActive, asChild = false, className, ...props }, ref) => {
+  const Comp = asChild ? Slot : "a"
   return (
-    <a
+    <Comp
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
