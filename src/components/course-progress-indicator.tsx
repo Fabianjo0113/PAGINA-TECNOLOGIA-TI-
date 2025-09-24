@@ -25,6 +25,9 @@ const lessons = [
     { id: 'outlook-adjuntos' },
     { id: 'outlook-recuperar' },
     { id: 'outlook-firma' },
+    { id: 'foro' },
+    { id: 'valoracion' },
+    { id: 'evaluacion' },
 ];
 
 export function CourseProgressIndicator() {
@@ -45,6 +48,7 @@ export function CourseProgressIndicator() {
     const totalCount = lessons.length;
     const completedCount = completedLessons.length;
     const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
+    const isEvaluationCompleted = completedLessons.includes('evaluacion');
 
     return (
         <Card className="mt-8">
@@ -57,13 +61,13 @@ export function CourseProgressIndicator() {
             <CardContent>
                 <Progress value={progress} className="w-full" />
                 <div className="text-center mt-4">
-                    <Button size="lg" disabled={progress < 100}>
+                    <Button size="lg" disabled={!isEvaluationCompleted}>
                         <Award className="mr-2 h-5 w-5"/>
                         Generar Certificado
                     </Button>
                     <p className="text-sm text-muted-foreground mt-2">
-                        {progress < 100 
-                            ? `Completa todas las lecciones (${Math.round(progress)}% completado) para desbloquear tu certificado.`
+                        {!isEvaluationCompleted
+                            ? `Completa todas las lecciones y la evaluación final (${Math.round(progress)}% completado) para desbloquear tu certificado.`
                             : "¡Felicidades! Has completado el curso."
                         }
                     </p>
