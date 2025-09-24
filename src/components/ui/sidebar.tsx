@@ -505,17 +505,18 @@ SidebarMenu.displayName = "SidebarMenu"
 
 const SidebarMenuItem = React.forwardRef<
   HTMLLIElement,
-  React.ComponentProps<"li">
->(({ className, ...props }, ref) => {
+  React.ComponentProps<"li"> & { asChild?: boolean }
+>(({ className, asChild = false, ...props }, ref) => {
+  const Comp = asChild ? Slot : "li";
   return (
-    <li
+    <Comp
       ref={ref}
       data-sidebar="menu-item"
-      className={cn("group/menu-item relative", className)}
+      className={cn("group/menu-item relative list-none", className)}
       {...props}
     />
-  )
-})
+  );
+});
 SidebarMenuItem.displayName = "SidebarMenuItem"
 
 const sidebarMenuButtonVariants = cva(
@@ -725,13 +726,15 @@ SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
 const SidebarMenuSubButton = React.forwardRef<
   HTMLAnchorElement,
-  React.ComponentProps<"a"> & {
-    size?: "sm" | "md"
-    isActive?: boolean
+  React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+    size?: "sm" | "md";
+    isActive?: boolean;
+    asChild?: boolean;
   }
->(({ size = "md", isActive, className, children, ...props }, ref) => {
+>(({ size = "md", isActive, asChild, className, ...props }, ref) => {
+  const Comp = asChild ? Slot : "a";
   return (
-    <a
+    <Comp
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
@@ -744,11 +747,9 @@ const SidebarMenuSubButton = React.forwardRef<
         className
       )}
       {...props}
-    >
-      {children}
-    </a>
-  )
-})
+    />
+  );
+});
 SidebarMenuSubButton.displayName = "SidebarMenuSubButton"
 
 
@@ -778,5 +779,3 @@ export {
   SidebarTrigger,
   useSidebar,
 }
-
-    
