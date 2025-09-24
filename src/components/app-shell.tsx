@@ -310,13 +310,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </SidebarMenuButton>
                     <SidebarMenuSubItem>
                       {item.subItems.map((sub, subIndex) => (
-                        <SidebarMenuSubItem asChild key={subIndex}>
-                           <Link href={sub.href}>
-                             <SidebarMenuSubButton isActive={pathname === sub.href}>
-                               <sub.icon />
-                               <span>{sub.label}</span>
-                             </SidebarMenuSubButton>
-                           </Link>
+                         <SidebarMenuSubItem key={subIndex} asChild>
+                            <Link href={sub.href}>
+                              <SidebarMenuSubButton isActive={pathname === sub.href}>
+                                <sub.icon />
+                                <span>{sub.label}</span>
+                              </SidebarMenuSubButton>
+                            </Link>
                          </SidebarMenuSubItem>
                       ))}
                     </SidebarMenuSubItem>

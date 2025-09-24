@@ -731,7 +731,7 @@ const SidebarMenuSubButton = React.forwardRef<
     isActive?: boolean;
     asChild?: boolean;
   }
->(({ size = "md", isActive, asChild, className, ...props }, ref) => {
+>(({ size = "md", isActive, asChild = false, className, ...props }, ref) => {
   const Comp = asChild ? Slot : "a";
   return (
     <Comp
