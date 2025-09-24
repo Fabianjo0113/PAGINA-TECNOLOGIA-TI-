@@ -26,11 +26,7 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
 
     return (
         <div className="bg-white rounded-lg shadow-md p-6 border border-gray-300 text-sm font-sans w-full max-w-4xl mx-auto">
-            {/* Header */}
-             <div className="w-full mb-4">
-                <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
-            </div>
-            <div className="flex justify-between items-start border-b-2 border-black pb-2 mb-4">
+             <div className="flex justify-between items-start border-b-2 border-black pb-2 mb-4">
                 <div>
                     <h1 className="text-2xl font-bold">GUÍA DE REMISIÓN</h1>
                 </div>
@@ -38,6 +34,11 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
                     <p className="text-lg font-bold text-red-600">{data.consecutivo}</p>
                 </div>
             </div>
+            {/* Header */}
+             <div className="w-full mb-4">
+                <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+            </div>
+           
 
             {/* Info */}
             <div className="grid grid-cols-2 gap-x-4 mb-4">
