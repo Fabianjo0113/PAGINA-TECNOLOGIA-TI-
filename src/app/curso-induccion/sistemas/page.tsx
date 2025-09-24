@@ -18,7 +18,7 @@ const lessonModules = [
   {
     title: "Introducción y Acceso",
     lessons: [
-      { id: 'sistemas', title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
+      { id: 'sistemas', title: "Inducción de Sistemas", href: "/curso-induccion/sistemas/buen-uso", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
       { id: 'dominio', title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
       { id: 'contrasena', title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
     ]
