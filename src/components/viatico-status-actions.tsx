@@ -7,7 +7,7 @@ import { updateViaticoStatus, getUserProfile } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, UserCheck, ShieldCheck, ShieldX, Check, Upload, Save } from 'lucide-react';
+import { Loader2, UserCheck, ShieldCheck, ShieldX, Check, Upload, Save, Banknote } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -282,6 +282,11 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Actualizar Estado
                 </Button>
+                {currentStatus === 'Aprobado' && (
+                    <Button onClick={() => handleConfirmUpdate('Pagado')} disabled={isLoading}>
+                        <Banknote className="mr-2 h-4 w-4"/> Marcar como Pagado
+                    </Button>
+                )}
             </div>
         </div>
 
@@ -293,4 +298,3 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     </>
   );
 }
-

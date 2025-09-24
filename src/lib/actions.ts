@@ -1746,7 +1746,7 @@ export async function updateViaticoStatus(
   rejectionReason?: string
 ): Promise<{ success: boolean; error?: string }> {
   if (!id) {
-    return { success: false, error: "Viatico ID is required." };
+    return { success: false, error: "Se requiere el ID del viático." };
   }
   const docRef = doc(db, 'viaticos', id);
   try {
@@ -1754,10 +1754,10 @@ export async function updateViaticoStatus(
     if (status === 'Aprobado' && autorizaNombre && autorizaFirma) {
       payload.firmaAutorizaNombre = autorizaNombre;
       payload.firmaAutorizaFirma = autorizaFirma;
-    } else if (status === 'Rechazado') {
+    }
+    if (status === 'Rechazado') {
       payload.rejectionReason = rejectionReason;
     }
-    
     await updateDoc(docRef, payload);
     revalidatePath('/financiera/viaticos/historial');
     revalidatePath(`/financiera/viaticos/${id}`);
@@ -1765,15 +1765,19 @@ export async function updateViaticoStatus(
     return { success: true };
   } catch (error: any) {
     console.error("Error updating viatico status:", error);
-    return { success: false, error: `Failed to update status. Details: ${error.message}` };
+    return { success: false, error: `No se pudo actualizar el estado. Detalles: ${error.message}` };
   }
 }
 
 export async function updateViatico(id: string, data: ViaticosData): Promise<{ success: boolean; error?: string }> {
+    if (!id) {
+        return { success: false, error: 'Se requiere el ID del viático.' };
+    }
+    
     const validation = ViaticosDataSchema.safeParse(data);
     if (!validation.success) {
         console.error("Viaticos update validation failed:", validation.error.format());
-        return { success: false, error: "Validation failed" };
+        return { success: false, error: "La validación de datos falló." };
     }
     
     const docRef = doc(db, 'viaticos', id);
@@ -1793,7 +1797,7 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
         return { success: true };
     } catch (error: any) {
         console.error("Error updating viatico:", error);
-        return { success: false, error: `Failed to update viatico. Details: ${error.message}` };
+        return { success: false, error: `No se pudo actualizar el viático. Detalles: ${error.message}` };
     }
 }
 

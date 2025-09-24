@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -97,8 +98,8 @@ export default function GestionViaticosPage() {
                     ) : (
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                            {viaticos.map((viatico) => {
-                                const total = calculateTotal(viatico.items);
-                                return (
+                               const total = calculateTotal(viatico.items);
+                               return (
                                    <Card key={viatico.id || viatico.consecutivo} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                                        <CardContent className="p-4 flex-grow space-y-3">
                                             <div className="flex justify-between items-start">
