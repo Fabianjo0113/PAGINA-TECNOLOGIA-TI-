@@ -310,7 +310,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </SidebarMenuButton>
                     <SidebarMenuSubItem>
                         {item.subItems.map((sub, subIndex) => (
-                           <Link href={sub.href} passHref key={subIndex} legacyBehavior>
+                           <Link href={sub.href} key={subIndex}>
                                 <SidebarMenuSubButton isActive={pathname === sub.href}>
                                     <sub.icon />
                                     <span>{sub.label}</span>
