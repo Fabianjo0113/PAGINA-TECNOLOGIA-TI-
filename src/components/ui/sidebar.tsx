@@ -729,10 +729,12 @@ const SidebarMenuSubButton = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement> & {
     size?: "sm" | "md";
     isActive?: boolean;
+    asChild?: boolean;
   }
->(({ size = "md", isActive, className, ...props }, ref) => {
+>(({ size = "md", isActive, asChild = false, className, ...props }, ref) => {
+  const Comp = asChild ? Slot : "div";
   return (
-    <div
+    <Comp
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
