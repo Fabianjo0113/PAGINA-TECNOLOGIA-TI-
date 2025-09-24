@@ -86,8 +86,9 @@ const knowledgeLines = [
 
 
 const carouselImages = [
-    { src: 'https://picsum.photos/seed/grad1/1200/400', alt: 'Estudiantes en ceremonia', dataAiHint: 'graduation ceremony' },
-    { src: 'https://picsum.photos/seed/grad2/1200/400', alt: 'Campus universitario', dataAiHint: 'university campus' },
+    { src: 'https://i.ibb.co/tPHwFY1p/descarga-34.png', alt: 'Estudiantes en ceremonia', dataAiHint: 'graduation ceremony' },
+    { src: 'https://i.ibb.co/kVC9B4ML/Benefits-of-Digital-Transformation-in-Education.jpg', alt: 'Campus universitario', dataAiHint: 'university campus' },
+    { src: 'https://i.ibb.co/m5xBdv5s/descarga-37.png', alt: 'E-learning', dataAiHint: 'e-learning' },
 ];
 
 export default function InductionCoursePage() {

@@ -51,7 +51,9 @@ const lessons = [
 
 
 const carouselImages = [
-    { src: 'https://i.ibb.co/VWKHwtkh/logo-mutualser.png', alt: 'PEC Logo', dataAiHint: 'logo company' },
+    { src: 'https://i.ibb.co/bR7GVs2n/digital-transformation-trends-enhancing-education-2023-768x403-jpg.webp', alt: 'Transformación Digital en Educación', dataAiHint: 'digital transformation education' },
+    { src: 'https://i.ibb.co/gP1J6sR/descarga-36.png', alt: 'Programación y Desarrollo', dataAiHint: 'programming development' },
+    { src: 'https://i.ibb.co/qYJqD2kx/descarga-35.png', alt: 'Fondo abstracto de tecnología', dataAiHint: 'abstract technology' },
 ];
 
 export default function CampusTIPage() {
@@ -93,7 +95,7 @@ export default function CampusTIPage() {
     <div className="w-full space-y-8">
       <header className="space-y-2">
         <div className="relative w-full h-40 rounded-lg overflow-hidden bg-gray-100">
-          <Image src="https://i.ibb.co/K7wK1k5/image.png" alt="Banner Plataforma de Educación Continua" fill className="object-cover" data-ai-hint="abstract background" />
+          <Image src="https://i.ibb.co/qYJqD2kx/descarga-35.png" alt="Banner Plataforma de Educación Continua" fill className="object-cover" data-ai-hint="abstract background" />
           <div className="absolute inset-0 bg-black/20 flex flex-col justify-center items-center text-white text-center p-4">
             <h1 className="text-4xl font-bold">Plataforma de Educación Continua</h1>
             <p className="text-lg mt-1">Educación sin límites</p>
@@ -122,7 +124,7 @@ export default function CampusTIPage() {
                     <p className="mt-4 text-yellow-500 font-semibold">- Educación sin límites -</p>
                 </div>
                 <div className="relative h-64 md:h-auto">
-                    <Image src="https://i.ibb.co/YyT3R3M/image.png" alt="Equipo de TI trabajando" fill className="object-cover" data-ai-hint="team working office" />
+                    <Image src="https://i.ibb.co/bR7GVs2n/digital-transformation-trends-enhancing-education-2023-768x403-jpg.webp" alt="Equipo de TI trabajando" fill className="object-cover" data-ai-hint="team working office" />
                 </div>
             </div>
         </CardContent>
