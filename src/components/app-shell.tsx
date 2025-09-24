@@ -221,8 +221,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
-  const getIsActive = (href: string) => {
+  const getIsActive = (href: string, exact = false) => {
+    if (exact) {
+        return pathname === href;
+    }
+    // Ensure the root path only matches exactly
     if (href === '/') return pathname === href;
+    // For other paths, use startsWith
     return pathname.startsWith(href);
   };
   
