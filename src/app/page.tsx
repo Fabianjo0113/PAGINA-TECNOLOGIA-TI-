@@ -218,8 +218,8 @@ export default function MainMenuPage() {
                 </Carousel>
             </header>
             
-             <section className="py-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+             <section className="container mx-auto px-4 py-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                     {services.map((service) => (
                         <div key={service.title} className="group flex flex-col items-center">
                              <div className="relative w-full h-40 mb-4 rounded-md overflow-hidden">
@@ -242,7 +242,7 @@ export default function MainMenuPage() {
                 </div>
             </section>
             
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
               <TeamMembersCard />
             </div>
 

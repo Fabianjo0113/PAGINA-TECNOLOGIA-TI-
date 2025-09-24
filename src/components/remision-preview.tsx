@@ -25,23 +25,18 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
         .join(', ');
 
     return (
-        <div className="bg-white rounded-lg shadow-md p-6 border border-gray-300 text-sm font-sans w-full max-w-4xl mx-auto">
-             <div className="w-full mb-2">
-                <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
-            </div>
-            
+        <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 border border-gray-300 text-sm font-sans w-full max-w-4xl mx-auto">
              <div className="flex justify-between items-start border-b-2 border-black pb-2 mb-4">
                 <div>
-                    <h1 className="text-2xl font-bold">GUÍA DE REMISIÓN</h1>
+                    <h1 className="text-xl sm:text-2xl font-bold">GUÍA DE REMISIÓN</h1>
                 </div>
                 <div className="text-right">
-                    <p className="text-lg font-bold text-red-600">{data.consecutivo}</p>
+                    <p className="text-base sm:text-lg font-bold text-red-600">{data.consecutivo}</p>
                 </div>
             </div>
            
-
             {/* Info */}
-            <div className="grid grid-cols-2 gap-x-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 mb-4">
                 <p><span className="font-bold">Fecha Solicitud:</span> {data.fechaSolicitud ? format(new Date(data.fechaSolicitud), 'dd/MM/yyyy') : 'N/A'}</p>
                 <p><span className="font-bold">Origen:</span> {data.origen}</p>
                 <p><span className="font-bold">Destino:</span> {data.destino}</p>
@@ -49,7 +44,7 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
             </div>
 
             {/* Items Table */}
-            <div className="mb-4">
+            <div className="mb-4 overflow-x-auto">
                 <Table>
                     <TableHeader>
                         <TableRow className="bg-gray-100">
@@ -76,7 +71,7 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
             </div>
 
             {/* Signatures */}
-            <div className="grid grid-cols-2 gap-8 mt-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 mt-8">
                 <div className="text-center">
                     <div className="w-full h-24 border-b border-black flex items-center justify-center">
                         {data.entregaFirma && <Image src={data.entregaFirma} alt="Firma Entrega" width={150} height={75} className="object-contain" />}

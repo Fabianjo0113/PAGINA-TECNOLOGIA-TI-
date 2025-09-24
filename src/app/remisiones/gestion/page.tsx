@@ -17,7 +17,7 @@ import { RemisionStatusActions } from '@/components/remision-status-actions';
 import { RemisionPreview } from '@/components/remision-preview';
 
 
-const statusColors: { [key in NonNullable<RemisionData['status']>]: string } = {
+const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
   Recibido: 'bg-green-100 text-green-800 border-green-300',
 };
@@ -75,22 +75,22 @@ export default function GestionRemisionesPage() {
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                            {remisiones.map((remision) => (
                                <Card key={remision.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                   <CardContent className="p-4 flex-grow space-y-3">
+                                   <CardContent className="p-4 flex-grow space-y-2">
                                         <div className="flex justify-between items-start">
                                             <p className="font-bold text-gray-800">{remision.consecutivo}</p>
                                             <Badge variant="outline" className={cn(statusColors[remision.estado || 'Pendiente'])}>
                                                 {remision.estado}
                                             </Badge>
                                        </div>
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <User className="h-4 w-4 shrink-0" />
                                             <span className="font-medium truncate">{remision.entregaNombre || 'N/A'}</span>
                                         </div>
-                                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                             <MapPin className="h-4 w-4 shrink-0" />
                                             <span className="truncate">{remision.origen} → {remision.destino}</span>
                                         </div>
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                            <Clock className="h-4 w-4 shrink-0" />
                                            <span>
                                                 {remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud), 'dd MMM, yyyy', { locale: es }) : 'N/A'}

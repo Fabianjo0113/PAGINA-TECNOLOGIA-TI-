@@ -113,22 +113,22 @@ export default function GestionEntregasPage() {
 
                                 return (
                                    <Card key={prestamo.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                                       <CardContent className="p-4 flex-grow space-y-3">
+                                       <CardContent className="p-4 flex-grow space-y-2">
                                             <div className="flex justify-between items-start">
                                                 <p className="font-bold text-gray-800">{prestamo.consecutivo}</p>
                                                 <Badge variant="outline" className={cn(statusColors[prestamo.status])}>
                                                     {prestamo.status}
                                                 </Badge>
                                            </div>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                                 <User className="h-4 w-4 shrink-0" />
                                                 <span className="font-medium truncate">{prestamo.solicitanteNombre || 'N/A'}</span>
                                             </div>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                                 <Package className="h-4 w-4 shrink-0" />
                                                 <span>{totalEquipos || 0}x {(prestamo.equipos && prestamo.equipos.length > 0) ? prestamo.equipos.find(e=>e.selected)?.tipo.replace('_', ' ') : 'Equipo'}</span>
                                             </div>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                                <Clock className="h-4 w-4 shrink-0" />
                                                <span>
                                                     {prestamo.fechaInicio ? format(new Date(prestamo.fechaInicio), 'dd MMM', { locale: es }) : 'N/A'} - {prestamo.fechaFin ? format(new Date(prestamo.fechaFin), 'dd MMM', { locale: es }) : 'N/A'}

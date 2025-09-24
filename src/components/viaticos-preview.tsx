@@ -57,47 +57,28 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
         </div>
 
         {/* Header Info */}
-        <div className="grid grid-cols-2 gap-px bg-black border border-black">
-            <div className="bg-white">
-                <table className="w-full text-xs">
-                    <tbody>
-                        <tr><td className="p-1 border-b border-black font-bold w-1/3">REGIONAL:</td><td className="p-1 border-b border-black">{data.regional}</td></tr>
-                        <tr><td className="p-1 border-b border-black font-bold">CIUDAD/MUNICIPIO:</td><td className="p-1 border-b border-black">{data.ciudadMunicipio}</td></tr>
-                        <tr><td className="p-1 font-bold">FECHA:</td><td className="p-1">{data.fecha ? new Date(data.fecha).toLocaleDateString('es-CO') : ''}</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div className="bg-white text-center">
-                <div className="p-1 border-b border-black font-bold text-sm">FORMATO SOLICITUD DE VIATICOS Y LEGALIZACION</div>
-                <div className="p-1 text-sm">Consecutivo: <span className="font-bold">{data.consecutivo}</span></div>
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-black border border-black text-xs">
+            <div className="p-1 bg-white"><span className="font-bold">REGIONAL:</span> {data.regional}</div>
+            <div className="p-1 bg-white"><span className="font-bold">CIUDAD/MUNICIPIO:</span> {data.ciudadMunicipio}</div>
+            <div className="p-1 bg-white"><span className="font-bold">FECHA:</span> {data.fecha ? new Date(data.fecha).toLocaleDateString('es-CO') : ''}</div>
         </div>
 
         {/* General Info */}
         <div className="border-x border-b border-black text-xs">
-          <div className="grid grid-cols-6 border-b border-black">
-              <div className="p-1 font-semibold border-r border-black col-span-1">Nombre del trabajador:</div>
-              <div className="p-1 col-span-5">{data.nombreTrabajador}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-black">
+              <div className="p-1 border-r border-black"><span className="font-semibold">Nombre del trabajador:</span> {data.nombreTrabajador}</div>
+              <div className="p-1"><span className="font-semibold">Documento de identidad:</span> {data.documentoIdentidad}</div>
           </div>
-           <div className="grid grid-cols-6 border-b border-black">
-              <div className="p-1 font-semibold border-r border-black col-span-1">Documento de identidad:</div>
-              <div className="p-1 col-span-5">{data.documentoIdentidad}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 border-b border-black">
+              <div className="p-1 border-r border-black"><span className="font-semibold">Cargo:</span> {data.cargo}</div>
+              <div className="p-1"><span className="font-semibold">Dependencia/área:</span> {data.dependencia}</div>
           </div>
-          <div className="grid grid-cols-6 border-b border-black">
-              <div className="p-1 font-semibold border-r border-black col-span-1">Cargo:</div>
-              <div className="p-1 col-span-5">{data.cargo}</div>
+          <div className="border-b border-black">
+              <div className="p-1"><span className="font-semibold">Nombre superior inmediato:</span> {data.nombreSuperior}</div>
           </div>
-          <div className="grid grid-cols-6 border-b border-black">
-              <div className="p-1 font-semibold border-r border-black col-span-1">Dependencia/area:</div>
-              <div className="p-1 col-span-5">{data.dependencia}</div>
-          </div>
-          <div className="grid grid-cols-6 border-b border-black">
-              <div className="p-1 font-semibold border-r border-black col-span-1">Nombre superior inmediato:</div>
-              <div className="p-1 col-span-5">{data.nombreSuperior}</div>
-          </div>
-          <div className="grid grid-cols-6">
-              <div className="p-1 font-semibold border-r border-black col-span-1">Descripcion:</div>
-              <div className="p-1 col-span-5 min-h-[50px] align-top">{data.descripcion}</div>
+          <div>
+              <div className="p-1 font-semibold border-b border-black">Descripción:</div>
+              <div className="p-1 min-h-[50px] align-top">{data.descripcion}</div>
           </div>
         </div>
 
@@ -157,9 +138,8 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
         </div>
 
         {/* Totals in words */}
-        <div className="border-x border-b border-black text-xs grid grid-cols-6">
-            <div className="p-1 border-r border-black font-semibold col-span-1">Valor en letras:</div>
-            <div className="p-1 font-semibold col-span-5">{data.valorEnLetras}</div>
+        <div className="border-x border-b border-black text-xs">
+            <div className="p-1"><span className="font-semibold">Valor en letras:</span> {data.valorEnLetras}</div>
         </div>
 
         {/* Signatures */}
