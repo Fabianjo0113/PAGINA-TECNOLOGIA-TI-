@@ -190,7 +190,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     try {
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
         
-        const [headerImgBase64, footerImgBase64, entregaFirmaBase64, recibeFirmaBase64] = await Promise.all([
+        const [headerImageBuffer, footerImageBase64, entregaFirmaBase64, recibeFirmaBase64] = await Promise.all([
           fetchImageAsBuffer("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
           fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
           fetchImageAsBuffer(remision.entregaFirma || ''),
@@ -198,12 +198,12 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
         ]);
 
         const addHeaderAndFooter = (doc: jsPDF, footerBase64: string | null) => {
-            if (headerImgBase64) {
-                const headerProps = doc.getImageProperties(headerImgBase64);
+            if (headerImageBuffer) {
+                const headerProps = doc.getImageProperties(headerImageBuffer);
                 const headerAspectRatio = headerProps.width / headerProps.height;
                 const headerPdfWidth = doc.internal.pageSize.getWidth();
                 const headerPdfHeight = headerPdfWidth / headerAspectRatio;
-                doc.addImage(headerImgBase64, 'PNG', 0, 0, headerPdfWidth, headerPdfHeight);
+                doc.addImage(headerImageBuffer, 'PNG', 0, 0, headerPdfWidth, headerPdfHeight);
             }
             if (footerBase64) {
                 const footerProps = doc.getImageProperties(footerBase64);
@@ -214,8 +214,8 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
             }
         };
         
-        addHeaderAndFooter(pdf, footerImgBase64);
-        let yPos = headerImgBase64 ? (pdf.internal.pageSize.getWidth() / pdf.getImageProperties(headerImgBase64).width * pdf.getImageProperties(headerImgBase64).height) + 5 : 20;
+        addHeaderAndFooter(pdf, footerImageBase64);
+        let yPos = headerImageBuffer ? (pdf.internal.pageSize.getWidth() / pdf.getImageProperties(headerImageBuffer).width * pdf.getImageProperties(headerImageBuffer).height) + 5 : 20;
 
         pdf.setFontSize(16);
         pdf.setFont('helvetica', 'bold');
@@ -324,82 +324,6 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                 <h1 className="text-xl md:text-2xl font-bold text-center sm:text-left flex-grow">
                   Detalle de Remisión: {remision.consecutivo}
                 </h1>
-                <div className="flex gap-2">
-                    <Button variant="outline" asChild>
-                      <Link href={`/remisiones/${remision.id}/edit`}>
-                        <Edit className="mr-2 h-4 w-4" /> Editar
-                      </Link>
-                    </Button>
-                    <Button onClick={handleDownloadDocx} disabled={isDownloadingDocx || isDownloadingPdf}>
-                      {isDownloadingDocx ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...</> : <><Download className="mr-2 h-4 w-4" /> Descargar DOCX</>}
-                    </Button>
-                    <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf || isDownloadingDocx}>
-                      {isDownloadingPdf ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...</> : <><FileText className="mr-2 h-4 w-4" /> Descargar PDF</>}
-                    </Button>
-                    <Button variant="outline" onClick={openEmailDialog}>
-                        <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
-                    </Button>
-                    <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
-                      <DialogContent className="sm:max-w-md">
-                        {isGeneratingLink && !generatedLink ? (
-                            <div className="py-8">
-                                <DialogHeader>
-                                <DialogTitle className="text-center">Generando Enlace...</DialogTitle>
-                                <DialogDescription className="text-center">
-                                    Por favor espere mientras se procesa y sube el PDF.
-                                </DialogDescription>
-                                </DialogHeader>
-                                <div className="flex items-center justify-center p-8">
-                                <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                                </div>
-                            </div>
-                        ) : !generatedLink ? (
-                          <>
-                            <DialogHeader>
-                              <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
-                              <DialogDescription>
-                                Se generará un enlace seguro para compartir el PDF. Ingresa el correo del destinatario.
-                              </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                              <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="email" className="text-right">Correo</Label>
-                                <Input id="email" type="email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} className="col-span-3" />
-                              </div>
-                            </div>
-                            <DialogFooter>
-                              <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cancelar</Button>
-                              <Button onClick={handleEmailFlow} disabled={isGeneratingLink}>
-                                {isGeneratingLink ? 'Generando...' : 'Generar Enlace'}
-                              </Button>
-                            </DialogFooter>
-                          </>
-                        ) : (
-                          <>
-                            <DialogHeader>
-                              <DialogTitle>Enlace Generado Exitosamente</DialogTitle>
-                              <DialogDescription>
-                                Copia el enlace para compartirlo o abre tu cliente de correo para enviarlo directamente.
-                              </DialogDescription>
-                            </DialogHeader>
-                            <div className="flex items-center space-x-2 pt-4">
-                              <Input value={generatedLink} readOnly />
-                              <Button type="button" size="sm" className="px-3" onClick={copyToClipboard}>
-                                {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                                <span className="sr-only">Copiar</span>
-                              </Button>
-                            </div>
-                            <DialogFooter className="sm:justify-between pt-4">
-                               <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cerrar</Button>
-                               <Button asChild>
-                                  <a href={mailtoLink} target="_blank" rel="noopener noreferrer">Abrir en Correo</a>
-                               </Button>
-                            </DialogFooter>
-                          </>
-                        )}
-                      </DialogContent>
-                    </Dialog>
-                </div>
             </div>
             <RemisionStatusActions remisionId={remision.id} currentStatus={remision.estado} />
         </div>
