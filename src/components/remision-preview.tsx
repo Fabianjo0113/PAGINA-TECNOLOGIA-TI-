@@ -34,10 +34,6 @@ export function RemisionPreview({ data }: RemisionPreviewProps) {
                     <p className="text-lg font-bold text-red-600">{data.consecutivo}</p>
                 </div>
             </div>
-            {/* Header */}
-             <div className="w-full mb-4">
-                <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
-            </div>
            
 
             {/* Info */}

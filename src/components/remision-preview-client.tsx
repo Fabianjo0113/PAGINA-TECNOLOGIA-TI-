@@ -54,17 +54,12 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
   
   const generateDocx = async (remisionData: RemisionData & { id: string }) => {
      try {
-        const [headerImageBuffer, footerImageBuffer, entregaFirmaBuffer, recibeFirmaBuffer] = await Promise.all([
-          fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
+        const [footerImageBuffer, entregaFirmaBuffer, recibeFirmaBuffer] = await Promise.all([
           fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
           fetchImageAsBuffer(remisionData.entregaFirma || ''),
           fetchImageAsBuffer(remisionData.recibeFirma || '')
         ]);
         
-        if (!headerImageBuffer) {
-          throw new Error("Could not load header image.");
-        }
-
         const selectedTypes = Object.entries(remisionData.tiposItems)
             .filter(([, value]) => value)
             .map(([key]) => {
@@ -86,13 +81,6 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
 
         const doc = new Document({
             sections: [{
-                headers: {
-                    default: new Header({
-                        children: [new Paragraph({
-                            children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
-                        })],
-                    }),
-                },
                  footers: {
                     default: new Footer({
                         children: footerImageBuffer ? [new Paragraph({
