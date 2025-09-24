@@ -7,7 +7,7 @@ import { ArrowLeft, Download, Loader2, Mail, Copy, Check, Edit } from 'lucide-re
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header } from 'docx';
+import { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, Header, Footer, PageNumber } from 'docx';
 import { saveAs } from 'file-saver';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -54,8 +54,9 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
   
   const generateDocx = async (remisionData: RemisionData & { id: string }) => {
      try {
-        const [headerImageBuffer, entregaFirmaBuffer, recibeFirmaBuffer] = await Promise.all([
-          fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+        const [headerImageBuffer, footerImageBuffer, entregaFirmaBuffer, recibeFirmaBuffer] = await Promise.all([
+          fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
+          fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
           fetchImageAsBuffer(remisionData.entregaFirma || ''),
           fetchImageAsBuffer(remisionData.recibeFirma || '')
         ]);
@@ -90,6 +91,14 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                         children: [new Paragraph({
                             children: [new ImageRun({ data: headerImageBuffer, transformation: { width: 600, height: 75 } })],
                         })],
+                    }),
+                },
+                 footers: {
+                    default: new Footer({
+                        children: footerImageBuffer ? [new Paragraph({
+                            children: [new ImageRun({ data: footerImageBuffer, transformation: { width: 600, height: 30 } })],
+                            alignment: AlignmentType.CENTER
+                        })] : [],
                     }),
                 },
                 children: [
