@@ -58,30 +58,6 @@ const knowledgeLines = [
     color: "bg-green-500",
     href: "/curso-induccion/sistemas"
   },
-  {
-    title: "Campus Derecho",
-    description: "Normativas, leyes y aspectos jurídicos relevantes.",
-    courses: 1, // Placeholder
-    icon: Gavel,
-    color: "bg-purple-700",
-    href: "#"
-  },
-  {
-    title: "Campus Movile",
-    description: "Políticas y gestión de la telefonía móvil corporativa.",
-    courses: 1, // Placeholder
-    icon: Smartphone,
-    color: "bg-orange-500",
-    href: "#"
-  },
-  {
-    title: "Cursos Corporativos",
-    description: "Capacitaciones generales para todos los colaboradores.",
-    courses: 32, // Placeholder
-    icon: Lightbulb,
-    color: "bg-blue-500",
-    href: "#"
-  },
 ];
 
 
@@ -151,22 +127,24 @@ export default function InductionCoursePage() {
           <p className="text-muted-foreground">Todas nuestras líneas de Conocimientos se enumeran a continuación.</p>
       </div>
 
-       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+       <div className="flex justify-center">
         {knowledgeLines.map((line) => (
-            <Card key={line.title} className="overflow-hidden group hover:shadow-xl transition-shadow duration-300">
-                <Link href={line.href}>
-                    <div className={`h-40 flex items-center justify-center ${line.color}`}>
-                        <line.icon className="h-20 w-20 text-white/80" />
-                    </div>
-                    <CardHeader>
-                        <CardTitle>{line.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-sm text-muted-foreground">{`Más...`}</p>
-                        <p className="text-sm mt-2">{line.courses} cursos</p>
-                    </CardContent>
-                </Link>
-            </Card>
+            <div key={line.title} className="max-w-sm">
+                <Card className="overflow-hidden group hover:shadow-xl transition-shadow duration-300">
+                    <Link href={line.href}>
+                        <div className={`h-40 flex items-center justify-center ${line.color}`}>
+                            <line.icon className="h-20 w-20 text-white/80" />
+                        </div>
+                        <CardHeader>
+                            <CardTitle>{line.title}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-sm text-muted-foreground">{`Más...`}</p>
+                            <p className="text-sm mt-2">{line.courses} cursos</p>
+                        </CardContent>
+                    </Link>
+                </Card>
+            </div>
         ))}
        </div>
 
