@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -504,15 +505,18 @@ SidebarMenu.displayName = "SidebarMenu"
 
 const SidebarMenuItem = React.forwardRef<
   HTMLLIElement,
-  React.ComponentProps<"li">
->(({ className, ...props }, ref) => (
-  <li
-    ref={ref}
-    data-sidebar="menu-item"
-    className={cn("group/menu-item relative", className)}
-    {...props}
-  />
-))
+  React.ComponentProps<"li"> & { asChild?: boolean }
+>(({ asChild = false, className, ...props }, ref) => {
+  const Comp = asChild ? Slot : "li";
+  return (
+    <Comp
+      ref={ref}
+      data-sidebar="menu-item"
+      className={cn("group/menu-item relative", className)}
+      {...props}
+    />
+  );
+});
 SidebarMenuItem.displayName = "SidebarMenuItem"
 
 const sidebarMenuButtonVariants = cva(
@@ -706,28 +710,29 @@ SidebarMenuSub.displayName = "SidebarMenuSub"
 
 const SidebarMenuSubItem = React.forwardRef<
   HTMLLIElement,
-  React.ComponentProps<"li">
->(({ className, ...props }, ref) => (
-  <li
-    ref={ref}
-    data-sidebar="menu-sub-item"
-    className={cn("list-none", className)}
-    {...props}
-  />
-))
+  React.ComponentProps<"li"> & { asChild?: boolean }
+>(({ asChild, className, ...props }, ref) => {
+  const Comp = asChild ? Slot : "li";
+  return (
+    <Comp
+      ref={ref}
+      data-sidebar="menu-sub-item"
+      className={cn("list-none", className)}
+      {...props}
+    />
+  )
+});
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
 const SidebarMenuSubButton = React.forwardRef<
-  React.ElementRef<"a">,
-  React.ComponentProps<"a"> & {
-    asChild?: boolean
+  React.ElementRef<typeof Slot>,
+  React.ComponentProps<typeof Slot> & {
     size?: "sm" | "md"
     isActive?: boolean
   }
->(({ size = "md", isActive, asChild = false, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : 'a'
+>(({ size = "md", isActive, className, ...props }, ref) => {
   return (
-    <Comp
+    <Slot
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
