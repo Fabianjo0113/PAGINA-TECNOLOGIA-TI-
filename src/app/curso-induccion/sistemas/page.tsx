@@ -3,62 +3,47 @@
 
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench, BrainCircuit, Gavel, Smartphone, Lightbulb } from "lucide-react";
+import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench, BrainCircuit, Gavel, Smartphone, Lightbulb, PlayCircle, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, useMemo } from "react";
 import { auth } from "@/lib/firebase";
 import { getUserCourseProgress } from "@/lib/actions";
 import { onAuthStateChanged } from "firebase/auth";
 import Image from "next/image";
-import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
-import Autoplay from "embla-carousel-autoplay";
+import { cn } from "@/lib/utils";
+import { CourseProgressIndicator } from "@/components/course-progress-indicator";
 
-const lessons = [
-  { id: 'sistemas', title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
-  { id: 'dominio', title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
-  { id: 'contrasena', title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
-  { id: 'jira', title: "Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, description: "Cómo solicitar soporte y reportar incidentes." },
-  { id: 'teamviewer', title: "TeamViewer", href: "/curso-induccion/teamviewer", icon: Users, description: "Uso de la herramienta para soporte remoto." },
-  { id: 'marca', title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, description: "Uso correcto de la identidad visual de la empresa." },
-  { 
-    id: 'onedrive', 
-    title: "OneDrive", 
-    href: "/curso-induccion/onedrive/conceptos", 
-    icon: Cloud, 
-    description: "Manejo y respaldo de archivos en la nube.",
-    subLessons: [
-      { id: 'onedrive-conceptos' },
-      { id: 'onedrive-configuracion' },
-      { id: 'onedrive-movil' },
+const lessonModules = [
+  {
+    title: "Introducción y Acceso",
+    lessons: [
+      { id: 'sistemas', title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
+      { id: 'dominio', title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
+      { id: 'contrasena', title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
     ]
   },
-  { 
-    id: 'outlook', 
-    title: "Outlook", 
-    href: "/curso-induccion/outlook/agregar-cuenta", 
-    icon: Mail, 
-    description: "Configuración y uso del correo electrónico.",
-    subLessons: [
-      { id: 'outlook-agregar-cuenta' },
-      { id: 'outlook-correos' },
-      { id: 'outlook-adjuntos' },
-      { id: 'outlook-recuperar' },
-      { id: 'outlook-firma' },
+  {
+    title: "Soporte y Herramientas",
+    lessons: [
+      { id: 'jira', title: "Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, description: "Cómo solicitar soporte y reportar incidentes." },
+      { id: 'teamviewer', title: "TeamViewer", href: "/curso-induccion/teamviewer", icon: Users, description: "Uso de la herramienta para soporte remoto." },
     ]
   },
-];
-
-
-const carouselImages = [
-    { src: 'https://i.ibb.co/bR7GVs2n/digital-transformation-trends-enhancing-education-2023-768x403-jpg.webp', alt: 'Transformación Digital en Educación', dataAiHint: 'digital transformation education' },
-    { src: 'https://i.ibb.co/gP1J6sR/descarga-36.png', alt: 'Programación y Desarrollo', dataAiHint: 'programming development' },
-    { src: 'https://i.ibb.co/qYJqD2kx/descarga-35.png', alt: 'Fondo abstracto de tecnología', dataAiHint: 'abstract technology' },
+  {
+    title: "Herramientas de Colaboración (Microsoft 365)",
+    lessons: [
+      { id: 'marca', title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, description: "Uso correcto de la identidad visual de la empresa." },
+      { id: 'onedrive', title: "OneDrive", href: "/curso-induccion/onedrive/conceptos", icon: Cloud, description: "Manejo y respaldo de archivos en la nube." },
+      { id: 'outlook', title: "Outlook", href: "/curso-induccion/outlook/agregar-cuenta", icon: Mail, description: "Configuración y uso del correo electrónico." },
+    ]
+  }
 ];
 
 export default function CampusTIPage() {
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const allLessons = useMemo(() => lessonModules.flatMap(module => module.lessons), []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -71,95 +56,59 @@ export default function CampusTIPage() {
     return () => unsubscribe();
   }, []);
 
-  const totalLessonsCount = useMemo(() => lessons.reduce((acc, lesson) => acc + (lesson.subLessons?.length || 1), 0), []);
-  
-  const completedLessonsCount = useMemo(() => {
-      return lessons.reduce((acc, lesson) => {
-          if (lesson.subLessons) {
-              return acc + lesson.subLessons.filter(sub => completedLessons.includes(sub.id)).length;
-          }
-          return acc + (completedLessons.includes(lesson.id) ? 1 : 0);
-      }, 0);
-  }, [completedLessons]);
-  
-  const progress = totalLessonsCount > 0 ? (completedLessonsCount / totalLessonsCount) * 100 : 0;
-  
-  const getIsLessonCompleted = (lessonId: string, subLessons?: { id: string }[]) => {
-      if (subLessons) {
-          return subLessons.every(sub => completedLessons.includes(sub.id));
+  const getIsLessonCompleted = (lessonId: string) => {
+      // For grouped lessons like OneDrive and Outlook, we can define completion differently if needed.
+      // For now, we just check the main ID, but this could be adapted.
+      if (lessonId === 'onedrive') {
+          return ['onedrive-conceptos', 'onedrive-configuracion', 'onedrive-movil'].every(sub => completedLessons.includes(sub));
+      }
+      if (lessonId === 'outlook') {
+          return ['outlook-agregar-cuenta', 'outlook-correos', 'outlook-adjuntos', 'outlook-recuperar', 'outlook-firma'].every(sub => completedLessons.includes(sub));
       }
       return completedLessons.includes(lessonId);
   }
 
   return (
-    <div className="w-full space-y-8">
-      <header className="space-y-2">
-        <div className="relative w-full h-80 rounded-lg overflow-hidden bg-gray-100">
+    <div className="w-full space-y-6">
+        <header className="relative w-full overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800 border">
             <Image
-              src="https://i.ibb.co/bR7GVs2n/digital-transformation-trends-enhancing-education-2023-768x403-jpg.webp"
-              alt="Bienvenida al Campus de TI"
-              fill
-              className="object-cover"
-              data-ai-hint="team working office"
+              src="https://i.ibb.co/VvzSZgM/descarga-1.png"
+              alt="Bienvenida"
+              width={1200}
+              height={250}
+              className="w-full h-auto object-cover"
+              data-ai-hint="welcome banner"
             />
-            <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white p-8 text-center">
-              <Image
-                src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png"
-                alt="PEC Logo"
-                width={180}
-                height={60}
-                className="mb-4"
-                data-ai-hint="logo company"
-              />
-              <h2 className="text-3xl md:text-4xl font-bold leading-tight">
-                BIENVENIDOS AL CAMPUS DE <br /> TECNOLOGÍA DE INFORMACIÓN
-              </h2>
-              <p className="mt-4 text-yellow-400 font-semibold">- Educación sin límites -</p>
-            </div>
-          </div>
-        <div className="bg-gray-100 dark:bg-gray-800 text-sm text-gray-600 dark:text-gray-300 px-4 py-2 rounded-b-lg">
-          <Link href="/" className="hover:text-primary">Página Principal</Link>
-          <span className="mx-2">→</span>
-          <Link href="/curso-induccion" className="hover:text-primary">Cursos</Link>
-          <span className="mx-2">→</span>
-          <span className="font-semibold text-foreground">Campus TI</span>
-        </div>
-      </header>
+        </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Inducción General TI</CardTitle>
-           <CardDescription>Selecciona una lección para comenzar o continuar tu aprendizaje.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {lessons.map((lesson) => {
-              const isCompleted = getIsLessonCompleted(lesson.id, lesson.subLessons);
-              return (
-                <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-                  <CardHeader className="flex-grow">
-                      <div className="flex justify-between items-start">
-                        <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
-                            <lesson.icon className="h-8 w-8" />
-                        </div>
-                        {isCompleted && <CheckCircle className="h-5 w-5 text-green-500" />}
-                      </div>
-                    <CardTitle>{lesson.title}</CardTitle>
-                    <CardDescription>{lesson.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                      <Link href={lesson.href}>
-                        {isCompleted ? "Repasar Lección" : "Comenzar"} <ArrowRight className="ml-2 h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
+        <CourseProgressIndicator />
+
+        <div className="space-y-6">
+            {lessonModules.map((module) => (
+                <div key={module.title}>
+                    <div className="flex items-center gap-3 mb-4">
+                        <div className="w-1 h-8 bg-blue-500 rounded-full" />
+                        <h2 className="text-2xl font-bold">{module.title}</h2>
+                    </div>
+                    <div className="space-y-3">
+                        {module.lessons.map((lesson) => {
+                             const isCompleted = getIsLessonCompleted(lesson.id);
+                             return (
+                                <Link href={lesson.href} key={lesson.id}>
+                                    <Card className="flex items-center p-4 group hover:bg-muted/50 transition-colors duration-200 cursor-pointer">
+                                         <lesson.icon className="h-5 w-5 text-gray-500 mr-4" />
+                                         <div className="flex-grow">
+                                             <p className="font-semibold text-gray-800 group-hover:text-primary">{lesson.title}</p>
+                                         </div>
+                                         {isCompleted && <CheckCircle className="h-5 w-5 text-green-500" />}
+                                    </Card>
+                                </Link>
+                             )
+                        })}
+                    </div>
+                </div>
+            ))}
+        </div>
     </div>
   );
 }

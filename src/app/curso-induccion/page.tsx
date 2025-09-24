@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench, BrainCircuit, Gavel, Smartphone, Lightbulb } from "lucide-react";
+import { BrainCircuit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, useMemo } from "react";
 import { auth } from "@/lib/firebase";
@@ -13,41 +13,6 @@ import { onAuthStateChanged } from "firebase/auth";
 import Image from "next/image";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
-
-const lessons = [
-  { id: 'sistemas', title: "Inducción de Sistemas", href: "/curso-induccion/sistemas", icon: FileSignature, description: "Políticas y buen uso de los recursos tecnológicos." },
-  { id: 'dominio', title: "Ingreso al Dominio", href: "/curso-induccion/dominio", icon: Globe, description: "Aprende a acceder a la red corporativa." },
-  { id: 'contrasena', title: "Cambio de Contraseña", href: "/curso-induccion/contrasena", icon: KeyRound, description: "Mantén tu cuenta segura." },
-  { id: 'jira', title: "Centro de Servicios (Jira)", href: "/curso-induccion/jira", icon: MessageSquare, description: "Cómo solicitar soporte y reportar incidentes." },
-  { id: 'teamviewer', title: "TeamViewer", href: "/curso-induccion/teamviewer", icon: Users, description: "Uso de la herramienta para soporte remoto." },
-  { id: 'marca', title: "Personalización de Marca", href: "/curso-induccion/marca", icon: Palette, description: "Uso correcto de la identidad visual de la empresa." },
-  { 
-    id: 'onedrive', 
-    title: "OneDrive", 
-    href: "/curso-induccion/onedrive/conceptos", 
-    icon: Cloud, 
-    description: "Manejo y respaldo de archivos en la nube.",
-    subLessons: [
-      { id: 'onedrive-conceptos' },
-      { id: 'onedrive-configuracion' },
-      { id: 'onedrive-movil' },
-    ]
-  },
-  { 
-    id: 'outlook', 
-    title: "Outlook", 
-    href: "/curso-induccion/outlook/agregar-cuenta", 
-    icon: Mail, 
-    description: "Configuración y uso del correo electrónico.",
-    subLessons: [
-      { id: 'outlook-agregar-cuenta' },
-      { id: 'outlook-correos' },
-      { id: 'outlook-adjuntos' },
-      { id: 'outlook-recuperar' },
-      { id: 'outlook-firma' },
-    ]
-  },
-];
 
 const knowledgeLines = [
   {
@@ -62,7 +27,7 @@ const knowledgeLines = [
 
 
 const carouselImages = [
-    { src: 'https://i.ibb.co/tPHwFY1p/descarga-34.png', alt: 'Estudiantes en ceremonia', dataAiHint: 'graduation ceremony' },
+    { src: 'https://i.ibb.co/tPHwFYp/descarga-34.png', alt: 'Estudiantes en ceremonia', dataAiHint: 'graduation ceremony' },
     { src: 'https://i.ibb.co/kVC9B4ML/Benefits-of-Digital-Transformation-in-Education.jpg', alt: 'Campus universitario', dataAiHint: 'university campus' },
     { src: 'https://i.ibb.co/m5xBdv5s/descarga-37.png', alt: 'E-learning', dataAiHint: 'e-learning' },
 ];
@@ -70,6 +35,13 @@ const carouselImages = [
 export default function InductionCoursePage() {
   const [completedLessons, setCompletedLessons] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const lessons = useMemo(() => [
+      { id: 'sistemas' }, { id: 'dominio' }, { id: 'contrasena' }, { id: 'jira' },
+      { id: 'teamviewer' }, { id: 'marca' }, { id: 'onedrive-conceptos' },
+      { id: 'onedrive-configuracion' }, { id: 'onedrive-movil' }, { id: 'outlook-agregar-cuenta' },
+      { id: 'outlook-correos' }, { id: 'outlook-adjuntos' }, { id: 'outlook-recuperar' }, { id: 'outlook-firma' },
+  ], []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -82,17 +54,8 @@ export default function InductionCoursePage() {
     return () => unsubscribe();
   }, []);
 
-  const totalLessonsCount = useMemo(() => lessons.reduce((acc, lesson) => acc + (lesson.subLessons?.length || 1), 0), []);
-  
-  const completedLessonsCount = useMemo(() => {
-      return lessons.reduce((acc, lesson) => {
-          if (lesson.subLessons) {
-              return acc + lesson.subLessons.filter(sub => completedLessons.includes(sub.id)).length;
-          }
-          return acc + (completedLessons.includes(lesson.id) ? 1 : 0);
-      }, 0);
-  }, [completedLessons]);
-  
+  const totalLessonsCount = lessons.length;
+  const completedLessonsCount = completedLessons.length;
   const progress = totalLessonsCount > 0 ? (completedLessonsCount / totalLessonsCount) * 100 : 0;
 
   return (
