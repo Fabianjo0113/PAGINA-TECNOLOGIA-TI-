@@ -117,7 +117,21 @@ const SignatureFieldWithDialog = ({
 };
 
 
-const defaultFormValues: RemisionData = RemisionDataSchema.parse({});
+const defaultFormValues: Partial<RemisionData> = {
+  fechaSolicitud: new Date(),
+  origen: '',
+  destino: '',
+  tiposItems: { equipos: false, facturas: false, otros: false },
+  elementos: [{ serial: '', cantidad: 1, descripcion: '' }],
+  observaciones: '',
+  estado: 'Pendiente',
+  entregaNombre: '',
+  entregaCC: '',
+  entregaFirma: '',
+  recibeNombre: '',
+  recibeCC: '',
+  recibeFirma: '',
+};
 
 export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoading = false }: RemisionFormProps) {
   const form = useForm<RemisionData>({
