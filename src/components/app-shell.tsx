@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -310,14 +311,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     <SidebarMenuSubItem>
                       <ul>
                         {item.subItems.map((sub, subIndex) => (
-                          <SidebarMenuItem key={subIndex}>
-                           <Link href={sub.href} asChild>
+                          <li key={subIndex}>
+                           <Link href={sub.href} passHref>
                                 <SidebarMenuSubButton isActive={pathname === sub.href}>
                                     <sub.icon />
                                     <span>{sub.label}</span>
                                 </SidebarMenuSubButton>
                             </Link>
-                          </SidebarMenuItem>
+                          </li>
                         ))}
                       </ul>
                     </SidebarMenuSubItem>
