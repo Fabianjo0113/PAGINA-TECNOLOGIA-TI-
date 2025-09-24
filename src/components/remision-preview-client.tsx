@@ -2,7 +2,6 @@
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
-import { RemisionForm } from '@/components/remision-form';
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Download, Loader2, Mail, Copy, Check, Edit } from 'lucide-react';
 import Link from 'next/link';
@@ -13,8 +12,9 @@ import { saveAs } from 'file-saver';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { uploadPdfAndGetUrl } from '@/app/actions';
+import { uploadPdfAndGetUrl } from '@/lib/actions';
 import { RemisionStatusActions } from '@/components/remision-status-actions';
+import { RemisionPreview } from './remision-preview';
 
 interface RemisionPreviewClientProps {
   remision: RemisionData & { id: string };
@@ -295,7 +295,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
             </div>
             <RemisionStatusActions remisionId={remision.id} currentStatus={remision.estado} />
         </div>
-      <RemisionForm initialData={remision} readOnly={true} />
+      <RemisionPreview data={remision} />
     </div>
   );
 }

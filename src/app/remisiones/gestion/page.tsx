@@ -8,12 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Loader2, User, Clock, Package, Wrench, Truck, MapPin } from 'lucide-react';
+import { Wrench, Package, Loader2, User, Clock, Truck, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { RemisionStatusActions } from '@/components/remision-status-actions';
-import { RemisionForm } from '@/components/remision-form';
+import { RemisionPreview } from '@/components/remision-preview';
 
 
 const statusColors: { [key in NonNullable<RemisionData['status']>]: string } = {
@@ -121,7 +122,7 @@ export default function GestionRemisionesPage() {
                         <div className="flex-grow overflow-y-auto pr-6 -mr-6">
                             <div className="space-y-4">
                                 <RemisionStatusActions remisionId={selectedRemision.id} currentStatus={selectedRemision.estado || 'Pendiente'} onActionSuccess={handleActionSuccess}/>
-                                <RemisionForm initialData={selectedRemision} readOnly />
+                                <RemisionPreview data={selectedRemision} />
                             </div>
                         </div>
                     )}
