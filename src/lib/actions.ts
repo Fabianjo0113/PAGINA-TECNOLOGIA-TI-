@@ -464,6 +464,18 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
   }
 }
 
+export async function getPendingRemisionesCount(): Promise<number> {
+  try {
+    const remisionesCollection = collection(db, 'remisiones');
+    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.size;
+  } catch (error) {
+    console.error("Error fetching pending remisiones count: ", error);
+    return 0;
+  }
+}
+
 export async function getRemision(id: string): Promise<(RemisionData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'remisiones', id);
@@ -823,14 +835,13 @@ export async function getUpcomingMaintenanceCount(): Promise<number> {
   }
 }
 
-export async function getPendingRemisionesCount(): Promise<number> {
+export async function getTotalRemisionesCount(): Promise<number> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
-    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'));
-    const querySnapshot = await getDocs(q);
+    const querySnapshot = await getDocs(remisionesCollection);
     return querySnapshot.size;
   } catch (error) {
-    console.error("Error fetching pending remisiones count: ", error);
+    console.error("Error fetching remisiones count: ", error);
     return 0;
   }
 }
@@ -1734,15 +1745,19 @@ export async function updateViaticoStatus(
   autorizaFirma?: string,
   rejectionReason?: string
 ): Promise<{ success: boolean; error?: string }> {
+  if (!id) {
+    return { success: false, error: "Viatico ID is required." };
+  }
   const docRef = doc(db, 'viaticos', id);
   try {
     const payload: any = { status };
-    if (status === 'Aprobado') {
+    if (status === 'Aprobado' && autorizaNombre && autorizaFirma) {
       payload.firmaAutorizaNombre = autorizaNombre;
       payload.firmaAutorizaFirma = autorizaFirma;
     } else if (status === 'Rechazado') {
       payload.rejectionReason = rejectionReason;
     }
+    
     await updateDoc(docRef, payload);
     revalidatePath('/financiera/viaticos/historial');
     revalidatePath(`/financiera/viaticos/${id}`);
