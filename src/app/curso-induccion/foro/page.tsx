@@ -48,9 +48,9 @@ export default function ForumPage() {
         if (result.success) {
           toast({
             title: "¡Respuesta Enviada!",
-            description: "Gracias por tu participación. Pasando a la siguiente lección.",
+            description: "Gracias por tu participación. Pasando a la evaluación final.",
           });
-          router.push('/curso-induccion/valoracion');
+          router.push('/curso-induccion/evaluacion');
         } else {
           toast({
             title: "Error",
@@ -130,7 +130,7 @@ export default function ForumPage() {
 
       <div className="flex justify-between items-center">
           <Button asChild variant="outline">
-              <Link href="/curso-induccion/outlook/firma">
+              <Link href="/curso-induccion/valoracion">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Lección Anterior
               </Link>
           </Button>
