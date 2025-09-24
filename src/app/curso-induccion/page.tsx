@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench } from "lucide-react";
+import { KeyRound, FileSignature, Globe, MessageSquare, Palette, Cloud, Mail, ArrowRight, CheckCircle, MonitorPlay, Users, BookOpen, Video, Wrench, BrainCircuit, Gavel, Smartphone, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, useMemo } from "react";
 import { auth } from "@/lib/firebase";
@@ -49,6 +49,42 @@ const lessons = [
   },
 ];
 
+const knowledgeLines = [
+  {
+    title: "Campus TI",
+    description: "Cursos relacionados con tecnología, sistemas y herramientas ofimáticas.",
+    courses: 21, // Placeholder
+    icon: BrainCircuit,
+    color: "bg-green-500",
+    href: "/curso-induccion/sistemas"
+  },
+  {
+    title: "Campus Derecho",
+    description: "Normativas, leyes y aspectos jurídicos relevantes.",
+    courses: 1, // Placeholder
+    icon: Gavel,
+    color: "bg-purple-700",
+    href: "#"
+  },
+  {
+    title: "Campus Movile",
+    description: "Políticas y gestión de la telefonía móvil corporativa.",
+    courses: 1, // Placeholder
+    icon: Smartphone,
+    color: "bg-orange-500",
+    href: "#"
+  },
+  {
+    title: "Cursos Corporativos",
+    description: "Capacitaciones generales para todos los colaboradores.",
+    courses: 32, // Placeholder
+    icon: Lightbulb,
+    color: "bg-blue-500",
+    href: "#"
+  },
+];
+
+
 const carouselImages = [
     { src: 'https://picsum.photos/seed/grad1/1200/400', alt: 'Estudiantes en ceremonia', dataAiHint: 'graduation ceremony' },
     { src: 'https://picsum.photos/seed/grad2/1200/400', alt: 'Campus universitario', dataAiHint: 'university campus' },
@@ -80,7 +116,7 @@ export default function InductionCoursePage() {
       }, 0);
   }, [completedLessons]);
   
-  const progress = totalLessonsCount > 0 ? (completedLessonsCount / totalLessonsCount) * 100 : 0;
+  const progress = totalLessonsCount > 0 ? (completedCount / totalLessonsCount) * 100 : 0;
 
   return (
     <div className="w-full space-y-8">
@@ -109,56 +145,30 @@ export default function InductionCoursePage() {
         </CarouselContent>
       </Carousel>
       
-      <div className="space-y-2 text-center">
-        <h2 className="text-2xl font-bold tracking-tight">COMPETENCIAS BÁSICAS TECNOLÓGICAS Y OFIMÁTICAS</h2>
-        <p className="text-muted-foreground">Bienvenido/a. Selecciona una lección para comenzar tu aprendizaje.</p>
+      <div className="text-center space-y-2">
+          <h2 className="text-3xl font-bold">Líneas de Conocimiento</h2>
+          <p className="text-muted-foreground">Todas nuestras líneas de Conocimientos se enumeran a continuación.</p>
       </div>
 
-       <Card className="max-w-4xl mx-auto">
-         <CardHeader>
-           <CardTitle>Progreso del Curso</CardTitle>
-           <CardDescription>Has completado {completedLessonsCount} de {totalLessonsCount} lecciones.</CardDescription>
-         </CardHeader>
-         <CardContent>
-           <Progress value={progress} className="w-full h-2" />
-           <p className="text-sm text-muted-foreground text-center mt-2">{Math.round(progress)}% completado</p>
-         </CardContent>
-       </Card>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {lessons.map((lesson) => {
-          const isModuleCompleted = lesson.subLessons 
-            ? lesson.subLessons.every(sub => completedLessons.includes(sub.id))
-            : completedLessons.includes(lesson.id);
-
-          return (
-            <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-2">
-              <CardHeader className="flex-grow">
-                <div className="flex justify-between items-start">
-                  <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
-                      <lesson.icon className="h-8 w-8" />
-                  </div>
-                  {isModuleCompleted && (
-                    <div className="flex items-center gap-1 text-green-600 bg-green-100 px-2 py-1 rounded-full text-xs font-semibold">
-                      <CheckCircle className="h-4 w-4" />
-                      <span>Completado</span>
+       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {knowledgeLines.map((line) => (
+            <Card key={line.title} className="overflow-hidden group hover:shadow-xl transition-shadow duration-300">
+                <Link href={line.href}>
+                    <div className={`h-40 flex items-center justify-center ${line.color}`}>
+                        <line.icon className="h-20 w-20 text-white/80" />
                     </div>
-                  )}
-                </div>
-                <CardTitle>{lesson.title}</CardTitle>
-                <CardDescription>{lesson.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                  <Link href={lesson.href}>
-                    {isModuleCompleted ? 'Repasar Lección' : 'Iniciar Lección'} <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
+                    <CardHeader>
+                        <CardTitle>{line.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-sm text-muted-foreground">{`Más...`}</p>
+                        <p className="text-sm mt-2">{line.courses} cursos</p>
+                    </CardContent>
+                </Link>
             </Card>
-          );
-        })}
-      </div>
+        ))}
+       </div>
+
     </div>
   );
 }
