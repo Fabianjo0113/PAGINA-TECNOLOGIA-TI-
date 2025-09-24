@@ -51,7 +51,7 @@ const lessons = [
 
 const knowledgeLines = [
   {
-    title: "Campus TI",
+    title: "Tecnología de la Información",
     description: "Cursos relacionados con tecnología, sistemas y herramientas ofimáticas.",
     courses: 21, // Placeholder
     icon: BrainCircuit,
