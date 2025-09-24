@@ -13,11 +13,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, Upload, Pencil, X } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { useToast } from "@/hooks/use-toast";
-import Image from 'next/image';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from 'date-fns';
@@ -26,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findLatestActaBySerial } from '@/app/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { SignatureField } from './signature-field';
 
 
 interface ActaFormProps {
@@ -117,82 +115,6 @@ const TaskTableComponent = ({
   );
 };
 
-const SignatureFieldWithDialog = ({
-  label,
-  nameField,
-  signatureField,
-  triggerValidation,
-  isReadOnly,
-}: {
-  label: string,
-  nameField: any,
-  signatureField: any,
-  triggerValidation: () => void,
-  isReadOnly?: boolean,
-}) => {
-    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const { formState: { errors } } = useFormContext();
-    
-    const handleSaveSignature = () => {
-        const dataUrl = signatureCanvasRef.current?.toDataURL();
-        if (dataUrl) {
-            signatureField.onChange(dataUrl);
-            triggerValidation(); // Force validation after update
-        }
-        setIsDialogOpen(false);
-    };
-
-    const handleClear = () => {
-        signatureField.onChange('');
-        triggerValidation();
-    };
-    
-    return (
-        <div className="space-y-2">
-            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
-                <FormItem>
-                    <FormLabel>{label}</FormLabel>
-                    {isReadOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> :
-                        <FormControl><Input placeholder="Nombre Completo" {...field} value={field.value || ''} /></FormControl>
-                    }
-                    <FormMessage />
-                </FormItem>
-            )} />
-            
-            <Label>Firma</Label>
-            <div className="border rounded-md p-2 min-h-[100px] flex items-center justify-center bg-muted">
-                {signatureField.value ? (
-                    <div className="relative">
-                        <Image src={signatureField.value} alt="Firma" width={200} height={100} className="object-contain" />
-                        {!isReadOnly && <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>}
-                        {!isReadOnly && <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>}
-                    </div>
-                ) : isReadOnly ? <p className="text-xs text-muted-foreground p-1">No hay firma.</p> : (
-                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
-                        Dibujar Firma
-                    </Button>
-                )}
-            </div>
-             <FormMessage>{errors[signatureField.name]?.message as React.ReactNode}</FormMessage>
-
-            <Dialog open={!isReadOnly && isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Dibujar Firma</DialogTitle>
-                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
-                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
-};
-
 const defaultFormValues: Partial<ActaData> = {
   // All fields will be initialized via the Zod schema's defaults
 };
@@ -211,7 +133,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearchingSerial, setIsSearchingSerial] = useState(false);
 
-  const { watch, setValue, getValues, trigger } = form;
+  const { watch, setValue, getValues } = form;
   const nombreUsuario = watch('nombreUsuario');
   const router = useRouter();
 
@@ -286,7 +208,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
           <CardHeader>
              {readOnly ? (
                   <div className="relative -m-6 mb-0">
-                    <Image src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" alt="Encabezado" width={1200} height={137} className="w-full h-auto" />
+                    <img src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" alt="Encabezado" className="w-full h-auto" />
                     <p className="text-center font-bold text-xs bg-gray-100 border-y border-gray-300 py-1">
                         FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
                     </p>
@@ -438,29 +360,27 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     )} />
                 </div>
                 <div className="space-y-4">
-                     <FormField control={form.control} name="firmaRecibiFirma" render={({ field }) => (
-                        <SignatureFieldWithDialog 
-                            label="Recibí a conformidad:"
-                            nameField={{ control: form.control, name: 'firmaRecibiNombre' }}
-                            signatureField={field}
-                            triggerValidation={() => trigger('firmaRecibiFirma')}
-                            isReadOnly={readOnly}
-                        />
-                    )}/>
-                     <FormField control={form.control} name="firmaEntregaFirma" render={({ field }) => (
-                        <SignatureFieldWithDialog 
-                            label="Entregué a conformidad:"
-                            nameField={{ control: form.control, name: 'firmaEntregaNombre' }}
-                            signatureField={field}
-                            triggerValidation={() => trigger('firmaEntregaFirma')}
-                            isReadOnly={readOnly}
-                        />
-                    )}/>
+                     <SignatureField
+                        label="Recibí a conformidad:"
+                        nameField={form.register('firmaRecibiNombre')}
+                        signatureField={form.control.getFieldState('firmaRecibiFirma')}
+                        setSignatureValue={(value) => form.setValue('firmaRecibiFirma', value)}
+                        isReadOnly={readOnly}
+                        initialSignature={initialData?.firmaRecibiFirma}
+                    />
+                    <SignatureField
+                        label="Entregué a conformidad:"
+                        nameField={form.register('firmaEntregaNombre')}
+                        signatureField={form.control.getFieldState('firmaEntregaFirma')}
+                        setSignatureValue={(value) => form.setValue('firmaEntregaFirma', value)}
+                        isReadOnly={readOnly}
+                        initialSignature={initialData?.firmaEntregaFirma}
+                    />
                 </div>
             </CardContent>
              {readOnly && (
                 <CardFooter className="mt-4">
-                     <Image src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" layout="responsive" width={1200} height={60} className="w-full object-contain" />
+                     <img src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" className="w-full h-auto object-contain" />
                 </CardFooter>
             )}
         </Card>
@@ -471,7 +391,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                    <Button type="button" variant="outline" size="lg" onClick={() => router.back()}>
                       <X className="mr-2 h-4 w-4" /> Cancelar
                   </Button>
-                  <Button type="submit" disabled={!form.formState.isValid || isLoading} size="lg">
+                  <Button type="submit" disabled={isLoading} size="lg">
                       {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
                   </Button>
               </div>
@@ -481,5 +401,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-
-    

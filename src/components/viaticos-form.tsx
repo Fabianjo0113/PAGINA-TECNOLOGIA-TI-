@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -9,17 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator, Building, Pencil, Upload } from 'lucide-react';
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
+import { Save, PlusCircle, Trash2, CalendarIcon, Loader2, Search, X, Calculator } from 'lucide-react';
 import { cn, numberToWords } from '@/lib/utils';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, type CityKey } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
@@ -27,13 +27,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFoo
 import { Separator } from './ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
-import Image from 'next/image';
-import { Label } from '@/components/ui/label';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { SignatureField } from './signature-field';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -62,137 +57,6 @@ const defaultFormValues: ViaticosData = {
     firmaSolicitanteNombre: '',
     status: 'Pendiente',
 };
-
-const SignatureFieldWithDialog = ({
-  label,
-  nameField,
-  signatureField,
-  isReadOnly,
-}: {
-  label: string,
-  nameField: any,
-  signatureField: any,
-  isReadOnly?: boolean,
-}) => {
-    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
-    const [uploadedSignature, setUploadedSignature] = useState<string | null>(signatureField.value);
-    
-    const handleSaveSignature = () => {
-        let firmaFinal = '';
-        if (signatureMethod === 'draw') {
-            firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
-        } else {
-            firmaFinal = uploadedSignature || '';
-        }
-        
-        if (firmaFinal) {
-          signatureField.onChange(firmaFinal);
-        }
-        setIsDialogOpen(false);
-    };
-
-    const handleClear = () => {
-        signatureField.onChange('');
-        setUploadedSignature(null);
-        signatureCanvasRef.current?.clear();
-    };
-
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const result = reader.result as string;
-          setUploadedSignature(result);
-          signatureField.onChange(result); // Update form state immediately
-        };
-        reader.readAsDataURL(file);
-      }
-    };
-
-    if (isReadOnly) {
-      return (
-        <div className="space-y-1">
-          <p className="font-semibold">{label}</p>
-          <p className="h-8 text-sm p-1">{nameField.value || 'N/A'}</p>
-          <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
-            {signatureField.value ? (
-                <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
-            ) : <p className="text-xs text-muted-foreground">No hay firma.</p>}
-          </div>
-        </div>
-      );
-    }
-    
-    return (
-        <div className="space-y-2">
-            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
-                <FormItem>
-                    <FormLabel>{label}</FormLabel>
-                    <FormControl><Input placeholder="Nombre Completo" {...field} /></FormControl>
-                    <FormMessage />
-                </FormItem>
-            )} />
-            <Label>Firma</Label>
-            <div className="border rounded-md p-2 min-h-[100px] flex items-center justify-center bg-muted">
-                {signatureField.value ? (
-                    <div className="relative">
-                        <Image src={signatureField.value} alt="Firma" width={200} height={100} className="object-contain" />
-                        {!isReadOnly && <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>}
-                        {!isReadOnly && <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>}
-                    </div>
-                ) : (
-                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
-                        Agregar Firma
-                    </Button>
-                )}
-            </div>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Agregar Firma</DialogTitle>
-                        <DialogDescription>Dibuja en el recuadro o sube una imagen de tu firma.</DialogDescription>
-                    </DialogHeader>
-                    <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 h-9">
-                            <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
-                            <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="draw">
-                            <div className="bg-muted border rounded-md p-1 mt-1">
-                            <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" initialDataURL={signatureField.value} />
-                            </div>
-                            <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
-                        </TabsContent>
-                        <TabsContent value="upload">
-                            <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
-                            {uploadedSignature ? (
-                                <div className="relative">
-                                <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                                <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); signatureField.onChange('');}}><Trash2 className="h-3 w-3"/></Button>
-                                </div>
-                            ) : (
-                                <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
-                                <Upload className="mr-2 h-4 w-4" />Subir imagen
-                                </Button>
-                            )}
-                            <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
-                            </div>
-                        </TabsContent>
-                    </Tabs>
-                    <DialogFooter>
-                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
-                        <Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
-};
-
 
 const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index: number; remove: (index: number) => void; readOnly: boolean; allLocationsOptions: { label: string, value: string }[] }) => {
     const { control } = useFormContext<ViaticosData>();
@@ -262,13 +126,9 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                                     <SelectValue placeholder="Seleccionar origen..." />
                                 </SelectTrigger>
                             </FormControl>
-                            <SelectContent>
-                                <ScrollArea className="h-[200px]">
-                                {allLocationsOptions.map(option => (
+                            <SelectContent><ScrollArea className="h-[200px]">{allLocationsOptions.map(option => (
                                     <SelectItem key={`${option.value}-origen-${index}`} value={option.value}>{option.label}</SelectItem>
-                                ))}
-                                </ScrollArea>
-                            </SelectContent>
+                                ))}</ScrollArea></SelectContent>
                         </Select>
                       <FormMessage />
                     </FormItem>
@@ -287,8 +147,7 @@ const ItineraryItem = ({ index, remove, readOnly, allLocationsOptions }: { index
                                 </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                                <ScrollArea className="h-[200px]">
-                                {allLocationsOptions.map(option => (
+                                <ScrollArea className="h-[200px]">{allLocationsOptions.map(option => (
                                     <SelectItem key={`${option.value}-destino-${index}`} value={option.value}>{option.label}</SelectItem>
                                 ))}
                                 </ScrollArea>
@@ -633,14 +492,14 @@ const handleCalculateTotals = useCallback(() => {
                 <Card>
                     <CardHeader><CardTitle>Firma del Solicitante</CardTitle></CardHeader>
                     <CardContent>
-                        <FormField control={control} name="firmaSolicitanteFirma" render={({ field }) => (
-                           <SignatureFieldWithDialog 
-                             label="Firma Solicitante:"
-                             nameField={{ control: form.control, name: 'firmaSolicitanteNombre' }}
-                             signatureField={field}
-                             isReadOnly={readOnly}
-                           />
-                        )}/>
+                        <SignatureField
+                            label="Firma Solicitante:"
+                            nameField={form.register('firmaSolicitanteNombre')}
+                            signatureField={form.control.getFieldState('firmaSolicitanteFirma')}
+                            setSignatureValue={(value) => form.setValue('firmaSolicitanteFirma', value)}
+                            isReadOnly={readOnly}
+                            initialSignature={initialData?.firmaSolicitanteFirma}
+                        />
                     </CardContent>
                 </Card>
 

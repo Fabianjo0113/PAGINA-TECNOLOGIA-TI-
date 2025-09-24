@@ -12,15 +12,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save, Pencil } from 'lucide-react';
+import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
-import Image from 'next/image';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -28,6 +25,8 @@ import { getUserProfile } from '@/app/actions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { regionalData } from '@/lib/nomenclatura-data';
+import { SignatureField } from './signature-field';
+
 
 interface RemisionFormProps {
   initialData?: Partial<RemisionData>;
@@ -35,90 +34,6 @@ interface RemisionFormProps {
   onSubmit?: (data: RemisionData) => Promise<void>;
   isLoading?: boolean;
 }
-
-const SignatureFieldWithDialog = ({
-  label,
-  nameField,
-  ccField,
-  signatureField,
-  isReadOnly,
-}: {
-  label: string,
-  nameField: any,
-  ccField: any,
-  signatureField: any,
-  isReadOnly?: boolean,
-}) => {
-    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    
-    const handleSaveSignature = () => {
-        const dataUrl = signatureCanvasRef.current?.toDataURL();
-        if (dataUrl) {
-          signatureField.onChange(dataUrl);
-        }
-        setIsDialogOpen(false);
-    };
-
-    const handleClear = () => {
-        signatureField.onChange('');
-    };
-
-    if (isReadOnly) {
-      return (
-         <div className="space-y-1">
-            <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
-            {signatureField.value ? (
-              <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
-                <Image src={signatureField.value} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
-              </div>
-            ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
-            <p className="h-8 text-xs p-1 border-t text-center">{nameField.value || 'N/A'}</p>
-            <p className="h-8 text-xs p-1 border-t text-center">{ccField.value || 'N/A'}</p>
-        </div>
-      );
-    }
-    
-    return (
-        <div className="space-y-2">
-            <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
-            <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
-                <FormItem><FormLabel className="text-xs">Nombre</FormLabel><FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" value={field.value || ''}/></FormControl><FormMessage /></FormItem>
-            )} />
-            <FormField control={ccField.control} name={ccField.name} render={({ field }) => (
-                <FormItem><FormLabel className="text-xs">Cédula</FormLabel><FormControl><Input {...field} placeholder="Número de cédula" className="h-8 text-xs" value={field.value || ''}/></FormControl><FormMessage /></FormItem>
-            )} />
-            <FormItem>
-                <FormLabel className="text-xs">Firma</FormLabel>
-                 <div className="border rounded-md p-2 min-h-[70px] flex items-center justify-center bg-muted">
-                    {signatureField.value ? (
-                        <div className="relative">
-                            <Image src={signatureField.value} alt="Firma" width={150} height={75} className="object-contain" />
-                            <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
-                            <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
-                        </div>
-                    ) : (
-                        <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>Dibujar Firma</Button>
-                    )}
-                </div>
-            </FormItem>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Dibujar Firma</DialogTitle>
-                        <DialogDescription>Dibuja en el recuadro de abajo.</DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4"><SignatureCanvas ref={signatureCanvasRef} className="w-full h-[200px] bg-white rounded-md border"/></div>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => signatureCanvasRef.current?.clear()}>Limpiar</Button>
-                        <DialogClose asChild><Button type="button" onClick={handleSaveSignature}>Guardar Firma</Button></DialogClose>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
-};
-
 
 const defaultFormValues: Partial<RemisionData> = {
   fechaSolicitud: new Date(),
@@ -284,24 +199,24 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                  <AccordionItem value="item-4">
                     <AccordionTrigger className="text-lg font-semibold">Firmas</AccordionTrigger>
                     <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <FormField control={form.control} name="entregaFirma" render={({ field }) => (
-                           <SignatureFieldWithDialog 
-                             label="ENTREGA"
-                             nameField={{ control: form.control, name: 'entregaNombre' }}
-                             ccField={{ control: form.control, name: 'entregaCC' }}
-                             signatureField={field}
-                             isReadOnly={readOnly}
-                           />
-                        )}/>
-                        <FormField control={form.control} name="recibeFirma" render={({ field }) => (
-                             <SignatureFieldWithDialog 
-                             label="RECIBE"
-                             nameField={{ control: form.control, name: 'recibeNombre' }}
-                             ccField={{ control: form.control, name: 'recibeCC' }}
-                             signatureField={field}
-                             isReadOnly={readOnly}
-                           />
-                        )}/>
+                       <SignatureField
+                            label="ENTREGA"
+                            nameField={form.register('entregaNombre')}
+                            ccField={form.register('entregaCC')}
+                            signatureField={form.control.getFieldState('entregaFirma')}
+                            setSignatureValue={(value) => form.setValue('entregaFirma', value)}
+                            isReadOnly={readOnly}
+                            initialSignature={initialData?.entregaFirma}
+                        />
+                        <SignatureField
+                            label="RECIBE"
+                            nameField={form.register('recibeNombre')}
+                            ccField={form.register('recibeCC')}
+                            signatureField={form.control.getFieldState('recibeFirma')}
+                            setSignatureValue={(value) => form.setValue('recibeFirma', value)}
+                            isReadOnly={readOnly}
+                             initialSignature={initialData?.recibeFirma}
+                        />
                     </AccordionContent>
                 </AccordionItem>
               </Accordion>
