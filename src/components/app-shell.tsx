@@ -216,10 +216,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   
   const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
-  const navItems = navConfig.filter(item => {
-    if (!userRole) return false;
-    return item.roles?.includes(userRole);
-  });
+  const navItems = navConfig;
 
   const getIsActive = (href: string) => {
     if (href === '/') return pathname === href;
@@ -312,7 +309,38 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
         <SidebarContent>
           <SidebarMenu>
-            {/* The menu items have been removed as per the user's request */}
+            {navItems.map((item, index) => (
+              <SidebarMenuItem key={index}>
+                {item.subItems ? (
+                  <SidebarMenuSub open={openMenus === item.label}>
+                    <SidebarMenuButton onClick={() => toggleMenu(item.label)} isActive={getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href))}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                         <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-90")} />
+                    </SidebarMenuButton>
+                    <SidebarMenuSubItem>
+                        {item.subItems.map((sub, subIndex) => (
+                           <SidebarMenuItem key={subIndex}>
+                                <Link href={sub.href} passHref>
+                                    <SidebarMenuSubButton isActive={pathname === sub.href}>
+                                        <sub.icon />
+                                        <span>{sub.label}</span>
+                                    </SidebarMenuSubButton>
+                                </Link>
+                           </SidebarMenuItem>
+                        ))}
+                    </SidebarMenuSubItem>
+                  </SidebarMenuSub>
+                ) : item.href ? (
+                  <Link href={item.href} passHref>
+                      <SidebarMenuButton isActive={pathname === item.href}>
+                          <item.icon />
+                          <span>{item.label}</span>
+                      </SidebarMenuButton>
+                  </Link>
+                ) : null}
+              </SidebarMenuItem>
+            ))}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter className="p-4 mt-auto">
@@ -488,3 +516,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
