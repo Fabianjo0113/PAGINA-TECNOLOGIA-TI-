@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -464,6 +463,26 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
   }
 }
 
+export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
+  try {
+    const remisionesCollection = collection(db, 'remisiones');
+    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'), orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+      } as RemisionData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching pending remisiones: ", error);
+    return [];
+  }
+}
+
 export async function getRemision(id: string): Promise<(RemisionData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'remisiones', id);
@@ -491,6 +510,7 @@ export async function updateRemision(id: string, data: Partial<RemisionData>): P
   try {
       await updateDoc(docRef, data);
       revalidatePath(`/remisiones/historial`);
+      revalidatePath(`/remisiones/gestion`);
       revalidatePath(`/remisiones/${id}`);
       return { success: true };
   } catch (error: any) {
@@ -823,13 +843,14 @@ export async function getUpcomingMaintenanceCount(): Promise<number> {
   }
 }
 
-export async function getTotalRemisionesCount(): Promise<number> {
+export async function getPendingRemisionesCount(): Promise<number> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
-    const querySnapshot = await getDocs(remisionesCollection);
+    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'));
+    const querySnapshot = await getDocs(q);
     return querySnapshot.size;
   } catch (error) {
-    console.error("Error fetching remisiones count: ", error);
+    console.error("Error fetching pending remisiones count: ", error);
     return 0;
   }
 }
@@ -1833,5 +1854,6 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
     
+
 
 

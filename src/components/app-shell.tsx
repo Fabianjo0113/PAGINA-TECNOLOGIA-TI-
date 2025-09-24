@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
-import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
+import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -64,6 +64,7 @@ const navConfig = [
     subItems: [
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, roles: ['ADMINISTRADOR'] },
       { href: '/remisiones/historial', label: 'Historial', icon: List, roles: ['ADMINISTRADOR'] },
+      { href: '/remisiones/gestion', label: 'Gestión Remisiones', icon: Wrench, roles: ['ADMINISTRADOR'] },
     ]
   },
   {
@@ -158,7 +159,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [notificationCounts, setNotificationCounts] = useState({
     pendingOrders: 0,
     upcomingMaintenance: 0,
-    totalRemisiones: 0,
+    pendingRemisiones: 0,
     totalEntregaRetiro: 0,
   });
   const [isNotifLoading, setIsNotifLoading] = useState(true);
@@ -192,13 +193,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       const fetchCounts = async () => {
         setIsNotifLoading(true);
         try {
-          const [pendingOrders, upcomingMaintenance, totalRemisiones, totalEntregaRetiro] = await Promise.all([
+          const [pendingOrders, upcomingMaintenance, pendingRemisiones, totalEntregaRetiro] = await Promise.all([
             getPendingOrdersCount(),
             getUpcomingMaintenanceCount(),
-            getTotalRemisionesCount(),
+            getPendingRemisionesCount(),
             getTotalEntregaRetiroCount(),
           ]);
-          setNotificationCounts({ pendingOrders, upcomingMaintenance, totalRemisiones, totalEntregaRetiro });
+          setNotificationCounts({ pendingOrders, upcomingMaintenance, pendingRemisiones, totalEntregaRetiro });
         } catch (error) {
           console.error("Failed to fetch notification counts:", error);
         } finally {
@@ -456,8 +457,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                               <>
                                 <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
                                 <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                                <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
-                                <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
+                                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
                               </>
                             ) : (
                               <div className="px-2 py-4 text-center text-sm text-muted-foreground">
@@ -510,8 +510,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                               <>
                                 <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
                                 <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                                <NotificationItem href="/remisiones/historial" icon={Truck} text="Total Remisiones" count={notificationCounts.totalRemisiones} />
-                                <NotificationItem href="/actas-entrega-retiro" icon={Package} text="Total Actas Entrega/Retiro" count={notificationCounts.totalEntregaRetiro} />
+                                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
                               </>
                             ) : (
                               <div className="px-2 py-4 text-center text-sm text-muted-foreground">
