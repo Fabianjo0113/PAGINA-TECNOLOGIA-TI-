@@ -190,28 +190,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const isAdmin = useMemo(() => userRole === 'ADMINISTRADOR', [userRole]);
 
-  const navItems = useMemo(() => {
-    if (isAdmin) {
-      return navConfig; // Admins see everything
-    }
-    if (!userRole) {
-      return [];
-    }
-    return navConfig
-        .filter(item => item.roles && item.roles.includes(userRole))
-        .map(item => {
-            if (item.subItems) {
-                return {
-                    ...item,
-                    subItems: item.subItems.filter(subItem => 
-                        !subItem.roles || subItem.roles.includes(userRole)
-                    )
-                };
-            }
-            return item;
-        })
-        .filter(item => !item.subItems || item.subItems.length > 0); // Remove empty menus
-  }, [userRole, isAdmin]);
+  // Always show all menu items as requested
+  const navItems = navConfig;
 
   useEffect(() => {
     if (user && isAdmin) {
