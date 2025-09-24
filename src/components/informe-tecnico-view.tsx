@@ -20,12 +20,10 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // Data URLs are already base64, so just return them
         if (url.startsWith('data:image')) {
             return url;
         }
 
-        // For external URLs, use a CORS proxy
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         
@@ -79,15 +77,23 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                 fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
             ]);
             
-            if (headerImgBase64) {
-                const headerImgProps = pdf.getImageProperties(headerImgBase64);
-                const headerAspectRatio = headerImgProps.height / headerImgProps.width;
-                const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
-                pdf.addImage(headerImgBase64, 'PNG', margin, y, pageWidth - margin * 2, headerPdfHeight);
-                y += headerPdfHeight + 2;
-            } else {
-                console.warn("Header image failed to load.");
-            }
+            const addHeaderAndFooter = (doc: jsPDF) => {
+                if (headerImgBase64) {
+                    const headerImgProps = doc.getImageProperties(headerImgBase64);
+                    const headerAspectRatio = headerImgProps.height / headerImgProps.width;
+                    const headerPdfHeight = (pageWidth - margin * 2) * headerAspectRatio;
+                    doc.addImage(headerImgBase64, 'PNG', margin, margin, pageWidth - margin * 2, headerPdfHeight);
+                }
+                if (pieDePagina) {
+                    const footerImgProps = doc.getImageProperties(pieDePagina);
+                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
+                    const footerPdfHeight = (pageWidth - margin * 2) * footerAspectRatio;
+                    doc.addImage(pieDePagina, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
+                }
+            };
+            
+            addHeaderAndFooter(pdf);
+            y += headerImgBase64 ? (pageWidth - margin * 2) * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width) + 2 : 20;
 
             // --- Header Table ---
             (pdf as any).autoTable({
@@ -157,8 +163,11 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
             y = (pdf as any).lastAutoTable.finalY + 5;
 
             // --- PAGE BREAK ---
-            pdf.addPage();
-            y = margin;
+            if (y > pageHeight - 100) { // Check if space is enough for next section
+              pdf.addPage();
+              addHeaderAndFooter(pdf);
+              y = margin + (headerImgBase64 ? (pageWidth - margin * 2) * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width) + 2 : 20);
+            }
 
             (pdf as any).autoTable({
                 startY: y,
@@ -203,13 +212,14 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                  
                  let photoX = margin;
                  const photoWidth = (pageWidth - (margin * 2) - 10) / 3;
-                 const photoHeight = photoWidth * 0.75; // 4:3 aspect ratio
+                 const photoHeight = photoWidth * 0.75;
 
                  for (const base64 of photoBase64s) {
                      if (base64) {
                          if (y + photoHeight > pageHeight - margin - footerHeight) {
                              pdf.addPage();
-                             y = margin;
+                             addHeaderAndFooter(pdf);
+                             y = margin + (headerImgBase64 ? (pageWidth - margin * 2) * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width) + 2 : 20);
                              photoX = margin;
                          }
                          if (photoX + photoWidth > pageWidth - margin) {
@@ -217,7 +227,8 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                              photoX = margin;
                               if (y + photoHeight > pageHeight - margin - footerHeight) {
                                  pdf.addPage();
-                                 y = margin;
+                                 addHeaderAndFooter(pdf);
+                                 y = margin + (headerImgBase64 ? (pageWidth - margin * 2) * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width) + 2 : 20);
                              }
                          }
                          pdf.addImage(base64, 'PNG', photoX, y, photoWidth, photoHeight);
@@ -226,18 +237,6 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                  }
             }
             
-            // --- Add Footer to All Pages ---
-            const pageCount = pdf.internal.getNumberOfPages();
-            for (let i = 1; i <= pageCount; i++) {
-                pdf.setPage(i);
-                if (pieDePagina) {
-                    const footerImgProps = pdf.getImageProperties(pieDePagina);
-                    const footerAspectRatio = footerImgProps.height / footerImgProps.width;
-                    const footerPdfHeight = (pageWidth - margin * 2) * footerAspectRatio;
-                    pdf.addImage(pieDePagina, 'PNG', margin, pageHeight - margin - footerPdfHeight, pageWidth - margin * 2, footerPdfHeight);
-                }
-            }
-
             const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : informe.id;
             pdf.save(`informe-tecnico-${safeConsecutivo}.pdf`);
             toast({ title: "PDF Generado", description: "El informe se ha descargado." });

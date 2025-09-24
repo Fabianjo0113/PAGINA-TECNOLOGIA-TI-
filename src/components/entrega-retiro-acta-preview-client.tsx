@@ -13,7 +13,7 @@ import { saveAs } from 'file-saver';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { uploadPdfAndGetUrl } from '@/app/actions';
+import { uploadPdfAndGetUrl } from '@/lib/actions';
 
 interface EntregaRetiroActaPreviewClientProps {
   acta: EntregaRetiroActaData & { id: string };
@@ -22,7 +22,6 @@ interface EntregaRetiroActaPreviewClientProps {
 async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     if (!url) return null;
     try {
-        // Handle blob URLs, data URLs, and external URLs appropriately
         let finalUrl = url;
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
             finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
@@ -55,7 +54,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
   const generateDocx = async (actaData: EntregaRetiroActaData & { id: string }) => {
     try {
         const [headerImageBuffer, entregadoPorFirmaBuffer, recibidoPorFirmaBuffer, footerImageBuffer] = await Promise.all([
-          fetchImageAsBuffer("https://i.ibb.co/DZ4D1TL/ECABEZADO.png"),
+          fetchImageAsBuffer("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
           fetchImageAsBuffer(actaData.entregadoPorFirma || ''),
           fetchImageAsBuffer(actaData.recibidoPorFirma || ''),
           fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
@@ -93,7 +92,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
                     new Paragraph({ text: `No. Caso Zonatic: ${actaData.noCasoZonatic || 'N/A'}` }),
                     new Paragraph({ text: `Fecha: ${actaData.fecha || 'N/A'}` }),
                     new Paragraph({ text: `Ubicación: ${actaData.ubicacion || 'N/A'}` }),
-                    // ... add more fields and tables for all the acta data
                     new Paragraph({ text: `Observaciones: ${actaData.observacionesActa || 'N/A'}` }),
                      new Table({
                         width: { size: 100, type: WidthType.PERCENTAGE },
@@ -147,8 +145,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
   };
   
   const handleEmailFlow = async () => {
-     // For now, this is just a placeholder to show the dialog flow.
-     // In a real implementation, you would generate the PDF here.
      toast({ title: "Función no implementada", description: "La generación de PDF para email está en desarrollo.", variant: "default" });
   };
 
