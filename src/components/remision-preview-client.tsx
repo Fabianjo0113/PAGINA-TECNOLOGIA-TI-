@@ -3,7 +3,7 @@
 
 import type { RemisionData } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Download, Loader2, Mail, Copy, Check, Edit } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail, Copy, Check, Edit, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { uploadPdfAndGetUrl } from '@/lib/actions';
 import { RemisionStatusActions } from '@/components/remision-status-actions';
 import { RemisionPreview } from './remision-preview';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import type { UserOptions } from 'jspdf-autotable';
 
 interface RemisionPreviewClientProps {
   remision: RemisionData & { id: string };
@@ -45,7 +48,8 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
 
 export default function RemisionPreviewClient({ remision }: RemisionPreviewClientProps) {
   const { toast } = useToast();
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [isDownloadingDocx, setIsDownloadingDocx] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState('');
@@ -160,7 +164,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
 
 
   const handleDownloadDocx = async () => {
-    setIsDownloading(true);
+    setIsDownloadingDocx(true);
     toast({ title: "Generando Documento...", description: "Por favor, espera." });
     
     const doc = await generateDocx(remision);
@@ -176,7 +180,111 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
       });
     }
     
-    setIsDownloading(false);
+    setIsDownloadingDocx(false);
+  };
+  
+   const handleDownloadPdf = async () => {
+    setIsDownloadingPdf(true);
+    toast({ title: "Generando PDF...", description: "Por favor, espera." });
+
+    try {
+        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+        
+        const [headerImgBase64, footerImgBase64, entregaFirmaBase64, recibeFirmaBase64] = await Promise.all([
+          fetchImageAsBuffer("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
+          fetchImageAsBuffer("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png"),
+          fetchImageAsBuffer(remision.entregaFirma || ''),
+          fetchImageAsBuffer(remision.recibeFirma || ''),
+        ]);
+
+        const addHeaderAndFooter = (doc: jsPDF) => {
+            if (headerImgBase64) {
+                const headerProps = doc.getImageProperties(headerImgBase64);
+                const headerAspectRatio = headerProps.width / headerProps.height;
+                const headerPdfWidth = doc.internal.pageSize.getWidth();
+                const headerPdfHeight = headerPdfWidth / headerAspectRatio;
+                doc.addImage(headerImgBase64, 'PNG', 0, 0, headerPdfWidth, headerPdfHeight);
+            }
+            if (footerImageBase64) {
+                const footerProps = doc.getImageProperties(footerImageBase64);
+                const footerAspectRatio = footerProps.width / footerProps.height;
+                const footerPdfWidth = doc.internal.pageSize.getWidth();
+                const footerPdfHeight = footerPdfWidth / footerAspectRatio;
+                doc.addImage(footerImageBase64, 'PNG', 0, doc.internal.pageSize.getHeight() - footerPdfHeight, footerPdfWidth, footerPdfHeight);
+            }
+        };
+        
+        addHeaderAndFooter(pdf);
+        let yPos = headerImgBase64 ? (pdf.internal.pageSize.getWidth() / pdf.getImageProperties(headerImgBase64).width * pdf.getImageProperties(headerImgBase64).height) + 5 : 20;
+
+        pdf.setFontSize(16);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text("GUÍA DE REMISIÓN", pdf.internal.pageSize.getWidth() - 15, yPos, { align: 'right' });
+        pdf.setTextColor(255, 0, 0);
+        pdf.text(remision.consecutivo || '', pdf.internal.pageSize.getWidth() - 15, yPos + 7, { align: 'right' });
+        pdf.setTextColor(0, 0, 0);
+        pdf.setFontSize(10);
+        yPos += 15;
+
+        (pdf as any).autoTable({
+          startY: yPos,
+          body: [
+            [
+              { content: `Fecha Solicitud: ${remision.fechaSolicitud ? new Date(remision.fechaSolicitud).toLocaleDateString() : 'N/A'}`, styles: { fontStyle: 'bold' } },
+              { content: `Origen: ${remision.origen}`, styles: { fontStyle: 'bold' } }
+            ],
+            [
+              { content: `Destino: ${remision.destino}`, styles: { fontStyle: 'bold' } },
+              { content: `Tipos de Ítems: ${Object.entries(remision.tiposItems).filter(([,v])=>v).map(([k])=>k).join(', ')}`, styles: { fontStyle: 'bold' } }
+            ]
+          ],
+          theme: 'plain',
+        });
+        
+        yPos = (pdf as any).lastAutoTable.finalY + 5;
+
+        (pdf as any).autoTable({
+            startY: yPos,
+            head: [['Serial/ID', 'Cantidad', 'Descripción']],
+            body: remision.elementos.map(el => [el.serial || '', el.cantidad, el.descripcion || '']),
+            theme: 'striped',
+            headStyles: { fillColor: [22, 163, 74] },
+        });
+
+        yPos = (pdf as any).lastAutoTable.finalY + 10;
+        
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Observaciones:', 15, yPos);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(remision.observaciones || 'N/A', 15, yPos + 5, { maxWidth: pdf.internal.pageSize.getWidth() - 30 });
+        yPos += 20;
+        
+        // Signatures
+        const signatureY = yPos + 10;
+        pdf.line(15, signatureY + 30, 85, signatureY + 30);
+        pdf.text('Entrega', 45, signatureY + 35, { align: 'center'});
+        pdf.text(remision.entregaNombre || '', 45, signatureY + 40, { align: 'center'});
+        if (entregaFirmaBase64) {
+          pdf.addImage(entregaFirmaBase64, 'PNG', 30, signatureY, 50, 25);
+        }
+
+        pdf.line(125, signatureY + 30, 195, signatureY + 30);
+        pdf.text('Recibe', 160, signatureY + 35, { align: 'center'});
+        pdf.text(remision.recibeNombre || '', 160, signatureY + 40, { align: 'center'});
+        if (recibeFirmaBase64) {
+          pdf.addImage(recibeFirmaBase64, 'PNG', 140, signatureY, 50, 25);
+        }
+
+        const safeConsecutivo = remision.consecutivo ? remision.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : remision.id;
+        pdf.save(`remision-${safeConsecutivo}.pdf`);
+
+        toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        toast({ title: "Error", description: "No se pudo generar el PDF. " + (error instanceof Error ? error.message : ''), variant: "destructive" });
+    } finally {
+        setIsDownloadingPdf(false);
+    }
   };
 
   const handleEmailFlow = async () => {
@@ -222,16 +330,11 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                         <Edit className="mr-2 h-4 w-4" /> Editar
                       </Link>
                     </Button>
-                    <Button onClick={handleDownloadDocx} disabled={isDownloading}>
-                    {isDownloading ? (
-                        <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...
-                        </>
-                    ) : (
-                        <>
-                        <Download className="mr-2 h-4 w-4" /> Descargar DOCX
-                        </>
-                    )}
+                    <Button onClick={handleDownloadDocx} disabled={isDownloadingDocx || isDownloadingPdf}>
+                      {isDownloadingDocx ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...</> : <><Download className="mr-2 h-4 w-4" /> Descargar DOCX</>}
+                    </Button>
+                    <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf || isDownloadingDocx}>
+                      {isDownloadingPdf ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Descargando...</> : <><FileText className="mr-2 h-4 w-4" /> Descargar PDF</>}
                     </Button>
                     <Button variant="outline" onClick={openEmailDialog}>
                         <Mail className="mr-2 h-4 w-4" /> Enviar por Correo
