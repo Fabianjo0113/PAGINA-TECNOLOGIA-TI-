@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -93,25 +94,7 @@ export default function CampusTIPage() {
   return (
     <div className="w-full space-y-8">
       <header className="space-y-2">
-        <div className="relative w-full h-40 rounded-lg overflow-hidden bg-gray-100">
-          <Image src="https://i.ibb.co/qYJqD2kx/descarga-35.png" alt="Banner Plataforma de Educación Continua" fill className="object-cover" data-ai-hint="abstract background" />
-          <div className="absolute inset-0 bg-black/20 flex flex-col justify-center items-center text-white text-center p-4">
-            <h1 className="text-4xl font-bold">Plataforma de Educación Continua</h1>
-            <p className="text-lg mt-1">Educación sin límites</p>
-          </div>
-        </div>
-        <div className="bg-gray-100 dark:bg-gray-800 text-sm text-gray-600 dark:text-gray-300 px-4 py-2 rounded-b-lg">
-          <Link href="/" className="hover:text-primary">Página Principal</Link>
-          <span className="mx-2">→</span>
-          <Link href="/curso-induccion" className="hover:text-primary">Cursos</Link>
-          <span className="mx-2">→</span>
-          <span className="font-semibold text-foreground">Campus TI</span>
-        </div>
-      </header>
-
-      <Card className="!mt-0 overflow-hidden">
-        <CardContent className="p-0">
-          <div className="relative h-64 md:h-80 w-full">
+        <div className="relative w-full h-80 rounded-lg overflow-hidden bg-gray-100">
             <Image
               src="https://i.ibb.co/bR7GVs2n/digital-transformation-trends-enhancing-education-2023-768x403-jpg.webp"
               alt="Bienvenida al Campus de TI"
@@ -134,40 +117,49 @@ export default function CampusTIPage() {
               <p className="mt-4 text-yellow-400 font-semibold">- Educación sin límites -</p>
             </div>
           </div>
+        <div className="bg-gray-100 dark:bg-gray-800 text-sm text-gray-600 dark:text-gray-300 px-4 py-2 rounded-b-lg">
+          <Link href="/" className="hover:text-primary">Página Principal</Link>
+          <span className="mx-2">→</span>
+          <Link href="/curso-induccion" className="hover:text-primary">Cursos</Link>
+          <span className="mx-2">→</span>
+          <span className="font-semibold text-foreground">Campus TI</span>
+        </div>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Inducción General TI</CardTitle>
+           <CardDescription>Selecciona una lección para comenzar o continuar tu aprendizaje.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {lessons.map((lesson) => {
+              const isCompleted = getIsLessonCompleted(lesson.id, lesson.subLessons);
+              return (
+                <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+                  <CardHeader className="flex-grow">
+                      <div className="flex justify-between items-start">
+                        <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
+                            <lesson.icon className="h-8 w-8" />
+                        </div>
+                        {isCompleted && <CheckCircle className="h-5 w-5 text-green-500" />}
+                      </div>
+                    <CardTitle>{lesson.title}</CardTitle>
+                    <CardDescription>{lesson.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
+                      <Link href={lesson.href}>
+                        {isCompleted ? "Repasar Lección" : "Comenzar"} <ArrowRight className="ml-2 h-4 w-4" />
+                      </Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
         </CardContent>
       </Card>
-      
-      <div className="space-y-2">
-        <h2 className="text-2xl font-bold">Cursos Disponibles</h2>
-        <p className="text-muted-foreground">Selecciona una lección para comenzar o continuar tu aprendizaje.</p>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {lessons.map((lesson) => {
-          const isCompleted = getIsLessonCompleted(lesson.id, lesson.subLessons);
-          return (
-            <Card key={lesson.id} className="flex flex-col group hover:border-primary transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-              <CardHeader className="flex-grow">
-                  <div className="flex justify-between items-start">
-                    <div className="bg-primary/10 text-primary w-fit p-3 rounded-full mb-4">
-                        <lesson.icon className="h-8 w-8" />
-                    </div>
-                    {isCompleted && <CheckCircle className="h-5 w-5 text-green-500" />}
-                  </div>
-                <CardTitle>{lesson.title}</CardTitle>
-                <CardDescription>{lesson.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                  <Link href={lesson.href}>
-                    {isCompleted ? "Repasar Lección" : "Comenzar"} <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
     </div>
   );
 }
