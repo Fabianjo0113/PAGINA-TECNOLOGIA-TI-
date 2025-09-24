@@ -73,8 +73,8 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let y = margin;
 
         const [icontecImg, iqnetImg, mutualserImg, supersaludImg, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/vjKk1LL/icontec.png"),
-            fetchImageAsBase64("https://i.ibb.co/VvZvB15/iqnet.png"),
+            fetchImageAsBase64("https://i.ibb.co/LQrM2v7/icontec.png"),
+            fetchImageAsBase64("https://i.ibb.co/PGrxG7B/iqnet.png"),
             fetchImageAsBase64("https://i.ibb.co/xtrs6S1/ENCABEZADO-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/wYy5B2B/vigilado.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
@@ -121,11 +121,8 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
             columnStyles: { 
                 0: { cellWidth: 40 },
-                1: { cellWidth: 'auto' }, 
                 2: { cellWidth: 35 },
-                3: { cellWidth: 'auto' },
                 4: { cellWidth: 15 },
-                5: { cellWidth: 'auto' },
             },
             margin: { left: margin, right: margin }
         });
