@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -12,7 +13,8 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { RemisionStatusActions } from '@/components/remision-status-actions';
-import { RemisionPreview } from '@/components/remision-preview';
+import { RemisionForm } from '@/components/remision-form';
+
 
 const statusColors: { [key in NonNullable<RemisionData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -119,7 +121,7 @@ export default function GestionRemisionesPage() {
                         <div className="flex-grow overflow-y-auto pr-6 -mr-6">
                             <div className="space-y-4">
                                 <RemisionStatusActions remisionId={selectedRemision.id} currentStatus={selectedRemision.estado || 'Pendiente'} onActionSuccess={handleActionSuccess}/>
-                                <RemisionPreview remision={selectedRemision} />
+                                <RemisionForm initialData={selectedRemision} readOnly />
                             </div>
                         </div>
                     )}
