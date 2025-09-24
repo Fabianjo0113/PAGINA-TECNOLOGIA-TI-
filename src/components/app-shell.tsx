@@ -25,94 +25,84 @@ const navConfig = [
     href: '/',
     label: 'Inicio',
     icon: Home,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'] 
   },
   {
     label: 'Gestión Actas',
     icon: FileText,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
-      { href: '/mantenimiento', label: 'Mantenimiento', icon: Wrench, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
-      { href: '/crear-acta', label: 'Nueva Acta Mant.', icon: FilePlus, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
-      { href: '/actas', label: 'Listado Actas Mant.', icon: List, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/mantenimiento', label: 'Mantenimiento', icon: Wrench },
+      { href: '/crear-acta', label: 'Nueva Acta Mant.', icon: FilePlus },
+      { href: '/actas', label: 'Listado Actas Mant.', icon: List },
     ]
   },
   {
     label: 'Actas Entrega/Retiro',
     icon: Package,
-    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/entrega-retiro-equipos', label: 'Nueva Acta', icon: PackageOpen, roles: ['ADMINISTRADOR'] },
-      { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List, roles: ['ADMINISTRADOR'] },
+      { href: '/entrega-retiro-equipos', label: 'Nueva Acta', icon: PackageOpen },
+      { href: '/actas-entrega-retiro', label: 'Listado Actas', icon: List },
     ]
   },
    {
     label: 'Préstamo de Equipos',
     icon: Package,
-    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['ADMINISTRADOR'] },
-      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['ADMINISTRADOR'] },
-      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar, roles: ['ADMINISTRADOR'] },
-      { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, roles: ['ADMINISTRADOR'] },
+      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
+      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
+      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar },
+      { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
     ]
   },
   {
     label: 'Remisiones',
     icon: Truck,
-    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, roles: ['ADMINISTRADOR'] },
-      { href: '/remisiones/historial', label: 'Historial', icon: List, roles: ['ADMINISTRADOR'] },
-      { href: '/remisiones/gestion', label: 'Gestión Remisiones', icon: Wrench, roles: ['ADMINISTRADOR'] },
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
+      { href: '/remisiones/historial', label: 'Historial', icon: List },
+      { href: '/remisiones/gestion', label: 'Gestión Remisiones', icon: Wrench },
     ]
   },
   {
     label: 'Financiera',
     icon: Landmark,
     href: '/financiera',
-    roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'],
     subItems: [
-        { href: '/financiera', label: 'Nuevo Viático', icon: Plane, roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'] },
-        { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench, roles: ['ADMINISTRADOR', 'FINANCIERA'] },
-        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'] },
-        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'] },
+        { href: '/financiera', label: 'Nuevo Viático', icon: Plane },
+        { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
+        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList },
+        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList },
     ]
   },
   {
     label: 'e-lab Tienda',
     icon: ShoppingCart,
-    roles: ['ADMINISTRADOR'],
     subItems: [
-      { href: '/elab', label: 'Tienda', icon: Store, roles: ['ADMINISTRADOR'] },
-      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench, roles: ['ADMINISTRADOR'] },
-      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList, roles: ['ADMINISTRADOR'] },
+      { href: '/elab', label: 'Tienda', icon: Store },
+      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
+      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList },
     ]
   },
   {
     label: 'Utilidades',
     icon: Wand2,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
-      { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
-      { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
-      { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'] },
+      { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
+      { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
+      { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
     ]
   },
    {
     label: 'Presentaciones',
     icon: Presentation,
-    roles: ['ADMINISTRADOR'],
     href: '/presentacion'
   },
   {
     label: 'Administración',
     icon: Settings,
-    roles: ['ADMINISTRADOR'],
     subItems: [
-        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users, roles: ['ADMINISTRADOR'] },
-        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard, roles: ['ADMINISTRADOR'] },
-        { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase, roles: ['ADMINISTRADOR'] },
+        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
+        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
+        { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase },
     ]
   }
 ];
@@ -320,14 +310,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </SidebarMenuButton>
                     <SidebarMenuSubItem>
                         {item.subItems.map((sub, subIndex) => (
-                           <SidebarMenuItem key={subIndex}>
-                                <Link href={sub.href} passHref>
-                                    <SidebarMenuSubButton isActive={pathname === sub.href}>
-                                        <sub.icon />
-                                        <span>{sub.label}</span>
-                                    </SidebarMenuSubButton>
-                                </Link>
-                           </SidebarMenuItem>
+                           <Link href={sub.href} passHref key={subIndex} legacyBehavior>
+                                <SidebarMenuSubButton isActive={pathname === sub.href}>
+                                    <sub.icon />
+                                    <span>{sub.label}</span>
+                                </SidebarMenuSubButton>
+                            </Link>
                         ))}
                     </SidebarMenuSubItem>
                   </SidebarMenuSub>
