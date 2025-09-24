@@ -99,7 +99,7 @@ export default function GestionViaticosPage() {
                            {viaticos.map((viatico) => {
                                 const total = calculateTotal(viatico.items);
                                 return (
-                                   <Card key={viatico.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                   <Card key={viatico.id || viatico.consecutivo} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                                        <CardContent className="p-4 flex-grow space-y-3">
                                             <div className="flex justify-between items-start">
                                                 <p className="font-bold text-gray-800">{viatico.consecutivo}</p>
