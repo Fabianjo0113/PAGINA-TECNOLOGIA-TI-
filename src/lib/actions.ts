@@ -1173,13 +1173,15 @@ export async function findPersonalByEmail(email: string): Promise<PlantaPersonal
     const q = query(personalCollection, where('correo', '==', email.toLowerCase()), limit(1));
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
-        const data = querySnapshot.docs[0].data();
-        return {
-            ...data,
-            createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate().toISOString() : undefined,
-            fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate().toISOString() : undefined,
-            fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate().toISOString() : undefined,
-        } as PlantaPersonalData;
+        const docData = querySnapshot.docs[0].data();
+        // Convert Firestore Timestamps to serializable ISO strings
+        const serializableData = {
+            ...docData,
+            createdAt: docData.createdAt ? (docData.createdAt as Timestamp).toDate().toISOString() : undefined,
+            fechaContrato: docData.fechaContrato ? (docData.fechaContrato as Timestamp).toDate().toISOString() : undefined,
+            fechaVencimiento: docData.fechaVencimiento ? (docData.fechaVencimiento as Timestamp).toDate().toISOString() : undefined,
+        };
+        return serializableData as PlantaPersonalData;
     }
     return null;
 }
@@ -1980,7 +1982,7 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
         return { success: false, error: "Validation failed" };
     }
     
-    const docRef = doc(db, 'viaticos', id);
+    const docRef = doc(db, "viaticos", id);
     try {
         const payloadToUpdate = {
             ...validation.data,
@@ -2067,6 +2069,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
