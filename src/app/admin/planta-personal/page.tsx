@@ -1,0 +1,280 @@
+
+"use client";
+
+import { useEffect, useState, useMemo, useRef } from 'react';
+import { getPlantaPersonal, deletePlantaPersonal, importPlantaPersonal } from '@/lib/actions';
+import type { PlantaPersonalData } from '@/lib/schema';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useToast } from "@/hooks/use-toast";
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Input } from '@/components/ui/input';
+import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import Papa from 'papaparse';
+
+
+export default function PlantaPersonalPage() {
+  const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [itemToDelete, setItemToDelete] = useState<(PlantaPersonalData & { id: string }) | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+  
+  const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importFileName, setImportFileName] = useState("");
+
+  const fetchPersonal = async () => {
+    setLoading(true);
+    const data = await getPlantaPersonal();
+    setPersonal(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchPersonal();
+  }, []);
+  
+  const filteredPersonal = useMemo(() => {
+    if (!searchTerm) return personal;
+    const lowercasedFilter = searchTerm.toLowerCase();
+    return personal.filter(p =>
+      p.nombres?.toLowerCase().includes(lowercasedFilter) ||
+      p.apellidos?.toLowerCase().includes(lowercasedFilter) ||
+      p.identificacion?.toLowerCase().includes(lowercasedFilter) ||
+      p.cargo?.toLowerCase().includes(lowercasedFilter)
+    );
+  }, [personal, searchTerm]);
+
+  const handleDelete = async () => {
+    if (!itemToDelete) return;
+    setIsDeleting(true);
+    const result = await deletePlantaPersonal(itemToDelete.id!);
+    if (result.success) {
+      toast({ title: "Éxito", description: "El registro ha sido eliminado." });
+      await fetchPersonal();
+    } else {
+      toast({ title: "Error", description: result.error, variant: "destructive" });
+    }
+    setIsDeleting(false);
+    setItemToDelete(null);
+  };
+  
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(0);
+
+    Papa.parse<any>(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        if (results.errors.length) {
+          toast({ title: "Error de Importación", description: `Error al leer el archivo CSV: ${results.errors[0].message}`, variant: "destructive" });
+          setIsImporting(false);
+          return;
+        }
+
+        try {
+          setImportProgress(25);
+          const dataToImport: PlantaPersonalData[] = results.data.map(row => ({
+            identificacion: row.Identificacion || '',
+            nombres: row.Nombres || '',
+            apellidos: row.Apellidos || '',
+            tipoContrato: row['Tipo de Contrato Fijo'] || '',
+            fechaContrato: row['Fecha Contrato'] ? new Date(row['Fecha Contrato']) : undefined,
+            fechaVencimiento: row['Fecha Vencimiento'] ? new Date(row['Fecha Vencimiento']) : undefined,
+            descripcionCargo: row['Descripción Cargo'] || '',
+            cargo: row.Cargo || '',
+            centroCosto: row['Centro de Costo'] || '',
+            nombreCentroCosto: row['Nombre Centro Costo'] || '',
+            correo: row.Correo || '',
+          }));
+          
+          setImportProgress(50);
+          const result = await importPlantaPersonal(dataToImport);
+          setImportProgress(100);
+
+          if (result.success) {
+            toast({
+              title: "Importación Completa",
+              description: `${result.count} registros han sido importados exitosamente.`,
+            });
+            await fetchPersonal();
+          } else {
+            throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
+          }
+
+        } catch (error: any) {
+          toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+        } finally {
+          setTimeout(() => setIsImporting(false), 1000);
+        }
+      },
+      error: (error: Error) => {
+        toast({ title: "Error al leer el archivo", description: error.message, variant: "destructive" });
+        setIsImporting(false);
+      }
+    });
+
+    if (event.target) event.target.value = '';
+  };
+
+
+  return (
+    <>
+    <div className="w-full space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+            <h1 className="text-2xl md:text-3xl font-bold">Planta de Personal</h1>
+            <p className="text-muted-foreground">Gestiona la información de los empleados.</p>
+        </div>
+        <div className="flex items-center gap-2">
+            <Button asChild>
+                <Link href="/admin/planta-personal/new">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Empleado
+                </Link>
+            </Button>
+             <Button variant="outline" onClick={handleImportClick}>
+              <FileUp className="mr-2 h-4 w-4" /> Importar
+            </Button>
+             <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
+              accept=".csv"
+            />
+            <Button variant="outline">
+                <FileDown className="mr-2 h-4 w-4" /> Exportar
+            </Button>
+        </div>
+      </div>
+      <Card>
+        <CardHeader>
+           <Input
+            placeholder="Buscar por nombre, identificación o cargo..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Identificación</TableHead>
+                <TableHead>Nombre Completo</TableHead>
+                <TableHead>Cargo</TableHead>
+                <TableHead>Tipo Contrato</TableHead>
+                <TableHead>Fecha Vencimiento</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}><TableCell colSpan={6}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                ))
+              ) : filteredPersonal.length > 0 ? (
+                filteredPersonal.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">{p.identificacion}</TableCell>
+                    <TableCell>{p.nombres} {p.apellidos}</TableCell>
+                    <TableCell>{p.cargo}</TableCell>
+                    <TableCell>{p.tipoContrato}</TableCell>
+                    <TableCell>{p.fechaVencimiento ? format(new Date(p.fechaVencimiento), "dd/MM/yyyy") : 'N/A'}</TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                             <Link href={`/admin/planta-personal/${p.id}/edit`}>
+                                <Pencil className="mr-2 h-4 w-4" /> Editar
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setItemToDelete(p)}>
+                             <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
+                    No hay personal registrado.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+      
+      <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro de eliminar este registro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. Esto eliminará permanentemente a <strong>{itemToDelete?.nombres} {itemToDelete?.apellidos}</strong>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
+              {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={isImporting} onOpenChange={setIsImporting}>
+          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
+              <DialogHeader>
+                  <DialogTitle>Importando Personal</DialogTitle>
+                  <DialogDescription>
+                      Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2 py-4">
+                  <Progress value={importProgress} className="w-full" />
+                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+              </div>
+          </DialogContent>
+      </Dialog>
+    </div>
+    </>
+  );
+}

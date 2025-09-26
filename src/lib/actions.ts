@@ -18,7 +18,7 @@ import { createEvents } from 'ics';
 export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
   try {
     const personalCollection = collection(db, 'plantaPersonal');
-    const q = query(personalCollection, orderBy('createdAt', 'desc'));
+    const q = query(personalCollection, orderBy('nombres', 'asc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
@@ -26,8 +26,8 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
         id: doc.id,
         ...data,
         createdAt: (data.createdAt as Timestamp)?.toDate(),
-        fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
-        fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+        fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate() : undefined,
+        fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate() : undefined,
       } as PlantaPersonalData & { id: string };
     });
   } catch (error) {
@@ -35,6 +35,38 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
     return [];
   }
 }
+
+export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; count?: number }> {
+    const batch = writeBatch(db);
+    let count = 0;
+
+    data.forEach(item => {
+        const validation = PlantaPersonalSchema.safeParse(item);
+        if (validation.success) {
+            const docRef = doc(collection(db, 'plantaPersonal'));
+            const payload = {
+                ...validation.data,
+                createdAt: Timestamp.now(),
+                fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+                fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+            };
+            batch.set(docRef, payload);
+            count++;
+        } else {
+            console.warn("Skipping invalid personal data during import:", validation.error);
+        }
+    });
+
+    try {
+        await batch.commit();
+        revalidatePath('/admin/planta-personal');
+        return { success: true, count };
+    } catch (error: any) {
+        console.error("Error saving personal data batch:", error);
+        return { success: false, error: error.message };
+    }
+}
+
 
 export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonalData & { id: string }) | null> {
     if (!id) return null;
@@ -47,8 +79,8 @@ export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonal
                 id: docSnap.id,
                 ...data,
                 createdAt: (data.createdAt as Timestamp)?.toDate(),
-                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
-                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+                fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate() : undefined,
+                fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate() : undefined,
             } as PlantaPersonalData & { id: string };
         }
         return null;
