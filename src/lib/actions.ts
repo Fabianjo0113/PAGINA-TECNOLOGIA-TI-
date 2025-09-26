@@ -37,7 +37,7 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
 }
 
 export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; count?: number }> {
-    const BATCH_SIZE = 500; // Firestore write batch limit
+    const BATCH_SIZE = 400; // Firestore write batch has a limit of 500 operations. Keep it under to be safe.
     let count = 0;
 
     try {
@@ -45,22 +45,37 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
             const batch = writeBatch(db);
             const chunk = data.slice(i, i + BATCH_SIZE);
 
-            chunk.forEach(item => {
+            for (const item of chunk) {
                 const validation = PlantaPersonalSchema.safeParse(item);
                 if (validation.success) {
-                    const docRef = doc(collection(db, 'plantaPersonal'));
+                    const validatedItem = validation.data;
+                    const personalCollectionRef = collection(db, 'plantaPersonal');
+                    
+                    // Query to check if a document with this 'identificacion' already exists
+                    const q = query(personalCollectionRef, where("identificacion", "==", validatedItem.identificacion), limit(1));
+                    const querySnapshot = await getDocs(q);
+
                     const payload = {
-                        ...validation.data,
+                        ...validatedItem,
                         createdAt: Timestamp.now(),
-                        fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-                        fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+                        fechaContrato: validatedItem.fechaContrato ? Timestamp.fromDate(new Date(validatedItem.fechaContrato)) : null,
+                        fechaVencimiento: validatedItem.fechaVencimiento ? Timestamp.fromDate(new Date(validatedItem.fechaVencimiento)) : null,
                     };
-                    batch.set(docRef, payload);
+
+                    if (querySnapshot.empty) {
+                        // If it doesn't exist, create a new document
+                        const docRef = doc(personalCollectionRef);
+                        batch.set(docRef, payload);
+                    } else {
+                        // If it exists, update the existing document
+                        const existingDocRef = querySnapshot.docs[0].ref;
+                        batch.update(existingDocRef, payload);
+                    }
                     count++;
                 } else {
                     console.warn("Skipping invalid personal data during import:", validation.error);
                 }
-            });
+            }
             
             await batch.commit();
         }
