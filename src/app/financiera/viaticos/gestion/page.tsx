@@ -2,8 +2,8 @@
 
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { getPendingViaticos, updateViaticoStatus } from '@/lib/actions';
+import React, { useEffect, useMemo, useState } from 'react';
+import { getPendingViaticos, updateViaticoStatus, getUserProfile } from '@/lib/actions';
 import type { ViaticosData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,8 @@ import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ViaticoStatusActions } from '@/components/viatico-status-actions';
 import { ViaticosPreview } from '@/components/viaticos-preview';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -47,21 +49,42 @@ const calculateTotal = (items: ViaticosData['items']) => {
 };
 
 export default function GestionViaticosPage() {
-    const [viaticos, setViaticos] = useState<(ViaticosData & { id: string })[]>([]);
+    const [allViaticos, setAllViaticos] = useState<(ViaticosData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedViatico, setSelectedViatico] = useState<(ViaticosData & { id: string }) | null>(null);
     const [isManagementDialogOpen, setIsManagementDialogOpen] = useState(false);
+    const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+    const [userRole, setUserRole] = useState<string | null>(null);
 
-    const fetchViaticos = async () => {
+    const fetchViaticosAndProfile = async (user: FirebaseUser) => {
         setLoading(true);
-        const data = await getPendingViaticos();
-        setViaticos(data);
+        const [data, profile] = await Promise.all([
+            getPendingViaticos(),
+            getUserProfile(user.uid)
+        ]);
+        setAllViaticos(data);
+        setUserRole(profile?.cargo || '');
         setLoading(false);
     }
 
     useEffect(() => {
-        fetchViaticos();
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            if (user) {
+                setCurrentUser(user);
+                fetchViaticosAndProfile(user);
+            } else {
+                setLoading(false);
+            }
+        });
+        return () => unsubscribe();
     }, []);
+
+    const viaticos = useMemo(() => {
+        if (userRole === 'COORDINADOR DE SOPORTE') {
+            return allViaticos.filter(v => v.cargo === 'AUXILIAR DE SERVICIO TI');
+        }
+        return allViaticos;
+    }, [allViaticos, userRole]);
 
     const handleOpenManagementDialog = (viatico: ViaticosData & { id: string }) => {
         setSelectedViatico(viatico);
@@ -69,7 +92,9 @@ export default function GestionViaticosPage() {
     };
 
     const handleActionSuccess = () => {
-        fetchViaticos();
+        if(currentUser) {
+            fetchViaticosAndProfile(currentUser);
+        }
         setIsManagementDialogOpen(false);
         setSelectedViatico(null);
     };
