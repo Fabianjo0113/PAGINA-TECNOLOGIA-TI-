@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -19,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { lideresDeProceso, nomenclatureData } from '@/lib/viaticos-data';
 import { regions } from '@/lib/regional-data';
+import { dependenciaOptions } from '@/lib/options';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -32,13 +32,6 @@ const regionOptions = regions
   );
 
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
-
-const dependenciaOptions = [
-    "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera", "Gerencia General",
-    "Gerencia Mercadeo", "Gerencia Gestion del Riesgo", "Gerencia Redes Integrales",
-    "Interoperabilidad", "Direccion de acceso a los servicios", "Gerencia TI"
-].map(item => ({ value: item, label: item }));
-
 
 export default function PerfilPage() {
   const [user, setUser] = useState<User | null>(null);

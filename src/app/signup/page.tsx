@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { dependenciaOptions } from '@/lib/options';
 
 const signupSchema = z.object({
   firstName: z.string().min(1, { message: "El nombre es requerido." }),
@@ -175,9 +177,18 @@ export default function SignupPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Dependencia (Opcional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ej: GERENCIA DE TI" {...field} />
-                      </FormControl>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Ej: GERENCIA DE TI" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {dependenciaOptions.map(option => (
+                            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}

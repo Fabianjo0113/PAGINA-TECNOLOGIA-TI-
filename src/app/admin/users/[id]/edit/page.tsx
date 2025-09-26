@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -20,6 +19,7 @@ import EditUserProfileLoading from './loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
+import { dependenciaOptions } from '@/lib/options';
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -35,12 +35,6 @@ const regionOptions = regions
   );
   
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
-
-const dependenciaOptions = [
-    "Gerencia Regional", "Gerencia Exp Fidelizacion Cliente", "Gerencia Financiera", "Gerencia General",
-    "Gerencia Mercadeo", "Gerencia Gestion del Riesgo", "Gerencia Redes Integrales",
-    "Interoperabilidad", "Direccion de acceso a los servicios", "Gerencia TI"
-].map(item => ({ value: item, label: item }));
 
 export default function EditUserProfilePage() {
     const params = useParams<{ id: string }>();
