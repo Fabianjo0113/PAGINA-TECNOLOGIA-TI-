@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -32,6 +33,8 @@ import { Badge } from './ui/badge';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { dependenciaOptions } from '@/lib/options';
+import { getPlantaPersonal } from '@/lib/actions';
+import type { PlantaPersonalData } from '@/lib/schema';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -58,6 +61,7 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
+    const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
 
     // Form state
     const [firstName, setFirstName] = useState('');
@@ -93,6 +97,14 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
     };
 
     useEffect(() => {
+        async function fetchPlantaData() {
+            const personal = await getPlantaPersonal();
+            setPlantaPersonal(personal);
+        }
+        fetchPlantaData();
+    }, []);
+
+    useEffect(() => {
         const currentUser = auth.currentUser;
         const currentUserIsAdmin = currentUser?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
         setIsAdmin(currentUserIsAdmin);
@@ -114,12 +126,15 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
 
     useEffect(() => {
         if (nombreSuperior) {
-            const lider = lideresDeProceso.find(l => l.nombre === nombreSuperior);
-            setCargoSuperior(lider ? lider.cargo : '');
+            const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}` === nombreSuperior);
+            if (superior) {
+                setCargoSuperior(superior.cargo || '');
+            }
         } else {
             setCargoSuperior('');
         }
-    }, [nombreSuperior]);
+    }, [nombreSuperior, plantaPersonal]);
+
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -187,6 +202,11 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
         return format(date, "dd 'de' MMMM, yyyy", { locale: es });
     };
 
+    const superiorOptions = plantaPersonal.map(p => ({
+        value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+        label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+    }));
+
     return (
         <Dialog open={isClientOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-3xl">
@@ -231,13 +251,20 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
                                     </div>
                                     <div className="space-y-2">
                                        <Label htmlFor="dependencia">Dependencia</Label>
-                                       <Select value={dependencia} onValueChange={setDependencia}><SelectTrigger id="dependencia"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{dependenciaOptions.map(o => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}</SelectContent></Select>
+                                       <Input id="dependencia" value={dependencia} readOnly className="bg-muted" />
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                                        <Select value={nombreSuperior} onValueChange={setNombreSuperior}><SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{lideresDeProceso.map(l => (<SelectItem key={l.nombre} value={l.nombre}>{l.nombre}</SelectItem>))}</SelectContent></Select>
+                                        <Select value={nombreSuperior} onValueChange={setNombreSuperior}>
+                                            <SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
+                                            <SelectContent>
+                                                 {superiorOptions.map(option => (
+                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                      <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                                 </div>

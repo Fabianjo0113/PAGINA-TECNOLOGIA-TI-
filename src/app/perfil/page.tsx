@@ -21,7 +21,8 @@ import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
-import { findPersonalByEmail } from '@/lib/actions';
+import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
+import type { PlantaPersonalData } from '@/lib/schema';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -42,6 +43,7 @@ export default function PerfilPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [plantaPersonal, setPlantaPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
 
   // State for form fields
   const [firstName, setFirstName] = useState('');
@@ -76,6 +78,15 @@ export default function PerfilPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    async function fetchPlantaData() {
+        const personal = await getPlantaPersonal();
+        setPlantaPersonal(personal);
+    }
+    fetchPlantaData();
+  }, []);
+
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -144,15 +155,15 @@ export default function PerfilPage() {
   
   useEffect(() => {
     if (nombreSuperior) {
-        const lider = lideresDeProceso.find(l => l.nombre === nombreSuperior);
-        if (lider) {
-          setCargoSuperior(lider.cargo);
-          setDependencia(lider.area);
+        const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}` === nombreSuperior);
+        if (superior) {
+          setCargoSuperior(superior.cargo || '');
         }
     } else {
         setCargoSuperior('');
     }
-  }, [nombreSuperior]);
+  }, [nombreSuperior, plantaPersonal]);
+
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -255,6 +266,12 @@ export default function PerfilPage() {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
 
+  const superiorOptions = plantaPersonal.map(p => ({
+    value: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+    label: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+  }));
+
+
   return (
     <div className="flex justify-center items-start pt-8">
       <Card className="w-full max-w-2xl">
@@ -345,13 +362,13 @@ export default function PerfilPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                        <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
+                         <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
                             <SelectTrigger id="nombreSuperior">
-                                <SelectValue placeholder="Seleccionar superior" />
+                                <SelectValue placeholder="Seleccionar..." />
                             </SelectTrigger>
                             <SelectContent>
-                                {lideresDeProceso.map(lider => (
-                                    <SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre}</SelectItem>
+                                {superiorOptions.map(option => (
+                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
