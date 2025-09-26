@@ -147,6 +147,16 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIs
     };
 
     const getDisplayName = () => `${firstName || user.firstName} ${lastName || user.lastName}`.trim();
+    
+    const formatDate = (dateValue: any) => {
+      if (!dateValue) return 'N/A';
+      // It can be a Date object from previous state, or a Firestore-like object from props
+      const date = dateValue.seconds ? new Date(dateValue.seconds * 1000) : new Date(dateValue);
+      if (isNaN(date.getTime())) {
+          return 'Fecha inválida';
+      }
+      return format(date, "dd 'de' MMMM, yyyy", { locale: es });
+    };
 
     if (loading) {
         return <div className="p-6"><Skeleton className="h-96 w-full" /></div>;
@@ -155,6 +165,10 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIs
     if (isEditing) {
       return (
           <form onSubmit={handleSaveChanges}>
+             <DialogHeader>
+                <DialogTitle>Editar Perfil</DialogTitle>
+                <DialogDescription>Modifica la información del usuario.</DialogDescription>
+             </DialogHeader>
             <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
                 <div className="flex items-center space-x-4">
                    <div className="relative group">
@@ -215,12 +229,18 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIs
 
     return (
         <>
+             <DialogHeader>
+                <DialogTitle>Detalles del Usuario</DialogTitle>
+                <DialogDescription>
+                    Información de {user.displayName || 'Usuario'}.
+                </DialogDescription>
+            </DialogHeader>
             <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                 <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                 <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                 <div className="flex items-center gap-3"><Building className="h-5 w-5 text-muted-foreground" /><span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                 <div className="flex items-center gap-3"><Briefcase className="h-5 w-5 text-muted-foreground" /><span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                <div className="flex items-center gap-3 col-span-2"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {user.createdAt ? format(new Date(user.createdAt.seconds * 1000), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</span></div>
+                <div className="flex items-center gap-3 col-span-2"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {formatDate(user.createdAt)}</span></div>
             </div>
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsEditing(true)}>
@@ -255,19 +275,10 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
     return (
         <Dialog open={isClientOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-3xl">
-                <DialogHeader>
-                    <DialogTitle>{isEditing ? 'Editar Perfil' : 'Detalles del Usuario'}</DialogTitle>
-                    <DialogDescription>
-                        {isEditing 
-                            ? 'Modifica la información del usuario.' 
-                            : `Información de ${user.displayName || 'Usuario'}.`
-                        }
-                    </DialogDescription>
-                </DialogHeader>
                 <ProfileDialogContent 
                     user={user} 
                     onClose={onClose} 
-                    onUpdateSuccess={() => { onClose(); setIsEditing(false); }} 
+                    onUpdateSuccess={() => { onClose(); }} 
                     isEditing={isEditing}
                     setIsEditing={setIsEditing}
                 />
