@@ -50,10 +50,9 @@ const regionOptions = regions
   
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
-function ProfileDialogContent({ user, onClose, onUpdateSuccess }: { user: any; onClose: () => void; onUpdateSuccess: () => void; }) {
+function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIsEditing }: { user: any; onClose: () => void; onUpdateSuccess: () => void; isEditing: boolean, setIsEditing: (isEditing: boolean) => void; }) {
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
-    const [isEditing, setIsEditing] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
 
     // Form state
@@ -156,12 +155,6 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess }: { user: any; o
     if (isEditing) {
       return (
           <form onSubmit={handleSaveChanges}>
-            <DialogHeader>
-              <DialogTitle>Editar Perfil</DialogTitle>
-              <DialogDescription>
-                Modifica la información del usuario. Haz clic en guardar cuando hayas terminado.
-              </DialogDescription>
-            </DialogHeader>
             <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
                 <div className="flex items-center space-x-4">
                    <div className="relative group">
@@ -222,19 +215,6 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess }: { user: any; o
 
     return (
         <>
-            <DialogHeader>
-              <div className="flex items-start gap-4">
-                  <Avatar className="h-16 w-16 border">
-                      <AvatarImage src={user.photoURL ?? undefined} />
-                      <AvatarFallback className="text-xl">{getInitials(user.displayName)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                      <DialogTitle className="text-2xl">{user.displayName || 'Usuario sin nombre'}</DialogTitle>
-                      <DialogDescription>{user.email}</DialogDescription>
-                      {user.cargo && <Badge variant="secondary" className="mt-2">{user.cargo}</Badge>}
-                  </div>
-              </div>
-            </DialogHeader>
             <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                 <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                 <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
@@ -256,9 +236,13 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess }: { user: any; o
 
 export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: boolean; onClose: () => void }) {
     const [isClientOpen, setIsClientOpen] = useState(isOpen);
+    const [isEditing, setIsEditing] = useState(false);
 
     useEffect(() => {
       setIsClientOpen(isOpen);
+      if (!isOpen) {
+        setIsEditing(false); // Reset edit state when dialog is closed
+      }
     }, [isOpen]);
 
     const handleOpenChange = (open: boolean) => {
@@ -271,7 +255,22 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
     return (
         <Dialog open={isClientOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-3xl">
-                <ProfileDialogContent user={user} onClose={onClose} onUpdateSuccess={onClose} />
+                <DialogHeader>
+                    <DialogTitle>{isEditing ? 'Editar Perfil' : 'Detalles del Usuario'}</DialogTitle>
+                    <DialogDescription>
+                        {isEditing 
+                            ? 'Modifica la información del usuario.' 
+                            : `Información de ${user.displayName || 'Usuario'}.`
+                        }
+                    </DialogDescription>
+                </DialogHeader>
+                <ProfileDialogContent 
+                    user={user} 
+                    onClose={onClose} 
+                    onUpdateSuccess={() => { onClose(); setIsEditing(false); }} 
+                    isEditing={isEditing}
+                    setIsEditing={setIsEditing}
+                />
             </DialogContent>
         </Dialog>
     );
