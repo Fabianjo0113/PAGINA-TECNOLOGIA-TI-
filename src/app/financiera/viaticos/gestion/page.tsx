@@ -86,6 +86,7 @@ export default function GestionViaticosPage() {
         return allViaticos;
     }, [allViaticos, userRole]);
 
+
     const handleOpenManagementDialog = (viatico: ViaticosData & { id: string }) => {
         setSelectedViatico(viatico);
         setIsManagementDialogOpen(true);
