@@ -149,7 +149,8 @@ export const nomenclatureData = [
     { item: 123, cargo: "SECRETARIO(A) AUX GESTION ADMINISTRATIVA", nom: "SEC-GAD" },
     { item: 124, cargo: "SECRETARIO(A) AUX GESTION HUMANA", nom: "SEC-GTH" },
     { item: 125, cargo: "SECRETARIO(A) AUXILIAR GESTION DEL RIESG", nom: "SEC-RIA" },
-    { item: 126, cargo: "SECRETARIO(A) AUXILIAR - JURIDICA", nom: "SEC-JUR" }
+    { item: 126, cargo: "SECRETARIO(A) AUXILIAR - JURIDICA", nom: "SEC-JUR" },
+    { item: 127, cargo: "COORDINADOR DE INFRAESTRUCTURA Y OPERACIONES", nom: "COR-INF" }
 ];
 
 export const regionalData = [
@@ -402,7 +403,7 @@ export const alimentacionData = [
 ];
 
 export type CityKey = 'cartagena' | 'barranquilla' | 'santaMarta' | 'monteria' | 'sincelejo' | 'elCarmen' | 'magangue';
-export type RateTuple = [number | undefined, number | undefined, number | undefined]; // [pernoctado, sinPernoctar, transporte]
+export type RateTuple = [number | undefined, number | undefined, number | undefined]; // [pernoctado, sinPernotar, transporte]
 
 const cityMap: { [key: string]: CityKey } = {
     CARTAGENA: 'cartagena',
@@ -487,6 +488,7 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
+
 
 
 
