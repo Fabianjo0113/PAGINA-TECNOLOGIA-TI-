@@ -17,7 +17,8 @@ import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
 import PerfilLoading from './loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { lideresDeProceso, nomenclatureData } from '@/lib/viaticos-data';
+import { lideresDeProceso } from '@/lib/viaticos-data';
+import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
 import { findPersonalByEmail } from '@/lib/actions';
@@ -89,7 +90,7 @@ export default function PerfilPage() {
         let profileData = {
             phoneNumber: personalData?.celular || currentUser.phoneNumber || '',
             cargo: personalData?.cargo || '',
-            regional: personalData?.regional || '',
+            regional: '', // This will be set from user profile doc if exists
             location: personalData?.ciudad || '',
             firstName: personalData?.nombres || '',
             lastName: personalData?.apellidos || '',
@@ -144,11 +145,14 @@ export default function PerfilPage() {
   useEffect(() => {
     if (nombreSuperior) {
         const lider = lideresDeProceso.find(l => l.nombre === nombreSuperior);
-        setCargoSuperior(lider ? lider.cargo : '');
+        if (lider) {
+          setCargoSuperior(lider.cargo);
+          setDependencia(lider.area);
+        }
     } else {
         setCargoSuperior('');
     }
-}, [nombreSuperior]);
+  }, [nombreSuperior]);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -187,7 +191,7 @@ export default function PerfilPage() {
         photoURL: photoURL || '',
         phoneNumber,
         location,
-        cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI',
+        cargo: isAdmin ? cargo : (initialData.cargo || 'AUXILIAR DE SERVICIO TI'),
         regional,
         documentoIdentidad,
         dependencia,
@@ -334,11 +338,8 @@ export default function PerfilPage() {
                         )}
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="dependencia">Dependencia</Label>
-                        <Select value={dependencia} onValueChange={setDependencia} disabled={!isEditing}>
-                            <SelectTrigger id="dependencia"><SelectValue placeholder="Seleccionar dependencia..." /></SelectTrigger>
-                            <SelectContent>{dependenciaOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent>
-                        </Select>
+                       <Label htmlFor="dependencia">Dependencia</Label>
+                       <Input id="dependencia" value={dependencia} readOnly disabled className="bg-muted" />
                     </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -350,7 +351,7 @@ export default function PerfilPage() {
                             </SelectTrigger>
                             <SelectContent>
                                 {lideresDeProceso.map(lider => (
-                                    <SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre} - ({lider.area})</SelectItem>
+                                    <SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>

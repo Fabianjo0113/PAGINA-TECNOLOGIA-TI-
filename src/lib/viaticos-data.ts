@@ -402,7 +402,7 @@ export const alimentacionData = [
 ];
 
 export type CityKey = 'cartagena' | 'barranquilla' | 'santaMarta' | 'monteria' | 'sincelejo' | 'elCarmen' | 'magangue';
-export type RateTuple = [number | undefined, number | undefined, number | undefined]; // [pernoctado, sinPernoctar, transporte]
+export type RateTuple = [number | undefined, number | undefined, number | undefined]; // [pernoctado, sinPernotar, transporte]
 
 const cityMap: { [key: string]: CityKey } = {
     CARTAGENA: 'cartagena',
@@ -487,6 +487,7 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
+
 
 
 

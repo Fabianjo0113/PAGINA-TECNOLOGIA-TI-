@@ -9,5 +9,8 @@ export const dependenciaOptions = [
     { value: "Gerencia Redes Integrales", label: "Gerencia Redes Integrales" },
     { value: "Interoperabilidad", label: "Interoperabilidad" },
     { value: "Direccion de acceso a los servicios", label: "Direccion de acceso a los servicios" },
-    { value: "Gerencia TI", label: "Gerencia TI" }
+    { value: "GERENCIA DE TI", label: "Gerencia TI" },
+    { value: "ADMINISTRATIVA", label: "Administrativa" },
+    { value: "SERVICIOS", label: "Servicios" },
+    { value: "OPERACIONES", label: "Operaciones" }
 ];

@@ -44,12 +44,10 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
     try {
         const personalCollectionRef = collection(db, 'personnel');
         
-        // Fetch all existing documents to create a map of 'identificacion' to doc ID
         const existingDocsSnapshot = await getDocs(personalCollectionRef);
         const existingDataMap = new Map<string, string>();
         existingDocsSnapshot.forEach(doc => {
             const docData = doc.data();
-            // Ensure identificacion is a non-empty string before adding to map
             if (typeof docData.identificacion === 'string' && docData.identificacion.trim() !== '') {
                 existingDataMap.set(docData.identificacion.trim(), doc.id);
             }
@@ -80,12 +78,10 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                     const existingDocId = existingDataMap.get(identificacion);
 
                     if (existingDocId) {
-                        // If document exists, update it
                         const docRef = doc(personalCollectionRef, existingDocId);
                         batch.update(docRef, payload);
                         updatedCount++;
                     } else {
-                        // If document does not exist, create a new one
                         const docRef = doc(personalCollectionRef);
                         batch.set(docRef, payload);
                         createdCount++;
@@ -2069,3 +2065,4 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
