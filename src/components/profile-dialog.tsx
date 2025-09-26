@@ -167,8 +167,15 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
 
     const formatDate = (dateValue: any) => {
         if (!dateValue) return 'N/A';
-        const date = dateValue.seconds ? new Date(dateValue.seconds * 1000) : new Date(dateValue);
+        const date = new Date(dateValue);
         if (isNaN(date.getTime())) {
+            // If it's a Firestore timestamp, it might be an object { seconds, nanoseconds }
+             if (dateValue && typeof dateValue.seconds === 'number') {
+                const firestoreDate = new Date(dateValue.seconds * 1000);
+                if (!isNaN(firestoreDate.getTime())) {
+                    return format(firestoreDate, "dd 'de' MMMM, yyyy", { locale: es });
+                }
+            }
             return 'Fecha inválida';
         }
         return format(date, "dd 'de' MMMM, yyyy", { locale: es });
@@ -177,8 +184,8 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
     return (
         <Dialog open={isClientOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-3xl">
-                <DialogHeader>
-                    <DialogTitle>{isEditing ? 'Editar Perfil' : `Detalles de ${user.displayName || 'Usuario'}`}</DialogTitle>
+                 <DialogHeader>
+                    <DialogTitle>{isEditing ? 'Editar Perfil' : 'Detalles del Usuario'}</DialogTitle>
                     <DialogDescription>
                         {isEditing ? 'Modifica la información del usuario.' : `Información de ${user.email}`}
                     </DialogDescription>
@@ -245,7 +252,7 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
                     </form>
                 ) : (
                     <>
-                        <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                         <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                             <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                             <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                             <div className="flex items-center gap-3"><Building className="h-5 w-5 text-muted-foreground" /><span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
@@ -266,3 +273,5 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
         </Dialog>
     );
 }
+
+    
