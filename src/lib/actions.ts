@@ -1908,6 +1908,7 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
           fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
           fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
         })),
+        cargo: data.cargo || null, // Explicitly include cargo
       } as ViaticosData & { id: string };
     });
     // Sort manually after fetching
@@ -2066,5 +2067,6 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
