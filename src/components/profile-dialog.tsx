@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -16,18 +15,22 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
+import { Loader2, Save, Camera, Pencil, X, User as UserIcon, Mail, Phone, MapPin, Building, Briefcase, Calendar } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { lideresDeProceso } from '@/lib/viaticos-data';
+import { lideresDeProceso, nomenclatureData } from '@/lib/viaticos-data';
 import { regions } from '@/lib/regional-data';
 import { Combobox } from './ui/combobox';
+import { Badge } from './ui/badge';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { dependenciaOptions } from '@/lib/options';
+
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -43,14 +46,16 @@ const regionOptions = regions
       ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
       : [{ value: region.name.toUpperCase(), label: region.name }]
   );
+  
+const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
-function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void }) {
-    const [user, setUser] = useState<User | null>(null);
+function ProfileDialogContent({ user, onClose, onUpdateSuccess }: { user: any; onClose: () => void; onUpdateSuccess: () => void; }) {
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
 
+    // Form state
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [cargo, setCargo] = useState('');
@@ -62,11 +67,7 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
     const [nombreSuperior, setNombreSuperior] = useState('');
     const [cargoSuperior, setCargoSuperior] = useState('');
     
-    const [initialData, setInitialData] = useState({
-        firstName: '', lastName: '', cargo: '', regional: '', phoneNumber: '', location: '', photoURL: null as string | null,
-        documentoIdentidad: '', dependencia: '', nombreSuperior: '', cargoSuperior: '',
-    });
-
+    // State for photo
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -74,48 +75,24 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
     const { toast } = useToast();
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-            if (currentUser) {
-                setUser(currentUser);
-                const currentUserIsAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-                setIsAdmin(currentUserIsAdmin);
+        const currentUser = auth.currentUser;
+        const currentUserIsAdmin = currentUser?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        setIsAdmin(currentUserIsAdmin);
 
-                setImagePreview(currentUser.photoURL);
-                
-                try {
-                    const userDocRef = doc(db, 'users', currentUser.uid);
-                    const userDocSnap = await getDoc(userDocRef);
-                    let profileData = {
-                        phoneNumber: currentUser.phoneNumber || '', cargo: '', regional: '', location: '', firstName: '',
-                        lastName: '', documentoIdentidad: '', dependencia: '', nombreSuperior: '', cargoSuperior: '',
-                    };
-                    if (userDocSnap.exists()) {
-                        const userData = userDocSnap.data();
-                        profileData = { ...profileData, ...userData };
-                    }
-                    if (!currentUserIsAdmin) {
-                        profileData.cargo = 'AUXILIAR DE SERVICIO TI';
-                    }
-                    
-                    setFirstName(profileData.firstName);
-                    setLastName(profileData.lastName);
-                    setPhoneNumber(profileData.phoneNumber);
-                    setCargo(profileData.cargo);
-                    setRegional(profileData.regional);
-                    setLocation(profileData.location);
-                    setDocumentoIdentidad(profileData.documentoIdentidad);
-                    setDependencia(profileData.dependencia);
-                    setNombreSuperior(profileData.nombreSuperior);
-                    setCargoSuperior(profileData.cargoSuperior);
-                    setInitialData({ ...profileData, photoURL: currentUser.photoURL });
-                } catch (error) {
-                    console.error("Error fetching user profile data:", error);
-                }
-            }
-            setLoading(false);
-        });
-        return () => unsubscribe();
-    }, []);
+        setImagePreview(user.photoURL);
+        setFirstName(user.firstName || '');
+        setLastName(user.lastName || '');
+        setPhoneNumber(user.phoneNumber || '');
+        setCargo(user.cargo || (currentUserIsAdmin ? '' : 'AUXILIAR DE SERVICIO TI'));
+        setRegional(user.regional || '');
+        setLocation(user.location || '');
+        setDocumentoIdentidad(user.documentoIdentidad || '');
+        setDependencia(user.dependencia || '');
+        setNombreSuperior(user.nombreSuperior || '');
+        setCargoSuperior(user.cargoSuperior || '');
+        
+        setLoading(false);
+    }, [user]);
 
     useEffect(() => {
         if (nombreSuperior) {
@@ -136,29 +113,31 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
     
     const handleSaveChanges = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!user) return;
         setIsSaving(true);
         try {
             let photoURL = user.photoURL;
             if (imageFile) {
                 toast({ title: "Subiendo imagen..." });
-                const storageRef = ref(storage, `profile-pictures/${user.uid}/${imageFile.name}`);
+                const storageRef = ref(storage, `profile-pictures/${user.id}/${imageFile.name}`);
                 await uploadBytes(storageRef, imageFile);
                 photoURL = await getDownloadURL(storageRef);
             }
             const newDisplayName = `${firstName} ${lastName}`.trim();
-            await updateProfile(user, { displayName: newDisplayName, photoURL: photoURL });
-            const userDocRef = doc(db, "users", user.uid);
+            if (auth.currentUser && auth.currentUser.uid === user.id) {
+                await updateProfile(auth.currentUser, { displayName: newDisplayName, photoURL });
+            }
+            
+            const userDocRef = doc(db, "users", user.id);
             const dataToSave = {
                 firstName, lastName, displayName: newDisplayName, photoURL: photoURL || '', phoneNumber, location,
-                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior,
+                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
-            toast({ title: "Perfil Actualizado", description: "Tus datos han sido actualizados." });
-            setInitialData({ ...dataToSave, photoURL: photoURL });
+            
+            toast({ title: "Perfil Actualizado", description: "Los datos del usuario han sido actualizados." });
             setIsEditing(false);
             setImageFile(null);
-            setUser(auth.currentUser);
+            onUpdateSuccess(); 
         } catch (error: any) {
             console.error("Error updating profile: ", error);
             toast({ title: "Error", description: `No se pudo actualizar el perfil. ${error.message}`, variant: "destructive" });
@@ -166,108 +145,126 @@ function ProfileDialogContent({ setOpen }: { setOpen: (open: boolean) => void })
             setIsSaving(false);
         }
     };
-    
-    const handleCancel = () => {
-        setFirstName(initialData.firstName);
-        setLastName(initialData.lastName);
-        setCargo(initialData.cargo);
-        setRegional(initialData.regional);
-        setPhoneNumber(initialData.phoneNumber);
-        setLocation(initialData.location);
-        setImagePreview(initialData.photoURL);
-        setDocumentoIdentidad(initialData.documentoIdentidad);
-        setDependencia(initialData.dependencia);
-        setNombreSuperior(initialData.nombreSuperior);
-        setCargoSuperior(initialData.cargoSuperior);
-        setImageFile(null);
-        setIsEditing(false);
-    };
+
+    const getDisplayName = () => `${firstName || user.firstName} ${lastName || user.lastName}`.trim();
 
     if (loading) {
-        return (
-            <div className="space-y-6 p-6">
-              <div className="flex items-center space-x-4"><Skeleton className="h-20 w-20 rounded-full" /><div className="space-y-2"><Skeleton className="h-6 w-48" /><Skeleton className="h-4 w-64" /></div></div>
-              <div className="space-y-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
-            </div>
-        );
+        return <div className="p-6"><Skeleton className="h-96 w-full" /></div>;
     }
-    
-    if (!user) return null;
-    const getDisplayName = () => `${firstName} ${lastName}`.trim();
 
-    return (
-        <form onSubmit={handleSaveChanges}>
-            <div className="space-y-6 py-6">
+    if (isEditing) {
+      return (
+          <form onSubmit={handleSaveChanges}>
+            <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
                 <div className="flex items-center space-x-4">
                    <div className="relative group">
                     <Avatar className="h-20 w-20"><AvatarImage src={imagePreview || undefined} alt={getDisplayName() || 'Avatar'} /><AvatarFallback>{getInitials(getDisplayName())}</AvatarFallback></Avatar>
-                    {isEditing && (
-                      <><button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer" aria-label="Cambiar foto de perfil"><Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" /></button><input type="file" ref={fileInputRef} onChange={handleImageChange} className="hidden" accept="image/png, image/jpeg" /></>
-                    )}
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer" aria-label="Cambiar foto de perfil"><Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" /></button>
+                    <input type="file" ref={fileInputRef} onChange={handleImageChange} className="hidden" accept="image/png, image/jpeg" />
                   </div>
                   <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
                 </div>
                 <div className="space-y-4">
                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                     <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} /></div>
-                     <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} /></div>
+                     <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
+                     <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/></div>
+                        <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
                         <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
                     </div>
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label htmlFor="cargo">Cargo</Label><Input id="cargo" value={cargo} onChange={(e) => setCargo(e.target.value)} placeholder="Tu cargo en la empresa" disabled={!isAdmin || !isEditing}/></div>
-                        <div className="space-y-2"><Label htmlFor="dependencia">Dependencia</Label><Input id="dependencia" value={dependencia} onChange={(e) => setDependencia(e.target.value)} placeholder="Tu área o dependencia" disabled={!isEditing}/></div>
+                        <div className="space-y-2">
+                          <Label htmlFor="cargo">Cargo</Label>
+                          {isAdmin ? (
+                            <Select value={cargo} onValueChange={setCargo}>
+                                <SelectTrigger id="cargo"><SelectValue placeholder="Seleccionar cargo..." /></SelectTrigger>
+                                <SelectContent>{cargoOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent>
+                            </Select>
+                           ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
+                        </div>
+                        <div className="space-y-2">
+                           <Label htmlFor="dependencia">Dependencia</Label>
+                           <Select value={dependencia} onValueChange={setDependencia}><SelectTrigger id="dependencia"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{dependenciaOptions.map(o => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}</SelectContent></Select>
+                        </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                            <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
-                                <SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar superior" /></SelectTrigger>
-                                <SelectContent>{lideresDeProceso.map(lider => (<SelectItem key={lider.nombre} value={lider.nombre}>{lider.nombre}</SelectItem>))}</SelectContent>
-                            </Select>
+                            <Select value={nombreSuperior} onValueChange={setNombreSuperior}><SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{lideresDeProceso.map(l => (<SelectItem key={l.nombre} value={l.nombre}>{l.nombre}</SelectItem>))}</SelectContent></Select>
                         </div>
-                         <div className="space-y-2">
-                           <Label htmlFor="cargoSuperior">Cargo Superior</Label>
-                           <Input id="cargoSuperior" value={cargoSuperior} readOnly disabled className="bg-muted" />
-                        </div>
+                         <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                     </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/></div>
-                    <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/></div>
+                    <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
+                    <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
                   </div>
                    <div className="space-y-2">
                         <Label htmlFor="regional">Regional</Label>
-                        <Combobox
-                            options={regionOptions}
-                            value={regional}
-                            onChange={(value) => setRegional(value)}
-                            placeholder="Seleccionar regional..."
-                            disabled={!isEditing}
-                        />
+                        <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
                     </div>
                 </div>
             </div>
-            <DialogFooter className="gap-2">
-                {!isEditing ? (<Button type="button" onClick={() => setIsEditing(true)}><Pencil className="mr-2 h-4 w-4" />Editar Perfil</Button>) : (<><Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}><X className="mr-2 h-4 w-4" />Cancelar</Button><Button type="submit" disabled={isSaving}>{isSaving ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>) : (<><Save className="mr-2 h-4 w-4" />Guardar Cambios</>)}</Button></>)}
-                <DialogClose asChild><Button variant="secondary" type="button">Cerrar</Button></DialogClose>
+            <DialogFooter className="gap-2 pt-4">
+                <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}><X className="mr-2 h-4 w-4" />Cancelar</Button>
+                <Button type="submit" disabled={isSaving}>{isSaving ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>) : (<><Save className="mr-2 h-4 w-4" />Guardar Cambios</>)}</Button>
             </DialogFooter>
         </form>
+      );
+    }
+
+    return (
+        <>
+            <DialogHeader>
+                <div className="flex items-start gap-4">
+                    <Avatar className="h-16 w-16 border">
+                        <AvatarImage src={user.photoURL ?? undefined} />
+                        <AvatarFallback className="text-xl">{getInitials(user.displayName)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                        <DialogTitle className="text-2xl">{user.displayName || 'Usuario sin nombre'}</DialogTitle>
+                        <DialogDescription>{user.email}</DialogDescription>
+                        {user.cargo && <Badge variant="secondary" className="mt-2">{user.cargo}</Badge>}
+                    </div>
+                </div>
+            </DialogHeader>
+            <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                <div className="flex items-center gap-3"><Building className="h-5 w-5 text-muted-foreground" /><span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                <div className="flex items-center gap-3"><Briefcase className="h-5 w-5 text-muted-foreground" /><span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                <div className="flex items-center gap-3 col-span-2"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {user.createdAt ? format(new Date(user.createdAt.seconds * 1000), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</span></div>
+            </div>
+            <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsEditing(true)}>
+                    <Pencil className="mr-2 h-4 w-4" /> Editar Perfil
+                </Button>
+                <Button asChild>
+                    <a href={`mailto:${user.email}`}><Mail className="mr-2 h-4 w-4" /> Contactar</a>
+                </Button>
+            </DialogFooter>
+        </>
     );
 }
 
-export function ProfileDialog({ children }: { children: React.ReactNode }) {
-    const [open, setOpen] = useState(false);
+export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: boolean; onClose: () => void }) {
+    const [isClientOpen, setIsClientOpen] = useState(isOpen);
+
+    useEffect(() => {
+      setIsClientOpen(isOpen);
+    }, [isOpen]);
+
+    const handleOpenChange = (open: boolean) => {
+        if (!open) {
+            onClose();
+        }
+        setIsClientOpen(open);
+    };
+
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>{children}</DialogTrigger>
+        <Dialog open={isClientOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-3xl">
-                <DialogHeader>
-                    <DialogTitle>Mi Perfil</DialogTitle>
-                    <DialogDescription>Gestiona tu información personal y de seguridad.</DialogDescription>
-                </DialogHeader>
-                <ProfileDialogContent setOpen={setOpen} />
+                <ProfileDialogContent user={user} onClose={onClose} onUpdateSuccess={onClose} />
             </DialogContent>
         </Dialog>
     );
