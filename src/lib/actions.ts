@@ -1176,8 +1176,9 @@ export async function findPersonalByEmail(email: string): Promise<PlantaPersonal
         const data = querySnapshot.docs[0].data();
         return {
             ...data,
-            fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate() : undefined,
-            fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate() : undefined,
+            createdAt: data.createdAt ? (data.createdAt as Timestamp).toDate().toISOString() : undefined,
+            fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate().toISOString() : undefined,
+            fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate().toISOString() : undefined,
         } as PlantaPersonalData;
     }
     return null;
@@ -2065,4 +2066,5 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
