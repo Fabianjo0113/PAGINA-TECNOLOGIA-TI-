@@ -1171,13 +1171,18 @@ export async function findUserByCedula(cedula: string): Promise<(UserProfileData
     }
 }
 
-async function findPersonalByEmail(email: string): Promise<PlantaPersonalData | null> {
+export async function findPersonalByEmail(email: string): Promise<PlantaPersonalData | null> {
     if (!email) return null;
     const personalCollection = collection(db, 'personnel');
     const q = query(personalCollection, where('correo', '==', email.toLowerCase()), limit(1));
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
-        return querySnapshot.docs[0].data() as PlantaPersonalData;
+        const data = querySnapshot.docs[0].data();
+        return {
+            ...data,
+            fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate() : undefined,
+            fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate() : undefined,
+        } as PlantaPersonalData;
     }
     return null;
 }

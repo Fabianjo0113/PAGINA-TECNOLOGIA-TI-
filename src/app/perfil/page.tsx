@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -19,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { lideresDeProceso, nomenclatureData } from '@/lib/viaticos-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
+import { findPersonalByEmail } from '@/lib/actions';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -82,15 +84,17 @@ export default function PerfilPage() {
         const currentUserIsAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
         setIsAdmin(currentUserIsAdmin);
 
+        const personalData = await findPersonalByEmail(currentUser.email!);
+        
         let profileData = {
-            phoneNumber: currentUser.phoneNumber || '',
-            cargo: '',
-            regional: '',
-            location: '',
-            firstName: '',
-            lastName: '',
-            documentoIdentidad: '',
-            dependencia: '',
+            phoneNumber: personalData?.celular || currentUser.phoneNumber || '',
+            cargo: personalData?.cargo || '',
+            regional: personalData?.regional || '',
+            location: personalData?.ciudad || '',
+            firstName: personalData?.nombres || '',
+            lastName: personalData?.apellidos || '',
+            documentoIdentidad: personalData?.identificacion || '',
+            dependencia: '', // This will be set from superior
             nombreSuperior: '',
             cargoSuperior: '',
         };
@@ -103,19 +107,10 @@ export default function PerfilPage() {
 
             if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
-                profileData.phoneNumber = userData.phoneNumber || '';
-                profileData.cargo = userData.cargo || '';
-                profileData.regional = userData.regional || '';
-                profileData.location = userData.location || '';
-                profileData.firstName = userData.firstName || '';
-                profileData.lastName = userData.lastName || '';
-                profileData.documentoIdentidad = userData.documentoIdentidad || '';
-                profileData.dependencia = userData.dependencia || '';
-                profileData.nombreSuperior = userData.nombreSuperior || '';
-                profileData.cargoSuperior = userData.cargoSuperior || '';
+                profileData = { ...profileData, ...userData };
             }
 
-            if (!currentUserIsAdmin) {
+            if (!currentUserIsAdmin && !profileData.cargo) {
                 profileData.cargo = 'AUXILIAR DE SERVICIO TI';
             }
             
@@ -137,9 +132,6 @@ export default function PerfilPage() {
 
         } catch (error) {
             console.error("Error fetching user profile data:", error);
-            if (!currentUserIsAdmin) {
-                setCargo('AUXILIAR DE SERVICIO TI');
-            }
         }
       } else {
         router.push('/login');

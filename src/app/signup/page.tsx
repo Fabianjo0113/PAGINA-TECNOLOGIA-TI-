@@ -18,6 +18,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus } from 'lucide-react';
 import { PlantaPersonalData } from '@/lib/schema';
+import { findPersonalByEmail } from '@/lib/actions';
 
 
 const signupSchema = z.object({
@@ -30,18 +31,6 @@ const signupSchema = z.object({
 });
 
 type SignupFormValues = z.infer<typeof signupSchema>;
-
-async function findPersonalByEmail(email: string): Promise<PlantaPersonalData | null> {
-    if (!email) return null;
-    const personalCollection = collection(db, 'personnel');
-    const q = query(personalCollection, where('correo', '==', email.toLowerCase()), limit(1));
-    const querySnapshot = await getDocs(q);
-    if (!querySnapshot.empty) {
-        return querySnapshot.docs[0].data() as PlantaPersonalData;
-    }
-    return null;
-}
-
 
 export default function SignupPage() {
   const router = useRouter();
