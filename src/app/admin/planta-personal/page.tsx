@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { getPlantaPersonal, deletePlantaPersonal, importPlantaPersonal } from '@/lib/actions';
+import { getPlantaPersonal, deletePlantaPersonal, importPlantaPersonal, savePlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,9 +24,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
+import { PersonalForm } from '@/components/personal-form';
 
 
 export default function PlantaPersonalPage() {
@@ -41,6 +42,9 @@ export default function PlantaPersonalPage() {
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
+  const [isNewEmployeeModalOpen, setIsNewEmployeeModalOpen] = useState(false);
+  const [isSavingNewEmployee, setIsSavingNewEmployee] = useState(false);
+
 
   const fetchPersonal = async () => {
     setLoading(true);
@@ -157,11 +161,11 @@ export default function PlantaPersonalPage() {
 
           if (result.success) {
             let description = '';
-            if (result.createdCount > 0 && result.updatedCount > 0) {
+            if ((result.createdCount || 0) > 0 && (result.updatedCount || 0) > 0) {
               description = `Se crearon ${result.createdCount} nuevos registros y se actualizaron ${result.updatedCount}.`;
-            } else if (result.createdCount > 0) {
+            } else if ((result.createdCount || 0) > 0) {
               description = `${result.createdCount} nuevos registros fueron importados exitosamente.`;
-            } else if (result.updatedCount > 0) {
+            } else if ((result.updatedCount || 0) > 0) {
               description = `${result.updatedCount} registros existentes fueron actualizados.`;
             } else {
               description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
@@ -190,6 +194,19 @@ export default function PlantaPersonalPage() {
 
     if (event.target) event.target.value = '';
   };
+  
+  const handleSaveNewEmployee = async (data: PlantaPersonalData) => {
+    setIsSavingNewEmployee(true);
+    const result = await savePlantaPersonal(data);
+    if (result.id) {
+        toast({ title: "Éxito", description: "Nuevo empleado guardado correctamente." });
+        setIsNewEmployeeModalOpen(false);
+        await fetchPersonal();
+    } else {
+        toast({ title: "Error", description: result.error || "No se pudo guardar el empleado.", variant: "destructive" });
+    }
+    setIsSavingNewEmployee(false);
+  };
 
 
   return (
@@ -201,15 +218,26 @@ export default function PlantaPersonalPage() {
             <p className="text-muted-foreground">Gestiona la información de los empleados.</p>
         </div>
         <div className="flex items-center gap-2">
-            <Button asChild>
-                <Link href="/admin/planta-personal/new">
-                    <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Empleado
-                </Link>
-            </Button>
-             <Button variant="outline" onClick={handleImportClick}>
+            <Dialog open={isNewEmployeeModalOpen} onOpenChange={setIsNewEmployeeModalOpen}>
+                <DialogTrigger asChild>
+                    <Button>
+                        <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Empleado
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-3xl">
+                    <DialogHeader>
+                        <DialogTitle>Crear Nuevo Empleado</DialogTitle>
+                        <DialogDescription>Completa el formulario para agregar un nuevo registro a la planta de personal.</DialogDescription>
+                    </DialogHeader>
+                    <div className="max-h-[70vh] overflow-y-auto p-1">
+                        <PersonalForm onSubmit={handleSaveNewEmployee} isLoading={isSavingNewEmployee} />
+                    </div>
+                </DialogContent>
+            </Dialog>
+            <Button variant="outline" onClick={handleImportClick}>
               <FileUp className="mr-2 h-4 w-4" /> Importar
             </Button>
-             <input
+            <input
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
