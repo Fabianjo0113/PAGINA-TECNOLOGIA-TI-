@@ -223,17 +223,17 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess }: { user: any; o
     return (
         <>
             <DialogHeader>
-                <div className="flex items-start gap-4">
-                    <Avatar className="h-16 w-16 border">
-                        <AvatarImage src={user.photoURL ?? undefined} />
-                        <AvatarFallback className="text-xl">{getInitials(user.displayName)}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <DialogTitle className="text-2xl">{user.displayName || 'Usuario sin nombre'}</DialogTitle>
-                        <DialogDescription>{user.email}</DialogDescription>
-                        {user.cargo && <Badge variant="secondary" className="mt-2">{user.cargo}</Badge>}
-                    </div>
-                </div>
+              <div className="flex items-start gap-4">
+                  <Avatar className="h-16 w-16 border">
+                      <AvatarImage src={user.photoURL ?? undefined} />
+                      <AvatarFallback className="text-xl">{getInitials(user.displayName)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                      <DialogTitle className="text-2xl">{user.displayName || 'Usuario sin nombre'}</DialogTitle>
+                      <DialogDescription>{user.email}</DialogDescription>
+                      {user.cargo && <Badge variant="secondary" className="mt-2">{user.cargo}</Badge>}
+                  </div>
+              </div>
             </DialogHeader>
             <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
                 <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
