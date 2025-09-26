@@ -8,11 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Papa from 'papaparse';
+import { saveAs } from 'file-saver';
 
 
 export default function PlantaPersonalPage() {
@@ -76,6 +76,41 @@ export default function PlantaPersonalPage() {
     }
     setIsDeleting(false);
     setItemToDelete(null);
+  };
+
+  const handleExport = () => {
+    const headers = [
+      "Identificacion", "Nombres", "Apellidos", "Tipo de Contrato Fijo",
+      "Fecha Contrato", "Fecha Vencimiento", "Descripción Cargo", "Cargo",
+      "Centro de Costo", "Nombre Centro Costo", "Correo"
+    ];
+
+    const csvRows = personal.map(p => {
+      return [
+        p.identificacion,
+        p.nombres,
+        p.apellidos,
+        p.tipoContrato,
+        p.fechaContrato ? format(new Date(p.fechaContrato), 'yyyy-MM-dd') : '',
+        p.fechaVencimiento ? format(new Date(p.fechaVencimiento), 'yyyy-MM-dd') : '',
+        p.descripcionCargo,
+        p.cargo,
+        p.centroCosto,
+        p.nombreCentroCosto,
+        p.correo
+      ].map(value => {
+        const strValue = String(value || '');
+        if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n')) {
+          return `"${strValue.replace(/"/g, '""')}"`;
+        }
+        return strValue;
+      }).join(',');
+    });
+
+    const bom = '\uFEFF';
+    const csvString = bom + [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    saveAs(blob, "planta_personal.csv");
   };
   
   const handleImportClick = () => {
@@ -170,7 +205,7 @@ export default function PlantaPersonalPage() {
               className="hidden"
               accept=".csv"
             />
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleExport}>
                 <FileDown className="mr-2 h-4 w-4" /> Exportar
             </Button>
         </div>
