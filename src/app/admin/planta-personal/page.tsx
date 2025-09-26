@@ -156,9 +156,20 @@ export default function PlantaPersonalPage() {
           setImportProgress(100);
 
           if (result.success) {
+            let description = '';
+            if (result.createdCount > 0 && result.updatedCount > 0) {
+              description = `Se crearon ${result.createdCount} nuevos registros y se actualizaron ${result.updatedCount}.`;
+            } else if (result.createdCount > 0) {
+              description = `${result.createdCount} nuevos registros fueron importados exitosamente.`;
+            } else if (result.updatedCount > 0) {
+              description = `${result.updatedCount} registros existentes fueron actualizados.`;
+            } else {
+              description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
+            }
+
             toast({
               title: "Importación Completa",
-              description: `${result.count} registros han sido importados exitosamente.`,
+              description,
             });
             await fetchPersonal();
           } else {

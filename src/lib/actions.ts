@@ -36,9 +36,10 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
   }
 }
 
-export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; count?: number }> {
-    const BATCH_SIZE = 400; // Firestore write batch has a limit of 500 operations. Keep it under to be safe.
-    let count = 0;
+export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number }> {
+    const BATCH_SIZE = 400; // Firestore write batch has a limit of 500 operations.
+    let createdCount = 0;
+    let updatedCount = 0;
 
     try {
         for (let i = 0; i < data.length; i += BATCH_SIZE) {
@@ -49,9 +50,13 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                 const validation = PlantaPersonalSchema.safeParse(item);
                 if (validation.success) {
                     const validatedItem = validation.data;
-                    const personalCollectionRef = collection(db, 'plantaPersonal');
                     
-                    // Query to check if a document with this 'identificacion' already exists
+                    if (!validatedItem.identificacion) {
+                        console.warn("Skipping record due to missing 'identificacion':", validatedItem);
+                        continue;
+                    }
+
+                    const personalCollectionRef = collection(db, 'plantaPersonal');
                     const q = query(personalCollectionRef, where("identificacion", "==", validatedItem.identificacion), limit(1));
                     const querySnapshot = await getDocs(q);
 
@@ -63,17 +68,16 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                     };
 
                     if (querySnapshot.empty) {
-                        // If it doesn't exist, create a new document
                         const docRef = doc(personalCollectionRef);
                         batch.set(docRef, payload);
+                        createdCount++;
                     } else {
-                        // If it exists, update the existing document
                         const existingDocRef = querySnapshot.docs[0].ref;
                         batch.update(existingDocRef, payload);
+                        updatedCount++;
                     }
-                    count++;
                 } else {
-                    console.warn("Skipping invalid personal data during import:", validation.error);
+                    console.warn("Skipping invalid personal data during import:", validation.error.format());
                 }
             }
             
@@ -81,7 +85,7 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
         }
 
         revalidatePath('/admin/planta-personal');
-        return { success: true, count };
+        return { success: true, createdCount, updatedCount };
     } catch (error: any) {
         console.error("Error saving personal data batch:", error);
         return { success: false, error: error.message };
@@ -2025,3 +2029,4 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
     
+
