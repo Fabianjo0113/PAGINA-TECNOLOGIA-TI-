@@ -24,7 +24,8 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Save, Camera, Pencil, X, User as UserIcon, Mail, Phone, MapPin, Building, Briefcase, Calendar } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { lideresDeProceso, nomenclatureData } from '@/lib/viaticos-data';
+import { lideresDeProceso } from '@/lib/viaticos-data';
+import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { Combobox } from './ui/combobox';
 import { Badge } from './ui/badge';
@@ -147,7 +148,7 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
             const userDocRef = doc(db, "users", user.id);
             const dataToSave = {
                 firstName, lastName, displayName: newDisplayName, photoURL: photoURL || '', phoneNumber, location,
-                cargo: isAdmin ? cargo : 'AUXILIAR DE SERVICIO TI', regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior
+                cargo, regional, documentoIdentidad, dependencia, nombreSuperior, cargoSuperior
             };
             await setDoc(userDocRef, dataToSave, { merge: true });
             
@@ -164,6 +165,11 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
     };
     
     const getDisplayName = () => `${firstName || user.firstName} ${lastName || user.lastName}`.trim();
+
+    const getInitials = (name: string | null | undefined) => {
+        if (!name) return 'U';
+        return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    };
 
     const formatDate = (dateValue: any) => {
         if (!dateValue) return 'N/A';
@@ -273,5 +279,3 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
         </Dialog>
     );
 }
-
-    
