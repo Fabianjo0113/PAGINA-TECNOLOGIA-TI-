@@ -1869,13 +1869,13 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   try {
     const q = query(collection(db, 'viaticos'), orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
-    const allViaticos = querySnapshot.docs.map(doc => {
-      const data = doc.data();
+    const allViaticos = querySnapshot.docs.map(docSnap => {
+      const data = docSnap.data();
       return {
-        id: doc.id,
+        id: docSnap.id,
         ...data,
-        fecha: (data.fecha as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: data.fecha ? (data.fecha as Timestamp).toDate() : null,
+        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
         items: (data.items || []).map((item: any) => ({
           ...item,
           fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
@@ -1886,7 +1886,7 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
 
     return allViaticos;
   } catch (error) {
-    console.error("Error fetching processed viaticos:", error);
+    console.error("Error fetching viaticos:", error);
     return [];
   }
 }
@@ -1923,6 +1923,7 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
 
 
 export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
+  if (!id) return null;
   try {
     const docRef = doc(db, 'viaticos', id);
     const docSnap = await getDoc(docRef);
@@ -1982,7 +1983,7 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
         return { success: false, error: "Validation failed" };
     }
     
-    const docRef = doc(db, "viaticos", id);
+    const docRef = doc(db, 'viaticos', id);
     try {
         const payloadToUpdate = {
             ...validation.data,
@@ -2069,6 +2070,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
