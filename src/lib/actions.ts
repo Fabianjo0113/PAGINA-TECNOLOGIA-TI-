@@ -17,7 +17,7 @@ import { createEvents } from 'ics';
 // Planta de Personal Actions
 export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
   try {
-    const personalCollection = collection(db, 'plantaPersonal');
+    const personalCollection = collection(db, 'personnel');
     const q = query(personalCollection, orderBy('nombres', 'asc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
@@ -42,15 +42,12 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
     let updatedCount = 0;
 
     try {
-        const personalCollectionRef = collection(db, 'plantaPersonal');
+        const personalCollectionRef = collection(db, 'personnel');
         
-        // Step 1: Fetch all existing 'identificacion' values and their doc IDs once.
-        // This is more robust than querying with a where clause.
         const existingDocsSnapshot = await getDocs(personalCollectionRef);
         const existingDataMap = new Map<string, string>();
         existingDocsSnapshot.forEach(doc => {
             const docData = doc.data();
-            // Only add to map if 'identificacion' is a non-empty string
             if (typeof docData.identificacion === 'string' && docData.identificacion.trim() !== '') {
                 existingDataMap.set(docData.identificacion.trim(), doc.id);
             }
@@ -109,7 +106,7 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
 export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonalData & { id: string }) | null> {
     if (!id) return null;
     try {
-        const docRef = doc(db, 'plantaPersonal', id);
+        const docRef = doc(db, 'personnel', id);
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
             const data = docSnap.data();
@@ -141,7 +138,7 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
       fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
       fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
     };
-    const docRef = await addDoc(collection(db, 'plantaPersonal'), payload);
+    const docRef = await addDoc(collection(db, 'personnel'), payload);
     revalidatePath('/admin/planta-personal');
     return { id: docRef.id };
   } catch (error: any) {
@@ -156,7 +153,7 @@ export async function updatePlantaPersonal(id: string, data: PlantaPersonalData)
         return { error: "Validation failed", issues: validation.error.issues };
     }
 
-    const docRef = doc(db, 'plantaPersonal', id);
+    const docRef = doc(db, 'personnel', id);
     try {
         const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
         
@@ -182,7 +179,7 @@ export async function deletePlantaPersonal(id: string): Promise<{ success?: bool
         return { error: "ID is required." };
     }
     try {
-        await deleteDoc(doc(db, 'plantaPersonal', id));
+        await deleteDoc(doc(db, 'personnel', id));
         revalidatePath('/admin/planta-personal');
         return { success: true };
     } catch (error: any) {
@@ -681,6 +678,7 @@ export async function updateRemision(id: string, data: Partial<RemisionData>): P
       await updateDoc(docRef, data);
       revalidatePath(`/remisiones/historial`);
       revalidatePath(`/remisiones/${id}`);
+      revalidatePath('/remisiones/gestion');
       return { success: true };
   } catch (error: any) {
       console.error("Error updating remision:", error);
@@ -2036,5 +2034,4 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
     
 
-
-
+    
