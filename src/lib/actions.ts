@@ -37,19 +37,22 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
 }
 
 export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number }> {
-    const BATCH_SIZE = 400; // Firestore write batch has a limit of 500 operations.
+    const BATCH_SIZE = 400;
     let createdCount = 0;
     let updatedCount = 0;
 
     try {
-        // Step 1: Fetch all existing 'identificacion' values and their doc IDs once.
         const personalCollectionRef = collection(db, 'plantaPersonal');
-        const existingDocsSnapshot = await getDocs(query(personalCollectionRef, where("identificacion", "!=", null)));
+        
+        // Step 1: Fetch all existing 'identificacion' values and their doc IDs once.
+        // This is more robust than querying with a where clause.
+        const existingDocsSnapshot = await getDocs(personalCollectionRef);
         const existingDataMap = new Map<string, string>();
         existingDocsSnapshot.forEach(doc => {
-            const data = doc.data();
-            if (data.identificacion) {
-                existingDataMap.set(data.identificacion, doc.id);
+            const docData = doc.data();
+            // Only add to map if 'identificacion' is a non-empty string
+            if (typeof docData.identificacion === 'string' && docData.identificacion.trim() !== '') {
+                existingDataMap.set(docData.identificacion.trim(), doc.id);
             }
         });
 
@@ -61,8 +64,9 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                 const validation = PlantaPersonalSchema.safeParse(item);
                 if (validation.success) {
                     const validatedItem = validation.data;
+                    const identificacion = validatedItem.identificacion?.trim();
                     
-                    if (!validatedItem.identificacion) {
+                    if (!identificacion) {
                         console.warn("Skipping record due to missing 'identificacion':", validatedItem);
                         continue;
                     }
@@ -74,7 +78,7 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                         fechaVencimiento: validatedItem.fechaVencimiento ? Timestamp.fromDate(new Date(validatedItem.fechaVencimiento)) : null,
                     };
 
-                    const existingDocId = existingDataMap.get(validatedItem.identificacion);
+                    const existingDocId = existingDataMap.get(identificacion);
 
                     if (existingDocId) {
                         const docRef = doc(personalCollectionRef, existingDocId);
@@ -1914,17 +1918,14 @@ export async function getViatico(id: string): Promise<(ViaticosData & { id: stri
 export async function updateViaticoStatus(
   id: string,
   status: ViaticosData['status'],
-  autorizaNombre?: string,
-  autorizaFirma?: string,
+  autorizaNombre: string,
+  autorizaFirma: string,
   rejectionReason?: string
 ): Promise<{ success: boolean; error?: string }> {
-  if (!id) {
-    return { success: false, error: "Se requiere el ID del viático." };
-  }
   const docRef = doc(db, 'viaticos', id);
   try {
     const payload: any = { status };
-    if (status === 'Aprobado' && autorizaNombre && autorizaFirma) {
+    if (status === 'Aprobado') {
       payload.firmaAutorizaNombre = autorizaNombre;
       payload.firmaAutorizaFirma = autorizaFirma;
     }
@@ -1938,19 +1939,15 @@ export async function updateViaticoStatus(
     return { success: true };
   } catch (error: any) {
     console.error("Error updating viatico status:", error);
-    return { success: false, error: `No se pudo actualizar el estado. Detalles: ${error.message}` };
+    return { success: false, error: `Failed to update status. Details: ${error.message}` };
   }
 }
 
 export async function updateViatico(id: string, data: ViaticosData): Promise<{ success: boolean; error?: string }> {
-    if (!id) {
-        return { success: false, error: 'Se requiere el ID del viático.' };
-    }
-    
     const validation = ViaticosDataSchema.safeParse(data);
     if (!validation.success) {
         console.error("Viaticos update validation failed:", validation.error.format());
-        return { success: false, error: "La validación de datos falló." };
+        return { success: false, error: "Validation failed" };
     }
     
     const docRef = doc(db, 'viaticos', id);
@@ -1970,7 +1967,7 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
         return { success: true };
     } catch (error: any) {
         console.error("Error updating viatico:", error);
-        return { success: false, error: `No se pudo actualizar el viático. Detalles: ${error.message}` };
+        return { success: false, error: `Failed to update viatico. Details: ${error.message}` };
     }
 }
 
@@ -2038,5 +2035,6 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
     
+
 
 
