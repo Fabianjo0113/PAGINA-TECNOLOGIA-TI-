@@ -150,7 +150,26 @@ export const nomenclatureData = [
     { item: 124, cargo: "SECRETARIO(A) AUX GESTION HUMANA", nom: "SEC-GTH" },
     { item: 125, cargo: "SECRETARIO(A) AUXILIAR GESTION DEL RIESG", nom: "SEC-RIA" },
     { item: 126, cargo: "SECRETARIO(A) AUXILIAR - JURIDICA", nom: "SEC-JUR" },
-    { item: 127, cargo: "COORDINADOR DE INFRAESTRUCTURA Y OPERACIONES", nom: "COR-INF" }
+    { item: 127, cargo: "COORDINADOR DE INFRAESTRUCTURA Y OPERACIONES", nom: "COR-INF" },
+    { item: 128, cargo: "ANALISTA DE TI NIVEL 2", nom: "ANA-DTI-2" },
+    { item: 129, cargo: "ANALISTA DE AUDITORIA INTERNA", nom: "ANA-AUD-INT" },
+    { item: 130, cargo: "GESTOR DE CALIDAD CONCURRENCIA", nom: "GES-CAL-CON" },
+    { item: 131, cargo: "COORDINADOR ATENCION AL USUARIO NIVEL 2", nom: "COR-ATU-2" },
+    { item: 132, cargo: "AUXILIAR ADMINISTRATIVO MENSAJERIA", nom: "AUX-ADM-MEN" },
+    { item: 133, cargo: "COORDINADOR SIAU Y PARTICIACION SOCIAL", nom: "COR-SIA-PAR" },
+    { item: 134, cargo: "ESPECIALISTA VIGILANCIA EN SALUD PUBLICA", nom: "ESP-VIG-SP" },
+    { item: 135, cargo: "COORDINADOR DE RIESGOS Y MEJORAMIENTO", nom: "COR-RIE-MEJ" },
+    { item: 136, cargo: "ANALISTA DE CUMPLIMIENTO", nom: "ANA-CUM" },
+    { item: 137, cargo: "ASIST ACCESO A LOS SERVICIOS DE SALUD", nom: "ASI-ACC-SVS" },
+    { item: 138, cargo: "COORDINADOR DE EXPERIENCIA Y FIDELIZACIO", nom: "COR-EXP-FID" },
+    { item: 139, cargo: "REVISOR DE FACTURA RECAUDO", nom: "REV-FAC-REC" },
+    { item: 140, cargo: "DIRECTOR DE SALUD PUBLICA", nom: "DIR-SP" },
+    { item: 141, cargo: "OFICIAL CUMPLIMIENTO SEGURIDAD INFORM", nom: "OFI-CUM-SI" },
+    { item: 142, cargo: "AUXILIAR ADMINISTRATIVO MANTENIMIENTO", nom: "AUX-ADM-MANT" },
+    { item: 143, cargo: "AUXILIAR ADMINISTRATIVO COMPRAS", nom: "AUX-ADM-COM" },
+    { item: 144, cargo: "DIRECTOR GESTION INFORM RIESGO EN SALUD", nom: "DIR-GINF-RS" },
+    { item: 145, cargo: "ANALISTA DE DATOS Y ESTADISTICA", nom: "ANA-DAT-EST" },
+    { item: 146, cargo: "GESTOR DE CALIDAD- DIRECCION CIENTIFICA", nom: "GES-CAL-DC" }
 ];
 
 export const regionalData = [
@@ -488,6 +507,7 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
+
 
 
 
