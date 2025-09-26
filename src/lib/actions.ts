@@ -42,6 +42,17 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
     let updatedCount = 0;
 
     try {
+        // Step 1: Fetch all existing 'identificacion' values and their doc IDs once.
+        const personalCollectionRef = collection(db, 'plantaPersonal');
+        const existingDocsSnapshot = await getDocs(query(personalCollectionRef, where("identificacion", "!=", null)));
+        const existingDataMap = new Map<string, string>();
+        existingDocsSnapshot.forEach(doc => {
+            const data = doc.data();
+            if (data.identificacion) {
+                existingDataMap.set(data.identificacion, doc.id);
+            }
+        });
+
         for (let i = 0; i < data.length; i += BATCH_SIZE) {
             const batch = writeBatch(db);
             const chunk = data.slice(i, i + BATCH_SIZE);
@@ -56,10 +67,6 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                         continue;
                     }
 
-                    const personalCollectionRef = collection(db, 'plantaPersonal');
-                    const q = query(personalCollectionRef, where("identificacion", "==", validatedItem.identificacion), limit(1));
-                    const querySnapshot = await getDocs(q);
-
                     const payload = {
                         ...validatedItem,
                         createdAt: Timestamp.now(),
@@ -67,14 +74,16 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                         fechaVencimiento: validatedItem.fechaVencimiento ? Timestamp.fromDate(new Date(validatedItem.fechaVencimiento)) : null,
                     };
 
-                    if (querySnapshot.empty) {
+                    const existingDocId = existingDataMap.get(validatedItem.identificacion);
+
+                    if (existingDocId) {
+                        const docRef = doc(personalCollectionRef, existingDocId);
+                        batch.update(docRef, payload);
+                        updatedCount++;
+                    } else {
                         const docRef = doc(personalCollectionRef);
                         batch.set(docRef, payload);
                         createdCount++;
-                    } else {
-                        const existingDocRef = querySnapshot.docs[0].ref;
-                        batch.update(existingDocRef, payload);
-                        updatedCount++;
                     }
                 } else {
                     console.warn("Skipping invalid personal data during import:", validation.error.format());
@@ -2029,4 +2038,5 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
     
+
 
