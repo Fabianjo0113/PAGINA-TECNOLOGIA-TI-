@@ -44,10 +44,12 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
     try {
         const personalCollectionRef = collection(db, 'personnel');
         
+        // Fetch all existing documents to create a map of 'identificacion' to doc ID
         const existingDocsSnapshot = await getDocs(personalCollectionRef);
         const existingDataMap = new Map<string, string>();
         existingDocsSnapshot.forEach(doc => {
             const docData = doc.data();
+            // Ensure identificacion is a non-empty string before adding to map
             if (typeof docData.identificacion === 'string' && docData.identificacion.trim() !== '') {
                 existingDataMap.set(docData.identificacion.trim(), doc.id);
             }
@@ -78,10 +80,12 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
                     const existingDocId = existingDataMap.get(identificacion);
 
                     if (existingDocId) {
+                        // If document exists, update it
                         const docRef = doc(personalCollectionRef, existingDocId);
                         batch.update(docRef, payload);
                         updatedCount++;
                     } else {
+                        // If document does not exist, create a new one
                         const docRef = doc(personalCollectionRef);
                         batch.set(docRef, payload);
                         createdCount++;
@@ -1167,29 +1171,54 @@ export async function findUserByCedula(cedula: string): Promise<(UserProfileData
     }
 }
 
+async function findPersonalByEmail(email: string): Promise<PlantaPersonalData | null> {
+    if (!email) return null;
+    const personalCollection = collection(db, 'personnel');
+    const q = query(personalCollection, where('correo', '==', email.toLowerCase()), limit(1));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        return querySnapshot.docs[0].data() as PlantaPersonalData;
+    }
+    return null;
+}
+
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
-    if (!user.uid) return;
+    if (!user.uid || !user.email) return;
+
     const userDocRef = doc(db, 'users', user.uid);
     const userDocSnap = await getDoc(userDocRef);
 
     if (!userDocSnap.exists()) {
-        const nameParts = user.displayName?.split(' ') || [];
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ');
+        const personalData = await findPersonalByEmail(user.email);
+        
+        let profileData: Partial<UserProfileData> = {};
+
+        if (personalData) {
+            profileData = {
+                displayName: `${personalData.nombres || ''} ${personalData.apellidos || ''}`.trim(),
+                firstName: personalData.nombres || '',
+                lastName: personalData.apellidos || '',
+                documentoIdentidad: personalData.identificacion || '',
+                cargo: personalData.cargo || '',
+            };
+        } else {
+            const nameParts = user.displayName?.split(' ') || [];
+            profileData = {
+                displayName: user.displayName || user.email.split('@')[0] || 'Nuevo Usuario',
+                firstName: nameParts[0] || '',
+                lastName: nameParts.slice(1).join(' '),
+            };
+        }
 
         await setDoc(userDocRef, {
             email: user.email,
-            displayName: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
             photoURL: user.photoURL || '',
             createdAt: Timestamp.now(),
-            cargo: '',
-            location: '',
-            phoneNumber: '',
-            firstName: firstName,
-            lastName: lastName,
-        });
+            ...profileData,
+        }, { merge: true });
     }
 }
+
 
 export async function sendPasswordResetLink(email: string): Promise<{ success: boolean; message: string }> {
   try {

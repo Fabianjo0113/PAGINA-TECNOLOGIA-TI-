@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState } from 'react';
@@ -9,24 +10,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, Timestamp, collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { dependenciaOptions } from '@/lib/options';
+import { PlantaPersonalData } from '@/lib/schema';
+
 
 const signupSchema = z.object({
-  firstName: z.string().min(1, { message: "El nombre es requerido." }),
-  lastName: z.string().min(1, { message: "El apellido es requerido." }),
-  phoneNumber: z.string().optional(),
-  location: z.string().optional(),
-  documentoIdentidad: z.string().optional(),
-  dependencia: z.string().optional(),
-  nombreSuperior: z.string().optional(),
   email: z.string().email({ message: "Por favor ingrese un correo válido." }),
   password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
   confirmPassword: z.string(),
@@ -37,6 +31,18 @@ const signupSchema = z.object({
 
 type SignupFormValues = z.infer<typeof signupSchema>;
 
+async function findPersonalByEmail(email: string): Promise<PlantaPersonalData | null> {
+    if (!email) return null;
+    const personalCollection = collection(db, 'personnel');
+    const q = query(personalCollection, where('correo', '==', email.toLowerCase()), limit(1));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        return querySnapshot.docs[0].data() as PlantaPersonalData;
+    }
+    return null;
+}
+
+
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -45,13 +51,6 @@ export default function SignupPage() {
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
-      firstName: '',
-      lastName: '',
-      phoneNumber: '',
-      location: '',
-      documentoIdentidad: '',
-      dependencia: '',
-      nombreSuperior: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -64,12 +63,12 @@ export default function SignupPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
 
-      const displayName = `${data.firstName} ${data.lastName}`.trim();
+      const personalData = await findPersonalByEmail(user.email!);
+
+      const displayName = personalData ? `${personalData.nombres || ''} ${personalData.apellidos || ''}`.trim() : user.email!.split('@')[0];
 
       // Update the user's profile in Firebase Auth
-      await updateProfile(user, {
-        displayName: displayName,
-      });
+      await updateProfile(user, { displayName });
 
       // Create a document for the new user in the 'users' collection
       await setDoc(doc(db, "users", user.uid), {
@@ -77,14 +76,11 @@ export default function SignupPage() {
         createdAt: Timestamp.now(),
         displayName: displayName,
         photoURL: user.photoURL || '',
-        cargo: "AUXILIAR DE SERVICIO TI",
-        location: data.location || '',
-        phoneNumber: data.phoneNumber || '',
-        firstName: data.firstName,
-        lastName: data.lastName,
-        documentoIdentidad: data.documentoIdentidad || '',
-        dependencia: data.dependencia || '',
-        nombreSuperior: data.nombreSuperior || '',
+        firstName: personalData?.nombres || '',
+        lastName: personalData?.apellidos || '',
+        cargo: personalData?.cargo || "AUXILIAR DE SERVICIO TI",
+        documentoIdentidad: personalData?.identificacion || '',
+        // Add any other fields you want to pull from 'personnel'
       });
       
       toast({
@@ -92,18 +88,11 @@ export default function SignupPage() {
         description: "¡Bienvenido! Ahora puedes iniciar sesión.",
       });
       router.push('/login');
+
     } catch (error: any) {
-      let errorMessage = "Ocurrió un error al crear la cuenta. Por favor, revisa la consola del navegador para más detalles.";
+      let errorMessage = "Ocurrió un error al crear la cuenta.";
       if (error.code === 'auth/email-already-in-use') {
         errorMessage = "Este correo electrónico ya está registrado.";
-      } else if (error.code === 'auth/invalid-email') {
-        errorMessage = "El formato del correo electrónico no es válido.";
-      } else if (error.code === 'auth/weak-password') {
-        errorMessage = "La contraseña es demasiado débil. Debe tener al menos 6 caracteres.";
-      } else if (error.code === 'auth/api-key-not-valid') {
-        errorMessage = "La clave API de Firebase no es válida. Verifica la configuración en tu archivo .env.local y REINICIA TU SERVIDOR. Consulta la consola para ver qué clave se está utilizando.";
-      } else if (error.code === 'auth/operation-not-allowed') {
-        errorMessage = "El inicio de sesión con Email/Password no está habilitado en Firebase. Por favor, actívalo en la consola de Firebase.";
       }
       console.error("Signup error details:", error);
       toast({
@@ -118,120 +107,24 @@ export default function SignupPage() {
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-lg shadow-xl">
+      <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold flex items-center justify-center">
             <UserPlus className="mr-2 h-6 w-6" /> Crear Cuenta
           </CardTitle>
-          <CardDescription>Regístrate para empezar a usar la aplicación.</CardDescription>
+          <CardDescription>Regístrate con tu correo corporativo.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="firstName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nombres</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Tus nombres" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="lastName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Apellidos</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Tus apellidos" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                 <FormField
-                  control={form.control}
-                  name="documentoIdentidad"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Documento (Opcional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Tu número de documento" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="dependencia"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Dependencia (Opcional)</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Ej: GERENCIA DE TI" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {dependenciaOptions.map(option => (
-                            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="phoneNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Teléfono (Opcional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Tu número de teléfono" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Ubicación (Opcional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ej: Cartagena" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Correo Electrónico</FormLabel>
+                    <FormLabel>Correo Electrónico Corporativo</FormLabel>
                     <FormControl>
-                      <Input type="email" placeholder="tu@correo.com" {...field} />
+                      <Input type="email" placeholder="tu.usuario@mutualser.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
