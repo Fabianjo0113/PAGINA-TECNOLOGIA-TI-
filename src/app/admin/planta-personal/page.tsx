@@ -211,11 +211,18 @@ export default function PlantaPersonalPage() {
         </div>
       </div>
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle>Listado de Personal ({filteredPersonal.length})</CardTitle>
+                <CardDescription>
+                    Aquí puedes ver y gestionar a todos los empleados registrados.
+                </CardDescription>
+            </div>
            <Input
             placeholder="Buscar por nombre, identificación o cargo..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            className="max-w-sm"
           />
         </CardHeader>
         <CardContent>
