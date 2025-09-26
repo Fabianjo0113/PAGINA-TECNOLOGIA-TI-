@@ -3,7 +3,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, PlantaPersonalSchema, type PlantaPersonalData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -13,6 +13,113 @@ import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { createEvents } from 'ics';
 
+
+// Planta de Personal Actions
+export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
+  try {
+    const personalCollection = collection(db, 'plantaPersonal');
+    const q = query(personalCollection, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+        fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
+        fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+      } as PlantaPersonalData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching planta personal: ", error);
+    return [];
+  }
+}
+
+export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonalData & { id: string }) | null> {
+    if (!id) return null;
+    try {
+        const docRef = doc(db, 'plantaPersonal', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
+                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+            } as PlantaPersonalData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching personal by id:", error);
+        return null;
+    }
+}
+
+export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = PlantaPersonalSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  try {
+    const payload = {
+      ...validation.data,
+      createdAt: Timestamp.now(),
+      fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+      fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+    };
+    const docRef = await addDoc(collection(db, 'plantaPersonal'), payload);
+    revalidatePath('/admin/planta-personal');
+    return { id: docRef.id };
+  } catch (error: any) {
+    console.error("Error saving personal data: ", error);
+    return { error: `Failed to save personal data. Details: ${error.message}` };
+  }
+}
+
+export async function updatePlantaPersonal(id: string, data: PlantaPersonalData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+    const validation = PlantaPersonalSchema.safeParse(data);
+    if (!validation.success) {
+        return { error: "Validation failed", issues: validation.error.issues };
+    }
+
+    const docRef = doc(db, 'plantaPersonal', id);
+    try {
+        const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
+        
+        const payload = {
+          ...payloadToUpdate,
+          fechaContrato: payloadToUpdate.fechaContrato ? Timestamp.fromDate(new Date(payloadToUpdate.fechaContrato)) : null,
+          fechaVencimiento: payloadToUpdate.fechaVencimiento ? Timestamp.fromDate(new Date(payloadToUpdate.fechaVencimiento)) : null,
+        }
+        
+        await updateDoc(docRef, payload as any);
+
+        revalidatePath('/admin/planta-personal');
+        revalidatePath(`/admin/planta-personal/${id}/edit`);
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating personal data: ", error);
+        return { error: `Failed to update personal data. Details: ${error.message}` };
+    }
+}
+
+export async function deletePlantaPersonal(id: string): Promise<{ success?: boolean; error?: string }> {
+    if (!id) {
+        return { error: "ID is required." };
+    }
+    try {
+        await deleteDoc(doc(db, 'plantaPersonal', id));
+        revalidatePath('/admin/planta-personal');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error deleting personal data: ", error);
+        return { error: `Failed to delete personal data. Details: ${error.message}` };
+    }
+}
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
   if (!pdfDataUri.startsWith('data:application/pdf;base64,')) {
