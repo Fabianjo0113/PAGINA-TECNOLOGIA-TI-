@@ -24,7 +24,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@/components/ui/alert-dialog"
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
@@ -39,6 +39,7 @@ import { Trash2, Pencil } from 'lucide-react';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
 
 interface ViaticoStatusActionsProps {
   viaticoId: string;
@@ -58,6 +59,7 @@ const statusOrder: ViaticosData['status'][] = ['Pendiente', 'Aprobado', 'Pagado'
 
 export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess }: ViaticoStatusActionsProps) {
   const [user, setUser] = useState<User | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogType, setDialogType] = useState<'approve' | 'reject' | null>(null);
@@ -74,16 +76,26 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
   const { toast } = useToast();
   
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      if (currentUser && dialogType === 'approve') {
-        setAutorizaNombre(currentUser.displayName || '');
+      if (currentUser) {
+        const profile = await getUserProfile(currentUser.uid);
+        setUserRole(profile?.cargo || '');
+        if (dialogType === 'approve') {
+          setAutorizaNombre(profile?.displayName || currentUser.displayName || '');
+        }
       }
     });
     return () => unsubscribe();
   }, [dialogType]);
   
-  const isAdmin = useMemo(() => user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase(), [user]);
+  const canManage = useMemo(() => {
+    if (!user) return false;
+    const email = user.email?.trim().toLowerCase();
+    if (email === ADMIN_EMAIL) return true;
+    if (userRole === COORDINADOR_SOPORTE_ROLE) return true;
+    return false;
+  }, [user, userRole]);
 
   const handleUpdateClick = () => {
     if (selectedStatus === currentStatus) return;
@@ -120,7 +132,6 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
     setIsLoading(false);
     setIsDialogOpen(false);
     
-    // Reset state after action
     setRejectionReason('');
     setUploadedSignature(null);
     autorizaSignatureRef.current?.clear();
@@ -241,7 +252,7 @@ export function ViaticoStatusActions({ viaticoId, currentStatus, onActionSuccess
 
   const isFinalState = currentStatus === 'Rechazado' || currentStatus === 'Pagado';
 
-  if (!isAdmin) {
+  if (!canManage) {
     return (
         <div className="flex items-center gap-2">
             <Label>Estado de la Solicitud:</Label>
