@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -155,6 +156,12 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess }: { user: any; o
     if (isEditing) {
       return (
           <form onSubmit={handleSaveChanges}>
+            <DialogHeader>
+              <DialogTitle>Editar Perfil</DialogTitle>
+              <DialogDescription>
+                Modifica la información del usuario. Haz clic en guardar cuando hayas terminado.
+              </DialogDescription>
+            </DialogHeader>
             <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
                 <div className="flex items-center space-x-4">
                    <div className="relative group">
