@@ -50,7 +50,10 @@ const regionOptions = regions
   
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
 
-function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIsEditing }: { user: any; onClose: () => void; onUpdateSuccess: () => void; isEditing: boolean, setIsEditing: (isEditing: boolean) => void; }) {
+
+export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: boolean; onClose: () => void }) {
+    const [isClientOpen, setIsClientOpen] = useState(isOpen);
+    const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
@@ -73,6 +76,20 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIs
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
+    
+    useEffect(() => {
+        setIsClientOpen(isOpen);
+        if (!isOpen) {
+            setIsEditing(false); // Reset edit state when dialog is closed
+        }
+    }, [isOpen]);
+
+    const handleOpenChange = (open: boolean) => {
+        if (!open) {
+            onClose();
+        }
+        setIsClientOpen(open);
+    };
 
     useEffect(() => {
         const currentUser = auth.currentUser;
@@ -137,7 +154,7 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIs
             toast({ title: "Perfil Actualizado", description: "Los datos del usuario han sido actualizados." });
             setIsEditing(false);
             setImageFile(null);
-            onUpdateSuccess(); 
+            onClose(); 
         } catch (error: any) {
             console.error("Error updating profile: ", error);
             toast({ title: "Error", description: `No se pudo actualizar el perfil. ${error.message}`, variant: "destructive" });
@@ -145,143 +162,106 @@ function ProfileDialogContent({ user, onClose, onUpdateSuccess, isEditing, setIs
             setIsSaving(false);
         }
     };
-
-    const getDisplayName = () => `${firstName || user.firstName} ${lastName || user.lastName}`.trim();
     
+    const getDisplayName = () => `${firstName || user.firstName} ${lastName || user.lastName}`.trim();
+
     const formatDate = (dateValue: any) => {
-      if (!dateValue) return 'N/A';
-      // It can be a Date object from previous state, or a Firestore-like object from props
-      const date = dateValue.seconds ? new Date(dateValue.seconds * 1000) : new Date(dateValue);
-      if (isNaN(date.getTime())) {
-          return 'Fecha inválida';
-      }
-      return format(date, "dd 'de' MMMM, yyyy", { locale: es });
-    };
-
-    if (loading) {
-        return <div className="p-6"><Skeleton className="h-96 w-full" /></div>;
-    }
-
-    if (isEditing) {
-      return (
-          <form onSubmit={handleSaveChanges}>
-             <DialogHeader>
-                <DialogTitle>Editar Perfil</DialogTitle>
-                <DialogDescription>Modifica la información del usuario.</DialogDescription>
-             </DialogHeader>
-            <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
-                <div className="flex items-center space-x-4">
-                   <div className="relative group">
-                    <Avatar className="h-20 w-20"><AvatarImage src={imagePreview || undefined} alt={getDisplayName() || 'Avatar'} /><AvatarFallback>{getInitials(getDisplayName())}</AvatarFallback></Avatar>
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer" aria-label="Cambiar foto de perfil"><Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" /></button>
-                    <input type="file" ref={fileInputRef} onChange={handleImageChange} className="hidden" accept="image/png, image/jpeg" />
-                  </div>
-                  <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
-                </div>
-                <div className="space-y-4">
-                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                     <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
-                     <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
-                   </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
-                        <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
-                    </div>
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="cargo">Cargo</Label>
-                          {isAdmin ? (
-                            <Select value={cargo} onValueChange={setCargo}>
-                                <SelectTrigger id="cargo"><SelectValue placeholder="Seleccionar cargo..." /></SelectTrigger>
-                                <SelectContent>{cargoOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent>
-                            </Select>
-                           ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
-                        </div>
-                        <div className="space-y-2">
-                           <Label htmlFor="dependencia">Dependencia</Label>
-                           <Select value={dependencia} onValueChange={setDependencia}><SelectTrigger id="dependencia"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{dependenciaOptions.map(o => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}</SelectContent></Select>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="nombreSuperior">Nombre Superior</Label>
-                            <Select value={nombreSuperior} onValueChange={setNombreSuperior}><SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{lideresDeProceso.map(l => (<SelectItem key={l.nombre} value={l.nombre}>{l.nombre}</SelectItem>))}</SelectContent></Select>
-                        </div>
-                         <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
-                    </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
-                    <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
-                  </div>
-                   <div className="space-y-2">
-                        <Label htmlFor="regional">Regional</Label>
-                        <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
-                    </div>
-                </div>
-            </div>
-            <DialogFooter className="gap-2 pt-4">
-                <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}><X className="mr-2 h-4 w-4" />Cancelar</Button>
-                <Button type="submit" disabled={isSaving}>{isSaving ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>) : (<><Save className="mr-2 h-4 w-4" />Guardar Cambios</>)}</Button>
-            </DialogFooter>
-        </form>
-      );
-    }
-
-    return (
-        <>
-             <DialogHeader>
-                <DialogTitle>Detalles del Usuario</DialogTitle>
-                <DialogDescription>
-                    Información de {user.displayName || 'Usuario'}.
-                </DialogDescription>
-            </DialogHeader>
-            <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
-                <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                <div className="flex items-center gap-3"><Building className="h-5 w-5 text-muted-foreground" /><span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                <div className="flex items-center gap-3"><Briefcase className="h-5 w-5 text-muted-foreground" /><span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
-                <div className="flex items-center gap-3 col-span-2"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {formatDate(user.createdAt)}</span></div>
-            </div>
-            <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsEditing(true)}>
-                    <Pencil className="mr-2 h-4 w-4" /> Editar Perfil
-                </Button>
-                <Button asChild>
-                    <a href={`mailto:${user.email}`}><Mail className="mr-2 h-4 w-4" /> Contactar</a>
-                </Button>
-            </DialogFooter>
-        </>
-    );
-}
-
-export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: boolean; onClose: () => void }) {
-    const [isClientOpen, setIsClientOpen] = useState(isOpen);
-    const [isEditing, setIsEditing] = useState(false);
-
-    useEffect(() => {
-      setIsClientOpen(isOpen);
-      if (!isOpen) {
-        setIsEditing(false); // Reset edit state when dialog is closed
-      }
-    }, [isOpen]);
-
-    const handleOpenChange = (open: boolean) => {
-        if (!open) {
-            onClose();
+        if (!dateValue) return 'N/A';
+        const date = dateValue.seconds ? new Date(dateValue.seconds * 1000) : new Date(dateValue);
+        if (isNaN(date.getTime())) {
+            return 'Fecha inválida';
         }
-        setIsClientOpen(open);
+        return format(date, "dd 'de' MMMM, yyyy", { locale: es });
     };
 
     return (
         <Dialog open={isClientOpen} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-3xl">
-                <ProfileDialogContent 
-                    user={user} 
-                    onClose={onClose} 
-                    onUpdateSuccess={() => { onClose(); }} 
-                    isEditing={isEditing}
-                    setIsEditing={setIsEditing}
-                />
+                <DialogHeader>
+                    <DialogTitle>{isEditing ? 'Editar Perfil' : `Detalles de ${user.displayName || 'Usuario'}`}</DialogTitle>
+                    <DialogDescription>
+                        {isEditing ? 'Modifica la información del usuario.' : `Información de ${user.email}`}
+                    </DialogDescription>
+                </DialogHeader>
+
+                {loading ? (
+                    <div className="p-6"><Skeleton className="h-96 w-full" /></div>
+                ) : isEditing ? (
+                    <form onSubmit={handleSaveChanges}>
+                        <div className="space-y-6 py-6 max-h-[70vh] overflow-y-auto pr-4">
+                            <div className="flex items-center space-x-4">
+                               <div className="relative group">
+                                <Avatar className="h-20 w-20"><AvatarImage src={imagePreview || undefined} alt={getDisplayName() || 'Avatar'} /><AvatarFallback>{getInitials(getDisplayName())}</AvatarFallback></Avatar>
+                                <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 flex items-center justify-center rounded-full transition-opacity cursor-pointer" aria-label="Cambiar foto de perfil"><Camera className="h-6 w-6 text-white opacity-0 group-hover:opacity-100" /></button>
+                                <input type="file" ref={fileInputRef} onChange={handleImageChange} className="hidden" accept="image/png, image/jpeg" />
+                              </div>
+                              <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
+                            </div>
+                            <div className="space-y-4">
+                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                 <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
+                                 <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
+                               </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
+                                    <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
+                                </div>
+                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                      <Label htmlFor="cargo">Cargo</Label>
+                                      {isAdmin ? (
+                                        <Select value={cargo} onValueChange={setCargo}>
+                                            <SelectTrigger id="cargo"><SelectValue placeholder="Seleccionar cargo..." /></SelectTrigger>
+                                            <SelectContent>{cargoOptions.map(option => (<SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>))}</SelectContent>
+                                        </Select>
+                                       ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
+                                    </div>
+                                    <div className="space-y-2">
+                                       <Label htmlFor="dependencia">Dependencia</Label>
+                                       <Select value={dependencia} onValueChange={setDependencia}><SelectTrigger id="dependencia"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{dependenciaOptions.map(o => (<SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>))}</SelectContent></Select>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="nombreSuperior">Nombre Superior</Label>
+                                        <Select value={nombreSuperior} onValueChange={setNombreSuperior}><SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger><SelectContent>{lideresDeProceso.map(l => (<SelectItem key={l.nombre} value={l.nombre}>{l.nombre}</SelectItem>))}</SelectContent></Select>
+                                    </div>
+                                     <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
+                                </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
+                                <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
+                              </div>
+                               <div className="space-y-2">
+                                    <Label htmlFor="regional">Regional</Label>
+                                    <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
+                                </div>
+                            </div>
+                        </div>
+                        <DialogFooter className="gap-2 pt-4">
+                            <Button type="button" variant="outline" onClick={() => setIsEditing(false)} disabled={isSaving}><X className="mr-2 h-4 w-4" />Cancelar</Button>
+                            <Button type="submit" disabled={isSaving}>{isSaving ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Guardando...</>) : (<><Save className="mr-2 h-4 w-4" />Guardar Cambios</>)}</Button>
+                        </DialogFooter>
+                    </form>
+                ) : (
+                    <>
+                        <div className="py-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                            <div className="flex items-center gap-3"><Phone className="h-5 w-5 text-muted-foreground" /><span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                            <div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-muted-foreground" /><span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                            <div className="flex items-center gap-3"><Building className="h-5 w-5 text-muted-foreground" /><span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                            <div className="flex items-center gap-3"><Briefcase className="h-5 w-5 text-muted-foreground" /><span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
+                            <div className="flex items-center gap-3 col-span-2"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {formatDate(user.createdAt)}</span></div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setIsEditing(true)}>
+                                <Pencil className="mr-2 h-4 w-4" /> Editar Perfil
+                            </Button>
+                            <Button asChild>
+                                <a href={`mailto:${user.email}`}><Mail className="mr-2 h-4 w-4" /> Contactar</a>
+                            </Button>
+                        </DialogFooter>
+                    </>
+                )}
             </DialogContent>
         </Dialog>
     );
