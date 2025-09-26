@@ -37,28 +37,34 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
 }
 
 export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; count?: number }> {
-    const batch = writeBatch(db);
+    const BATCH_SIZE = 500; // Firestore write batch limit
     let count = 0;
 
-    data.forEach(item => {
-        const validation = PlantaPersonalSchema.safeParse(item);
-        if (validation.success) {
-            const docRef = doc(collection(db, 'plantaPersonal'));
-            const payload = {
-                ...validation.data,
-                createdAt: Timestamp.now(),
-                fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-                fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
-            };
-            batch.set(docRef, payload);
-            count++;
-        } else {
-            console.warn("Skipping invalid personal data during import:", validation.error);
-        }
-    });
-
     try {
-        await batch.commit();
+        for (let i = 0; i < data.length; i += BATCH_SIZE) {
+            const batch = writeBatch(db);
+            const chunk = data.slice(i, i + BATCH_SIZE);
+
+            chunk.forEach(item => {
+                const validation = PlantaPersonalSchema.safeParse(item);
+                if (validation.success) {
+                    const docRef = doc(collection(db, 'plantaPersonal'));
+                    const payload = {
+                        ...validation.data,
+                        createdAt: Timestamp.now(),
+                        fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+                        fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+                    };
+                    batch.set(docRef, payload);
+                    count++;
+                } else {
+                    console.warn("Skipping invalid personal data during import:", validation.error);
+                }
+            });
+            
+            await batch.commit();
+        }
+
         revalidatePath('/admin/planta-personal');
         return { success: true, count };
     } catch (error: any) {
