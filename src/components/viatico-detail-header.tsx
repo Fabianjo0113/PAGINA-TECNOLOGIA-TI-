@@ -73,8 +73,8 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let y = margin;
 
         const [headerImgBase64, footerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png"),
-            fetchImageAsBase64("https://i.ibb.co/27PYMXbj/PIE-DE-PAGINA-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/3k1C7v5/ENCABEZADO-VIATICOS-CORRECTO.png"),
+            fetchImageAsBase64("https://i.ibb.co/JqYp2m3/PIE-DE-PAGINA-VIATICOS-CORRECTO.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
         ]);
@@ -83,40 +83,40 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
           if(headerImgBase64) {
               const headerProps = doc.getImageProperties(headerImgBase64);
               const headerAspectRatio = headerProps.height / headerProps.width;
-              const headerWidth = pageWidth - (margin * 2);
+              const headerWidth = pageWidth;
               const headerHeight = headerWidth * headerAspectRatio;
-              doc.addImage(headerImgBase64, 'PNG', margin, y, headerWidth, headerHeight);
-              y += headerHeight;
+              doc.addImage(headerImgBase64, 'PNG', 0, 0, headerWidth, headerHeight);
           }
           if (footerImgBase64) {
               const footerProps = doc.getImageProperties(footerImgBase64);
               const footerAspectRatio = footerProps.height / footerProps.width;
-              const footerWidth = pageWidth - (margin * 2);
+              const footerWidth = pageWidth;
               const footerHeight = footerWidth * footerAspectRatio;
-              const footerY = pdf.internal.pageSize.getHeight() - margin - footerHeight;
-              doc.addImage(footerImgBase64, 'PNG', margin, footerY, footerWidth, footerHeight);
+              const footerY = pdf.internal.pageSize.getHeight() - footerHeight;
+              doc.addImage(footerImgBase64, 'PNG', 0, footerY, footerWidth, footerHeight);
           }
         }
         
         addHeaderAndFooter(pdf);
-        y += 2;
+        y = headerImgBase64 ? (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width) * pageWidth + 5 : 20;
 
         (pdf as any).autoTable({
             startY: y,
-            body: [
-                 [{ content: `REGIONAL: ${viatico.regional || ''}`, styles: { halign: 'left' } }, { content: `CIUDAD/MUNICIPIO: ${viatico.ciudadMunicipio || ''}` }, { content: `FECHA: ${viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : ''}` }],
-                [{ content: `Nombre del trabajador: ${viatico.nombreTrabajador || ''}`}, { content: `Documento de Identidad: ${viatico.documentoIdentidad || ''}`, colSpan: 2 }],
-                [{ content: `Cargo: ${viatico.cargo || ''}`, colSpan: 1 }, { content: `Dependencia/area: ${viatico.dependencia || ''}`, colSpan: 2 }],
-                [{ content: `Nombre superior inmediato: ${viatico.nombreSuperior || ''}`, colSpan: 3 }],
-                [{ content: `Descripcion: ${viatico.descripcion || ''}`, colSpan: 3, styles: { minCellHeight: 20, valign: 'top' } }],
-            ],
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
-            columnStyles: { 
-                0: { cellWidth: (pageWidth - margin * 2) / 3 },
-                1: { cellWidth: (pageWidth - margin * 2) / 3 },
-                2: { cellWidth: (pageWidth - margin * 2) / 3 },
-            },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            body: [
+                [
+                    { content: `REGIONAL:\n${viatico.regional || ''}`, styles: { fontStyle: 'bold' } },
+                    { content: `CIUDAD/MUNICIPIO:\n${viatico.ciudadMunicipio || ''}`, styles: { fontStyle: 'bold' } },
+                    { content: `FECHA:\n${viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : ''}`, styles: { fontStyle: 'bold' } },
+                ],
+                [{ content: `Nombre del trabajador:   ${viatico.nombreTrabajador || ''}`, colSpan: 3 }],
+                [{ content: `Documento de Identidad:   ${viatico.documentoIdentidad || ''}`, colSpan: 3 }],
+                [{ content: `Cargo:   ${viatico.cargo || ''}`, colSpan: 3 }],
+                [{ content: `Dependencia/area:   ${viatico.dependencia || ''}`, colSpan: 3 }],
+                [{ content: `Nombre superior inmediato:   ${viatico.nombreSuperior || ''}`, colSpan: 3 }],
+                [{ content: `Descripcion:\n${viatico.descripcion || ''}`, colSpan: 3, styles: { minCellHeight: 20 } }],
+            ],
             margin: { left: margin, right: margin }
         });
 
@@ -177,50 +177,35 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
         (pdf as any).autoTable({
             startY: y,
-            body: [[
-                { content: `Valor en letras: ${viatico.valorEnLetras || ''}`, colSpan: 10, styles: { fontStyle: 'bold', valign: 'middle' } },
-            ]],
+            body: [[{ content: `Valor en letras: ${viatico.valorEnLetras || ''}`, colSpan: 10, styles: { fontStyle: 'bold', valign: 'middle' } }]],
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
+            styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
             margin: { left: margin, right: margin }
         });
 
-        y = (pdf as any).lastAutoTable.finalY + 10;
+        y = (pdf as any).lastAutoTable.finalY + 15;
         
         // Signatures
-        if (y + 40 > pdf.internal.pageSize.getHeight() - (footerImgBase64 ? 20 : 0)) {
-            pdf.addPage();
-            addHeaderAndFooter(pdf);
-            y = headerImgBase64 ? 50 : 20; // Reset y after page break
-        }
-
+        const signatureY = y;
         const signatureTableBody = [
             [
-                { content: '', styles: { minCellHeight: 25, halign: 'center' } },
-                { content: '', styles: { minCellHeight: 25, halign: 'center' } }
+                { content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 50, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
+                { content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 50, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
             ],
             [
-                { content: `______________________________\n${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center', valign: 'top' } },
-                { content: `______________________________\n${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
+                { content: `______________________________\n${viatico.firmaSolicitanteNombre || ''}\nNombre y Firma Solicitante`, styles: { halign: 'center', valign: 'top' } },
+                { content: `______________________________\n${viatico.firmaAutorizaNombre || ''}\nNombre y Firma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
             ]
         ];
 
         (pdf as any).autoTable({
-            startY: y,
+            startY: signatureY,
             body: signatureTableBody,
             theme: 'plain',
-            styles: { fontSize: 8, cellPadding: 1 },
+            styles: { fontSize: 8, cellPadding: 1, halign: 'center' },
             margin: { left: margin, right: margin }
         });
-
-        const signatureY = y + 5;
-        if (firmaSolicitanteBase64) {
-            try { pdf.addImage(firmaSolicitanteBase64, 'PNG', margin + 30, signatureY, 60, 20); } catch(e) { console.error("Error adding firmaSolicitante image", e); }
-        }
-        if (firmaAutorizaBase64) {
-            try { pdf.addImage(firmaAutorizaBase64, 'PNG', pageWidth/2 + 25, signatureY, 60, 20); } catch(e) { console.error("Error adding firmaAutoriza image", e); }
-        }
-
+        
         pdf.save(`viatico-${viatico.consecutivo || 'doc'}.pdf`);
         toast({ title: "PDF Generado", description: "El viático se ha descargado." });
 
