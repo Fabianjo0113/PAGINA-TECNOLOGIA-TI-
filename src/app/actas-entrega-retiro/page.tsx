@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,7 +113,7 @@ export default function MantenimientoSearchPage() {
                                 ? item.equipos.find(e => e.tipo === 'ESCRITORIO' || e.tipo === 'PORTATIL')
                                 : null;
                               return (
-                                  <TableRow key={item.id} className="hover:bg-muted/50">
+                                  <TableRow key={item.consecutivo || item.id} className="hover:bg-muted/50">
                                       <TableCell className="font-medium">{item.consecutivo}</TableCell>
                                       <TableCell>{item.fechaMantenimiento ? format(new Date(item.fechaMantenimiento), "PPP", { locale: es }) : 'N/A'}</TableCell>
                                       <TableCell>{mainEquipment?.serial || 'N/A'}</TableCell>
