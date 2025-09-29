@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -72,7 +71,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             fetchImageAsBase64('https://i.ibb.co/xL0xN0F/icontec.png'),
             fetchImageAsBase64('https://i.ibb.co/dG6j9jW/iqnet.png'),
             fetchImageAsBase64('https://i.ibb.co/VWKHwtkh/logo-mutualser.png'),
-            fetchImageAsBase64('https://i.ibb.co/yQWv8gP/vigilado.png'),
+            fetchImageAsBase64('https://i.ibb.co/1fjd4ccX/logo-supersalud.png'),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
         ]);
@@ -272,5 +271,3 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
     </>
   );
 }
-
-    
