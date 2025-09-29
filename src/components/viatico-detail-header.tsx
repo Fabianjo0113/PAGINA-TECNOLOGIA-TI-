@@ -67,38 +67,29 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const margin = 10;
         const pageWidth = pdf.internal.pageSize.getWidth();
         
-        const [supersaludImgBase64, icontecImgBase64, mutualserImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
+        const [headerImgBase64, footerImgBase64, supersaludImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/hxFg7jsH/ENCABEZADO-VIATICOS.png"),
-            fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
+            fetchImageAsBase64("https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || ''),
         ]);
 
         let y = margin;
 
-        // Header Title
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(14);
-        pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", pageWidth / 2, y, { align: 'center' });
-        y += 5;
-
-        // Logos
-        if (icontecImgBase64) {
-            const imgProps = pdf.getImageProperties(icontecImgBase64);
-            const w = 20;
+        if (headerImgBase64) {
+            const imgProps = pdf.getImageProperties(headerImgBase64);
+            const w = pageWidth - (margin * 2);
             const h = (imgProps.height * w) / imgProps.width;
-            pdf.addImage(icontecImgBase64, 'PNG', pageWidth / 2 - w - 1, y, w, h);
+            pdf.addImage(headerImgBase64, 'PNG', margin, y, w, h);
+            y += h + 2;
+        } else {
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(14);
+            pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", pageWidth / 2, y, { align: 'center' });
+            y += 20;
         }
-        if (mutualserImgBase64) {
-            const imgProps = pdf.getImageProperties(mutualserImgBase64);
-            const w = 20;
-            const h = (imgProps.height * w) / imgProps.width;
-            pdf.addImage(mutualserImgBase64, 'PNG', pageWidth / 2 + 1, y, w, h);
-        }
-        y += 20;
 
-        // Supersalud Logo (Vertical)
         if (supersaludImgBase64) {
             const imgProps = pdf.getImageProperties(supersaludImgBase64);
             const h = 50;
@@ -223,10 +214,16 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         });
 
         // --- PDF FOOTER ---
-        pdf.setFontSize(8);
-        pdf.text('FOR-ADM-03 Versión 03 Aprobado 2022-05-13', margin, pdf.internal.pageSize.getHeight() - margin + 5);
-        pdf.text('Aprobó: Junta Directiva', margin, pdf.internal.pageSize.getHeight() - margin + 9);
-
+        if (footerImgBase64) {
+            const footerProps = pdf.getImageProperties(footerImgBase64);
+            const w = pageWidth;
+            const h = (footerProps.height * w) / footerProps.width;
+            pdf.addImage(footerImgBase64, 'PNG', 0, pdf.internal.pageSize.getHeight() - h, w, h);
+        } else {
+            pdf.setFontSize(8);
+            pdf.text('FOR-ADM-03 Versión 03 Aprobado 2022-05-13', margin, pdf.internal.pageSize.getHeight() - margin + 5);
+            pdf.text('Aprobó: Junta Directiva', margin, pdf.internal.pageSize.getHeight() - margin + 9);
+        }
 
         const safeConsecutivo = viatico.consecutivo ? viatico.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'viatico';
         pdf.save(`viatico-${safeConsecutivo}.pdf`);
@@ -279,3 +276,5 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
     </>
   );
 }
+
+    
