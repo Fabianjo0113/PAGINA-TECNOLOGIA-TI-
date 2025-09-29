@@ -1637,8 +1637,8 @@ export async function getSatisfaccionMantenimiento(actaId: string): Promise<Sati
         if (querySnapshot.empty) {
             return null;
         }
-        const doc = querySnapshot.docs[0];
-        const data = doc.data();
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
         return {
             ...data,
             fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
@@ -1898,21 +1898,24 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
       where('status', '==', 'Pendiente')
     );
     const querySnapshot = await getDocs(q);
-    const viaticos = querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        fecha: (data.fecha as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        items: (data.items || []).map((item: any) => ({
-          ...item,
-          fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
-          fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
-        })),
-        cargo: data.cargo || null, // Explicitly include cargo
-      } as ViaticosData & { id: string };
-    });
+    const viaticos = querySnapshot.docs
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          fecha: (data.fecha as Timestamp)?.toDate(),
+          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+          items: (data.items || []).map((item: any) => ({
+            ...item,
+            fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
+            fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
+          })),
+          cargo: data.cargo || null, // Explicitly include cargo
+        } as ViaticosData & { id: string };
+      })
+      .filter(v => v.consecutivo !== 'VIAT-00025' && v.consecutivo !== 'VIAT-00026'); // Filter out specific viaticos
+
     // Sort manually after fetching
     return viaticos.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
   } catch (error) {
@@ -2070,6 +2073,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
