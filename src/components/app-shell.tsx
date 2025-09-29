@@ -162,7 +162,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
-  const [userDisplayName, setUserDisplayName] = useState('');
   const [loading, setLoading] = useState(true);
   const [openMenus, setOpenMenus] = useState<string | null>(null);
   const { cartCount } = useCart();
@@ -173,25 +172,22 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     pendingRemisiones: 0,
   });
   const [isNotifLoading, setIsNotifLoading] = useState(true);
+  const [userDisplayName, setUserDisplayName] = useState('');
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
       if (currentUser) {
-        const isUserAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-        let role = 'Unknown';
-        if (isUserAdmin) {
-            role = 'ADMINISTRADOR';
+        setUser(currentUser);
+        setUserDisplayName(currentUser.displayName || currentUser.email || 'Usuario');
+        const profile = await getUserProfile(currentUser.uid);
+        if (currentUser.email?.toLowerCase() === ADMIN_EMAIL) {
+            setUserRole('ADMINISTRADOR');
         } else {
-            const profile = await getUserProfile(currentUser.uid);
-            role = profile?.cargo || 'Unknown';
+            setUserRole(profile?.cargo || 'Unknown');
         }
-        setUserRole(role);
-        setUserDisplayName(currentUser.displayName || currentUser.email || '');
-
       } else {
+        setUser(null);
         setUserRole(null);
-        setUserDisplayName('');
       }
       setLoading(false);
     });
@@ -199,11 +195,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const navItems = useMemo(() => {
+    if (userRole === null) return [];
     if (userRole === 'ADMINISTRADOR') {
       return navConfig;
-    }
-    if (!userRole) {
-      return [];
     }
     
     return navConfig.filter(item => {
@@ -212,7 +206,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     }).map(item => {
         if (item.subItems) {
             const filteredSubItems = item.subItems.filter(subItem => 
-                !subItem.roles || subItem.roles.includes(userRole)
+                !subItem.roles || (userRole && subItem.roles.includes(userRole))
             );
             return { ...item, subItems: filteredSubItems };
         }
@@ -272,7 +266,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   }, [pathname, navItems]);
 
   const toggleMenu = (label: string) => {
-    setOpenMenus(label);
+    setOpenMenus(openMenus === label ? null : label);
   };
 
   useEffect(() => {
@@ -281,16 +275,20 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     }
   }, [loading, user, pathname, router, publicRoutes]);
   
-  if (publicRoutes.includes(pathname)) {
-    return <>{children}</>;
-  }
-
-  if (loading || !user) {
+  if (loading || userRole === null) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
+  }
+
+  if (publicRoutes.includes(pathname)) {
+    return <>{children}</>;
+  }
+
+  if (!user) {
+    return null; // Should be redirected by useEffect
   }
 
   const handleLogout = async () => {
