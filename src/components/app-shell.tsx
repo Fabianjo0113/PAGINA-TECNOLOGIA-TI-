@@ -272,9 +272,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   }, [pathname, navItems]);
 
   const toggleMenu = (label: string) => {
-    setOpenMenus(prev => 
-        prev === label ? null : label
-    );
+    setOpenMenus(label);
   };
 
   useEffect(() => {
