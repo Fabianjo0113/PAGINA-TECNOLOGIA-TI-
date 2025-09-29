@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -68,7 +69,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let y = margin;
 
         const [icontecLogo, iqnetLogo, mutualserLogo, vigiladoLogo, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64('https://i.ibb.co/xL0xN0F/icontec.png'),
+            fetchImageAsBase64('https://i.ibb.co/qD4dC3w/icontec.png'),
             fetchImageAsBase64('https://i.ibb.co/dG6j9jW/iqnet.png'),
             fetchImageAsBase64('https://i.ibb.co/VWKHwtkh/logo-mutualser.png'),
             fetchImageAsBase64('https://i.ibb.co/1fjd4ccX/logo-supersalud.png'),
