@@ -201,8 +201,8 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                        <SignatureField
                             label="ENTREGA"
-                            nameField={form.register('entregaNombre')}
-                            ccField={form.register('entregaCC')}
+                            nameField={{...form.register('entregaNombre'), control: form.control}}
+                            ccField={{...form.register('entregaCC'), control: form.control}}
                             signatureField={form.control.getFieldState('entregaFirma')}
                             setSignatureValue={(value) => form.setValue('entregaFirma', value)}
                             isReadOnly={readOnly}
@@ -210,8 +210,8 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         />
                         <SignatureField
                             label="RECIBE"
-                            nameField={form.register('recibeNombre')}
-                            ccField={form.register('recibeCC')}
+                            nameField={{...form.register('recibeNombre'), control: form.control}}
+                            ccField={{...form.register('recibeCC'), control: form.control}}
                             signatureField={form.control.getFieldState('recibeFirma')}
                             setSignatureValue={(value) => form.setValue('recibeFirma', value)}
                             isReadOnly={readOnly}

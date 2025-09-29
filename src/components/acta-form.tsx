@@ -278,7 +278,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 {fields.map((field, index) => (
                     <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (<FormItem><FormLabel>Tipo</FormLabel><Input {...field} disabled /></FormItem>)}/>
+                            <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (<FormItem><FormLabel>Tipo</FormLabel><Input {...field} value={field.value || ''} disabled /></FormItem>)}/>
                             <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
                             <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
                                 <FormItem><FormLabel>Serial</FormLabel>

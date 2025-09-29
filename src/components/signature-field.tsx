@@ -100,7 +100,7 @@ export function SignatureField({
        <FormField control={nameField.control} name={nameField.name} render={({ field }) => (
         <FormItem>
           <FormLabel className="text-xs">Nombre</FormLabel>
-          <FormControl><Input {...field} placeholder="Nombre completo" className="h-8 text-xs" /></FormControl>
+          <FormControl><Input {...field} value={field.value || ''} placeholder="Nombre completo" className="h-8 text-xs" /></FormControl>
           <FormMessage />
         </FormItem>
       )} />
@@ -108,7 +108,7 @@ export function SignatureField({
         <FormField control={ccField.control} name={ccField.name} render={({ field }) => (
           <FormItem>
             <FormLabel className="text-xs">Cargo/Cédula</FormLabel>
-            <FormControl><Input {...field} placeholder="Cargo o C.C." className="h-8 text-xs" /></FormControl>
+            <FormControl><Input {...field} value={field.value || ''} placeholder="Cargo o C.C." className="h-8 text-xs" /></FormControl>
             <FormMessage />
           </FormItem>
         )} />
