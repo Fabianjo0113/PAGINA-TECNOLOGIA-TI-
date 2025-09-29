@@ -196,18 +196,16 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const isAdmin = userRole === 'ADMINISTRADOR';
-
   const navItems = useMemo(() => {
-    if (isAdmin) {
-      return navConfig; // Admins see all items
+    if (userRole === 'ADMINISTRADOR') {
+      return navConfig;
     }
     if (!userRole) {
-      return []; // No role, no items
+      return [];
     }
     
     return navConfig.filter(item => {
-        if (!item.roles) return true; // No roles defined, show to everyone
+        if (!item.roles) return true;
         return item.roles.includes(userRole);
     }).map(item => {
         if (item.subItems) {
@@ -218,14 +216,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         }
         return item;
     }).filter(item => {
-        // Exclude parent items that have no visible children and no direct link
         return item.href || (item.subItems && item.subItems.length > 0);
     });
-}, [userRole, isAdmin]);
+  }, [userRole]);
 
 
   useEffect(() => {
-    if (user && isAdmin) {
+    if (user && userRole === 'ADMINISTRADOR') {
       const fetchCounts = async () => {
         setIsNotifLoading(true);
         try {
@@ -249,7 +246,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     } else {
         setIsNotifLoading(false);
     }
-  }, [user, isAdmin]);
+  }, [user, userRole]);
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
   
@@ -369,15 +366,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 </div>
                 
                 <div className="hidden md:block">
-                    <Link href="/">
-                        <Image src="https://i.ibb.co/4wfyS71/Recurso-6.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
-                    </Link>
+                   
                 </div>
 
 
                 <div className="flex items-center gap-4 flex-wrap justify-end">
                     <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-primary/80">
-                        {isAdmin && (
+                        {userRole === 'ADMINISTRADOR' && (
                         <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
                             <ShoppingCart className="h-5 w-5" />
                             <span>Carrito</span>
@@ -386,7 +381,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                             )}
                         </Link>
                         )}
-                        {isAdmin && (
+                        {userRole === 'ADMINISTRADOR' && (
                             <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
@@ -426,7 +421,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         )}
                     </div>
                     <div className="md:hidden flex items-center gap-2">
-                        {isAdmin && (
+                        {userRole === 'ADMINISTRADOR' && (
                             <Link href="/cart" className="relative">
                                 <Button variant="ghost" size="icon">
                                     <ShoppingCart className="h-5 w-5 text-gray-600" />
@@ -436,7 +431,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                                 )}
                             </Link>
                         )}
-                        {isAdmin && (
+                        {userRole === 'ADMINISTRADOR' && (
                             <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className="relative">
