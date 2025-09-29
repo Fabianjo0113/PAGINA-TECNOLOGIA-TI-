@@ -76,7 +76,7 @@ export default async function ViaticosHistorialPage() {
               </TableHeader>
               <TableBody>
                 {viaticos.map((viatico) => (
-                  <TableRow key={viatico.id}>
+                  <TableRow key={viatico.consecutivo || viatico.id}>
                     <TableCell className="font-medium">{viatico.consecutivo || 'N/A'}</TableCell>
                     <TableCell>
                       {viatico.fecha ? format(new Date(viatico.fecha), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
