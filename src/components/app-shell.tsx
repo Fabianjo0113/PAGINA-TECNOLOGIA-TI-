@@ -181,12 +181,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         const isUserAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
         if (isUserAdmin) {
             setUserRole('ADMINISTRADOR');
-            setUserDisplayName(currentUser.displayName || currentUser.email || '');
         } else {
             const profile = await getUserProfile(currentUser.uid);
             setUserRole(profile?.cargo || 'Unknown');
-            setUserDisplayName(profile?.displayName || currentUser.displayName || '');
         }
+        setUserDisplayName(currentUser.displayName || currentUser.email || '');
+
       } else {
         setUserRole(null);
         setUserDisplayName('');
@@ -378,7 +378,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 
                 <div className="hidden md:block">
                     <Link href="/">
-                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                        <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
                     </Link>
                 </div>
 
