@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -9,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarInset, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -17,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
-import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
+import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -34,7 +33,8 @@ const navConfig = [
     roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
       { href: '/actas', label: 'Actas de Mantenimiento', icon: List },
-      { href: '/actas-entrega-retiro', label: 'Actas de Entrega y Retiro', icon: List },
+      { href: '/actas-entrega-retiro', label: 'Actas de Entrega y Retiro', icon: Package },
+      { href: '/actas-entrega-retiro/historial', label: 'Historial Entrega y Retiro', icon: List },
       { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
       { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
     ]
@@ -84,7 +84,7 @@ const navConfig = [
    {
     label: 'Soporte IA',
     icon: Bot,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'],
     subItems: [
       { href: '/knowledge-base', label: 'Base de Conocimiento', icon: BookOpen },
     ]
@@ -104,7 +104,7 @@ const navConfig = [
   {
     label: 'Utilidades',
     icon: Wand2,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'],
     subItems: [
       { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
       { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
@@ -136,7 +136,6 @@ const getDisplayName = (user: User | null): string => {
         return user.displayName.toUpperCase();
     }
     if (user.email) {
-        // Fallback to email username, capitalized
         return user.email.split('@')[0].toUpperCase();
     }
     return 'USUARIO';
@@ -173,7 +172,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     pendingOrders: 0,
     upcomingMaintenance: 0,
     pendingRemisiones: 0,
-    totalEntregaRetiro: 0,
   });
   const [isNotifLoading, setIsNotifLoading] = useState(true);
 
@@ -203,8 +201,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const navItems = useMemo(() => {
     if (!userRole) return [];
-    if (isAdmin) return navConfig;
-    return navConfig.filter(item => item.roles.includes(userRole));
+    if (isAdmin) {
+      return navConfig;
+    }
+    return navConfig.filter(item => 
+      item.roles.includes(userRole)
+    );
   }, [userRole, isAdmin]);
 
   useEffect(() => {
@@ -212,16 +214,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       const fetchCounts = async () => {
         setIsNotifLoading(true);
         try {
-          const [pendingOrders, upcomingMaintenance, totalEntregaRetiro, remisionesCount] = await Promise.all([
+          const [pendingOrders, upcomingMaintenance, remisionesCount] = await Promise.all([
             getPendingOrdersCount(),
             getUpcomingMaintenanceCount(),
-            getTotalEntregaRetiroCount(),
-            getTotalRemisionesCount(),
+            getPendingRemisionesCount(),
           ]);
           setNotificationCounts({ 
             pendingOrders, 
             upcomingMaintenance, 
-            totalEntregaRetiro,
             pendingRemisiones: remisionesCount, 
           });
         } catch (error) {
@@ -244,9 +244,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     if (exact) {
         return pathname === href;
     }
-    // Ensure the root path only matches exactly
     if (href === '/') return pathname === href;
-    // For other paths, use startsWith
     return pathname.startsWith(href);
   };
   
@@ -291,47 +289,29 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   
   return (
     <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader className="bg-white items-center justify-center py-2">
+        <Sidebar>
+        <SidebarHeader className="bg-white items-center justify-center py-4 border-b border-gray-200">
            <Link href="/">
-              <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+              <Image src="https://soportemutualser.firebaseapp.com/images/logo.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
            </Link>
         </SidebarHeader>
 
-        <div className="flex justify-between items-center p-2 text-sidebar-foreground">
+        <div className="flex justify-between items-center p-3 text-sidebar-foreground border-b border-sidebar-border">
           <div className='flex items-center gap-3'>
-            <Link href="/perfil" className="bg-white rounded-full p-1.5 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
-                <UserIcon className="h-6 w-6 text-[hsl(var(--sidebar-background))]" />
+            <Link href="/perfil" className="bg-white rounded-full p-0.5 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.photoURL ?? undefined} />
+                  <AvatarFallback>{getDisplayName(user).substring(0, 2)}</AvatarFallback>
+                </Avatar>
             </Link>
             <div>
-                <p className="font-bold text-sm leading-tight">{userDisplayName.toUpperCase()}</p>
+                <p className="font-bold text-sm leading-tight">{userDisplayName}</p>
                 <p className="text-xs opacity-80">{userRole}</p>
             </div>
           </div>
-          <button className='opacity-70 hover:opacity-100'>
+          <SidebarTrigger>
              <ChevronsLeft className="h-5 w-5" />
-          </button>
-        </div>
-        
-        <div className="flex justify-around items-center text-center text-sidebar-foreground p-3 border-y border-sidebar-border/50">
-            <Link href="/" className="flex flex-col items-center gap-1 hover:text-white">
-                <Home className="h-5 w-5" />
-                <span className="text-xs font-medium">Inicio</span>
-            </Link>
-             {isAdmin && (
-              <Link href="/dashboard" className="flex flex-col items-center gap-1 hover:text-white">
-                  <LayoutDashboard className="h-5 w-5" />
-                  <span className="text-xs font-medium">Reportes</span>
-              </Link>
-             )}
-            <div className="flex flex-col items-center gap-1 text-sidebar-foreground/50 cursor-not-allowed">
-                <Contact className="h-5 w-5" />
-                <span className="text-xs font-medium">Contacto</span>
-            </div>
-        </div>
-
-        <div className="p-3">
-          <Input placeholder="Buscar" className="bg-white/90 text-black placeholder:text-gray-500 h-9" />
+          </SidebarTrigger>
         </div>
 
         <SidebarContent>
@@ -373,38 +353,34 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter className="p-4 mt-auto">
-          <SidebarMenu>
-            <SidebarMenuItem>
-               <SidebarMenuButton onClick={handleLogout} tooltip="Cerrar Sesión" className="mt-2">
-                  <LogOut />
-                  <span>Cerrar Sesión</span>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton onClick={handleLogout} className="mt-2 text-red-400 hover:bg-red-500/20 hover:text-red-400">
+                        <LogOut />
+                        <span>Cerrar Sesión</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
       <div className="w-full">
-        <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-gray-50 px-6 shadow-sm">
-            {/* Left Group */}
+        <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-white/95 backdrop-blur-sm px-6">
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:hidden" />
-                <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
+                <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg">
                     <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
                 </div>
             </div>
             
-            {/* Center Group - Welcome Message */}
             <div className="hidden md:block">
-                <p className="font-semibold uppercase text-[#5cb85c]">
+                <p className="font-semibold uppercase text-primary/80">
                     Hola, {getDisplayName(user)}
                 </p>
             </div>
 
 
-            {/* Right Group */}
             <div className="flex items-center gap-4 flex-wrap justify-end">
-                 {/* Desktop Menu */}
-                <div className="hidden md:flex items-center gap-5 text-xs font-semibold" style={{ color: '#5cb85c' }}>
+                <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-primary/80">
                     {isAdmin && (
                       <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
                           <ShoppingCart className="h-5 w-5" />
@@ -414,31 +390,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                           )}
                       </Link>
                     )}
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5" disabled>
-                        <Users className="h-5 w-5" />
-                        <div className="flex items-center">
-                            <span>Colaborador</span>
-                            <ChevronDown className="h-3 w-3 ml-0.5" />
-                        </div>
-                    </button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
-                            <Settings className="h-5 w-5" />
-                            <span>Configuración</span>
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="text-foreground">
-                        <DropdownMenuLabel>Configuración</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild className="cursor-pointer">
-                           <Link href="/perfil">
-                               <UserIcon className="mr-2 h-4 w-4" />
-                              <span>Mi perfil</span>
-                           </Link>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                     {isAdmin && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -477,17 +428,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                           </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    <button className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5" disabled>
-                        <Layers className="h-5 w-5" />
-                        <span>Más</span>
-                    </button>
-                    <button onClick={handleLogout} className="flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
-                        <LogOut className="h-5 w-5" />
-                        <span>Salir</span>
-                    </button>
                 </div>
-
-                {/* Mobile Menu */}
                 <div className="md:hidden flex items-center gap-2">
                      {isAdmin && (
                         <Link href="/cart" className="relative">
@@ -545,5 +486,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-
