@@ -200,8 +200,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const isAdmin = useMemo(() => userRole === 'ADMINISTRADOR', [userRole]);
 
-  // Always show all menu items as requested
-  const navItems = navConfig;
+  const navItems = useMemo(() => {
+    if (!userRole) return [];
+    if (isAdmin) return navConfig;
+    // For other roles, filter based on their role
+    return navConfig.filter(item =>
+        item.roles.includes(userRole)
+    );
+  }, [userRole, isAdmin]);
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -542,3 +548,4 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
 export default AppShell;
 
+    
