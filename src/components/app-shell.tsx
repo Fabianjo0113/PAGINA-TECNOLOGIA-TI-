@@ -179,12 +179,14 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       setUser(currentUser);
       if (currentUser) {
         const isUserAdmin = currentUser.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+        let role = 'Unknown';
         if (isUserAdmin) {
-            setUserRole('ADMINISTRADOR');
+            role = 'ADMINISTRADOR';
         } else {
             const profile = await getUserProfile(currentUser.uid);
-            setUserRole(profile?.cargo || 'Unknown');
+            role = profile?.cargo || 'Unknown';
         }
+        setUserRole(role);
         setUserDisplayName(currentUser.displayName || currentUser.email || '');
 
       } else {
