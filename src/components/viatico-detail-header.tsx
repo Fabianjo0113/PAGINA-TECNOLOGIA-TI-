@@ -69,7 +69,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         
         const [supersaludImgBase64, icontecImgBase64, mutualserImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo_supersalud.png"),
-            fetchImageAsBase64("https://i.ibb.co/Y0V1jQN/icontec.png"),
+            fetchImageAsBase64("https://i.ibb.co/qD4dC3w/icontec.png"),
             fetchImageAsBase64("https://i.ibb.co/VWKHwtkh/logo-mutualser.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || ''),
