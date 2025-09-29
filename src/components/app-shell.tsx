@@ -214,7 +214,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             return filteredSubItems.length > 0 ? { ...item, subItems: filteredSubItems } : null;
         }
         return item;
-    }).filter(Boolean); // Remove items that became null (empty submenus)
+    }).filter(Boolean) as typeof navConfig;
 
     // Then filter top-level items
     return filteredNavConfig.filter(item => 
@@ -306,25 +306,21 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       <SidebarProvider>
         <Sidebar>
             <SidebarHeader>
-            <Link href="/">
-                <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
-            </Link>
-            </SidebarHeader>
-
-            <div className="flex justify-between items-center p-3 text-sidebar-foreground border-b border-sidebar-border">
-            <div className='flex items-center gap-3'>
-                <Link href="/perfil" className="bg-white rounded-full p-0.5 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
-                    <Avatar className="h-8 w-8">
-                    <AvatarImage src={user.photoURL ?? undefined} />
-                    <AvatarFallback>{getDisplayName(user).substring(0, 2)}</AvatarFallback>
-                    </Avatar>
-                </Link>
-                <div>
-                    <p className="font-bold text-sm leading-tight">{userDisplayName}</p>
-                    <p className="text-xs opacity-80">{userRole}</p>
+              <div className="flex justify-between items-center p-3 text-sidebar-foreground border-b border-sidebar-border">
+                <div className='flex items-center gap-3'>
+                    <Link href="/perfil" className="bg-white rounded-full p-0.5 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
+                        <Avatar className="h-8 w-8">
+                        <AvatarImage src={user.photoURL ?? undefined} />
+                        <AvatarFallback>{getDisplayName(user).substring(0, 2)}</AvatarFallback>
+                        </Avatar>
+                    </Link>
+                    <div>
+                        <p className="font-bold text-sm leading-tight">{userDisplayName}</p>
+                        <p className="text-xs opacity-80">{userRole}</p>
+                    </div>
                 </div>
-            </div>
-            </div>
+              </div>
+            </SidebarHeader>
 
             <SidebarContent>
             <SidebarMenu>
