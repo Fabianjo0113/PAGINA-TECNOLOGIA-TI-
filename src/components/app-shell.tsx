@@ -196,17 +196,32 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const isAdmin = useMemo(() => userRole === 'ADMINISTRADOR', [userRole]);
+  const isAdmin = userRole === 'ADMINISTRADOR';
 
   const navItems = useMemo(() => {
     if (isAdmin) {
       return navConfig;
     }
     if (!userRole) return [];
-    return navConfig.filter(item => 
+    
+    // Filter subItems first
+    const filteredNavConfig = navConfig.map(item => {
+        if (item.subItems) {
+            const filteredSubItems = item.subItems.filter(subItem => 
+                !subItem.roles || subItem.roles.includes(userRole)
+            );
+            // Return item with filtered subItems, but only if there are any left
+            return filteredSubItems.length > 0 ? { ...item, subItems: filteredSubItems } : null;
+        }
+        return item;
+    }).filter(Boolean); // Remove items that became null (empty submenus)
+
+    // Then filter top-level items
+    return filteredNavConfig.filter(item => 
       !item.roles || item.roles.includes(userRole)
     );
   }, [userRole, isAdmin]);
+
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -287,12 +302,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   };
   
   return (
-    <SidebarProvider>
-      <div className="relative flex min-h-svh w-full bg-background">
+     <div className="relative flex min-h-svh w-full">
+      <SidebarProvider>
         <Sidebar>
             <SidebarHeader>
             <Link href="/">
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
             </Link>
             </SidebarHeader>
 
@@ -357,9 +372,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 </div>
                 
                 <div className="hidden md:block">
-                    <p className="font-semibold uppercase text-primary/80">
-                        Hola, {getDisplayName(user)}
-                    </p>
+                    <Link href="/">
+                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                    </Link>
                 </div>
 
 
@@ -465,8 +480,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 {children}
             </main>
         </div>
-      </div>
-    </SidebarProvider>
+      </SidebarProvider>
+    </div>
   );
 };
 
