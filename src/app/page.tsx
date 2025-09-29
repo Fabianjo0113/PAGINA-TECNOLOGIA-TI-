@@ -99,6 +99,7 @@ const allServices = [
   },
 ];
 
+const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
 export default function MainMenuPage() {
     const router = useRouter();
@@ -130,12 +131,18 @@ export default function MainMenuPage() {
             if (user) {
                 const profile = await getUserProfile(user.uid);
                 setUserName(profile?.displayName || user.displayName || 'Usuario');
-                setUserRole(profile?.cargo || '');
+                
+                // Explicitly check for admin email
+                if (user.email?.toLowerCase() === ADMIN_EMAIL) {
+                    setUserRole('ADMINISTRADOR');
+                } else {
+                    setUserRole(profile?.cargo || 'Unknown');
+                }
+
                 setLoading(false);
             } else {
-                // If not logged in, show the public main page
                 setUserName('Invitado');
-                setUserRole('PUBLIC'); // A generic role for non-logged-in users
+                setUserRole('PUBLIC');
                 setLoading(false);
             }
         });
