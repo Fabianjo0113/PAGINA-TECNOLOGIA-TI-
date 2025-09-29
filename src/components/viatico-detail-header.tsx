@@ -68,29 +68,27 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const pageWidth = pdf.internal.pageSize.getWidth();
         let y = margin;
 
-        const [icontecLogo, iqnetLogo, mutualserLogo, vigiladoLogo, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64('https://i.ibb.co/qD4dC3w/icontec.png'),
-            fetchImageAsBase64('https://i.ibb.co/dG6j9jW/iqnet.png'),
-            fetchImageAsBase64('https://i.ibb.co/VWKHwtkh/logo-mutualser.png'),
-            fetchImageAsBase64('https://i.ibb.co/1fjd4ccX/logo-supersalud.png'),
+        const [headerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
+            fetchImageAsBase64('https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png'),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
         ]);
         
         // --- HEADER ---
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(14);
-        pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, y);
+        if (headerImgBase64) {
+          const headerProps = pdf.getImageProperties(headerImgBase64);
+          const headerAspectRatio = headerProps.height / headerProps.width;
+          const headerWidth = pageWidth - margin * 2;
+          const headerHeight = headerWidth * headerAspectRatio;
+          pdf.addImage(headerImgBase64, 'PNG', margin, y, headerWidth, headerHeight);
+          y += headerHeight + 5;
+        } else {
+           pdf.setFont('helvetica', 'bold');
+           pdf.setFontSize(14);
+           pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", margin, y);
+           y += 20;
+        }
 
-        if (icontecLogo) pdf.addImage(icontecLogo, 'PNG', 170, y - 5, 20, 15);
-        if (iqnetLogo) pdf.addImage(iqnetLogo, 'PNG', 195, y - 5, 15, 15);
-        if (mutualserLogo) pdf.addImage(mutualserLogo, 'PNG', 225, y - 5, 40, 15);
-        pdf.setFontSize(6);
-        pdf.text("SC-CER812220", 175, y + 13);
-        pdf.text("CO-SC-CER812220", 195, y + 13);
-        if (vigiladoLogo) pdf.addImage(vigiladoLogo, 'PNG', pageWidth - 10, 50, 5, 50);
-
-        y += 20;
 
         // --- TOP INFO TABLE ---
         (pdf as any).autoTable({
