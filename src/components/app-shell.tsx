@@ -29,7 +29,7 @@ const navConfig = [
     roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
   },
   {
-    label: 'Gestión de Actas',
+    label: 'Gestión Documental',
     icon: FileText,
     roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
@@ -389,7 +389,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:hidden" />
                 <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg shadow-sm">
-                    <Image src="https://i.ibb.co/4wfyS71/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
+                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
                 </div>
             </div>
             
@@ -545,4 +545,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
 
