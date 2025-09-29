@@ -156,16 +156,16 @@ export function RemisionStatusActions({ remisionId, currentStatus }: RemisionSta
                             </TabsList>
                             <TabsContent value="draw">
                                <div className="bg-muted border rounded-md p-1 mt-1">
-                                  <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-white rounded-md" />
+                                  <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" />
                                </div>
-                               <Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()} className="mt-1">Limpiar</Button>
+                               <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
                             </TabsContent>
                              <TabsContent value="upload">
                                 <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
                                 {recibeFirma ? (
                                     <div className="relative">
-                                    <Image src={recibeFirma} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => setRecibeFirma('')}><Trash2 className="h-3 w-3"/></Button>
+                                      <Image src={recibeFirma} alt="Firma cargada" width={200} height={100} className="object-contain" />
+                                      <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => setRecibeFirma('')}><Trash2 className="h-3 w-3"/></Button>
                                     </div>
                                 ) : (
                                     <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
