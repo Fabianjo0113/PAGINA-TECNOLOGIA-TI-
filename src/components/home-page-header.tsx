@@ -4,17 +4,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronDown, Search, LogOut, FileText, Package, Truck, ShoppingCart } from 'lucide-react';
-import { usePathname } from 'next/navigation';
-import { cn } from '@/lib/utils';
+import { Search, LogOut } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
 export function HomePageHeader() {
-    const pathname = usePathname();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -23,7 +19,6 @@ export function HomePageHeader() {
         toast({ title: "Sesión Cerrada", description: "Has cerrado sesión exitosamente." });
         router.push('/login');
     };
-
 
     return (
         <header className="bg-white/80 backdrop-blur-sm sticky top-0 z-40 w-full border-b">
