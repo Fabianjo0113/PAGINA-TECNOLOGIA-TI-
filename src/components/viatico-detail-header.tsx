@@ -69,7 +69,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         let y = margin;
 
         const [icontecLogo, iqnetLogo, mutualserLogo, vigiladoLogo, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64('https://i.ibb.co/7bQ40Hc/icontec.png'),
+            fetchImageAsBase64('https://i.ibb.co/xL0xN0F/icontec.png'),
             fetchImageAsBase64('https://i.ibb.co/dG6j9jW/iqnet.png'),
             fetchImageAsBase64('https://i.ibb.co/VWKHwtkh/logo-mutualser.png'),
             fetchImageAsBase64('https://i.ibb.co/yQWv8gP/vigilado.png'),
@@ -203,11 +203,17 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                     }
                 ],
                 [
-                    { content: 'Nombre y Firma Solicitante:', styles: { fontStyle: 'bold' } },
-                    { content: 'Nombre y Firma de quien autoriza:', styles: { fontStyle: 'bold' } }
+                    { content: `${viatico.firmaSolicitanteNombre || ''}\nFirma Solicitante`, styles: { halign: 'center'} },
+                    { content: `${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center'} }
                 ]
             ],
-            styles: { fontSize: 8 },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0},
+            didDrawCell: (data: any) => {
+              if (data.row.index === 1) { // Underline for the text below the signature
+                pdf.setLineWidth(0.2);
+                pdf.line(data.cell.x + 5, data.cell.y - 1, data.cell.x + data.cell.width - 5, data.cell.y - 1);
+              }
+            },
             margin: { left: margin, right: margin }
         });
         
@@ -266,3 +272,5 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
     </>
   );
 }
+
+    
