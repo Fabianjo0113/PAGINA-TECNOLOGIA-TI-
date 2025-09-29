@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -203,10 +204,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const navItems = useMemo(() => {
     if (!userRole) return [];
     if (isAdmin) return navConfig;
-    // For other roles, filter based on their role
-    return navConfig.filter(item =>
-        item.roles.includes(userRole)
-    );
+    return navConfig.filter(item => item.roles.includes(userRole));
   }, [userRole, isAdmin]);
 
   useEffect(() => {
@@ -548,4 +546,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
 export default AppShell;
 
-    
