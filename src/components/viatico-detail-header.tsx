@@ -83,11 +83,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             const h = (imgProps.height * w) / imgProps.width;
             pdf.addImage(headerImgBase64, 'PNG', margin, y, w, h);
             y += h + 2;
-        } else {
-            pdf.setFont('helvetica', 'bold');
-            pdf.setFontSize(14);
-            pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", pageWidth / 2, y, { align: 'center' });
-            y += 20;
         }
 
         if (supersaludImgBase64) {
@@ -97,7 +92,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             pdf.addImage(supersaludImgBase64, 'PNG', pageWidth - w - 5, 80, w, h);
         }
 
-        // --- TOP INFO TABLE ---
         (pdf as any).autoTable({
             startY: y,
             body: [
@@ -113,7 +107,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         });
         y = (pdf as any).lastAutoTable.finalY;
 
-        // --- WORKER INFO ---
         (pdf as any).autoTable({
             startY: y,
             body: [
@@ -130,7 +123,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         });
         y = (pdf as any).lastAutoTable.finalY + 2;
 
-        // --- ITINERARY TABLE ---
         const items = viatico.items || [];
         const itineraryBody = items.map(item => {
             const rowTotal = (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0);
@@ -183,7 +175,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         });
         y = (pdf as any).lastAutoTable.finalY;
 
-        // --- TOTAL IN WORDS ---
         (pdf as any).autoTable({
             startY: y,
             body: [[{ content: 'Valor en letras:', styles: { fontStyle: 'bold', cellWidth: 30 } }, { content: viatico.valorEnLetras || '', colSpan: 9 }]],
@@ -193,7 +184,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         });
         y = (pdf as any).lastAutoTable.finalY + 15;
         
-        // --- SIGNATURES ---
         const signatureTableBody = [
             [
                 { content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } },
@@ -213,7 +203,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             margin: { left: margin, right: margin + 15 },
         });
 
-        // --- PDF FOOTER ---
         if (footerImgBase64) {
             const footerProps = pdf.getImageProperties(footerImgBase64);
             const w = pageWidth;
@@ -276,5 +265,3 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
     </>
   );
 }
-
-    
