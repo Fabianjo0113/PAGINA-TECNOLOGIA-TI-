@@ -68,59 +68,49 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
     try {
         const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'letter' });
-        const margin = 10;
+        const margin = 15;
         const pageWidth = pdf.internal.pageSize.getWidth();
         let y = margin;
 
-        const [headerImgBase64, footerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png"),
-            fetchImageAsBase64("https://i.ibb.co/27PYMXbj/PIE-DE-PAGINA-VIATICOS.png"),
+        const [firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
         ]);
-        
-        const addHeaderAndFooter = (doc: jsPDF) => {
-          if(headerImgBase64) {
-              const headerProps = doc.getImageProperties(headerImgBase64);
-              const headerAspectRatio = headerProps.height / headerProps.width;
-              const headerWidth = pageWidth;
-              const headerHeight = headerWidth * headerAspectRatio;
-              doc.addImage(headerImgBase64, 'PNG', 0, 0, headerWidth, headerHeight);
-          }
-          if (footerImgBase64) {
-              const footerProps = doc.getImageProperties(footerImgBase64);
-              const footerAspectRatio = footerProps.height / footerProps.width;
-              const footerWidth = pageWidth;
-              const footerHeight = footerWidth * footerAspectRatio;
-              const footerY = pdf.internal.pageSize.getHeight() - footerHeight;
-              doc.addImage(footerImgBase64, 'PNG', 0, footerY, footerWidth, footerHeight);
-          }
-        }
-        
-        addHeaderAndFooter(pdf);
-        y = headerImgBase64 ? (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width) * pageWidth + 5 : 20;
 
-        (pdf as any).autoTable({
-            startY: y,
-            theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+        const headerTable = {
             body: [
                 [
                     { content: `REGIONAL:\n${viatico.regional || ''}`, styles: { fontStyle: 'bold' } },
                     { content: `CIUDAD/MUNICIPIO:\n${viatico.ciudadMunicipio || ''}`, styles: { fontStyle: 'bold' } },
-                    { content: `FECHA:\n${viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : ''}`, styles: { fontStyle: 'bold' } },
-                ],
-                [{ content: `Nombre del trabajador:   ${viatico.nombreTrabajador || ''}`, colSpan: 3 }],
-                [{ content: `Documento de Identidad:   ${viatico.documentoIdentidad || ''}`, colSpan: 3 }],
-                [{ content: `Cargo:   ${viatico.cargo || ''}`, colSpan: 3 }],
-                [{ content: `Dependencia/area:   ${viatico.dependencia || ''}`, colSpan: 3 }],
-                [{ content: `Nombre superior inmediato:   ${viatico.nombreSuperior || ''}`, colSpan: 3 }],
-                [{ content: `Descripcion:\n${viatico.descripcion || ''}`, colSpan: 3, styles: { minCellHeight: 20 } }],
+                    { content: `FECHA:\n${viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : ''}`, styles: { fontStyle: 'bold', halign: 'center' } },
+                ]
             ],
-            margin: { left: margin, right: margin }
-        });
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            columnStyles: {
+                0: { cellWidth: (pageWidth - 2 * margin) * 0.4 },
+                1: { cellWidth: (pageWidth - 2 * margin) * 0.4 },
+                2: { cellWidth: (pageWidth - 2 * margin) * 0.2 },
+            }
+        };
 
+        const infoTable = {
+            body: [
+                [{ content: `Nombre del trabajador:   ${viatico.nombreTrabajador || ''}` }],
+                [{ content: `Documento de Identidad:   ${viatico.documentoIdentidad || ''}` }],
+                [{ content: `Cargo:   ${viatico.cargo || ''}` }],
+                [{ content: `Dependencia/area:   ${viatico.dependencia || ''}` }],
+                [{ content: `Nombre superior inmediato:   ${viatico.nombreSuperior || ''}` }],
+                [{ content: `Descripcion:\n${viatico.descripcion || ''}`, styles: { minCellHeight: 15 } }],
+            ],
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
+        };
+        
+        (pdf as any).autoTable({ ...headerTable, startY: y, margin: { left: margin, right: margin }});
         y = (pdf as any).lastAutoTable.finalY;
+        (pdf as any).autoTable({ ...infoTable, startY: y, margin: { left: margin, right: margin } });
+        y = (pdf as any).lastAutoTable.finalY + 3;
 
         const items = viatico.items || [];
         const itineraryBody = items.map(item => {
@@ -156,19 +146,19 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             formatCurrencyForPdf(totals.viaticoPernoctado),
             formatCurrencyForPdf(totals.viaticosSinPernotar),
             formatCurrencyForPdf(totals.alimentacion),
-            formatCurrencyForPdf(totals.total),
+            { content: formatCurrencyForPdf(totals.total), styles: { fontStyle: 'bold' } },
         ];
-
+        
         (pdf as any).autoTable({
             startY: y,
             head: [['Fecha de salida', 'Fecha de retorno', 'Ciudad/ Municipio Origen', 'Ciudad/ Municipio Destino', 'Transporte Intermunicipal', 'Transporte Urbano', 'Viatico Pernoctado', 'Viaticos sin Pernotar', 'Alimentación', 'Total']],
             body: [...itineraryBody, footerRow],
             theme: 'grid',
-            headStyles: { fillColor: [229, 231, 235], textColor: 0, fontStyle: 'bold', fontSize: 7, halign: 'center' },
+            headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: [229, 231, 235], textColor: 0 },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
             columnStyles: {
                 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' },
-                7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right', fontStyle: 'bold' }
+                7: { halign: 'right' }, 8: { halign: 'right' }, 9: { halign: 'right' }
             },
             margin: { left: margin, right: margin }
         });
@@ -177,20 +167,18 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
 
         (pdf as any).autoTable({
             startY: y,
-            body: [[{ content: `Valor en letras: ${viatico.valorEnLetras || ''}`, colSpan: 10, styles: { fontStyle: 'bold', valign: 'middle' } }]],
+            body: [[{ content: `Valor en letras: ${viatico.valorEnLetras || ''}`, styles: { fontStyle: 'bold' } }]],
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0, valign: 'middle' },
+            styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
             margin: { left: margin, right: margin }
         });
 
-        y = (pdf as any).lastAutoTable.finalY + 15;
-        
-        // Signatures
-        const signatureY = y;
+        y = (pdf as any).lastAutoTable.finalY + 20;
+
         const signatureTableBody = [
             [
-                { content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 50, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
-                { content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 50, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
+                { content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
+                { content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center', valign: 'middle' } },
             ],
             [
                 { content: `______________________________\n${viatico.firmaSolicitanteNombre || ''}\nNombre y Firma Solicitante`, styles: { halign: 'center', valign: 'top' } },
@@ -199,7 +187,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         ];
 
         (pdf as any).autoTable({
-            startY: signatureY,
+            startY: y,
             body: signatureTableBody,
             theme: 'plain',
             styles: { fontSize: 8, cellPadding: 1, halign: 'center' },
