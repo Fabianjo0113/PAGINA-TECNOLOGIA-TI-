@@ -8,15 +8,16 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarFooter } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import KactusLogo from 'https/i.ibb.co/bX1s1sT/kactus-hcm-logo.png';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -34,7 +35,6 @@ const navConfig = [
     subItems: [
       { href: '/actas', label: 'Actas de Mantenimiento', icon: List },
       { href: '/actas-entrega-retiro', label: 'Actas de Entrega y Retiro', icon: Package },
-      { href: '/actas-entrega-retiro/historial', label: 'Historial Entrega y Retiro', icon: List },
       { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
       { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
     ]
@@ -205,7 +205,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       return navConfig;
     }
     return navConfig.filter(item => 
-      item.roles.includes(userRole)
+      !item.roles || item.roles.includes(userRole)
     );
   }, [userRole, isAdmin]);
 
@@ -289,8 +289,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   
   return (
     <SidebarProvider>
-        <Sidebar>
-        <SidebarHeader className="bg-white items-center justify-center py-4 border-b border-gray-200">
+      <Sidebar>
+        <SidebarHeader>
            <Link href="/">
               <Image src="https://soportemutualser.firebaseapp.com/images/logo.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
            </Link>
@@ -352,15 +352,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             ))}
           </SidebarMenu>
         </SidebarContent>
-        <SidebarFooter className="p-4 mt-auto">
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton onClick={handleLogout} className="mt-2 text-red-400 hover:bg-red-500/20 hover:text-red-400">
-                        <LogOut />
-                        <span>Cerrar Sesión</span>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarMenu>
+        <SidebarFooter>
+          <Image src="https://i.ibb.co/bX1s1sT/kactus-hcm-logo.png" alt="Kactus HCM" width={120} height={30} className="object-contain mx-auto my-4" />
         </SidebarFooter>
       </Sidebar>
       <div className="w-full">
@@ -368,7 +361,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             <div className="flex items-center gap-6">
                 <SidebarTrigger className="md:hidden" />
                 <div className="hidden md:flex items-center gap-2 bg-white p-2 rounded-lg">
-                    <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
+                    <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Gerencia de T.I. Logo" width={140} height={40} className="object-contain" />
                 </div>
             </div>
             
@@ -477,7 +470,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 </div>
             </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 md:p-8">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 bg-gray-50">
             {children}
         </main>
       </div>
@@ -486,3 +479,4 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
