@@ -40,7 +40,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                 }
             };
             reader.onerror = reject;
-            reader.readAsDataURL(file);
+            reader.readAsDataURL(blob);
         });
     } catch (error) {
         console.error("Error fetching or converting image:", error);
@@ -68,36 +68,27 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const pageWidth = pdf.internal.pageSize.getWidth();
         let y = margin;
 
-        const [firmaSolicitanteBase64, firmaAutorizaBase64, icontecLogoBase64, supersaludLogoBase64] = await Promise.all([
+        const [firmaSolicitanteBase64, firmaAutorizaBase64, headerImageBase64] = await Promise.all([
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || ''),
-            fetchImageAsBase64("https://i.ibb.co/qD4dC3w/icontec.png"),
-            fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
+            fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
         ]);
         
         // --- Header ---
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFontSize(10);
-        pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", pageWidth / 2, y, { align: 'center' });
-        y += 7;
+        if (headerImageBase64) {
+            const headerProps = pdf.getImageProperties(headerImageBase64);
+            const headerAspectRatio = headerProps.width / headerProps.height;
+            const headerPdfWidth = pageWidth;
+            const headerPdfHeight = headerPdfWidth / headerAspectRatio;
+            pdf.addImage(headerImageBase64, 'PNG', 0, 0, headerPdfWidth, headerPdfHeight);
+            y = headerPdfHeight + 5;
+        } else {
+             pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(10);
+            pdf.text("FORMATO DE TRANSPORTES Y VIATICOS", pageWidth / 2, y, { align: 'center' });
+            y += 7;
+        }
 
-        (pdf as any).autoTable({
-            startY: y,
-            theme: 'plain',
-            styles: { fontSize: 7, cellPadding: 0.5, overflow: 'linebreak' },
-            body: [
-                [
-                    { content: icontecLogoBase64 ? { image: icontecLogoBase64, width: 25, height: 10 } : 'icontec', styles: { halign: 'center', cellWidth: 30 } },
-                    { content: 'SC-CER812220\nCO-SC-CER812220', styles: { halign: 'center' } },
-                    { content: supersaludLogoBase64 ? { image: supersaludLogoBase64, width: 70, height: 10 } : 'supersalud', styles: { halign: 'center', cellWidth: 80 } },
-                    { content: 'Version: 03\nVigencia: 2019-09-27', styles: { halign: 'center' } },
-                    { content: `Pagina ${pdf.internal.pages.length > 0 ? (pdf.internal.pages as any).length : 1}`, styles: { halign: 'center' } }
-                ]
-            ],
-            margin: { left: margin, right: margin }
-        });
-        y = (pdf as any).lastAutoTable.finalY + 5;
-        
         // --- TOP INFO TABLE ---
         (pdf as any).autoTable({
             startY: y,
