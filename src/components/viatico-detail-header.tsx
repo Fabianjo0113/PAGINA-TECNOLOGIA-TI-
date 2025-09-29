@@ -72,7 +72,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             fetchImageAsBase64('https://i.ibb.co/7bQ40Hc/icontec.png'),
             fetchImageAsBase64('https://i.ibb.co/dG6j9jW/iqnet.png'),
             fetchImageAsBase64('https://i.ibb.co/VWKHwtkh/logo-mutualser.png'),
-            fetchImageAsBase64('https://i.ibb.co/kX6P8sC/vigilado.png'),
+            fetchImageAsBase64('https://i.ibb.co/yQWv8gP/vigilado.png'),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
             fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
         ]);
