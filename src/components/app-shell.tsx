@@ -200,26 +200,35 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const navItems = useMemo(() => {
     if (isAdmin) {
-      return navConfig;
+      return navConfig; // Admins see all items
     }
-    if (!userRole) return [];
+    if (!userRole) {
+      return []; // No role, no items
+    }
     
-    // Filter subItems first
-    const filteredNavConfig = navConfig.map(item => {
-        if (item.subItems) {
-            const filteredSubItems = item.subItems.filter(subItem => 
-                !subItem.roles || subItem.roles.includes(userRole)
-            );
-            // Return item with filtered subItems, but only if there are any left
-            return filteredSubItems.length > 0 ? { ...item, subItems: filteredSubItems } : null;
+    // Filter both top-level and sub-items based on user role
+    return navConfig
+      .map(item => {
+        // If the item itself has roles and the user doesn't have any of them, exclude it.
+        if (item.roles && !item.roles.some(role => role === userRole)) {
+          return null;
         }
-        return item;
-    }).filter(Boolean) as typeof navConfig;
 
-    // Then filter top-level items
-    return filteredNavConfig.filter(item => 
-      !item.roles || item.roles.includes(userRole)
-    );
+        // If it has sub-items, filter them
+        if (item.subItems) {
+          const filteredSubItems = item.subItems.filter(subItem => 
+            !subItem.roles || subItem.roles.includes(userRole)
+          );
+          // If after filtering there are no sub-items left, and the main item has no direct href, exclude it.
+          if (filteredSubItems.length === 0 && !item.href) {
+            return null;
+          }
+          return { ...item, subItems: filteredSubItems };
+        }
+        
+        return item;
+      })
+      .filter(Boolean) as typeof navConfig;
   }, [userRole, isAdmin]);
 
 
@@ -310,8 +319,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <div className='flex items-center gap-3'>
                     <Link href="/perfil" className="bg-white rounded-full p-0.5 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
                         <Avatar className="h-8 w-8">
-                        <AvatarImage src={user.photoURL ?? undefined} />
-                        <AvatarFallback>{getDisplayName(user).substring(0, 2)}</AvatarFallback>
+                          <AvatarImage src={user.photoURL ?? undefined} />
+                          <AvatarFallback>{getDisplayName(user).substring(0, 2)}</AvatarFallback>
                         </Avatar>
                     </Link>
                     <div>
