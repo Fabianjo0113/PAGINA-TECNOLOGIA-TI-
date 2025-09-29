@@ -206,30 +206,22 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       return []; // No role, no items
     }
     
-    // Filter both top-level and sub-items based on user role
-    return navConfig
-      .map(item => {
-        // If the item itself has roles and the user doesn't have any of them, exclude it.
-        if (item.roles && !item.roles.some(role => role === userRole)) {
-          return null;
-        }
-
-        // If it has sub-items, filter them
+    return navConfig.filter(item => {
+        if (!item.roles) return true; // No roles defined, show to everyone
+        return item.roles.includes(userRole);
+    }).map(item => {
         if (item.subItems) {
-          const filteredSubItems = item.subItems.filter(subItem => 
-            !subItem.roles || subItem.roles.includes(userRole)
-          );
-          // If after filtering there are no sub-items left, and the main item has no direct href, exclude it.
-          if (filteredSubItems.length === 0 && !item.href) {
-            return null;
-          }
-          return { ...item, subItems: filteredSubItems };
+            const filteredSubItems = item.subItems.filter(subItem => 
+                !subItem.roles || subItem.roles.includes(userRole)
+            );
+            return { ...item, subItems: filteredSubItems };
         }
-        
         return item;
-      })
-      .filter(Boolean) as typeof navConfig;
-  }, [userRole, isAdmin]);
+    }).filter(item => {
+        // Exclude parent items that have no visible children and no direct link
+        return item.href || (item.subItems && item.subItems.length > 0);
+    });
+}, [userRole, isAdmin]);
 
 
   useEffect(() => {
@@ -378,7 +370,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 
                 <div className="hidden md:block">
                     <Link href="/">
-                        <Image src="https://i.ibb.co/4wfyS71N/Recurso-6.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
                     </Link>
                 </div>
 
