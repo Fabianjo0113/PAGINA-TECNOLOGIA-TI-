@@ -96,9 +96,9 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             startY: y,
             body: [
                 [
-                    { content: `REGIONAL:`, styles: { fontStyle: 'bold' } }, { content: viatico.regional || '' },
-                    { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '' },
-                    { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '' },
+                    { content: `REGIONAL:`, styles: { fontStyle: 'bold' } }, { content: viatico.regional || '', styles: { halign: 'center' } },
+                    { content: `CIUDAD/MUNICIPIO:`, styles: { fontStyle: 'bold' } }, { content: viatico.ciudadMunicipio || '', styles: { halign: 'center' } },
+                    { content: `FECHA:`, styles: { fontStyle: 'bold' } }, { content: viatico.fecha ? format(new Date(viatico.fecha), 'dd/MM/yyyy') : '', styles: { halign: 'center' } },
                 ],
             ],
             theme: 'grid',
@@ -110,12 +110,12 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         (pdf as any).autoTable({
             startY: y,
             body: [
-                [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', cellWidth: 50 } }, { content: viatico.nombreTrabajador || '' }],
-                [{ content: `Documento de Identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '' }],
-                [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '' }],
-                [{ content: `Dependencia/area:`, styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '' }],
-                [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '' }],
-                [{ content: `Descripcion:`, styles: { fontStyle: 'bold', valign: 'middle' } }, { content: viatico.descripcion || '', styles: { minCellHeight: 15 } }],
+                [{ content: `Nombre del trabajador:`, styles: { fontStyle: 'bold', cellWidth: 50 } }, { content: viatico.nombreTrabajador || '', styles: { halign: 'center' } }],
+                [{ content: `Documento de Identidad:`, styles: { fontStyle: 'bold' } }, { content: viatico.documentoIdentidad || '', styles: { halign: 'center' } }],
+                [{ content: `Cargo:`, styles: { fontStyle: 'bold' } }, { content: viatico.cargo || '', styles: { halign: 'center' } }],
+                [{ content: `Dependencia/area:`, styles: { fontStyle: 'bold' } }, { content: viatico.dependencia || '', styles: { halign: 'center' } }],
+                [{ content: `Nombre superior inmediato:`, styles: { fontStyle: 'bold' } }, { content: viatico.nombreSuperior || '', styles: { halign: 'center' } }],
+                [{ content: `Descripcion:`, styles: { fontStyle: 'bold', valign: 'middle' } }, { content: viatico.descripcion || '', styles: { minCellHeight: 15, halign: 'center' } }],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: [0, 0, 0] },
