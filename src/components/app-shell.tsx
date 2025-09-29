@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
-import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
+import { getPendingOrdersCount, getUpcomingMaintenanceCount, getTotalRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
@@ -208,13 +208,18 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       const fetchCounts = async () => {
         setIsNotifLoading(true);
         try {
-          const [pendingOrders, upcomingMaintenance, pendingRemisiones, totalEntregaRetiro] = await Promise.all([
+          const [pendingOrders, upcomingMaintenance, totalEntregaRetiro, remisionesCount] = await Promise.all([
             getPendingOrdersCount(),
             getUpcomingMaintenanceCount(),
-            getPendingRemisionesCount(),
             getTotalEntregaRetiroCount(),
+            getTotalRemisionesCount(),
           ]);
-          setNotificationCounts({ pendingOrders, upcomingMaintenance, pendingRemisiones, totalEntregaRetiro });
+          setNotificationCounts({ 
+            pendingOrders, 
+            upcomingMaintenance, 
+            totalEntregaRetiro,
+            pendingRemisiones: remisionesCount, 
+          });
         } catch (error) {
           console.error("Failed to fetch notification counts:", error);
         } finally {

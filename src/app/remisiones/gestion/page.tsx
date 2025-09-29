@@ -121,7 +121,7 @@ export default function GestionRemisionesPage() {
                     {selectedRemision && (
                         <div className="flex-grow overflow-y-auto pr-6 -mr-6">
                             <div className="space-y-4">
-                                <RemisionStatusActions remisionId={selectedRemision.id} currentStatus={selectedRemision.estado || 'Pendiente'} onActionSuccess={handleActionSuccess}/>
+                                <RemisionStatusActions remisionId={selectedRemision.id} currentStatus={selectedRemision.estado} onActionSuccess={handleActionSuccess}/>
                                 <RemisionPreview data={selectedRemision} />
                             </div>
                         </div>

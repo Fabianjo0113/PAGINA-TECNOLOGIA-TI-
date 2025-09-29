@@ -1032,6 +1032,26 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
   }
 }
 
+export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
+  try {
+    const remisionesCollection = collection(db, 'remisiones');
+    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'), orderBy('fechaSolicitud', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+      } as RemisionData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching pending remisiones: ", error);
+    return [];
+  }
+}
+
 // New Inventory Actions
 // The schema reference is corrected here from InformeTecnicoDataSchema to InformeTecnicoDataSchema
 export async function saveInventarioEquipo(data: InformeTecnicoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
@@ -1392,6 +1412,7 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
 }
 
 export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData & { id: string }) | null> {
+    if (!id) return null;
     try {
         const docRef = doc(db, 'prestamosEquipos', id);
         const docSnap = await getDoc(docRef);
@@ -2073,6 +2094,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
