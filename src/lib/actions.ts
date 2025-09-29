@@ -1174,7 +1174,7 @@ export async function findPersonalByEmail(email: string): Promise<PlantaPersonal
     const querySnapshot = await getDocs(q);
     if (!querySnapshot.empty) {
         const docData = querySnapshot.docs[0].data();
-        // Convert Firestore Timestamps to serializable ISO strings
+        // Convert Firestore Timestamps to a serializable format (ISO string)
         const serializableData = {
             ...docData,
             createdAt: docData.createdAt ? (docData.createdAt as Timestamp).toDate().toISOString() : undefined,
@@ -1872,7 +1872,7 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
     const allViaticos = querySnapshot.docs.map(docSnap => {
       const data = docSnap.data();
       return {
-        id: docSnap.id,
+        id: docSnap.id || '', // Ensure id is always a string
         ...data,
         fecha: data.fecha ? (data.fecha as Timestamp).toDate() : null,
         fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
@@ -1886,7 +1886,7 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
 
     return allViaticos;
   } catch (error) {
-    console.error("Error fetching viaticos:", error);
+    console.error("Error fetching processed viaticos:", error);
     return [];
   }
 }
@@ -2070,6 +2070,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
