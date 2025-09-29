@@ -28,23 +28,14 @@ const navConfig = [
     roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
   },
   {
-    label: 'Mantenimiento',
-    icon: Wrench,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
-    subItems: [
-      { href: '/mantenimiento/cronograma', label: 'Cronograma', icon: Calendar },
-      { href: '/mantenimiento', label: 'Buscar Acta', icon: FileText },
-    ]
-  },
-  {
-    label: 'Gestión Documental',
+    label: 'Gestión de Actas',
     icon: FileText,
     roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
     subItems: [
-      { href: '/actas', label: 'Actas Mantenimiento', icon: List },
-      { href: '/actas-entrega-retiro', label: 'Actas Entrega/Retiro', icon: List },
-      { href: '/remisiones/historial', label: 'Remisiones', icon: List },
-      { href: '/gestion-actas/informe-tecnico/historial', label: 'Informes Técnicos', icon: List },
+      { href: '/actas', label: 'Actas de Mantenimiento', icon: List },
+      { href: '/actas-entrega-retiro', label: 'Actas de Entrega y Retiro', icon: List },
+      { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
+      { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
     ]
   },
   {
@@ -67,6 +58,16 @@ const navConfig = [
         { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
         { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList },
         { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList },
+    ]
+  },
+    {
+    label: 'Remisiones',
+    icon: Truck,
+    roles: ['ADMINISTRADOR'],
+    subItems: [
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
+      { href: '/remisiones/historial', label: 'Historial', icon: List },
+      { href: '/remisiones/gestion', label: 'Gestión', icon: Wrench },
     ]
   },
   {
@@ -536,4 +537,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
 export default AppShell;
 
-    

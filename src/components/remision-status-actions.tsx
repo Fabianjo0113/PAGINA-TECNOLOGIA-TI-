@@ -30,15 +30,15 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import Image from 'next/image';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 
 
 interface RemisionStatusActionsProps {
   remisionId: string;
-  currentStatus: NonNullable<RemisionData['status']>;
+  currentStatus: NonNullable<RemisionData['estado']>;
 }
 
-const allStatuses: NonNullable<RemisionData['status']>[] = ['Pendiente', 'Recibido'];
+const allStatuses: NonNullable<RemisionData['estado']>[] = ['Pendiente', 'Recibido'];
 
 export function RemisionStatusActions({ remisionId, currentStatus }: RemisionStatusActionsProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -156,10 +156,11 @@ export function RemisionStatusActions({ remisionId, currentStatus }: RemisionSta
                             </TabsList>
                             <TabsContent value="draw">
                                <div className="bg-muted border rounded-md p-1 mt-1">
-                                  <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" />
+                                  <SignatureCanvas ref={autorizaSignatureRef} className="w-full h-[150px] bg-white rounded-md" />
                                </div>
+                               <Button type="button" variant="ghost" size="sm" onClick={() => autorizaSignatureRef.current?.clear()} className="mt-1">Limpiar</Button>
                             </TabsContent>
-                            <TabsContent value="upload">
+                             <TabsContent value="upload">
                                 <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
                                 {recibeFirma ? (
                                     <div className="relative">
@@ -173,7 +174,7 @@ export function RemisionStatusActions({ remisionId, currentStatus }: RemisionSta
                                 )}
                                 <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
                                 </div>
-                            </TabsContent>
+                              </TabsContent>
                          </Tabs>
                     </div>
                 </div>
@@ -189,4 +190,3 @@ export function RemisionStatusActions({ remisionId, currentStatus }: RemisionSta
     </>
   );
 }
-
