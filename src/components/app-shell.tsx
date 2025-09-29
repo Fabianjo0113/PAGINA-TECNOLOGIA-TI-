@@ -370,7 +370,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 
                 <div className="hidden md:block">
                     <Link href="/">
-                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
+                        <Image src="https://i.ibb.co/4wfyS71/Recurso-6.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
                     </Link>
                 </div>
 
