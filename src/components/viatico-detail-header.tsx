@@ -182,33 +182,45 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             styles: { fontSize: 8, cellPadding: 2, lineWidth: 0.1, lineColor: 0 },
             margin: { left: margin, right: margin + 15 }
         });
-        y = (pdf as any).lastAutoTable.finalY + 15;
+        y = (pdf as any).lastAutoTable.finalY + 5;
         
-        const signatureTableBody = [
-          [
-              {
-                  content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 60, height: 20 } : '',
-                  styles: { minCellHeight: 25, halign: 'center' }
-              },
-              {
-                  content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 60, height: 20 } : '',
-                  styles: { minCellHeight: 25, halign: 'center' }
-              }
-          ],
-          [
-              { content: `${viatico.firmaSolicitanteNombre || ''}\nNombre y Firma Solicitante`, styles: { halign: 'center', valign: 'top' } },
-              { content: `${viatico.firmaAutorizaNombre || ''}\nNombre y Firma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
-          ]
-      ];
-      
-
         (pdf as any).autoTable({
             startY: y,
-            body: signatureTableBody,
+            body: [
+                [
+                    { content: '', styles: { minCellHeight: 25, halign: 'center' } },
+                    { content: '', styles: { minCellHeight: 25, halign: 'center' } }
+                ],
+                [
+                    { content: `${viatico.firmaSolicitanteNombre || ''}\nNombre y Firma Solicitante`, styles: { halign: 'center', valign: 'top' } },
+                    { content: `${viatico.firmaAutorizaNombre || ''}\nNombre y Firma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
+                ]
+            ],
             theme: 'grid',
             styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0, cellPadding: 2 },
             margin: { left: margin, right: margin + 15 },
+            didDrawCell: (data: any) => {
+              // Dibujar la firma del solicitante
+              if (data.row.index === 0 && data.column.index === 0 && firmaSolicitanteBase64) {
+                const cell = data.cell;
+                const imgWidth = 50;
+                const imgHeight = 20;
+                const x = cell.x + (cell.width - imgWidth) / 2;
+                const y = cell.y + (cell.height - imgHeight) / 2 - 5;
+                pdf.addImage(firmaSolicitanteBase64, 'PNG', x, y, imgWidth, imgHeight);
+              }
+              // Dibujar la firma de quien autoriza
+              if (data.row.index === 0 && data.column.index === 1 && firmaAutorizaBase64) {
+                const cell = data.cell;
+                const imgWidth = 50;
+                const imgHeight = 20;
+                const x = cell.x + (cell.width - imgWidth) / 2;
+                const y = cell.y + (cell.height - imgHeight) / 2 - 5;
+                pdf.addImage(firmaAutorizaBase64, 'PNG', x, y, imgWidth, imgHeight);
+              }
+            }
         });
+        y = (pdf as any).lastAutoTable.finalY;
 
         if (footerImgBase64) {
             const footerProps = pdf.getImageProperties(footerImgBase64);
@@ -272,3 +284,5 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
     </>
   );
 }
+
+    
