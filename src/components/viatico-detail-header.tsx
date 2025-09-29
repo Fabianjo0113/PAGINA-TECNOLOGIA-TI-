@@ -68,20 +68,21 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const pageWidth = pdf.internal.pageSize.getWidth();
         let y = margin;
 
-        const [headerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64('https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png'),
+        const [headerImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64, footerImageBase64] = await Promise.all([
+            fetchImageAsBase64('https://i.ibb.co/JWCVcrS8/ECABEZADO.png'),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
-            fetchImageAsBase64(viatico.firmaAutorizaFirma || '')
+            fetchImageAsBase64(viatico.firmaAutorizaFirma || ''),
+            fetchImageAsBase64('https://i.ibb.co/4w1zvJKL/pie-de-pagina.png')
         ]);
         
         // --- HEADER ---
         if (headerImgBase64) {
           const headerProps = pdf.getImageProperties(headerImgBase64);
           const headerAspectRatio = headerProps.height / headerProps.width;
-          const headerWidth = pageWidth - margin * 2;
+          const headerWidth = pageWidth;
           const headerHeight = headerWidth * headerAspectRatio;
-          pdf.addImage(headerImgBase64, 'PNG', margin, y, headerWidth, headerHeight);
-          y += headerHeight + 5;
+          pdf.addImage(headerImgBase64, 'PNG', 0, 0, headerWidth, headerHeight);
+          y = headerHeight + 5;
         } else {
            pdf.setFont('helvetica', 'bold');
            pdf.setFontSize(14);
@@ -155,7 +156,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             head: [['Fecha de salida', 'Fecha de retorno', 'Ciudad/ Municipio Origen', 'Ciudad/ Municipio Destino', 'Transporte Intermunicipal', 'Transporte Urbano', 'Viatico Pernoctado', 'Viaticos sin Pernotar', 'Alimentación', 'Total']],
             body: [...itineraryBody, footerRow],
             theme: 'grid',
-            headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: [255, 255, 255], textColor: 0 },
+            headStyles: { fontStyle: 'bold', fontSize: 7, halign: 'center', fillColor: [226, 232, 240] },
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center' },
             columnStyles: {
                 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' },
@@ -205,7 +206,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
                     { content: `${viatico.firmaAutorizaNombre || ''}\nFirma de quien autoriza`, styles: { halign: 'center'} }
                 ]
             ],
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0},
+            styles: { fontSize: 8, cellPadding: 1 },
             didDrawCell: (data: any) => {
               if (data.row.index === 1) { // Underline for the text below the signature
                 pdf.setLineWidth(0.2);
@@ -214,11 +215,15 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
             },
             margin: { left: margin, right: margin }
         });
-        
-        // --- FOOTER TEXT ---
-        pdf.setFontSize(8);
-        pdf.text('FOR-ADM-03 Versión 03 Aprobado 2022-05-13', margin, pdf.internal.pageSize.getHeight() - 20);
-        pdf.text('Aprobó: Junta Directiva', margin, pdf.internal.pageSize.getHeight() - 16);
+
+        // --- FOOTER ---
+        if (footerImageBase64) {
+            const footerProps = pdf.getImageProperties(footerImageBase64);
+            const footerAspectRatio = footerProps.height / footerProps.width;
+            const footerWidth = pageWidth;
+            const footerHeight = footerWidth * footerAspectRatio;
+            pdf.addImage(footerImageBase64, 'PNG', 0, pdf.internal.pageSize.getHeight() - footerHeight, footerWidth, footerHeight);
+        }
 
         pdf.save(`viatico-${viatico.consecutivo || 'doc'}.pdf`);
         toast({ title: "PDF Generado", description: "El viático se ha descargado." });
