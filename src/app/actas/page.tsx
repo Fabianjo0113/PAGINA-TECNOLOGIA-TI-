@@ -65,7 +65,7 @@ export default async function ActasListPage() {
             {actas.map((acta) => {
               const status = getStatus(acta.fechaCreacion);
               return (
-                <Card key={acta.id}>
+                <Card key={acta.consecutivo || acta.id}>
                   <CardContent className="p-4 space-y-3">
                     <div className="flex justify-between items-start">
                       <div>
@@ -126,7 +126,7 @@ export default async function ActasListPage() {
                   {actas.map((acta) => {
                     const status = getStatus(acta.fechaCreacion);
                     return (
-                      <TableRow key={acta.id}>
+                      <TableRow key={acta.consecutivo || acta.id}>
                         <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
                         <TableCell>
                           {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
