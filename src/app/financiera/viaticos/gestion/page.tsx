@@ -123,10 +123,10 @@ export default function GestionViaticosPage() {
                         </div>
                     ) : (
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                           {viaticos.map((viatico) => {
+                           {viaticos.map((viatico, index) => {
                                const total = calculateTotal(viatico.items);
                                return (
-                                   <Card key={viatico.id || viatico.consecutivo} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                   <Card key={`${viatico.id}-${index}`} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                                        <CardContent className="p-4 flex-grow space-y-3">
                                             <div className="flex justify-between items-start">
                                                 <p className="font-bold text-gray-800">{viatico.consecutivo}</p>
