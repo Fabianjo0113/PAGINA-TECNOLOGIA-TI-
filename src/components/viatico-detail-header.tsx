@@ -185,21 +185,28 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         y = (pdf as any).lastAutoTable.finalY + 15;
         
         const signatureTableBody = [
-            [
-                { content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } },
-                { content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 60, height: 20 } : '', styles: { minCellHeight: 25, halign: 'center' } }
-            ],
-            [
-                { content: `${viatico.firmaSolicitanteNombre || ''}\nNombre y Firma Solicitante`, styles: { halign: 'center', valign: 'top' } },
-                { content: `${viatico.firmaAutorizaNombre || ''}\nNombre y Firma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
-            ]
-        ];
+          [
+              {
+                  content: firmaSolicitanteBase64 ? { image: firmaSolicitanteBase64, width: 60, height: 20 } : '',
+                  styles: { minCellHeight: 25, halign: 'center' }
+              },
+              {
+                  content: firmaAutorizaBase64 ? { image: firmaAutorizaBase64, width: 60, height: 20 } : '',
+                  styles: { minCellHeight: 25, halign: 'center' }
+              }
+          ],
+          [
+              { content: `${viatico.firmaSolicitanteNombre || ''}\nNombre y Firma Solicitante`, styles: { halign: 'center', valign: 'top' } },
+              { content: `${viatico.firmaAutorizaNombre || ''}\nNombre y Firma de quien autoriza`, styles: { halign: 'center', valign: 'top' } }
+          ]
+      ];
+      
 
         (pdf as any).autoTable({
             startY: y,
             body: signatureTableBody,
             theme: 'grid',
-            styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0 },
+            styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0, cellPadding: 2 },
             margin: { left: margin, right: margin + 15 },
         });
 
