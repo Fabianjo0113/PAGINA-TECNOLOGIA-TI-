@@ -26,106 +26,94 @@ const navConfig = [
     href: '/',
     label: 'Inicio',
     icon: Home,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
   {
     label: 'Gestión Documental',
     icon: FileText,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE],
     subItems: [
-      { href: '/actas', label: 'Actas de Mantenimiento', icon: List, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/actas-entrega-retiro/historial', label: 'Actas de Entrega y Retiro', icon: Package, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE] },
+      { href: '/actas', label: 'Actas de Mantenimiento', icon: List },
+      { href: '/actas-entrega-retiro/historial', label: 'Actas de Entrega y Retiro', icon: Package },
+      { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
+      { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
     ]
   },
   {
     label: 'Préstamo de Equipos',
     icon: Package,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE],
     subItems: [
-      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
+      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
+      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
+      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar },
+      { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
     ]
   },
   {
     label: 'Financiera',
     icon: Landmark,
-    roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE],
     subItems: [
-        { href: '/financiera', label: 'Nuevo Viático', icon: Plane, roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE] },
-        { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench, roles: ['ADMINISTRADOR', 'FINANCIERA', COORDINADOR_SOPORTE_ROLE] },
-        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE] },
-        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList, roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE] },
+        { href: '/financiera', label: 'Nuevo Viático', icon: Plane },
+        { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
+        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList },
+        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList },
     ]
   },
     {
     label: 'Remisiones',
     icon: Truck,
-    roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE],
     subItems: [
-      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/remisiones/historial', label: 'Historial', icon: List, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/remisiones/gestion', label: 'Gestión', icon: Wrench, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
+      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
+      { href: '/remisiones/historial', label: 'Historial', icon: List },
+      { href: '/remisiones/gestion', label: 'Gestión', icon: Wrench },
     ]
   },
   {
     label: 'e-lab Tienda',
     icon: ShoppingCart,
-    roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE],
     subItems: [
-      { href: '/elab', label: 'Tienda', icon: Store, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList, roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE] },
+      { href: '/elab', label: 'Tienda', icon: Store },
+      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
+      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList },
     ]
   },
    {
     label: 'Soporte IA',
     icon: Bot,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE],
     subItems: [
-      { href: '/knowledge-base', label: 'Base de Conocimiento', icon: BookOpen, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE] },
+      { href: '/knowledge-base', label: 'Base de Conocimiento', icon: BookOpen },
     ]
   },
   {
     label: 'Curso Inducción',
     icon: BookOpen,
     href: '/curso-induccion',
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
    {
     label: 'Tutoriales',
     icon: Video,
     href: '/tutoriales',
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
   {
     label: 'Utilidades',
     icon: Wand2,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE],
     subItems: [
-      { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE] },
-      { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video, roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE] },
+      { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
+      { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
+      { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
     ]
   },
    {
     label: 'Presentaciones',
     icon: Presentation,
     href: '/presentacion',
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
   {
     label: 'Administración',
     icon: Settings,
-    roles: ['ADMINISTRADOR'],
     subItems: [
-        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users, roles: ['ADMINISTRADOR'] },
-        { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Users2, roles: ['ADMINISTRADOR'] },
-        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard, roles: ['ADMINISTRADOR'] },
-        { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase, roles: ['ADMINISTRADOR'] },
+        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
+        { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Users2 },
+        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
+        { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase },
     ]
   }
 ];
@@ -195,25 +183,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const navItems = useMemo(() => {
-    if (userRole === null) return [];
-    
-    return navConfig.filter(item => {
-        if (!item.roles) return true;
-        return item.roles.includes(userRole);
-    }).map(item => {
-        if (item.subItems) {
-            const filteredSubItems = item.subItems.filter(subItem => 
-                !subItem.roles || (userRole && subItem.roles.includes(userRole))
-            );
-            return { ...item, subItems: filteredSubItems };
-        }
-        return item;
-    }).filter(item => {
-        return item.href || (item.subItems && item.subItems.length > 0);
-    });
-  }, [userRole]);
-
+  const navItems = navConfig;
 
   useEffect(() => {
     if (user && userRole === 'ADMINISTRADOR') {
@@ -474,5 +444,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
