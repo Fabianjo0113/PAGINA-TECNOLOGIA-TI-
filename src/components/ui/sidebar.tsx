@@ -698,7 +698,6 @@ const SidebarMenuSub = React.forwardRef<
     data-state={open ? "open" : "closed"}
     className={cn(
       "overflow-hidden transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
-      "flex flex-col gap-1 ml-3.5 pl-3 border-l border-sidebar-border/50",
       className
     )}
     {...props}
@@ -777,3 +776,5 @@ export {
   SidebarTrigger,
   useSidebar,
 }
+
+    
