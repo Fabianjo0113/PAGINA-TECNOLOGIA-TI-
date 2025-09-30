@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarFooter } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarFooter } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -156,7 +156,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [userRole, setUserRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   
-  // Initialize with all menu labels to have them open by default
   const [openMenus, setOpenMenus] = useState<string[]>(navConfig.filter(item => item.subItems).map(item => item.label));
   
   const { cartCount } = useCart();
@@ -176,11 +175,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         setUser(currentUser);
         setUserDisplayName(currentUser.displayName || currentUser.email || 'Usuario');
         const profile = await getUserProfile(currentUser.uid);
-        if (currentUser.email?.toLowerCase() === ADMIN_EMAIL) {
-            setUserRole('ADMINISTRADOR');
-        } else {
-            setUserRole(profile?.cargo || 'Unknown');
-        }
+        setUserRole(profile?.cargo || 'Unknown');
       } else {
         setUser(null);
         setUserRole(null);
@@ -190,31 +185,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const filteredNavItems = useMemo(() => {
-    if (!searchTerm) {
-      return navConfig;
-    }
-    const lowercasedFilter = searchTerm.toLowerCase();
-    
-    return navConfig.map(item => {
-      if (item.subItems) {
-        const matchingSubItems = item.subItems.filter(sub => 
-          sub.label.toLowerCase().includes(lowercasedFilter)
-        );
-        if (matchingSubItems.length > 0) {
-          return { ...item, subItems: matchingSubItems };
-        }
-      }
-      if (item.label.toLowerCase().includes(lowercasedFilter)) {
-        return item;
-      }
-      return null;
-    }).filter(Boolean);
-  }, [searchTerm]);
+  const getFilteredSubItems = (subItems: any[]) => {
+      if (!searchTerm) return subItems;
+      const lowercasedFilter = searchTerm.toLowerCase();
+      return subItems.filter(sub => sub.label.toLowerCase().includes(lowercasedFilter));
+  };
 
 
   useEffect(() => {
-    if (user && userRole === 'ADMINISTRADOR') {
+    if (user) {
       const fetchCounts = async () => {
         setIsNotifLoading(true);
         try {
@@ -238,7 +217,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     } else {
         setIsNotifLoading(false);
     }
-  }, [user, userRole]);
+  }, [user]);
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
   
@@ -253,8 +232,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   };
   
   useEffect(() => {
-    // This effect can be simplified or removed if we default to open menus
-    // but we can keep it to auto-open the relevant menu on page load/navigation
     const activeParent = navConfig.find(item => 
         item?.subItems?.some(sub => getIsActive(sub.href))
     );
@@ -331,38 +308,45 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
             <SidebarContent>
             <SidebarMenu>
-                {filteredNavItems.map((item, index) => (
-                <SidebarMenuItem key={index}>
-                    {item.subItems && item.subItems.length > 0 ? (
-                    <SidebarMenuSub open={openMenus.includes(item.label) || !!searchTerm}>
-                        <SidebarMenuSubButton asChild>
-                        <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
-                            <item.icon />
-                            <span>{item.label}</span>
-                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", (openMenus.includes(item.label) || !!searchTerm) && "rotate-90")} />
-                        </button>
-                        </SidebarMenuSubButton>
-                        <SidebarMenuSubItem>
-                        {item.subItems.map((sub, subIndex) => (
-                             <Link href={sub.href} key={subIndex}>
-                                <SidebarMenuSubButton isActive={pathname === sub.href}>
-                                    <sub.icon />
-                                    <span>{sub.label}</span>
-                                </SidebarMenuSubButton>
-                            </Link>
-                        ))}
-                        </SidebarMenuSubItem>
-                    </SidebarMenuSub>
-                    ) : item.href ? (
-                    <Link href={item.href} passHref>
-                        <SidebarMenuButton isActive={pathname === item.href}>
-                            <item.icon />
-                            <span>{item.label}</span>
-                        </SidebarMenuButton>
-                    </Link>
-                    ) : null}
-                </SidebarMenuItem>
-                ))}
+                {navConfig.map((item, index) => {
+                    const filteredSubItems = item.subItems ? getFilteredSubItems(item.subItems) : [];
+                    if (searchTerm && item.subItems && filteredSubItems.length === 0) {
+                        return null; // Don't render main menu if no sub-items match search
+                    }
+                    
+                    return (
+                        <SidebarMenuItem key={index}>
+                            {item.subItems ? (
+                                <SidebarMenuSub open={openMenus.includes(item.label) || !!searchTerm}>
+                                    <SidebarMenuSubButton asChild>
+                                        <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
+                                            <item.icon />
+                                            <span>{item.label}</span>
+                                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", (openMenus.includes(item.label) || !!searchTerm) && "rotate-90")} />
+                                        </button>
+                                    </SidebarMenuSubButton>
+                                    <SidebarMenuSubItem>
+                                        {filteredSubItems.map((sub, subIndex) => (
+                                            <Link href={sub.href} key={subIndex}>
+                                                <SidebarMenuSubButton isActive={pathname === sub.href}>
+                                                    <sub.icon />
+                                                    <span>{sub.label}</span>
+                                                </SidebarMenuSubButton>
+                                            </Link>
+                                        ))}
+                                    </SidebarMenuSubItem>
+                                </SidebarMenuSub>
+                            ) : item.href ? (
+                                <Link href={item.href} passHref>
+                                    <SidebarMenuButton isActive={pathname === item.href}>
+                                        <item.icon />
+                                        <span>{item.label}</span>
+                                    </SidebarMenuButton>
+                                </Link>
+                            ) : null}
+                        </SidebarMenuItem>
+                    );
+                })}
             </SidebarMenu>
             </SidebarContent>
         </Sidebar>
@@ -379,7 +363,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                 <div className="flex items-center gap-4 flex-wrap justify-end">
                     <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-primary/80">
-                        {userRole === 'ADMINISTRADOR' && (
+                        
                         <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
                             <ShoppingCart className="h-5 w-5" />
                             <span>Carrito</span>
@@ -387,88 +371,86 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                                 <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 justify-center rounded-full p-0">{cartCount}</Badge>
                             )}
                         </Link>
-                        )}
-                        {userRole === 'ADMINISTRADOR' && (
-                            <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
-                                <Bell className="h-5 w-5" />
-                                <span>Notificaciones</span>
-                                {totalNotifications > 0 && !isNotifLoading && (
-                                    <Badge variant="destructive" className="absolute -top-1 right-1 h-5 w-5 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
-                                )}
-                                {isNotifLoading && (
-                                    <span className="absolute -top-1 right-1 flex h-3 w-3">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                                        <span className="relative inline-flex rounded-full h-3 w-3 bg-primary/80"></span>
-                                    </span>
-                                )}
-                                </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-64 text-foreground">
-                                <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {isNotifLoading ? (
-                                <div className="p-2 flex items-center justify-center">
-                                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                                </div>
-                                ) : totalNotifications > 0 ? (
-                                <>
-                                    <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                                    <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                                    <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                                </>
-                                ) : (
-                                <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                    No tienes notificaciones.
-                                </div>
-                                )}
-                            </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
+                        
+                        <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
+                            <Bell className="h-5 w-5" />
+                            <span>Notificaciones</span>
+                            {totalNotifications > 0 && !isNotifLoading && (
+                                <Badge variant="destructive" className="absolute -top-1 right-1 h-5 w-5 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
+                            )}
+                            {isNotifLoading && (
+                                <span className="absolute -top-1 right-1 flex h-3 w-3">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-primary/80"></span>
+                                </span>
+                            )}
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-64 text-foreground">
+                            <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {isNotifLoading ? (
+                            <div className="p-2 flex items-center justify-center">
+                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                            </div>
+                            ) : totalNotifications > 0 ? (
+                            <>
+                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                                <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
+                            </>
+                            ) : (
+                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                No tienes notificaciones.
+                            </div>
+                            )}
+                        </DropdownMenuContent>
+                        </DropdownMenu>
+                        
                     </div>
                     <div className="md:hidden flex items-center gap-2">
-                        {userRole === 'ADMINISTRADOR' && (
-                            <Link href="/cart" className="relative">
-                                <Button variant="ghost" size="icon">
-                                    <ShoppingCart className="h-5 w-5 text-gray-600" />
-                                </Button>
-                                {cartCount > 0 && (
-                                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
+                        
+                        <Link href="/cart" className="relative">
+                            <Button variant="ghost" size="icon">
+                                <ShoppingCart className="h-5 w-5 text-gray-600" />
+                            </Button>
+                            {cartCount > 0 && (
+                                <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
+                            )}
+                        </Link>
+                        
+                        <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="relative">
+                                <Bell className="h-5 w-5 text-gray-600" />
+                                {totalNotifications > 0 && !isNotifLoading && (
+                                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
                                 )}
-                            </Link>
-                        )}
-                        {userRole === 'ADMINISTRADOR' && (
-                            <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="relative">
-                                    <Bell className="h-5 w-5 text-gray-600" />
-                                    {totalNotifications > 0 && !isNotifLoading && (
-                                        <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
-                                    )}
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-64 text-foreground">
-                                <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                {isNotifLoading ? (
-                                <div className="p-2 flex items-center justify-center">
-                                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                                </div>
-                                ) : totalNotifications > 0 ? (
-                                <>
-                                    <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                                    <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
-                                    <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
-                                </>
-                                ) : (
-                                <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                                    No tienes notificaciones.
-                                </div>
-                                )}
-                            </DropdownMenuContent>
-                            </DropdownMenu>
-                        )}
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-64 text-foreground">
+                            <DropdownMenuLabel>Notificaciones Pendientes</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            {isNotifLoading ? (
+                            <div className="p-2 flex items-center justify-center">
+                                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                            </div>
+                            ) : totalNotifications > 0 ? (
+                            <>
+                                <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
+                                <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
+                            </>
+                            ) : (
+                            <div className="px-2 py-4 text-center text-sm text-muted-foreground">
+                                No tienes notificaciones.
+                            </div>
+                            )}
+                        </DropdownMenuContent>
+                        </DropdownMenu>
+                        
                         <Button onClick={handleLogout} variant="ghost" size="icon">
                             <LogOut className="h-5 w-5 text-gray-600" />
                         </Button>
