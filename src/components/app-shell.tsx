@@ -155,7 +155,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [openMenus, setOpenMenus] = useState<string | null>(null);
+  
+  // Initialize with all menu labels to have them open by default
+  const [openMenus, setOpenMenus] = useState<string[]>(navConfig.filter(item => item.subItems).map(item => item.label));
+  
   const { cartCount } = useCart();
   
   const [notificationCounts, setNotificationCounts] = useState({
@@ -250,16 +253,22 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   };
   
   useEffect(() => {
+    // This effect can be simplified or removed if we default to open menus
+    // but we can keep it to auto-open the relevant menu on page load/navigation
     const activeParent = navConfig.find(item => 
         item?.subItems?.some(sub => getIsActive(sub.href))
     );
-    if (activeParent) {
-      setOpenMenus(activeParent.label);
+    if (activeParent && !openMenus.includes(activeParent.label)) {
+      setOpenMenus(prev => [...prev, activeParent.label]);
     }
-  }, [pathname]);
+  }, [pathname, openMenus]);
 
   const toggleMenu = (label: string) => {
-    setOpenMenus(openMenus === label ? null : label);
+    setOpenMenus(prev => 
+      prev.includes(label) 
+        ? prev.filter(m => m !== label) 
+        : [...prev, label]
+    );
   };
 
   useEffect(() => {
@@ -325,12 +334,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 {filteredNavItems.map((item, index) => (
                 <SidebarMenuItem key={index}>
                     {item.subItems && item.subItems.length > 0 ? (
-                    <SidebarMenuSub open={openMenus === item.label || !!searchTerm}>
+                    <SidebarMenuSub open={openMenus.includes(item.label) || !!searchTerm}>
                         <SidebarMenuSubButton asChild>
                         <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
                             <item.icon />
                             <span>{item.label}</span>
-                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", (openMenus === item.label || !!searchTerm) && "rotate-90")} />
+                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", (openMenus.includes(item.label) || !!searchTerm) && "rotate-90")} />
                         </button>
                         </SidebarMenuSubButton>
                         <SidebarMenuSubItem>
