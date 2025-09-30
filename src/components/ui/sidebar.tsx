@@ -698,7 +698,7 @@ const SidebarMenuSub = React.forwardRef<
     data-state={open ? "open" : "closed"}
     className={cn(
       "overflow-hidden transition-all duration-300 ease-in-out",
-      "data-[state=closed]:max-h-0 data-[state=closed]:opacity-0 data-[state=closed]:py-0",
+      "data-[state=closed]:max-h-0 data-[state=closed]:opacity-0 data-[state=closed]:py-0 data-[state=closed]:m-0 data-[state=closed]:border-0",
       "data-[state=open]:max-h-96",
       "mx-3.5 flex min-w-0 flex-col gap-1 border-l border-sidebar-border px-2.5 data-[state=open]:py-0.5",
       className
