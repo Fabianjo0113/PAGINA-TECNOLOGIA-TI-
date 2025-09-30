@@ -17,6 +17,9 @@ import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
 import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getTotalEntregaRetiroCount, getUserProfile } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from './ui/input';
+import { Search } from 'lucide-react';
+
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
@@ -162,6 +165,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   });
   const [isNotifLoading, setIsNotifLoading] = useState(true);
   const [userDisplayName, setUserDisplayName] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -183,7 +187,28 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
-  const navItems = navConfig;
+  const filteredNavItems = useMemo(() => {
+    if (!searchTerm) {
+      return navConfig;
+    }
+    const lowercasedFilter = searchTerm.toLowerCase();
+    
+    return navConfig.map(item => {
+      if (item.subItems) {
+        const matchingSubItems = item.subItems.filter(sub => 
+          sub.label.toLowerCase().includes(lowercasedFilter)
+        );
+        if (matchingSubItems.length > 0) {
+          return { ...item, subItems: matchingSubItems };
+        }
+      }
+      if (item.label.toLowerCase().includes(lowercasedFilter)) {
+        return item;
+      }
+      return null;
+    }).filter(Boolean);
+  }, [searchTerm]);
+
 
   useEffect(() => {
     if (user && userRole === 'ADMINISTRADOR') {
@@ -225,13 +250,13 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   };
   
   useEffect(() => {
-    const activeParent = navItems.find(item => 
+    const activeParent = navConfig.find(item => 
         item?.subItems?.some(sub => getIsActive(sub.href))
     );
     if (activeParent) {
       setOpenMenus(activeParent.label);
     }
-  }, [pathname, navItems]);
+  }, [pathname]);
 
   const toggleMenu = (label: string) => {
     setOpenMenus(openMenus === label ? null : label);
@@ -284,31 +309,38 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </div>
               </div>
+               <div className="p-3 relative">
+                <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-4 w-4 text-sidebar-foreground/50"/>
+                <Input 
+                  placeholder="Buscar en el menú..."
+                  className="bg-sidebar-accent border-sidebar-border h-9 pl-8 text-sm placeholder:text-sidebar-foreground/50"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
             </SidebarHeader>
 
             <SidebarContent>
             <SidebarMenu>
-                {navItems.map((item, index) => (
+                {filteredNavItems.map((item, index) => (
                 <SidebarMenuItem key={index}>
                     {item.subItems && item.subItems.length > 0 ? (
-                    <SidebarMenuSub open={openMenus === item.label}>
+                    <SidebarMenuSub open={openMenus === item.label || !!searchTerm}>
                         <SidebarMenuSubButton asChild>
                         <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
                             <item.icon />
                             <span>{item.label}</span>
-                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus === item.label && "rotate-90")} />
+                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", (openMenus === item.label || !!searchTerm) && "rotate-90")} />
                         </button>
                         </SidebarMenuSubButton>
                         <SidebarMenuSubItem>
                         {item.subItems.map((sub, subIndex) => (
-                            <SidebarMenuSubItem key={subIndex} asChild>
-                                <Link href={sub.href}>
-                                    <SidebarMenuSubButton isActive={pathname === sub.href}>
-                                        <sub.icon />
-                                        <span>{sub.label}</span>
-                                    </SidebarMenuSubButton>
-                                </Link>
-                            </SidebarMenuSubItem>
+                             <Link href={sub.href} key={subIndex}>
+                                <SidebarMenuSubButton isActive={pathname === sub.href}>
+                                    <sub.icon />
+                                    <span>{sub.label}</span>
+                                </SidebarMenuSubButton>
+                            </Link>
                         ))}
                         </SidebarMenuSubItem>
                     </SidebarMenuSub>
