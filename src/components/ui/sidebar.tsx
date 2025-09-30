@@ -113,20 +113,19 @@ const SidebarProvider = React.forwardRef<
       return () => window.removeEventListener("keydown", handleKeyDown)
     }, [toggleSidebar])
 
-    // Always keep it expanded on desktop
-    const state = "expanded"
+    const state = !open ? "collapsed" : "expanded"
 
     const contextValue = React.useMemo<SidebarContext>(
       () => ({
         state,
-        open: true, // Always true for desktop
+        open: open,
         setOpen,
         isMobile,
         openMobile,
         setOpenMobile,
         toggleSidebar,
       }),
-      [state, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+      [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
     )
 
     return (
@@ -223,7 +222,7 @@ const Sidebar = React.forwardRef<
         ref={ref}
         className="group/sidebar peer hidden h-svh shrink-0 md:block"
         data-state={state}
-        data-collapsible={state === "collapsed" ? "offcanvas" : ""}
+        data-collapsible={collapsible}
         data-variant={variant}
         data-side={side}
       >
@@ -231,11 +230,12 @@ const Sidebar = React.forwardRef<
         <div
           className={cn(
             "duration-200 relative h-svh w-[--sidebar-width] bg-transparent transition-[width] ease-linear",
+            "group-data-[state=collapsed]:w-[--sidebar-width-icon]",
             "group-data-[collapsible=offcanvas]:w-0",
             "group-data-[side=left]:rotate-180",
             variant === "floating" || variant === "inset"
-              ? "group-data-[collapsible=offcanvas]:w-0"
-              : "group-data-[collapsible=offcanvas]:w-0 group-data-[side=left]:border-r group-data-[side=right]:border-l",
+              ? "group-data-[state=collapsed]:w-0"
+              : "group-data-[state=collapsed]:w-0 group-data-[side=left]:border-r group-data-[side=right]:border-l",
             className
           )}
         />
@@ -243,12 +243,12 @@ const Sidebar = React.forwardRef<
           className={cn(
             "duration-200 fixed inset-y-0 z-10 hidden h-svh w-[--sidebar-width] transition-[left,right,width] ease-linear md:flex",
             side === "left"
-              ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
-              : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
+              ? "left-0 group-data-[state=collapsed]:left-[calc(var(--sidebar-width-icon)*-1)] group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
+              : "right-0 group-data-[state=collapsed]:right-[calc(var(--sidebar-width-icon)*-1)] group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
             // Adjust the padding for floating and inset variants.
             variant === "floating" || variant === "inset"
-              ? "p-2 group-data-[collapsible=offcanvas]:w-0"
-              : "group-data-[collapsible=offcanvas]:w-0 group-data-[side=left]:border-r group-data-[side=right]:border-l",
+              ? "p-2"
+              : "group-data-[state=collapsed]:w-[--sidebar-width-icon] group-data-[side=left]:border-r group-data-[side=right]:border-l",
             className
           )}
           {...props}
@@ -697,8 +697,8 @@ const SidebarMenuSub = React.forwardRef<
     data-sidebar="menu-sub"
     data-state={open ? "open" : "closed"}
     className={cn(
-      "overflow-hidden transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down data-[state=closed]:m-0 data-[state=closed]:h-0 data-[state=closed]:border-0 data-[state=closed]:py-0",
-      "data-[state=open]:py-1 ml-5 border-l-2 border-sidebar-border/50",
+      "overflow-hidden transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down data-[state=closed]:h-0 data-[state=closed]:py-0 data-[state=closed]:m-0 data-[state=closed]:border-0",
+      "data-[state=open]:py-1 ml-5",
       className
     )}
     {...props}
