@@ -690,21 +690,40 @@ SidebarMenuSkeleton.displayName = "SidebarMenuSkeleton"
 
 const SidebarMenuSub = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<"div"> & { open?: boolean }
->(({ open, className, ...props }, ref) => (
-  <div
-    ref={ref}
-    data-sidebar="menu-sub"
-    data-state={open ? "open" : "closed"}
-    className={cn(
-      "overflow-hidden transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
-      "data-[state=closed]:max-h-0",
-      "data-[state=open]:max-h-none",
-      className
-    )}
-    {...props}
-  />
-))
+  React.ComponentProps<"div"> & { open?: boolean; children?: React.ReactNode }
+>(({ open, className, children, ...props }, ref) => {
+  const subButton = React.Children.toArray(children).find(
+    (child) => React.isValidElement(child) && child.type === SidebarMenuSubButton
+  );
+  const subItem = React.Children.toArray(children).find(
+    (child) => React.isValidElement(child) && child.type === SidebarMenuSubItem
+  );
+
+  return (
+    <div
+      ref={ref}
+      data-sidebar="menu-sub"
+      data-state={open ? "open" : "closed"}
+      className={cn(
+        "overflow-hidden transition-all",
+        className
+      )}
+      {...props}
+    >
+      {subButton}
+      <div
+        className={cn(
+          "data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
+          "data-[state=closed]:max-h-0",
+          "data-[state=open]:max-h-none",
+        )}
+        data-state={open ? "open" : "closed"}
+      >
+        {subItem}
+      </div>
+    </div>
+  );
+});
 SidebarMenuSub.displayName = "SidebarMenuSub"
 
 const SidebarMenuSubItem = React.forwardRef<
