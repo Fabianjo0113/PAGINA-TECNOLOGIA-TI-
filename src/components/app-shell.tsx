@@ -19,18 +19,19 @@ import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisione
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
+const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
 
 const navConfig = [
   {
     href: '/',
     label: 'Inicio',
     icon: Home,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
   {
     label: 'Gestión Documental',
     icon: FileText,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE],
     subItems: [
       { href: '/actas', label: 'Actas de Mantenimiento', icon: List },
       { href: '/actas-entrega-retiro/historial', label: 'Actas de Entrega y Retiro', icon: Package },
@@ -41,7 +42,7 @@ const navConfig = [
   {
     label: 'Préstamo de Equipos',
     icon: Package,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI'],
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', COORDINADOR_SOPORTE_ROLE],
     subItems: [
       { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
       { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
@@ -52,7 +53,7 @@ const navConfig = [
   {
     label: 'Financiera',
     icon: Landmark,
-    roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'],
+    roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE],
     subItems: [
         { href: '/financiera', label: 'Nuevo Viático', icon: Plane },
         { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
@@ -63,7 +64,7 @@ const navConfig = [
     {
     label: 'Remisiones',
     icon: Truck,
-    roles: ['ADMINISTRADOR'],
+    roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE],
     subItems: [
       { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
       { href: '/remisiones/historial', label: 'Historial', icon: List },
@@ -73,7 +74,7 @@ const navConfig = [
   {
     label: 'e-lab Tienda',
     icon: ShoppingCart,
-    roles: ['ADMINISTRADOR'],
+    roles: ['ADMINISTRADOR', COORDINADOR_SOPORTE_ROLE],
     subItems: [
       { href: '/elab', label: 'Tienda', icon: Store },
       { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
@@ -83,7 +84,7 @@ const navConfig = [
    {
     label: 'Soporte IA',
     icon: Bot,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'],
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE],
     subItems: [
       { href: '/knowledge-base', label: 'Base de Conocimiento', icon: BookOpen },
     ]
@@ -92,18 +93,18 @@ const navConfig = [
     label: 'Curso Inducción',
     icon: BookOpen,
     href: '/curso-induccion',
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
    {
     label: 'Tutoriales',
     icon: Video,
     href: '/tutoriales',
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
   {
     label: 'Utilidades',
     icon: Wand2,
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO'],
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE],
     subItems: [
       { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
       { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
@@ -114,7 +115,7 @@ const navConfig = [
     label: 'Presentaciones',
     icon: Presentation,
     href: '/presentacion',
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
+    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO', COORDINADOR_SOPORTE_ROLE]
   },
   {
     label: 'Administración',
@@ -196,9 +197,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const navItems = useMemo(() => {
     if (userRole === null) return [];
-    if (userRole === 'ADMINISTRADOR') {
-      return navConfig;
-    }
     
     return navConfig.filter(item => {
         if (!item.roles) return true;
