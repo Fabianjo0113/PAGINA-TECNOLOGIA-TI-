@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -410,7 +411,7 @@ const SidebarContent = React.forwardRef<
       ref={ref}
       data-sidebar="content"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-2",
+        "flex min-h-0 flex-1 flex-col overflow-hidden",
         className
       )}
       {...props}
@@ -496,22 +497,22 @@ const SidebarMenu = React.forwardRef<
   <ul
     ref={ref}
     data-sidebar="menu"
-    className={cn("flex w-full min-w-0 flex-col gap-1", className)}
+    className={cn("flex w-full min-w-0 flex-col gap-1 p-2", className)}
     {...props}
   />
 ))
 SidebarMenu.displayName = "SidebarMenu"
 
 const SidebarMenuItem = React.forwardRef<
-  HTMLLIElement,
-  React.ComponentProps<"li"> & { asChild?: boolean }
+  HTMLDivElement,
+  React.ComponentProps<"div"> & { asChild?: boolean }
 >(({ className, asChild = false, ...props }, ref) => {
-  const Comp = asChild ? Slot : "li"
+  const Comp = asChild ? Slot : "div"
   return (
     <Comp
       ref={ref}
       data-sidebar="menu-item"
-      className={cn("group/menu-item relative list-none", className)}
+      className={cn("group/menu-item relative", className)}
       {...props}
     />
   )
@@ -688,10 +689,10 @@ const SidebarMenuSkeleton = React.forwardRef<
 SidebarMenuSkeleton.displayName = "SidebarMenuSkeleton"
 
 const SidebarMenuSub = React.forwardRef<
-  HTMLUListElement,
-  React.ComponentProps<"ul"> & { open?: boolean }
+  HTMLDivElement,
+  React.ComponentProps<"div"> & { open?: boolean }
 >(({ open, className, ...props }, ref) => (
-  <ul
+  <div
     ref={ref}
     data-sidebar="menu-sub"
     data-state={open ? "open" : "closed"}
@@ -699,7 +700,6 @@ const SidebarMenuSub = React.forwardRef<
       "overflow-hidden transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
       "data-[state=closed]:max-h-0",
       "data-[state=open]:max-h-none",
-      "ml-5 my-1",
       className
     )}
     {...props}
@@ -711,9 +711,14 @@ const SidebarMenuSubItem = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("list-none", className)} {...props} />
-))
+  <div
+    ref={ref}
+    className={cn("my-1 ml-5 list-none rounded-r-md border-l-2 border-sidebar-accent bg-sidebar-accent/20", className)}
+    {...props}
+  />
+));
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
+
 
 const SidebarMenuSubButton = React.forwardRef<
   HTMLDivElement,
