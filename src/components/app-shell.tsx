@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarFooter } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarFooter, SidebarTrigger } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -308,45 +308,56 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
             <SidebarContent>
             <SidebarMenu>
-                {navConfig.map((item, index) => {
-                    const filteredSubItems = item.subItems ? getFilteredSubItems(item.subItems) : [];
-                    if (searchTerm && item.subItems && filteredSubItems.length === 0) {
-                        return null; // Don't render main menu if no sub-items match search
-                    }
-                    
-                    return (
-                        <SidebarMenuItem key={index}>
-                            {item.subItems ? (
-                                <SidebarMenuSub open={openMenus.includes(item.label) || !!searchTerm}>
-                                    <SidebarMenuSubButton asChild>
-                                        <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
-                                            <item.icon />
-                                            <span>{item.label}</span>
-                                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", (openMenus.includes(item.label) || !!searchTerm) && "rotate-90")} />
-                                        </button>
-                                    </SidebarMenuSubButton>
-                                    <SidebarMenuSubItem>
-                                        {filteredSubItems.map((sub, subIndex) => (
-                                            <Link href={sub.href} key={subIndex}>
-                                                <SidebarMenuSubButton isActive={pathname === sub.href}>
-                                                    <sub.icon />
-                                                    <span>{sub.label}</span>
-                                                </SidebarMenuSubButton>
-                                            </Link>
-                                        ))}
-                                    </SidebarMenuSubItem>
-                                </SidebarMenuSub>
-                            ) : item.href ? (
-                                <Link href={item.href} passHref>
-                                    <SidebarMenuButton isActive={pathname === item.href}>
-                                        <item.icon />
-                                        <span>{item.label}</span>
-                                    </SidebarMenuButton>
-                                </Link>
-                            ) : null}
-                        </SidebarMenuItem>
-                    );
-                })}
+              {navConfig.map((item, index) => {
+                if (item.subItems) {
+                  const filteredSubItems = getFilteredSubItems(item.subItems);
+                  if (searchTerm && filteredSubItems.length === 0) {
+                    return null; // Don't render main menu if no sub-items match search
+                  }
+                  return (
+                    <SidebarMenuItem key={index}>
+                      <SidebarMenuSub open={openMenus.includes(item.label) || !!searchTerm}>
+                        <SidebarMenuSubButton asChild>
+                          <button onClick={() => toggleMenu(item.label)} className={cn("w-full", getIsActive(item.href || '') || item.subItems.some(sub => getIsActive(sub.href)) ? "bg-sidebar-accent" : "")}>
+                            {item.icon && <item.icon />}
+                            <span>{item.label}</span>
+                            <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", (openMenus.includes(item.label) || !!searchTerm) && "rotate-90")} />
+                          </button>
+                        </SidebarMenuSubButton>
+                        <SidebarMenuSubItem>
+                          {filteredSubItems.map((sub, subIndex) => (
+                            <Link href={sub.href} key={subIndex}>
+                              <SidebarMenuSubButton isActive={pathname === sub.href}>
+                                {sub.icon && <sub.icon />}
+                                <span>{sub.label}</span>
+                              </SidebarMenuSubButton>
+                            </Link>
+                          ))}
+                        </SidebarMenuSubItem>
+                      </SidebarMenuSub>
+                    </SidebarMenuItem>
+                  );
+                }
+                
+                if (item.href) {
+                  const matchesSearch = !searchTerm || item.label.toLowerCase().includes(searchTerm.toLowerCase());
+                  if (!matchesSearch) {
+                    return null;
+                  }
+                  return (
+                    <SidebarMenuItem key={index}>
+                       <Link href={item.href} passHref>
+                          <SidebarMenuButton isActive={pathname === item.href}>
+                              {item.icon && <item.icon />}
+                              <span>{item.label}</span>
+                          </SidebarMenuButton>
+                      </Link>
+                    </SidebarMenuItem>
+                  );
+                }
+                
+                return null;
+              })}
             </SidebarMenu>
             </SidebarContent>
         </Sidebar>
