@@ -110,57 +110,59 @@ export default async function ActasListPage() {
           {/* Desktop View */}
           <div className="hidden md:block">
               <Card>
-                <CardContent className="p-0 overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Consecutivo</TableHead>
-                          <TableHead>Fecha Creación</TableHead>
-                          <TableHead>Próximo Mant.</TableHead>
-                          <TableHead>Usuario</TableHead>
-                          <TableHead>Cédula</TableHead>
-                          <TableHead>Sede</TableHead>
-                          <TableHead className="text-right">Acciones</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {actas.map((acta) => {
-                          const status = getStatus(acta.fechaCreacion);
-                          return (
-                            <TableRow key={acta.consecutivo || acta.id}>
-                              <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
-                              <TableCell>
-                                {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                              </TableCell>
-                              <TableCell>
-                                <div className="flex items-center gap-2">
-                                  <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
-                                  <span>{status.date}</span>
-                                  <Badge variant={status.variant} className={status.badgeClass}>{status.text}</Badge>
-                                </div>
-                              </TableCell>
-                              <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
-                              <TableCell>{acta.cedula || 'N/A'}</TableCell>
-                              <TableCell>{acta.sede || 'N/A'}</TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex items-center justify-end gap-2">
-                                  <Button variant="outline" size="sm" asChild>
-                                    <Link href={`/actas/${acta.id}`}>
-                                      <Eye className="mr-2 h-4 w-4" /> Ver
-                                    </Link>
-                                  </Button>
-                                  <Button variant="outline" size="sm" asChild>
-                                    <Link href={`/actas/${acta.id}/edit`}>
-                                      <Pencil className="mr-2 h-4 w-4" /> Editar
-                                    </Link>
-                                  </Button>
-                                </div>
-                              </TableCell>
+                <CardContent className="p-0">
+                    <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Consecutivo</TableHead>
+                              <TableHead>Fecha Creación</TableHead>
+                              <TableHead>Próximo Mant.</TableHead>
+                              <TableHead>Usuario</TableHead>
+                              <TableHead>Cédula</TableHead>
+                              <TableHead>Sede</TableHead>
+                              <TableHead className="text-right">Acciones</TableHead>
                             </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
+                          </TableHeader>
+                          <TableBody>
+                            {actas.map((acta) => {
+                              const status = getStatus(acta.fechaCreacion);
+                              return (
+                                <TableRow key={acta.consecutivo || acta.id}>
+                                  <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
+                                  <TableCell>
+                                    {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex items-center gap-2">
+                                      <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
+                                      <span>{status.date}</span>
+                                      <Badge variant={status.variant} className={status.badgeClass}>{status.text}</Badge>
+                                    </div>
+                                  </TableCell>
+                                  <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
+                                  <TableCell>{acta.cedula || 'N/A'}</TableCell>
+                                  <TableCell>{acta.sede || 'N/A'}</TableCell>
+                                  <TableCell className="text-right">
+                                    <div className="flex items-center justify-end gap-2">
+                                      <Button variant="outline" size="sm" asChild>
+                                        <Link href={`/actas/${acta.id}`}>
+                                          <Eye className="mr-2 h-4 w-4" /> Ver
+                                        </Link>
+                                      </Button>
+                                      <Button variant="outline" size="sm" asChild>
+                                        <Link href={`/actas/${acta.id}/edit`}>
+                                          <Pencil className="mr-2 h-4 w-4" /> Editar
+                                        </Link>
+                                      </Button>
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
               </Card>
           </div>
