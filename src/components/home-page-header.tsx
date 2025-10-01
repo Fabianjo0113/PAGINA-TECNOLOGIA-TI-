@@ -9,10 +9,12 @@ import { useToast } from "@/hooks/use-toast";
 import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
 
 export function HomePageHeader() {
     const router = useRouter();
     const { toast } = useToast();
+    const { user, loading } = useAuth();
 
     const handleLogout = async () => {
         await signOut(auth);
@@ -33,9 +35,11 @@ export function HomePageHeader() {
                     <Button variant="ghost" size="icon">
                         <Search className="h-5 w-5" />
                     </Button>
-                    <Button asChild size="icon" variant="ghost" onClick={handleLogout}>
-                         <LogOut className="h-5 w-5" />
-                    </Button>
+                    {user && (
+                        <Button asChild size="icon" variant="ghost" onClick={handleLogout}>
+                             <LogOut className="h-5 w-5" />
+                        </Button>
+                    )}
                 </div>
             </div>
         </header>

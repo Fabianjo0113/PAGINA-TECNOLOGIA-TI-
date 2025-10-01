@@ -407,6 +407,11 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                             )}
                         </DropdownMenuContent>
                         </DropdownMenu>
+
+                        <Button onClick={handleLogout} variant="ghost" className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-primary/80 hover:text-primary hover:bg-transparent transition-transform hover:-translate-y-0.5">
+                            <LogOut className="h-5 w-5" />
+                            <span>Salir</span>
+                        </Button>
                         
                     </div>
                     <div className="md:hidden flex items-center gap-2">

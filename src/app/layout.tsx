@@ -13,6 +13,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { HomePageHeader } from '@/components/home-page-header';
 import { FloatingChat } from '@/components/floating-chat';
+import { AuthProvider } from '@/hooks/use-auth';
 
 export default function RootLayout({
   children,
@@ -36,8 +37,6 @@ export default function RootLayout({
   const publicRoutes = ['/login', '/signup', '/forgot-password'];
   const isPublicRoute = publicRoutes.includes(pathname);
   
-  // Define routes that should NOT use the main AppShell because they have a unique layout.
-  // The logic is now more precise to only exclude the exact paths.
   const isHomePage = pathname === '/';
   
   useEffect(() => {
@@ -58,8 +57,7 @@ export default function RootLayout({
       );
   }
 
-  // Determine whether to show the AppShell (sidebar + topbar)
-  const shouldShowAppShell = !isPublicRoute && !isHomePage;
+  const shouldShowAppShell = !isPublicRoute;
 
   return (
     <html lang="es">
@@ -69,18 +67,19 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <CartProvider>
-          {shouldShowAppShell ? (
-            <AppShell>{children}</AppShell>
-          ) : (
-            <>
-              {isHomePage && <HomePageHeader />}
-              {children}
-            </>
-          )}
-          <CartSidePanel />
-          <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-        </CartProvider>
+        <AuthProvider>
+          <CartProvider>
+            {shouldShowAppShell ? (
+              <AppShell>{children}</AppShell>
+            ) : (
+              <>
+                {children}
+              </>
+            )}
+            <CartSidePanel />
+            <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+          </CartProvider>
+        </AuthProvider>
         <Toaster />
       </body>
     </html>
