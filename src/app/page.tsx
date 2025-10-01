@@ -54,21 +54,12 @@ const carouselItems = [
 const allServices = [
   {
     icon: FileText,
-    title: "Gestión de Actas",
+    title: "Gestión de Actas TI",
     description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
     imageUrl: 'https://i.ibb.co/jvDddSLQ/descarga-20.png',
     dataAiHint: "team meeting",
     href: "/mantenimiento",
     roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI']
-  },
-  {
-    icon: Package,
-    title: "gestión de actas ti",
-    description: "Registra y controla la asignación y devolución de equipos tecnológicos de forma segura y digital.",
-    imageUrl: 'https://i.ibb.co/bjB11Xcv/descarga-27.png',
-    dataAiHint: 'document management',
-    href: "/actas-entrega-retiro",
-    roles: ['ADMINISTRADOR']
   },
    {
     icon: Truck,
