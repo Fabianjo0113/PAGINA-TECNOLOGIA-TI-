@@ -57,7 +57,7 @@ export default function RootLayout({
       );
   }
 
-  const shouldShowAppShell = !isPublicRoute;
+  const shouldShowAppShell = !isPublicRoute && !isHomePage;
 
   return (
     <html lang="es">
@@ -71,10 +71,13 @@ export default function RootLayout({
           <CartProvider>
             {shouldShowAppShell ? (
               <AppShell>{children}</AppShell>
-            ) : (
+            ) : isHomePage ? (
               <>
-                {children}
+                <HomePageHeader />
+                <main className="p-4 sm:p-6 md:p-8">{children}</main>
               </>
+            ) : (
+              children
             )}
             <CartSidePanel />
             <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
