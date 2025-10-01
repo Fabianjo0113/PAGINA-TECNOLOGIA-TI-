@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarMenuButton, SidebarInset } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2, Tv } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -349,7 +349,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             </SidebarMenu>
             </SidebarContent>
         </Sidebar>
-        <div className="w-full">
+        <SidebarInset>
             <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-white/95 backdrop-blur-sm px-6">
                 <div className="flex items-center gap-6">
                     <SidebarTrigger className="md:hidden" />
@@ -464,7 +464,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             <main className="flex-1 p-4 sm:p-6 md:p-8 bg-gray-50">
                 {children}
             </main>
-        </div>
+        </SidebarInset>
       </SidebarProvider>
     </div>
   );
@@ -477,3 +477,4 @@ export default AppShell;
     
 
     
+
