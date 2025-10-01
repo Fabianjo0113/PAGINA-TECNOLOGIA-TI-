@@ -63,7 +63,7 @@ const allServices = [
   },
   {
     icon: Package,
-    title: "Actas de Entregas y Retiro",
+    title: "gestión de actas ti",
     description: "Registra y controla la asignación y devolución de equipos tecnológicos de forma segura y digital.",
     imageUrl: 'https://i.ibb.co/bjB11Xcv/descarga-27.png',
     dataAiHint: 'document management',
