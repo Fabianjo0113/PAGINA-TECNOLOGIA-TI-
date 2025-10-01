@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -19,7 +18,7 @@ export default function MantenimientoPage() {
 
     const handleSearch = async () => {
         if (!searchTerm.trim()) {
-            toast({ title: "Campo vacío", description: "Ingrese un serial para buscar.", variant: "destructive" });
+            toast({ title: "Campo vacío", description: "Ingrese un serial, cédula o consecutivo para buscar.", variant: "destructive" });
             return;
         }
         setIsLoading(true);
@@ -30,7 +29,7 @@ export default function MantenimientoPage() {
         } else {
              toast({
                 title: "No Encontrado",
-                description: "No se encontró ningún equipo con ese serial.",
+                description: "No se encontró ningún equipo con ese criterio.",
                 variant: "default"
             });
             // Don't redirect, stay on the page to allow a new search
@@ -57,15 +56,15 @@ export default function MantenimientoPage() {
             
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Search className="text-primary"/><span>Consultar Equipo</span></CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Search className="text-primary"/><span>Consultar Equipo o Acta</span></CardTitle>
                     <CardDescription>
-                        Busca un equipo por su número de serial para cargar la información de su último mantenimiento y agilizar el proceso.
+                        Busca un acta por número de serial, cédula o consecutivo para cargar la información de su último mantenimiento.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-col sm:flex-row gap-2">
                         <Input 
-                            placeholder="Ingresa el número de serial del equipo" 
+                            placeholder="Ingresa el serial, cédula o consecutivo" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
                             onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
