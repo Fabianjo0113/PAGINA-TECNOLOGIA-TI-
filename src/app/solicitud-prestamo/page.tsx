@@ -140,7 +140,6 @@ export default function SolicitudPrestamoPage() {
     <div className="w-full">
         <Button asChild variant="outline" className="mb-4">
             <Link href="/prestamos/historial">
-                <ArrowLeft className="mr-2 h-4 w-4" />
                 Volver al historial
             </Link>
         </Button>
