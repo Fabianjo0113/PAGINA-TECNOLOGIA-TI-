@@ -1,5 +1,5 @@
 
-'use client';
+"use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -34,8 +34,8 @@ const navConfig = [
     label: 'gestion de actas TI',
     icon: FileText,
     subItems: [
-      { href: '/actas', label: 'Actas de Mantenimiento', icon: List },
-      { href: '/actas-entrega-retiro/historial', label: 'Actas de Entrega y Retiro', icon: Package },
+      { href: '/actas', label: 'Historial de Mantenimiento', icon: List },
+      { href: '/actas-entrega-retiro/historial', label: 'Historial de Entrega/Retiro', icon: Package },
       { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
       { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
     ]
