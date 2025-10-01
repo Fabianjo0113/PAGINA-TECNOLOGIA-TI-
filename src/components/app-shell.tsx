@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarMenuButton, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2, Tv } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -31,12 +31,13 @@ const navConfig = [
     icon: Home,
   },
   {
-    label: 'gestión de actas TI',
+    label: 'Gestión de Actas TI',
     icon: FileText,
     subItems: [
       { href: '/mantenimiento', label: 'Portal de Mantenimiento', icon: Tv },
       { href: '/actas', label: 'Historial de Mantenimiento', icon: List },
-      { href: '/actas-entrega-retiro/historial', label: 'Historial de Entrega/Retiro', icon: Package },
+      { href: '/entrega-retiro-equipos', label: 'Nueva Acta de Entrega/Retiro', icon: FilePlus },
+      { href: '/actas-entrega-retiro/historial', label: 'Historial de Entrega/Retiro', icon: List },
       { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
       { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
     ]
@@ -470,6 +471,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
 
     
 
