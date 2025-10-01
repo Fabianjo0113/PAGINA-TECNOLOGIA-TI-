@@ -109,7 +109,7 @@ export default async function ActasListPage() {
 
           {/* Desktop View */}
           <div className="hidden md:block overflow-x-auto">
-              <Card className="w-full">
+              <Card>
                 <CardContent className="p-0">
                     <Table>
                       <TableHeader>
