@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarMenuButton } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ const navConfig = [
     icon: Home,
   },
   {
-    label: 'gestion de actas TI',
+    label: 'gestión de actas TI',
     icon: FileText,
     subItems: [
       { href: '/actas', label: 'Historial de Mantenimiento', icon: List },
@@ -309,9 +309,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                 if (item.subItems) {
                     return (
-                      <SidebarMenuItem key={index}>
-                        <SidebarMenuSub open={openMenus.includes(item.label) || !!searchTerm}>
-                           <SidebarMenuSubButton onClick={() => toggleMenu(item.label)} className={cn("w-full", item.subItems?.some(sub => getIsActive(sub.href)) && "bg-sidebar-accent")}>
+                        <SidebarMenuSub key={index} open={openMenus.includes(item.label) || !!searchTerm}>
+                          <SidebarMenuSubButton onClick={() => toggleMenu(item.label)} className={cn("w-full", item.subItems?.some(sub => getIsActive(sub.href)) && "bg-sidebar-accent")}>
                                 {item.icon && <item.icon />}
                                 <span>{item.label}</span>
                                 <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus.includes(item.label) && "rotate-180")} />
@@ -327,7 +326,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                                 ))}
                             </SidebarMenuSubItem>
                         </SidebarMenuSub>
-                      </SidebarMenuItem>
                     );
                 }
                 
@@ -471,3 +469,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
