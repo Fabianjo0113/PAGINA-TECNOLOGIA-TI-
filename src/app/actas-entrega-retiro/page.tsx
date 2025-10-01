@@ -34,9 +34,12 @@ export default function MantenimientoSearchPage() {
                 return;
             }
             const results = await findActas(searchTerm);
-            setSearchResult(results);
-             if (!results || results.length === 0) {
+            
+            if (!results || results.length === 0) {
                 toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
+                setSearchResult(null); // Set to null to show the "not found" message card
+            } else {
+              setSearchResult(results);
             }
         } catch (error) {
             console.error("Search error:", error);

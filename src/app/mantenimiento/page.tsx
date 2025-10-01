@@ -28,7 +28,13 @@ export default function MantenimientoPage() {
         if (result && result.length > 0) {
             router.push(`/actas/${result[0].id}/edit`);
         } else {
-            router.push('/crear-acta');
+             toast({
+                title: "No Encontrado",
+                description: "No se encontró ningún equipo con ese serial.",
+                variant: "default"
+            });
+            // Don't redirect, stay on the page to allow a new search
+            // router.push('/crear-acta');
         }
     };
 
