@@ -2104,3 +2104,4 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
 
 
 
+
