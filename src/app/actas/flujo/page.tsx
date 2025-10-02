@@ -6,10 +6,10 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Download, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, FileWord } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import jsPDF from 'jspdf';
-import { Packer } from 'docx';
+import { Packer, Document, Paragraph, TextRun, ImageRun } from 'docx';
 import { saveAs } from 'file-saver';
 
 
@@ -69,6 +69,7 @@ export default function ActaFlowchartPage() {
   const [svg, setSvg] = useState('');
   const [loading, setLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportType, setExportType] = useState<'pdf' | 'docx' | null>(null);
 
   useEffect(() => {
     async function renderDiagram() {
@@ -84,26 +85,12 @@ export default function ActaFlowchartPage() {
     const timer = setTimeout(renderDiagram, 100);
     return () => clearTimeout(timer);
   }, []);
-
-  const handleExportToPdf = async () => {
-    if (!svg) {
-      console.error("SVG content is not available for export.");
-      return;
-    }
-    setIsExporting(true);
   
-    try {
-      const pdf = new jsPDF({
-        orientation: 'p',
-        unit: 'mm',
-        format: 'letter'
-      });
-
-      // --- Add Diagram Image ---
+  const getPngDataUrl = async (svgContent: string): Promise<string | null> => {
       const image = new Image();
-      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgContent)));
 
-      const pngDataUrl = await new Promise<string | null>((resolve) => {
+      return new Promise<string | null>((resolve) => {
         image.onload = () => {
           const canvas = document.createElement('canvas');
           const padding = 20;
@@ -125,29 +112,36 @@ export default function ActaFlowchartPage() {
         };
         image.src = url;
       });
+  };
+
+  const handleExportToPdf = async () => {
+    if (!svg) return;
+    setIsExporting(true);
+    setExportType('pdf');
   
-      if (!pngDataUrl) {
-        throw new Error("Failed to convert SVG to PNG.");
-      }
+    try {
+      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+      const pngDataUrl = await getPngDataUrl(svg);
+      if (!pngDataUrl) throw new Error("Failed to convert SVG to PNG.");
       
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const margin = 15;
       const contentWidth = pdfWidth - margin * 2;
+      
+      const img = new Image();
+      img.src = pngDataUrl;
+      await new Promise(resolve => { img.onload = resolve; });
 
       pdf.setFontSize(18);
       pdf.text("Diagrama de Flujo del Proceso de Mantenimiento", pdfWidth / 2, margin, { align: 'center' });
 
-      const imgWidth = image.width;
-      const imgHeight = image.height;
-      const aspectRatio = imgHeight / imgWidth;
+      const aspectRatio = img.height / img.width;
       const imgPdfHeight = contentWidth * aspectRatio;
       
       let currentY = margin + 10;
       pdf.addImage(pngDataUrl, 'PNG', margin, currentY, contentWidth, imgPdfHeight);
       currentY += imgPdfHeight + 10;
 
-
-      // --- Add Source Code ---
       const checkAndAddPage = (heightNeeded: number) => {
         if (currentY + heightNeeded > pdf.internal.pageSize.getHeight() - margin) {
             pdf.addPage();
@@ -162,19 +156,19 @@ export default function ActaFlowchartPage() {
 
       checkAndAddPage(5);
       pdf.setFontSize(9);
-      pdf.setTextColor(100); // Gray color
-      pdf.text("Puedes copiar este código y pegarlo en un editor en línea como mermaid.live para editar el diagrama.", margin, currentY);
+      pdf.setTextColor(100);
+      pdf.text("Puedes copiar este código y pegarlo en un editor en línea como mermaid.live para editar.", margin, currentY);
       currentY += 10;
 
       checkAndAddPage(10);
       pdf.setFontSize(8);
       pdf.setFont('courier', 'normal');
-      pdf.setTextColor(0); // Black color
+      pdf.setTextColor(0);
 
       const codeLines = pdf.splitTextToSize(flowchartDefinition.trim(), contentWidth);
       
       for (const line of codeLines) {
-        checkAndAddPage(4); // Approximate height of a line
+        checkAndAddPage(4);
         pdf.text(line, margin, currentY);
         currentY += 4;
       }
@@ -185,17 +179,101 @@ export default function ActaFlowchartPage() {
       console.error("Error exporting to PDF:", error);
     } finally {
       setIsExporting(false);
+      setExportType(null);
     }
   };
+
+  const handleExportToDocx = async () => {
+    if (!svg) return;
+    setIsExporting(true);
+    setExportType('docx');
+
+    try {
+        const pngDataUrl = await getPngDataUrl(svg);
+        if (!pngDataUrl) throw new Error("Failed to convert SVG to PNG data URL.");
+
+        // We need the raw buffer from the data URL
+        const response = await fetch(pngDataUrl);
+        const imageBuffer = await response.blob();
+        
+        const doc = new Document({
+            sections: [{
+                properties: {},
+                children: [
+                    new Paragraph({
+                        text: "Diagrama de Flujo del Proceso de Mantenimiento",
+                        heading: "Heading1",
+                        alignment: "center",
+                    }),
+                    new Paragraph({
+                        children: [
+                            new ImageRun({
+                                data: imageBuffer,
+                                transformation: {
+                                    width: 600,
+                                    height: 750,
+                                },
+                            }),
+                        ],
+                    }),
+                    new Paragraph({
+                      text: "\nCódigo Fuente del Diagrama (Editable)",
+                      heading: "Heading2",
+                    }),
+                     new Paragraph({
+                        children: [new TextRun({
+                            text: flowchartDefinition.trim(),
+                            font: "Courier New",
+                            size: 16, // 8pt
+                        })],
+                        style: "code",
+                    }),
+                ],
+            }],
+             styles: {
+                paragraphStyles: [{
+                    id: "code",
+                    name: "Code Block",
+                    basedOn: "Normal",
+                    next: "Normal",
+                    quickFormat: true,
+                    run: {
+                        font: "Courier New",
+                        size: 16,
+                    },
+                     paragraph: {
+                        spacing: {
+                            line: 240, // single line spacing
+                        },
+                    },
+                }],
+            }
+        });
+
+        const blob = await Packer.toBlob(doc);
+        saveAs(blob, "diagrama-flujo.docx");
+
+    } catch (error) {
+        console.error("Error exporting to DOCX:", error);
+    } finally {
+        setIsExporting(false);
+        setExportType(null);
+    }
+  };
+
 
   return (
     <div className="w-full">
         <div className="flex justify-between items-center mb-8">
             <h1 className="text-3xl font-bold">Diagrama de Flujo del Proceso</h1>
              <div className="flex items-center gap-2">
-              <Button onClick={handleExportToPdf} variant="outline" disabled={isExporting || loading}>
-                {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                {isExporting ? 'Exportando...' : 'Exportar a PDF'}
+              <Button onClick={handleExportToPdf} variant="outline" disabled={isExporting}>
+                {isExporting && exportType === 'pdf' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                {isExporting && exportType === 'pdf' ? 'Exportando...' : 'Exportar a PDF'}
+              </Button>
+               <Button onClick={handleExportToDocx} variant="outline" disabled={isExporting}>
+                {isExporting && exportType === 'docx' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileWord className="mr-2 h-4 w-4" />}
+                {isExporting && exportType === 'docx' ? 'Exportando...' : 'Exportar a Word'}
               </Button>
             </div>
         </div>
@@ -215,3 +293,5 @@ export default function ActaFlowchartPage() {
     </div>
   );
 }
+
+    
