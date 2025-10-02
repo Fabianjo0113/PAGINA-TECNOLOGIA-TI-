@@ -6,7 +6,7 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Workflow, AlertTriangle, ShieldCheck, Database, GitBranch } from 'lucide-react';
+import { ArrowLeft, Loader2, Workflow, AlertTriangle, ShieldCheck, Database, GitBranch, FileText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
