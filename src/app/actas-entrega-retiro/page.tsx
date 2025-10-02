@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Search, Wrench, PlusCircle } from 'lucide-react';
+import { Loader2, Search, Wrench, PlusCircle, CheckCircle } from 'lucide-react';
 import { findActas } from '@/lib/actions';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -34,12 +34,10 @@ export default function MantenimientoSearchPage() {
                 return;
             }
             const results = await findActas(searchTerm);
+            setSearchResult(results); // Always set results, even if empty
             
             if (!results || results.length === 0) {
                 toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
-                setSearchResult(null);
-            } else {
-              setSearchResult(results);
             }
         } catch (error) {
             console.error("Search error:", error);
@@ -95,8 +93,8 @@ export default function MantenimientoSearchPage() {
         return (
             <Card className="animate-in fade-in-50 mt-6">
                 <CardHeader>
-                    <CardTitle>Resultado de la Búsqueda</CardTitle>
-                    <CardDescription>Se encontraron {items.length} actas que coinciden con su búsqueda. Selecciona una para crear un nuevo mantenimiento a partir de sus datos.</CardDescription>
+                    <CardTitle>Resultados de la Búsqueda</CardTitle>
+                    <CardDescription>Selecciona una para crear un nuevo mantenimiento a partir de sus datos.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                    <Table>
@@ -175,6 +173,13 @@ export default function MantenimientoSearchPage() {
                 </Button>
                 <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto h-11">Limpiar</Button>
             </div>
+
+            {searchResult !== undefined && !isLoading && (
+                <div className="text-sm font-medium text-muted-foreground animate-in fade-in-50 flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                    <span>Se encontraron {searchResult?.length || 0} actas.</span>
+                </div>
+            )}
             
             {isLoading ? (
               <div className="text-center p-8">
