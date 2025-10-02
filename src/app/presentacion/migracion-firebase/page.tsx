@@ -6,9 +6,12 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Workflow, AlertTriangle, ShieldCheck, Database, GitBranch, FileText } from 'lucide-react';
+import { ArrowLeft, Loader2, Workflow, AlertTriangle, ShieldCheck, Database, GitBranch, FileText, Download } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import { useToast } from '@/hooks/use-toast';
 
 const flowchartDefinition = `
 graph TD
@@ -71,6 +74,8 @@ mermaid.initialize({
 export default function MigracionFirebasePage() {
   const [svg, setSvg] = useState('');
   const [loading, setLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     async function renderDiagram() {
@@ -87,15 +92,137 @@ export default function MigracionFirebasePage() {
     return () => clearTimeout(timer);
   }, []);
 
+  const handleExportPdf = async () => {
+    if (!svg) {
+        toast({ title: "Error", description: "El diagrama aún no se ha cargado.", variant: "destructive" });
+        return;
+    }
+    setIsExporting(true);
+    toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
+
+    try {
+        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
+        const margin = 15;
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        let y = margin;
+
+        pdf.setFontSize(18);
+        pdf.text("Resumen: Migración de Proyecto Firebase", pageWidth / 2, y, { align: 'center' });
+        y += 15;
+        
+        pdf.setFontSize(14);
+        pdf.text("Diagrama del Problema", margin, y);
+        y += 5;
+
+        // Add Diagram
+        const image = new Image();
+        const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+        const pngDataUrl = await new Promise<string | null>((resolve) => {
+            image.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = image.width + 40;
+                canvas.height = image.height + 40;
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(image, 20, 20);
+                    resolve(canvas.toDataURL('image/png'));
+                } else { resolve(null); }
+            };
+            image.onerror = () => { resolve(null); };
+            image.src = url;
+        });
+
+        if (pngDataUrl) {
+            const imgProps = pdf.getImageProperties(pngDataUrl);
+            const imgWidth = pageWidth - margin * 2;
+            const imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+            if (y + imgHeight > pageHeight - margin) {
+                pdf.addPage();
+                y = margin;
+            }
+            pdf.addImage(pngDataUrl, 'PNG', margin, y, imgWidth, imgHeight);
+            y += imgHeight + 10;
+        }
+
+        // Add Summary Text
+        if (y + 10 > pageHeight - margin) {
+            pdf.addPage();
+            y = margin;
+        }
+        pdf.setFontSize(14);
+        pdf.text("Resumen Detallado del Caso", margin, y);
+        y += 10;
+
+        const summarySections = [
+            {
+                title: "Situación Actual y Limitaciones",
+                content: "Un usuario está intentando migrar un proyecto de Firebase de una cuenta gratuita a una cuenta corporativa en Google Cloud. La versión gratuita de Firebase Studio presenta varias limitaciones que dificultan este proceso. Se menciona que en ocasiones se pierde la configuración y la conexión con el proyecto, lo que interrumpe el trabajo. Además, la versión gratuita impone un límite de almacenamiento de 1 GB, el cual ya está lleno, ralentizando los procesos y evitando la adición de nuevo contenido. La principal barrera es la imposibilidad de exportar el proyecto directamente desde la cuenta gratuita a un archivo para su posterior importación en la cuenta corporativa. Cualquier intento de exportación o de usar funcionalidades avanzadas en la cuenta gratuita requiere la actualización a un plan de pago como \"Blaze\" o \"Pay As You Go\", lo que el usuario quiere evitar en su cuenta personal."
+            },
+            {
+                title: "Posibles Soluciones y Estrategias de Migración",
+                content: "Se ha sugerido la opción de actualizar la cuenta actual a un plan \"Pay As You Go\" para superar las limitaciones de almacenamiento y permitir la exportación del proyecto. Sin embargo, el usuario prefiere no usar su cuenta personal con un plan de pago. Otra alternativa explorada es la migración manual, copiando y pegando el código de los módulos individuales del proyecto, lo cual es posible pero consume mucho tiempo, aunque evita el pago adicional. Se ha creado una cuenta corporativa en Google Cloud y se ha otorgado acceso a los usuarios relevantes. El objetivo es mover el proyecto existente a esta nueva cuenta corporativa sin empezar desde cero, aprovechando el progreso ya logrado."
+            },
+            {
+                title: "Desafíos Técnicos y Permisos",
+                content: "Al intentar trabajar en el entorno corporativo, el usuario encuentra dificultades para iniciar Firebase Studio desde la cuenta de Google Cloud Platform (GCP) corporativa y asociar los proyectos creados con esta cuenta. Cuando se intenta crear algo nuevo, se genera en la cuenta personal del usuario en lugar de la corporativa, a pesar de que el usuario tiene permisos de administrador de Firebase y rol de usuario de Gemini en el proyecto corporativo. Esto sugiere un problema de permisos o de configuración que impide que Firebase Studio reconozca la cuenta corporativa como el destino predeterminado para nuevos proyectos o para la asociación del proyecto existente. Se requiere una investigación más profunda sobre cómo integrar Firebase Studio directamente con el proyecto de GCP corporativo y asegurar que los nuevos elementos se creen en el espacio correcto. La sesión concluye con la necesidad de documentar el caso y un compromiso de investigar el problema de permisos y la integración de Firebase Studio con la cuenta corporativa."
+            }
+        ];
+
+        summarySections.forEach(section => {
+            if (y + 10 > pageHeight - margin) {
+                pdf.addPage();
+                y = margin;
+            }
+            pdf.setFontSize(12);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text(section.title, margin, y);
+            y += 7;
+            
+            pdf.setFontSize(10);
+            pdf.setFont('helvetica', 'normal');
+            const splitText = pdf.splitTextToSize(section.content, pageWidth - margin * 2);
+            
+            for (const line of splitText) {
+                if (y + 5 > pageHeight - margin) {
+                    pdf.addPage();
+                    y = margin;
+                }
+                pdf.text(line, margin, y);
+                y += 5;
+            }
+            y += 5;
+        });
+
+        pdf.save('resumen-migracion-firebase.pdf');
+        toast({ title: "PDF Generado", description: "El documento se ha descargado exitosamente." });
+
+    } catch (error) {
+        console.error("Error generating PDF:", error);
+        toast({ title: "Error", description: "No se pudo generar el PDF.", variant: "destructive" });
+    } finally {
+        setIsExporting(false);
+    }
+  };
+
+
   return (
     <div className="w-full space-y-6">
         <div className="flex justify-between items-center">
             <h1 className="text-3xl font-bold">Resumen: Migración de Proyecto Firebase</h1>
-            <Button asChild variant="outline">
-                <Link href="/presentacion">
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Presentaciones
-                </Link>
-            </Button>
+            <div className="flex gap-2">
+                <Button variant="outline" onClick={handleExportPdf} disabled={loading || isExporting}>
+                    {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4" />}
+                    {isExporting ? 'Exportando...' : 'Descargar PDF'}
+                </Button>
+                <Button asChild variant="outline">
+                    <Link href="/presentacion">
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Presentaciones
+                    </Link>
+                </Button>
+            </div>
         </div>
 
         <Card>
