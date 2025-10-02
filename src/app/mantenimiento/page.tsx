@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -32,8 +33,6 @@ export default function MantenimientoPage() {
                 description: "No se encontró ningún equipo con ese criterio.",
                 variant: "default"
             });
-            // Don't redirect, stay on the page to allow a new search
-            // router.push('/crear-acta');
         }
     };
 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -36,7 +37,7 @@ export default function MantenimientoSearchPage() {
             
             if (!results || results.length === 0) {
                 toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
-                setSearchResult(null); // Set to null to show the "not found" message card
+                setSearchResult(null);
             } else {
               setSearchResult(results);
             }
