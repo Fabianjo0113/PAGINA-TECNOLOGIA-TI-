@@ -31,7 +31,7 @@ const navConfig = [
         icon: Home,
     },
     {
-        label: 'Gestión Documental',
+        label: 'Gestión de Actas TI',
         icon: FileText,
         subItems: [
             { href: '/mantenimiento', label: 'Crear Acta de Mantenimiento', icon: FilePlus },
@@ -472,5 +472,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
