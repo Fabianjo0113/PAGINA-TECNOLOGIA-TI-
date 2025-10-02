@@ -25,102 +25,103 @@ const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
 
 const navConfig = [
-  {
-    href: '/',
-    label: 'Inicio',
-    icon: Home,
-  },
-  {
-    label: 'Gestión de Actas TI',
-    icon: FileText,
-    subItems: [
-      { href: '/mantenimiento', label: 'Portal de Mantenimiento', icon: Tv },
-      { href: '/actas', label: 'Historial de Mantenimiento', icon: List },
-      { href: '/entrega-retiro-equipos', label: 'Nueva Acta de Entrega/Retiro', icon: FilePlus },
-      { href: '/actas-entrega-retiro/historial', label: 'Historial de Entrega/Retiro', icon: List },
-      { href: '/gestion-actas/informe-tecnico/historial', label: 'Informe Técnico', icon: FileText },
-      { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
-    ]
-  },
-  {
-    label: 'Préstamo de Equipos',
-    icon: Package,
-    subItems: [
-      { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
-      { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
-      { href: '/prestamos/calendario', label: 'Calendario', icon: Calendar },
-      { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
-    ]
-  },
-  {
-    label: 'Financiera',
-    icon: Landmark,
-    subItems: [
-        { href: '/financiera', label: 'Nuevo Viático', icon: Plane },
-        { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
-        { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: ClipboardList },
-        { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList },
-    ]
-  },
     {
-    label: 'Remisiones',
-    icon: Truck,
-    subItems: [
-      { href: '/remisiones', label: 'Nueva Remisión', icon: FilePlus },
-      { href: '/remisiones/historial', label: 'Historial', icon: List },
-      { href: '/remisiones/gestion', label: 'Gestión', icon: Wrench },
-    ]
-  },
-  {
-    label: 'e-lab Tienda',
-    icon: ShoppingCart,
-    subItems: [
-      { href: '/elab', label: 'Tienda', icon: Store },
-      { href: '/admin/elab/products', label: 'Gestionar Productos', icon: Wrench },
-      { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: ClipboardList },
-    ]
-  },
-   {
-    label: 'Soporte IA',
-    icon: Bot,
-    subItems: [
-      { href: '/knowledge-base', label: 'Base de Conocimiento', icon: BookOpen },
-    ]
-  },
-  {
-    label: 'Curso Inducción',
-    icon: BookOpen,
-    href: '/curso-induccion',
-  },
-   {
-    label: 'Tutoriales',
-    icon: Video,
-    href: '/tutoriales',
-  },
-  {
-    label: 'Utilidades',
-    icon: Wand2,
-    subItems: [
-      { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
-      { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
-      { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
-    ]
-  },
-   {
-    label: 'Presentaciones',
-    icon: Presentation,
-    href: '/presentacion',
-  },
-  {
-    label: 'Administración',
-    icon: Settings,
-    subItems: [
-        { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
-        { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Users2 },
-        { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
-        { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase },
-    ]
-  }
+        href: '/',
+        label: 'Inicio',
+        icon: Home,
+    },
+    {
+        label: 'Gestión Documental',
+        icon: FileText,
+        subItems: [
+            { href: '/mantenimiento', label: 'Crear Acta de Mantenimiento', icon: FilePlus },
+            { href: '/entrega-retiro-equipos', label: 'Crear Acta de Entrega y Retiro', icon: FilePlus },
+            { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus },
+            { href: '/mantenimiento/cronograma', label: 'Crear Programación', icon: Calendar },
+            { href: '/actas', label: 'Consultar Historial de Mantenimientos', icon: List },
+            { href: '/actas-entrega-retiro/historial', label: 'Consultar Historial de Entregas', icon: List },
+            { href: '/gestion-actas/informe-tecnico/historial', label: 'Consultar Informes Técnicos', icon: List },
+        ]
+    },
+    {
+        label: 'Préstamo de Equipos',
+        icon: Package,
+        subItems: [
+            { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
+            { href: '/prestamos/calendario', label: 'Calendario de Préstamos', icon: Calendar },
+            { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
+            { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
+        ]
+    },
+    {
+        label: 'Viáticos',
+        icon: Plane,
+        subItems: [
+            { href: '/financiera', label: 'Nuevo Viático', icon: FilePlus },
+            { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
+            { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
+            { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList },
+        ]
+    },
+    {
+        label: 'Remisiones',
+        icon: Truck,
+        subItems: [
+            { href: '/remisiones', label: 'Crear Remisión', icon: FilePlus },
+            { href: '/remisiones/historial', label: 'Consultar Historial', icon: List },
+            { href: '/remisiones/gestion', label: 'Gestión de Remisiones', icon: Wrench },
+        ]
+    },
+    {
+        label: 'e-lab Tienda',
+        icon: ShoppingCart,
+        subItems: [
+            { href: '/elab', label: 'Tienda Virtual', icon: Store },
+            { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
+            { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List },
+        ]
+    },
+    {
+        label: 'Soporte IA',
+        icon: Bot,
+        subItems: [
+            { href: '/knowledge-base', label: 'Base de Conocimiento', icon: BookOpen },
+        ]
+    },
+    {
+        label: 'Curso Inducción',
+        icon: BookOpen,
+        href: '/curso-induccion',
+    },
+    {
+        label: 'Tutoriales',
+        icon: Video,
+        href: '/tutoriales',
+    },
+    {
+        label: 'Utilidades',
+        icon: Wand2,
+        subItems: [
+            { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
+            { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
+            { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
+        ]
+    },
+    {
+        label: 'Presentaciones',
+        icon: Presentation,
+        href: '/presentacion',
+    },
+    {
+        label: 'Administración',
+        icon: Settings,
+        subItems: [
+            { href: '/admin/users', label: 'Gestionar Usuarios', icon: Users },
+            { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Users2 },
+            { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
+            { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase },
+        ]
+    }
 ];
 
 const getDisplayName = (user: User | null): string => {
@@ -471,3 +472,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
