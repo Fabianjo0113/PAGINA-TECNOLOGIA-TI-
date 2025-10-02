@@ -1,4 +1,3 @@
-
 "use client";
 
 import './globals.css';
@@ -11,7 +10,6 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { HomePageHeader } from '@/components/home-page-header';
 import { FloatingChat } from '@/components/floating-chat';
 import { AuthProvider } from '@/hooks/use-auth';
 
@@ -37,8 +35,6 @@ export default function RootLayout({
   const publicRoutes = ['/login', '/signup', '/forgot-password'];
   const isPublicRoute = publicRoutes.includes(pathname);
   
-  const isHomePage = pathname === '/';
-  
   useEffect(() => {
     if (!loading && !user && !isPublicRoute) {
         router.push('/login');
@@ -57,7 +53,7 @@ export default function RootLayout({
       );
   }
 
-  const shouldShowAppShell = !isPublicRoute && !isHomePage;
+  const shouldShowAppShell = !isPublicRoute;
 
   return (
     <html lang="es">
@@ -71,11 +67,6 @@ export default function RootLayout({
           <CartProvider>
             {shouldShowAppShell ? (
               <AppShell>{children}</AppShell>
-            ) : isHomePage ? (
-              <>
-                <HomePageHeader />
-                <main className="p-4 sm:p-6 md:p-8">{children}</main>
-              </>
             ) : (
               children
             )}
