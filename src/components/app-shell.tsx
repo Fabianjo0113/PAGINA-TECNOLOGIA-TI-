@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -33,13 +34,13 @@ const navConfig = [
         label: 'Gestión de Actas TI',
         icon: FileText,
         subItems: [
-            { href: '/mantenimiento', label: 'Crear Acta de Mantenimiento', icon: FilePlus },
-            { href: '/entrega-retiro-equipos', label: 'Crear Acta de Entrega y Retiro', icon: FilePlus },
+            { href: '/mantenimiento', label: 'Crear/Buscar Acta', icon: FilePlus },
+            { href: '/actas', label: 'Historial Mantenimientos', icon: List },
+            { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen },
+            { href: '/actas-entrega-retiro/historial', label: 'Historial Entregas', icon: List },
             { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus },
-            { href: '/mantenimiento/cronograma', label: 'Crear Programación', icon: Calendar },
-            { href: '/actas', label: 'Consultar Historial de Mantenimientos', icon: List },
-            { href: '/actas-entrega-retiro/historial', label: 'Consultar Historial de Entregas', icon: List },
-            { href: '/gestion-actas/informe-tecnico/historial', label: 'Consultar Informes Técnicos', icon: List },
+            { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List },
+            { href: '/mantenimiento/cronograma', label: 'Programación', icon: Calendar },
         ]
     },
     {
@@ -350,7 +351,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             </SidebarContent>
         </Sidebar>
         <SidebarInset>
-            <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-white/95 backdrop-blur-sm px-6">
+            <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-sidebar-accent px-6 text-sidebar-foreground">
                 <div className="flex items-center gap-6">
                     <SidebarTrigger className="md:hidden" />
                 </div>
@@ -361,9 +362,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
 
                 <div className="flex items-center gap-4 flex-wrap justify-end">
-                    <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-primary/80">
+                    <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-sidebar-foreground/80">
                         
-                        <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5">
+                        <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 hover:text-white">
                             <ShoppingCart className="h-5 w-5" />
                             <span>Carrito</span>
                             {cartCount > 0 && (
@@ -373,7 +374,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         
                         <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none">
+                            <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none hover:text-white">
                             <Bell className="h-5 w-5" />
                             <span>Notificaciones</span>
                             {totalNotifications > 0 && !isNotifLoading && (
@@ -408,7 +409,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         </DropdownMenuContent>
                         </DropdownMenu>
 
-                        <Button onClick={handleLogout} variant="ghost" className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-primary/80 hover:text-primary hover:bg-transparent transition-transform hover:-translate-y-0.5">
+                        <Button onClick={handleLogout} variant="ghost" className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-sidebar-foreground/80 hover:text-white hover:bg-transparent transition-transform hover:-translate-y-0.5">
                             <LogOut className="h-5 w-5" />
                             <span>Salir</span>
                         </Button>
@@ -418,7 +419,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         
                         <Link href="/cart" className="relative">
                             <Button variant="ghost" size="icon">
-                                <ShoppingCart className="h-5 w-5 text-gray-600" />
+                                <ShoppingCart className="h-5 w-5" />
                             </Button>
                             {cartCount > 0 && (
                                 <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{cartCount}</Badge>
@@ -428,7 +429,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="relative">
-                                <Bell className="h-5 w-5 text-gray-600" />
+                                <Bell className="h-5 w-5" />
                                 {totalNotifications > 0 && !isNotifLoading && (
                                     <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 justify-center rounded-full p-0 text-xs">{totalNotifications}</Badge>
                                 )}
@@ -456,7 +457,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         </DropdownMenu>
                         
                         <Button onClick={handleLogout} variant="ghost" size="icon">
-                            <LogOut className="h-5 w-5 text-gray-600" />
+                            <LogOut className="h-5 w-5" />
                         </Button>
                     </div>
                 </div>
