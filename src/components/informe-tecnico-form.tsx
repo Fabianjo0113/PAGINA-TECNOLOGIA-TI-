@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
@@ -7,24 +6,21 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InformeTecnicoDataSchema, type InformeTecnicoData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check } from "lucide-react";
+import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera, Image as ImageIcon } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { auth } from "@/lib/firebase";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DatePicker } from "./ui/date-picker";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { SignatureField } from './signature-field';
+import { Badge } from "./ui/badge";
 
 
 interface InformeTecnicoFormProps {
@@ -75,7 +71,7 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                         aria-expanded={open}
                         className="w-full justify-between font-normal"
                     >
-                        {placeholder}
+                        {selectedOptions.length > 0 ? `${selectedOptions.length} seleccionados` : placeholder}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
@@ -292,301 +288,192 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
 
   return (
     <Form {...form}>
-      <form onSubmit={handleHookSubmit(handleFormSubmit)}>
+      <form onSubmit={handleHookSubmit(handleFormSubmit)} className="space-y-6">
         <Card>
-          <CardHeader className="p-0">
-            <div className="border rounded-t-lg overflow-hidden">
-              <table className="w-full text-xs border-collapse">
-                <tbody>
-                  <tr>
-                    <td rowSpan={2} className="w-1/4 font-bold p-2 border-r align-top">SISTEMA DE CALIDAD</td>
-                    <td className="w-1/2 p-2 border-r">EDICIÓN:</td>
-                    <td className="w-1/4 p-2">CÓDIGO:</td>
-                  </tr>
-                  <tr className="border-t">
-                    <td className="font-bold p-2 border-r align-top">FORMATO INFORME TÉCNICO DIAGNOSTICO EQUIPO DE CÓMPUTO</td>
-                    <td className="p-2">FECHA: 08-03-2019</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <CardHeader>
+            <CardTitle>Información General</CardTitle>
+            <CardDescription>Detalles básicos del informe y del trabajador.</CardDescription>
           </CardHeader>
-          <CardContent className="pt-2 space-y-4">
-              <table className="w-full text-xs border-collapse border border-black">
-                <tbody>
-                  <tr className="border-b border-black">
-                    <td className="p-2 border-r border-black w-1/3">Fecha del informe: 
-                      <Controller name="fechaInforme" control={control} render={({ field }) => (
-                          <DatePicker 
-                            date={field.value}
-                            setDate={field.onChange}
-                            isOpen={isFechaInformeOpen}
-                            setIsOpen={setIsFechaInformeOpen}
-                          />
-                      )}/>
-                    </td>
-                    <td className="p-2 border-r border-black w-1/3">Ciudad: 
-                      <Controller
-                          name="ciudad"
-                          control={control}
-                          render={({ field }) => {
-                            const [open, setOpen] = useState(false);
-                            return (
-                              <Popover open={!readOnly && open} onOpenChange={setOpen}>
-                                <PopoverTrigger asChild>
-                                  <Button disabled={readOnly} variant="outline" role="combobox" className="w-auto h-6 text-xs p-1 ml-1 font-normal">
-                                    {field.value || "Seleccionar..."}
-                                    <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-50" />
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                  <Command>
-                                    <CommandInput placeholder="Buscar..." className="h-9" onValueChange={(search) => field.onChange(search)} />
-                                    <CommandList>
-                                      <CommandEmpty>No se encontraron municipios.</CommandEmpty>
-                                      <CommandGroup>
-                                        {municipios.map((municipio) => (
-                                          <CommandItem key={municipio.value} value={municipio.value} onSelect={(currentValue) => { field.onChange(currentValue.toUpperCase()); setOpen(false); }}>
-                                            <Check className={cn("mr-2 h-4 w-4", field.value === municipio.value ? "opacity-100" : "opacity-0")} />
-                                            {municipio.label}
-                                          </CommandItem>
-                                        ))}
-                                      </CommandGroup>
-                                    </CommandList>
-                                  </Command>
-                                </PopoverContent>
-                              </Popover>
-                            );
-                          }}
-                        />
-                    </td>
-                    <td className="p-2 w-1/3">Doc. Identidad: 
-                      <div className="inline-flex items-center gap-1">
-                        <Controller name="documentoIdentidad" control={control} render={({ field }) => <Input {...field} disabled={readOnly} placeholder="Documento..." className="w-auto h-6 text-xs p-1" onKeyDown={handleKeyDown}/>} />
-                        {!readOnly && (
-                          <Button type="button" size="icon" variant="ghost" className="h-6 w-6" onClick={handleSearch} disabled={isSearching}>
-                            {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                  <tr className="border-b border-black">
-                    <td className="p-2 border-r border-black">Nombre del Trabajador: <Controller name="nombreTrabajador" control={control} render={({ field }) => <Input disabled={readOnly} {...field} placeholder="Nombres y apellidos" className="inline-block w-auto h-6 text-xs p-1" />} /></td>
-                    <td colSpan={2} className="p-2">Cargo del Trabajador: <Controller name="cargoTrabajador" control={control} render={({ field }) => <Input disabled={readOnly} {...field} placeholder="Cargo..." className="inline-block w-auto h-6 text-xs p-1" />} /></td>
-                  </tr>
-                  <tr className="border-b border-black">
-                    <td className="p-2 border-r border-black">Nombre del Auxiliar de Servicios TI: <Controller name="nombreAuxiliar" control={control} render={({ field }) => <Input disabled={readOnly} {...field} className="inline-block w-auto h-6 text-xs p-1" />} /></td>
-                    <td colSpan={2} className="p-2">Oficina de trabajo: <Controller name="oficinaTrabajo" control={control} render={({ field }) => <Input disabled={readOnly} {...field} placeholder="Oficina..." className="inline-block w-auto h-6 text-xs p-1" />} /></td>
-                  </tr>
-                  <tr className="border-b border-black">
-                      <td colSpan={3} className="p-2 border-r border-black">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            Fecha de entrega de equipo: 
-                            <Controller name="fechaEntregaEquipo" control={control} render={({ field }) => (
-                                <DatePicker 
-                                  date={field.value}
-                                  setDate={field.onChange}
-                                  isOpen={isFechaEntregaOpen}
-                                  setIsOpen={setIsFechaEntregaOpen}
-                                />
-                            )}/>
-                          </div>
-                          <div>
-                            <Controller name="tieneActa" control={control} render={({ field }) => (
-                              <div className="flex items-center gap-4">
-                                  <span>Tiene Acta de responsabilidad de equipo:</span>
-                                  <div className="flex items-center gap-2"><Label htmlFor="acta-si">SI</Label><Input type="radio" id="acta-si" name="tieneActa" value="si" checked={field.value === 'si'} onChange={(e) => field.onChange(e.target.value)} disabled={readOnly} /></div>
-                                  <div className="flex items-center gap-2"><Label htmlFor="acta-no">NO</Label><Input type="radio" id="acta-no" name="tieneActa" value="no" checked={field.value === 'no'} onChange={(e) => field.onChange(e.target.value)} disabled={readOnly} /></div>
-                              </div>
-                            )}/>
-                          </div>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <FormField name="fechaInforme" control={control} render={({ field }) => (
+                    <FormItem><FormLabel>Fecha del Informe</FormLabel>
+                      <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaInformeOpen} setIsOpen={setIsFechaInformeOpen} disabled={readOnly} />
+                    </FormItem>
+                )}/>
+                <FormField name="ciudad" control={control} render={({ field }) => (
+                    <FormItem><FormLabel>Ciudad</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                )}/>
+                 <FormField name="documentoIdentidad" control={control} render={({ field }) => (
+                    <FormItem><FormLabel>Documento Identidad</FormLabel>
+                        <div className="flex gap-2">
+                            <FormControl><Input {...field} disabled={readOnly || isSearching} onKeyDown={handleKeyDown}/></FormControl>
+                            {!readOnly && <Button type="button" size="icon" onClick={handleSearch} disabled={isSearching}><Search className="h-4 w-4"/></Button>}
                         </div>
-                      </td>
-                  </tr>
-                  <tr>
-                    <td className="p-2 border-r border-black">
-                        Fecha y hora del evento que ocasionó el daño al equipo de cómputo:
-                        <div className="flex items-center gap-1 mt-1">
-                          <Controller name="fechaHoraEvento" control={control} render={({ field }) => (
-                              <DatePicker 
-                                date={field.value}
-                                setDate={field.onChange}
-                                isOpen={isFechaEventoOpen}
-                                setIsOpen={setIsFechaEventoOpen}
-                              />
-                          )}/>
-                           <div className="flex items-center gap-1">
-                                {readOnly ? <Input value={horaEvento || ''} disabled className="h-6 text-xs p-1" /> : (
-                                    <>
-                                        <Select value={horaEvento?.split(':')[0] || '00'} onValueChange={(h) => handleTimeChange('hour', h)}>
-                                            <SelectTrigger className="w-auto h-6 text-xs"><SelectValue /></SelectTrigger>
-                                            <SelectContent>{Array.from({ length: 24 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                        <span>:</span>
-                                        <Select value={horaEvento?.split(':')[1] || '00'} onValueChange={(m) => handleTimeChange('minute', m)}>
-                                            <SelectTrigger className="w-auto h-6 text-xs"><SelectValue /></SelectTrigger>
-                                            <SelectContent>{Array.from({ length: 60 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-                    </td>
-                    <td colSpan={2} className="p-2">Lugar donde ocurrió el evento: 
-                       <Controller name="lugarEvento" control={control} render={({ field }) => <Textarea disabled={readOnly} {...field} placeholder="Describa el lugar del evento..." className="inline-block w-full text-xs p-1" />} />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              
-              <table className="w-full text-xs border-collapse border border-black mt-4">
-                  <thead>
-                      <tr className="border-b border-black bg-gray-200">
-                          <th className="p-2 text-left font-semibold">Forma del evento: <span className="font-normal">Seleccione una o más opciones sobre cómo ocurrió el evento.</span></th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      <tr>
-                          <td className="p-2">
-                              <MultiSelectDropdown
-                                  options={eventosList}
-                                  selected={watch('eventos') || {}}
-                                  onToggle={(option, isSelected) => {
-                                      const current = getValues('eventos') || {};
-                                      setValue('eventos', { ...current, [option]: isSelected });
-                                  }}
-                                  placeholder="Seleccionar forma(s) del evento..."
-                                  readOnly={readOnly}
-                              />
-                          </td>
-                      </tr>
-                      <tr className="border-t border-black">
-                          <td className="p-2">
-                              <Controller name="otroEvento" control={control} render={({ field }) => (
-                                <div className="flex items-center gap-2">
-                                  <Label>Otro:</Label>
-                                  <Input {...field} disabled={readOnly} placeholder="Especifique si seleccionó 'Otro'" className="h-7 text-xs flex-grow" />
-                                </div>
-                              )} />
-                          </td>
-                      </tr>
-                      <tr className="border-t border-black">
-                          <td className="p-2">
-                              <Label htmlFor="descripcion">Descripción detallada de cómo ocurrió el evento</Label>
-                              <Controller name="descripcion" control={control} render={({ field }) => <Textarea {...field} id="descripcion" disabled={readOnly} className="w-full h-20 text-xs p-1 border rounded-md" />} />
-                          </td>
-                      </tr>
-                  </tbody>
-              </table>
-
-              <table className="w-full text-xs border-collapse border border-black mt-4">
-                  <thead>
-                      <tr className="border-b border-black bg-gray-200">
-                          <th className="p-2 text-left font-semibold">Marque las partes del equipo de cómputo que se afectaron:</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      <tr>
-                          <td className="p-2">
-                              <MultiSelectDropdown
-                                  options={partesAfectadasList}
-                                  selected={watch('partesAfectadas') || {}}
-                                  onToggle={(option, isSelected) => {
-                                      const current = getValues('partesAfectadas') || {};
-                                      setValue('partesAfectadas', { ...current, [option]: isSelected });
-                                  }}
-                                  placeholder="Seleccionar parte(s) afectada(s)..."
-                                  readOnly={readOnly}
-                              />
-                          </td>
-                      </tr>
-                      <tr className="border-t border-black">
-                          <td className="p-2">
-                               <Controller name="otraParteCual" control={control} render={({ field }) => (
-                                 <div className="flex items-center gap-2">
-                                    <Label>Otra parte. ¿Cuál?</Label>
-                                    <Input {...field} disabled={readOnly} placeholder="Especifique..." className="inline-block w-full h-7 text-xs p-1" />
-                                 </div>
-                                )}/>
-                          </td>
-                      </tr>
-                  </tbody>
-              </table>
-
-              <table className="w-full text-xs border-collapse border border-black mt-4">
-                <tbody>
-                  <tr className="border-b border-black bg-gray-200">
-                    <td className="p-2 font-semibold">DIAGNOSTICO TECNICO DETALLADO AUXILIAR TI:</td>
-                  </tr>
-                  <tr className="border-b border-black">
-                    <td className="p-2">
-                      <Controller name="diagnosticoTecnico" control={control} render={({ field }) => (
-                        <Textarea {...field} disabled={readOnly} placeholder="Diagnóstico detallado..." className="w-full h-24 text-xs p-1" />
-                      )}/>
-                    </td>
-                  </tr>
-                  <tr className="border-b border-black bg-gray-200">
-                    <td className="p-2 font-semibold">acción recomendada</td>
-                  </tr>
-                  <tr className="border-b border-black">
-                    <td className="p-2">
-                      <Controller name="accionRecomendada" control={control} render={({ field }) => (
-                        <Textarea {...field} disabled={readOnly} placeholder="Acción recomendada..." className="w-full h-24 text-xs p-1" />
-                      )}/>
-                    </td>
-                  </tr>
-                  <tr className="bg-gray-200 border-b border-black">
-                    <td className="p-2 font-semibold">Fotos &lt;Tome fotografías del equipo de cómputo y partes afectadas de tal forma que permita la evaluación del daño por parte de la Gerencia Administrativa&gt;</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <table className="w-full text-xs border-collapse border border-black mt-4">
-                <thead>
-                  <tr className="border-b border-black">
-                    <th className="p-2 text-left font-semibold border-r border-black">Entrega:</th>
-                    <th className="p-2 text-left font-semibold">Recibe:</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                      <td className="p-2 border-r border-black h-24 align-top">
-                          <SignatureField
-                              label="Entrega"
-                              nameField={form.register('entregaNombre')}
-                              ccField={form.register('entregaCargo')}
-                              signatureField={form.control.getFieldState('entregaFirma')}
-                              setSignatureValue={(value) => form.setValue('entregaFirma', value)}
-                              isReadOnly={readOnly}
-                              initialSignature={initialData?.entregaFirma}
-                          />
-                      </td>
-                      <td className="p-2 align-top">
-                           <SignatureField
-                              label="Recibe"
-                              nameField={form.register('recibeNombre')}
-                              ccField={form.register('recibeCargo')}
-                              signatureField={form.control.getFieldState('recibeFirma')}
-                              setSignatureValue={(value) => form.setValue('recibeFirma', value)}
-                              isReadOnly={readOnly}
-                              initialSignature={initialData?.recibeFirma}
-                          />
-                      </td>
-                  </tr>
-                </tbody>
-              </table>
-               {!readOnly && (
-                <div className="flex justify-end mt-4">
-                    <Button type="submit" disabled={isLoading}>
-                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                        Guardar Informe
-                    </Button>
-                </div>
-              )}
+                    <FormMessage /></FormItem>
+                )}/>
+            </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               <FormField name="nombreTrabajador" control={control} render={({ field }) => (
+                    <FormItem><FormLabel>Nombre del Trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                )}/>
+                <FormField name="cargoTrabajador" control={control} render={({ field }) => (
+                    <FormItem><FormLabel>Cargo del Trabajador</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                )}/>
+             </div>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField name="nombreAuxiliar" control={control} render={({ field }) => (
+                    <FormItem><FormLabel>Nombre del Auxiliar TI</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                )}/>
+                <FormField name="oficinaTrabajo" control={control} render={({ field }) => (
+                    <FormItem><FormLabel>Oficina de Trabajo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                )}/>
+             </div>
           </CardContent>
         </Card>
+
+        <Card>
+            <CardHeader><CardTitle>Detalles del Equipo y Evento</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <FormField name="fechaEntregaEquipo" control={control} render={({ field }) => (
+                        <FormItem><FormLabel>Fecha de Entrega de Equipo</FormLabel>
+                        <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEntregaOpen} setIsOpen={setIsFechaEntregaOpen} disabled={readOnly}/>
+                        </FormItem>
+                    )}/>
+                    <FormField name="tieneActa" control={control} render={({ field }) => (
+                        <FormItem><FormLabel>¿Tiene Acta de Responsabilidad?</FormLabel>
+                          <FormControl><div className="flex items-center gap-4 pt-2">
+                              <div className="flex items-center gap-2"><Input type="radio" id="acta-si" value="si" checked={field.value === 'si'} onChange={e=>field.onChange(e.target.value)} disabled={readOnly} /><Label htmlFor="acta-si">Sí</Label></div>
+                              <div className="flex items-center gap-2"><Input type="radio" id="acta-no" value="no" checked={field.value === 'no'} onChange={e=>field.onChange(e.target.value)} disabled={readOnly} /><Label htmlFor="acta-no">No</Label></div>
+                          </div></FormControl>
+                        </FormItem>
+                    )}/>
+                 </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                     <FormField name="fechaHoraEvento" control={control} render={({ field }) => (
+                        <FormItem><FormLabel>Fecha y Hora del Evento</FormLabel>
+                            <div className="flex gap-2">
+                                <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEventoOpen} setIsOpen={setIsFechaEventoOpen} disabled={readOnly}/>
+                                 <div className="flex items-center gap-1">
+                                    {readOnly ? <Input value={horaEvento || ''} disabled className="h-10 text-sm" /> : (
+                                        <>
+                                            <Select value={horaEvento?.split(':')[0] || '00'} onValueChange={(h) => handleTimeChange('hour', h)}>
+                                                <SelectTrigger className="w-auto h-10 text-sm"><SelectValue /></SelectTrigger>
+                                                <SelectContent>{Array.from({ length: 24 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                            <span className="font-bold">:</span>
+                                            <Select value={horaEvento?.split(':')[1] || '00'} onValueChange={(m) => handleTimeChange('minute', m)}>
+                                                <SelectTrigger className="w-auto h-10 text-sm"><SelectValue /></SelectTrigger>
+                                                <SelectContent>{Array.from({ length: 60 }, (_, i) => <SelectItem key={i} value={String(i).padStart(2, '0')}>{String(i).padStart(2, '0')}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </FormItem>
+                    )}/>
+                    <FormField name="lugarEvento" control={control} render={({ field }) => (
+                        <FormItem><FormLabel>Lugar del Evento</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                    )}/>
+                 </div>
+            </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader><CardTitle>Causa y Descripción del Evento</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+                 <FormField name="eventos" control={control} render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Forma del evento (Seleccione una o más opciones)</FormLabel>
+                        <MultiSelectDropdown options={eventosList} selected={watch('eventos') || {}} onToggle={(option, isSelected) => setValue('eventos', { ...getValues('eventos'), [option]: isSelected })} placeholder="Seleccionar causas..." readOnly={readOnly} />
+                    </FormItem>
+                 )}/>
+                 <FormField name="otroEvento" control={control} render={({ field }) => (
+                     <FormItem><FormLabel>Otro Evento (Especifique)</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl></FormItem>
+                 )}/>
+                 <FormField name="descripcion" control={control} render={({ field }) => (
+                     <FormItem><FormLabel>Descripción detallada de cómo ocurrió el evento</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+                 )}/>
+            </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader><CardTitle>Diagnóstico Técnico</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <FormField name="partesAfectadas" control={control} render={({ field }) => (
+              <FormItem>
+                <FormLabel>Partes del equipo afectadas</FormLabel>
+                 <MultiSelectDropdown options={partesAfectadasList} selected={watch('partesAfectadas') || {}} onToggle={(option, isSelected) => setValue('partesAfectadas', { ...getValues('partesAfectadas'), [option]: isSelected })} placeholder="Seleccionar partes..." readOnly={readOnly}/>
+              </FormItem>
+            )}/>
+             <FormField name="otraParteCual" control={control} render={({ field }) => (
+              <FormItem><FormLabel>Otra Parte Afectada (Especifique)</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem>
+             )}/>
+             <FormField name="diagnosticoTecnico" control={control} render={({ field }) => (
+              <FormItem><FormLabel>Diagnóstico Técnico Detallado</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+             )}/>
+             <FormField name="accionRecomendada" control={control} render={({ field }) => (
+              <FormItem><FormLabel>Acción Recomendada</FormLabel><FormControl><Textarea {...field} rows={4} disabled={readOnly} /></FormControl><FormMessage /></FormItem>
+             )}/>
+          </CardContent>
+        </Card>
+        
+        <Card>
+            <CardHeader><CardTitle>Evidencias Fotográficas</CardTitle></CardHeader>
+            <CardContent>
+                {!readOnly && (
+                    <div className="mb-4">
+                        <Label htmlFor="fotos-upload" className="flex items-center gap-2 justify-center w-full border-2 border-dashed rounded-lg p-6 cursor-pointer hover:bg-muted">
+                            <Camera className="h-8 w-8 text-muted-foreground"/>
+                            <span>Adjuntar Fotos</span>
+                        </Label>
+                        <Input id="fotos-upload" type="file" multiple accept="image/*" onChange={handleImageFileChange} className="hidden" />
+                    </div>
+                )}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {(watch('fotos') || []).map((foto, index) => (
+                        <div key={index} className="relative group aspect-square">
+                            <Image src={foto} alt={`Evidencia ${index + 1}`} fill className="object-cover rounded-md border" />
+                            {!readOnly && <Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => { const current = getValues('fotos') || []; setValue('fotos', current.filter((_, i) => i !== index)); }}><Trash2 className="h-4 w-4"/></Button>}
+                        </div>
+                    ))}
+                </div>
+            </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader><CardTitle>Firmas</CardTitle></CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <SignatureField
+                label="Entrega:"
+                nameField={{...form.register('entregaNombre'), control: form.control}}
+                ccField={{...form.register('entregaCargo'), control: form.control}}
+                signatureField={form.control.getFieldState('entregaFirma')}
+                setSignatureValue={(value) => form.setValue('entregaFirma', value)}
+                isReadOnly={readOnly}
+                initialSignature={initialData?.entregaFirma}
+            />
+            <SignatureField
+                label="Recibe:"
+                nameField={{...form.register('recibeNombre'), control: form.control}}
+                ccField={{...form.register('recibeCargo'), control: form.control}}
+                signatureField={form.control.getFieldState('recibeFirma')}
+                setSignatureValue={(value) => form.setValue('recibeFirma', value)}
+                isReadOnly={readOnly}
+                initialSignature={initialData?.recibeFirma}
+            />
+          </CardContent>
+        </Card>
+
+        {!readOnly && (
+            <div className="flex justify-end">
+                <Button type="submit" disabled={isLoading} size="lg">
+                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Guardar Informe
+                </Button>
+            </div>
+        )}
       </form>
     </Form>
   );
