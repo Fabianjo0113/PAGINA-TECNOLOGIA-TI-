@@ -31,11 +31,6 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
 
     return (
         <div className="w-full">
-            <Button variant="outline" asChild className="mb-6">
-                <Link href="/admin/users">
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado de Usuarios
-                </Link>
-            </Button>
             <Card className="w-full max-w-3xl mx-auto">
                 <CardHeader>
                     <div className="flex items-start gap-6">

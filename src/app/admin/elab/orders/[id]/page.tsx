@@ -49,12 +49,6 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
 
   return (
     <div className="space-y-6">
-        <Button asChild variant="outline">
-            <Link href="/admin/elab/orders">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Volver al historial de pedidos
-            </Link>
-        </Button>
       <Card>
         <CardHeader>
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">

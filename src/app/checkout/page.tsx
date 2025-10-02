@@ -1,3 +1,4 @@
+
 "use client";
 
 import { CheckoutForm } from '@/components/checkout-form';
@@ -29,12 +30,7 @@ export default function CheckoutPage() {
         <ElabHeader />
         <div className="container mx-auto px-4">
             <div className="mb-6">
-                <Button variant="outline" asChild>
-                    <Link href="/cart">
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        Volver al carrito
-                    </Link>
-                </Button>
+                
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
                 <div className="lg:order-2">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -77,11 +78,6 @@ export default function EditLiderPage() {
 
   return (
     <div className="w-full max-w-2xl mx-auto">
-      <Button variant="outline" asChild className="mb-6">
-        <Link href="/admin/lider-proceso">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
-        </Link>
-      </Button>
       <Card>
         <form onSubmit={handleSave}>
           <CardHeader>

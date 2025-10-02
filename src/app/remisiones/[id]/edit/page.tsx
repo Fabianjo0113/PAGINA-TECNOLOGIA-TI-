@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -63,10 +64,6 @@ export default function EditRemisionPage() {
 
   return (
     <div className="space-y-6">
-        <Button variant="outline" onClick={() => router.back()} className="mb-4">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Volver
-        </Button>
         <header
             className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
             style={{ backgroundImage: "url('https://i.ibb.co/W4jRJGbW/descarga-28.png')" }}
@@ -81,7 +78,7 @@ export default function EditRemisionPage() {
         </header>
       <RemisionForm 
         onSubmit={handleSubmit} 
-        isLoading={isLoading} 
+        isLoading={isLoading} _
         initialData={initialData}
       />
     </div>

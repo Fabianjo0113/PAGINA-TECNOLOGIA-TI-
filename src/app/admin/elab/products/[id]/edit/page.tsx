@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -64,12 +65,6 @@ export default function EditProductPage() {
 
   return (
     <div className="space-y-6">
-        <Button asChild variant="outline" className="mb-4">
-            <Link href="/admin/elab/products">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Volver al listado de productos
-            </Link>
-        </Button>
       <header
         className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
         style={{ backgroundImage: "url('https://i.ibb.co/8nWRnZKQ/image.png')" }}

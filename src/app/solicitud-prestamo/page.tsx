@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -138,11 +137,6 @@ export default function SolicitudPrestamoPage() {
 
   return (
     <div className="w-full">
-        <Button asChild variant="outline" className="mb-4">
-            <Link href="/prestamos/historial">
-                Volver al historial
-            </Link>
-        </Button>
       <header
         className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white mb-8"
         style={{ backgroundImage: "url('https://i.ibb.co/xSCfT7qv/hardware1.png')" }}
