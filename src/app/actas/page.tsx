@@ -1,16 +1,64 @@
 
-import { getActas } from '@/lib/actions';
+"use client";
+
+import { getActas, findActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
-import { Eye, PlusCircle, Pencil, Workflow } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, Search, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useState, useEffect, useCallback } from 'react';
+import type { ActaData } from '@/lib/schema';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 
-export default async function ActasListPage() {
-  const actas = await getActas();
+export default function ActasListPage() {
+  const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
+  const [filteredActas, setFilteredActas] = useState<(ActaData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const { toast } = useToast();
+
+  const fetchAllActas = useCallback(async () => {
+    setLoading(true);
+    const actas = await getActas();
+    setAllActas(actas);
+    setFilteredActas(actas);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchAllActas();
+  }, [fetchAllActas]);
+
+  const handleSearch = async () => {
+    if (!searchTerm.trim()) {
+      setFilteredActas(allActas);
+      return;
+    }
+    setIsSearching(true);
+    const results = await findActas(searchTerm);
+    if (results.length === 0) {
+        toast({
+            title: "No Encontrado",
+            description: "No se encontraron actas con ese criterio de búsqueda.",
+            variant: "default"
+        });
+    }
+    setFilteredActas(results);
+    setIsSearching(false);
+  };
+  
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+        handleSearch();
+    }
+  };
+
 
   const getStatus = (fechaCreacion: Date | string) => {
     if (!fechaCreacion) {
@@ -52,17 +100,40 @@ export default async function ActasListPage() {
         </div>
       </header>
 
-      {actas.length === 0 ? (
+      <Card>
+          <CardHeader>
+               <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-grow">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input 
+                    placeholder="Buscar por serial, cédula o consecutivo..." 
+                    value={searchTerm} 
+                    onChange={(e) => setSearchTerm(e.target.value)} 
+                    onKeyDown={handleKeyDown} 
+                    className="pl-10 h-11"
+                  />
+                </div>
+                <Button onClick={handleSearch} disabled={isSearching} className="w-full sm:w-auto h-11">
+                    {isSearching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
+                    Buscar
+                </Button>
+            </div>
+          </CardHeader>
+      </Card>
+      
+      {loading ? (
+          <p>Cargando actas...</p>
+      ) : filteredActas.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">No hay actas guardadas todavía.</p>
+            <p className="text-center text-muted-foreground">No hay actas que coincidan con la búsqueda.</p>
           </CardContent>
         </Card>
       ) : (
         <>
           {/* Mobile View */}
           <div className="md:hidden space-y-4">
-            {actas.map((acta) => {
+            {filteredActas.map((acta) => {
               const status = getStatus(acta.fechaCreacion);
               return (
                 <Card key={acta.consecutivo || acta.id}>
@@ -125,7 +196,7 @@ export default async function ActasListPage() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {actas.map((acta) => {
+                            {filteredActas.map((acta) => {
                               const status = getStatus(acta.fechaCreacion);
                               return (
                                 <TableRow key={acta.consecutivo || acta.id}>
