@@ -81,7 +81,6 @@ export default function CreateEntregaRetiroActaPage() {
     <div className="space-y-6">
         <Button asChild variant="outline" className="mb-4">
             <Link href="/actas-entrega-retiro">
-                <ArrowLeft className="mr-2 h-4 w-4" />
                 Volver al listado
             </Link>
         </Button>
