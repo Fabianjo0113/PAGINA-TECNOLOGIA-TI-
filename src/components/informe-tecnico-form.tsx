@@ -21,6 +21,7 @@ import { DatePicker } from "./ui/date-picker";
 import { cn } from "@/lib/utils";
 import { SignatureField } from './signature-field';
 import { Badge } from "./ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 interface InformeTecnicoFormProps {
