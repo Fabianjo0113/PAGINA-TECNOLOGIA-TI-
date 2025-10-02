@@ -1,251 +1,36 @@
 
 "use client";
 
-import React, { useEffect, useState, useRef } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
+import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
-import { LucideIcon, FileText, Server, Share2, Lightbulb, Bot, MessageSquare, Truck, Archive, Landmark, ShoppingCart, Wand2, Presentation, Settings, Phone, Package } from 'lucide-react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
-import { getUserProfile } from '@/lib/actions';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { TeamMembersCard } from '@/components/team-members-card';
-import { Carousel, CarouselContent, CarouselItem, CarouselApi } from "@/components/ui/carousel";
-import Autoplay from "embla-carousel-autoplay";
-import { cn } from '@/lib/utils';
-import { FloatingChat } from '@/components/floating-chat';
-import { AdminCard } from '@/components/admin-card';
+import React, { useEffect } from 'react';
 
-const carouselItems = [
-    { 
-      src: 'https://i.ibb.co/PZKJC6VM/descarga-13.png', 
-      alt: 'Banner de bienvenida',
-      title: (name: string) => `Hola, ${name}`,
-      description: 'Bienvenido al Portal de Gestión Integral de TI. Tu centro para la eficiencia y la colaboración.'
-    },
-    { 
-      src: 'https://i.ibb.co/jvDddSLQ/descarga-20.png', 
-      alt: 'Infraestructura de Servidores',
-      title: () => "Educación Continua",
-      description: 'Fomentamos tu desarrollo profesional con nuestro campus virtual. ¡El conocimiento es poder!'
-    },
-    { 
-      src: 'https://i.ibb.co/DP6nHQfM/descarga-5.png', 
-      alt: 'Equipo de TI colaborando',
-      title: () => "Innovación a tu Alcance",
-      description: 'Explora nuestras herramientas y recursos diseñados para potenciar tu trabajo diario.'
-    },
-    { 
-      src: 'https://i.ibb.co/bjHrKqVG/descarga-4.png', 
-      alt: 'Visualización de datos y redes',
-      title: () => "Conectando Ideas",
-      description: 'Nuestra plataforma une a los equipos, facilitando la comunicación y la gestión de proyectos.'
-    },
-    { 
-      src: 'https://i.ibb.co/BVbLmFzb/descarga-2.png', 
-      alt: 'Oficina moderna',
-      title: () => "Un Futuro Digital",
-      description: 'Estamos comprometidos con la transformación digital para ofrecerte el mejor servicio.'
-    },
-];
+export default function WelcomePage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
 
-const allServices = [
-  {
-    icon: FileText,
-    title: "Gestión de Actas TI",
-    description: "Centraliza y gestiona las actas de mantenimiento, entrega y retiro de equipos de forma digital y eficiente.",
-    imageUrl: 'https://i.ibb.co/jvDddSLQ/descarga-20.png',
-    dataAiHint: "team meeting",
-    href: "/mantenimiento",
-    roles: ['ADMINISTRADOR', 'AUXILIAR DE SERVICIO TI']
-  },
-   {
-    icon: Truck,
-    title: "Remisiones",
-    description: "Crea y gestiona guías de remisión para el transporte de equipos y documentos entre sedes.",
-    imageUrl: 'https://i.ibb.co/W4jRJGbW/descarga-28.png',
-    dataAiHint: 'delivery truck',
-    href: "/remisiones/historial",
-    roles: ['ADMINISTRADOR']
-  },
-   {
-    icon: Landmark,
-    title: "Financiera",
-    description: "Gestiona solicitudes de viáticos y otros procesos financieros del departamento de TI.",
-    imageUrl: 'https://i.ibb.co/ZRdhRNcr/descarga-31.png',
-    dataAiHint: 'financial chart',
-    href: "/financiera",
-    roles: ['ADMINISTRADOR', 'FINANCIERA', 'ASISTENTE ADMINISTRATIVO']
-  },
-  {
-    icon: ShoppingCart,
-    title: "e-lab Tienda",
-    description: "Solicita componentes y periféricos de TI a través de nuestra tienda interna.",
-    imageUrl: 'https://i.ibb.co/8nWRnZKQ/image.png',
-    dataAiHint: 'online store',
-    href: "/elab",
-    roles: ['ADMINISTRADOR']
-  },
-];
-
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
-
-export default function MainMenuPage() {
-    const router = useRouter();
-    const [loading, setLoading] = useState(true);
-    const [userName, setUserName] = useState('');
-    const [userRole, setUserRole] = useState('');
-    const [api, setApi] = useState<CarouselApi>()
-    const [current, setCurrent] = useState(0)
-    const [count, setCount] = useState(0)
-    const [isChatOpen, setIsChatOpen] = useState(false);
-
-
-    useEffect(() => {
-        if (!api) {
-            return
-        }
-
-        setCount(api.scrollSnapList().length)
-        setCurrent(api.selectedScrollSnap() + 1)
-
-        api.on("select", () => {
-            setCurrent(api.selectedScrollSnap() + 1)
-        })
-    }, [api])
-
-
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                const profile = await getUserProfile(user.uid);
-                setUserName(profile?.displayName || user.displayName || 'Usuario');
-                
-                // Explicitly check for admin email
-                if (user.email?.toLowerCase() === ADMIN_EMAIL) {
-                    setUserRole('ADMINISTRADOR');
-                } else {
-                    setUserRole(profile?.cargo || 'Unknown');
-                }
-
-                setLoading(false);
-            } else {
-                setUserName('Invitado');
-                setUserRole('PUBLIC');
-                setLoading(false);
-            }
-        });
-
-        return () => unsubscribe();
-    }, []);
-    
-    // Show all services to all users
-    const services = allServices;
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center min-h-screen">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-            </div>
-        );
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push('/login');
     }
+  }, [user, loading, router]);
 
-    return (
-        <div className="w-full space-y-8">
-            
-            <header className="relative w-full overflow-hidden rounded-lg">
-                 <Carousel
-                    setApi={setApi}
-                    plugins={[
-                        Autoplay({ delay: 5000, stopOnInteraction: true }),
-                    ]}
-                    opts={{ loop: true }}
-                    className="w-full"
-                >
-                    <CarouselContent>
-                        {carouselItems.map((item, index) => (
-                             <CarouselItem key={index}>
-                                <div className="h-64 w-full relative">
-                                    <Image
-                                        src={item.src}
-                                        alt={item.alt}
-                                        fill
-                                        className="object-cover"
-                                        priority={index === 0}
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent z-10" />
-                                     <div className="absolute inset-0 flex flex-col justify-end items-start text-white p-8 z-20">
-                                         <div className="relative">
-                                            <h1 className="text-2xl md:text-3xl font-bold tracking-tight" style={{ textShadow: '2px 2px 4px rgba(0,0,0,0.7)' }}>
-                                                {item.title(userName)}
-                                            </h1>
-                                            <p className="mt-2 text-base md:text-lg max-w-2xl" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.7)' }}>
-                                                {item.description}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <div className="absolute bottom-4 left-0 right-0 z-20">
-                        <div className="flex items-center justify-center gap-2">
-                             {Array.from({ length: count }).map((_, i) => (
-                                <button
-                                    key={i}
-                                    onClick={() => api?.scrollTo(i)}
-                                    className={cn(
-                                        "h-2 w-2 rounded-full transition-all duration-300",
-                                        i + 1 === current ? "w-4 bg-white" : "bg-white/50 hover:bg-white"
-                                    )}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                </Carousel>
-            </header>
-            
-             <section className="container mx-auto px-4 py-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                    {services.map((service) => (
-                        <div key={service.title} className="group flex flex-col items-center">
-                             <div className="relative w-full h-40 mb-4 rounded-md overflow-hidden">
-                                <Image
-                                    src={service.imageUrl}
-                                    alt={service.title}
-                                    fill
-                                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                                    data-ai-hint={service.dataAiHint}
-                                />
-                            </div>
-                            <h3 className="text-xl font-semibold text-gray-800">{service.title}</h3>
-                            <p className="text-sm text-muted-foreground mt-2 text-center flex-grow">{service.description}</p>
-                             <Button asChild variant="outline" className="mt-4 bg-black text-white hover:bg-black/80">
-                                <Link href={service.href}>SABER MÁS...</Link>
-                            </Button>
-                        </div>
-                    ))}
-                    {userRole === 'ADMINISTRADOR' && <AdminCard />}
-                </div>
-            </section>
-            
-            <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <TeamMembersCard />
-            </div>
-
-            <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3">
-                 <button
-                    onClick={() => setIsChatOpen(true)}
-                    className="bg-primary text-primary-foreground rounded-full p-4 shadow-lg hover:bg-primary/90 transition-transform hover:scale-110"
-                    aria-label="Abrir asistente de TI"
-                >
-                    <MessageSquare className="h-6 w-6" />
-                </button>
-            </div>
-            
-            <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+  if (loading) {
+     return (
+        <div className="flex items-center justify-center min-h-screen">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
         </div>
     );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-150px)] text-center">
+      <h1 className="text-4xl font-bold tracking-tight">Bienvenido al sistema Fireestudio</h1>
+      <p className="mt-4 text-lg text-muted-foreground">Selecciona una opción del menú para comenzar.</p>
+    </div>
+  );
 }

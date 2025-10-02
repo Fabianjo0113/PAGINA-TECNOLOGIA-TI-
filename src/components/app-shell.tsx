@@ -26,7 +26,7 @@ const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
 
 const navConfig = [
     {
-        href: '/',
+        href: '/main',
         label: 'Inicio',
         icon: Home,
     },

@@ -26,7 +26,7 @@ export function HomePageHeader() {
         <header className="bg-white/80 backdrop-blur-sm sticky top-0 z-40 w-full border-b">
             <div className="container mx-auto flex h-20 items-center justify-between px-4 gap-4">
                 <div className="flex items-center gap-6">
-                    <Link href="/">
+                    <Link href="/main">
                         <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={140} height={40} className="object-contain" />
                     </Link>
                 </div>
