@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight, Package, Plane } from 'lucide-react';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight, Package, Plane, Database } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -234,6 +234,7 @@ const presentationCards = [
     { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
     { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
     { title: "App de Préstamo de Equipos", href: "/presentacion/prestamo-equipo", description: "Propuesta de valor para la nueva aplicación de gestión de préstamos." },
+    { title: "Migración de Proyectos Firebase", href: "/presentacion/migracion-firebase", description: "Resumen del problema de migración de proyectos en Firebase Studio." },
 ];
 
 export default function GeneralPresentationPage() {
