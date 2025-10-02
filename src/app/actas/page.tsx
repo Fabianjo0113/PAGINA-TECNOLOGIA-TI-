@@ -1,7 +1,7 @@
 
 "use client";
 
-import { getActas, findActas } from '@/lib/actions';
+import { getActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
@@ -10,24 +10,20 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ActasListPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
-  const [filteredActas, setFilteredActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const { toast } = useToast();
-
+  
   const fetchAllActas = useCallback(async () => {
     setLoading(true);
     const actas = await getActas();
     setAllActas(actas);
-    setFilteredActas(actas);
     setLoading(false);
   }, []);
 
@@ -35,30 +31,20 @@ export default function ActasListPage() {
     fetchAllActas();
   }, [fetchAllActas]);
 
-  const handleSearch = async () => {
+  const filteredActas = useMemo(() => {
     if (!searchTerm.trim()) {
-      setFilteredActas(allActas);
-      return;
+      return allActas;
     }
-    setIsSearching(true);
-    const results = await findActas(searchTerm);
-    if (results.length === 0) {
-        toast({
-            title: "No Encontrado",
-            description: "No se encontraron actas con ese criterio de búsqueda.",
-            variant: "default"
-        });
-    }
-    setFilteredActas(results);
-    setIsSearching(false);
-  };
+    const lowercasedTerm = searchTerm.toLowerCase();
+    return allActas.filter(acta => 
+      acta.consecutivo?.toLowerCase().includes(lowercasedTerm) ||
+      acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
+      acta.cedula?.toLowerCase().includes(lowercasedTerm) ||
+      acta.sede?.toLowerCase().includes(lowercasedTerm) ||
+      (acta.equipos && acta.equipos.some(eq => eq.serial?.toLowerCase().includes(lowercasedTerm)))
+    );
+  }, [allActas, searchTerm]);
   
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-        handleSearch();
-    }
-  };
-
 
   const getStatus = (fechaCreacion: Date | string) => {
     if (!fechaCreacion) {
@@ -102,143 +88,135 @@ export default function ActasListPage() {
 
       <Card>
           <CardHeader>
-               <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-grow">
+               <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input 
-                    placeholder="Buscar por serial, cédula o consecutivo..." 
+                    placeholder="Filtrar por consecutivo, usuario, cédula, sede o serial..." 
                     value={searchTerm} 
                     onChange={(e) => setSearchTerm(e.target.value)} 
-                    onKeyDown={handleKeyDown} 
                     className="pl-10 h-11"
                   />
                 </div>
-                <Button onClick={handleSearch} disabled={isSearching} className="w-full sm:w-auto h-11">
-                    {isSearching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
-                    Buscar
-                </Button>
-            </div>
           </CardHeader>
+          <CardContent className="p-0">
+             {loading ? (
+                <div className="p-8 text-center text-muted-foreground flex items-center justify-center">
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Cargando actas...
+                </div>
+              ) : filteredActas.length === 0 ? (
+                <div className="p-8 text-center text-muted-foreground">
+                    No se encontraron actas que coincidan con la búsqueda.
+                </div>
+              ) : (
+                <>
+                  {/* Mobile View */}
+                  <div className="md:hidden space-y-4 p-4">
+                    {filteredActas.map((acta) => {
+                      const status = getStatus(acta.fechaCreacion);
+                      return (
+                        <Card key={acta.consecutivo || acta.id}>
+                          <CardContent className="p-4 space-y-3">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <p className="text-sm font-semibold">Consecutivo</p>
+                                <p className="text-sm text-muted-foreground">{acta.consecutivo || 'N/A'}</p>
+                              </div>
+                              <Badge variant={status.variant} className={status.badgeClass}>{status.text}</Badge>
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold">Usuario</p>
+                              <p className="text-sm text-muted-foreground">{acta.nombreUsuario || 'N/A'}</p>
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold">Sede</p>
+                              <p className="text-sm text-muted-foreground">{acta.sede || 'N/A'}</p>
+                            </div>
+                             <div>
+                                <p className="text-sm font-semibold">Próximo Mantenimiento</p>
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
+                                    <span>{status.date}</span>
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2 border-t mt-3">
+                              <Button variant="outline" size="sm" asChild>
+                                <Link href={`/actas/${acta.id}`}>
+                                  <Eye className="mr-2 h-4 w-4" /> Ver
+                                </Link>
+                              </Button>
+                              <Button variant="outline" size="sm" asChild>
+                                <Link href={`/actas/${acta.id}/edit`}>
+                                  <Pencil className="mr-2 h-4 w-4" /> Editar
+                                </Link>
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop View */}
+                  <div className="hidden md:block">
+                      <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Consecutivo</TableHead>
+                                <TableHead>Fecha Creación</TableHead>
+                                <TableHead>Próximo Mant.</TableHead>
+                                <TableHead>Usuario</TableHead>
+                                <TableHead>Cédula</TableHead>
+                                <TableHead>Sede</TableHead>
+                                <TableHead className="text-right">Acciones</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {filteredActas.map((acta) => {
+                                const status = getStatus(acta.fechaCreacion);
+                                return (
+                                  <TableRow key={acta.consecutivo || acta.id}>
+                                    <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
+                                    <TableCell>
+                                      {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
+                                    </TableCell>
+                                    <TableCell>
+                                      <div className="flex items-center gap-2">
+                                        <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
+                                        <span>{status.date}</span>
+                                        <Badge variant={status.variant} className={status.badgeClass}>{status.text}</Badge>
+                                      </div>
+                                    </TableCell>
+                                    <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
+                                    <TableCell>{acta.cedula || 'N/A'}</TableCell>
+                                    <TableCell>{acta.sede || 'N/A'}</TableCell>
+                                    <TableCell className="text-right">
+                                      <div className="flex items-center justify-end gap-2">
+                                        <Button variant="outline" size="sm" asChild>
+                                          <Link href={`/actas/${acta.id}`}>
+                                            <Eye className="mr-2 h-4 w-4" /> Ver
+                                          </Link>
+                                        </Button>
+                                        <Button variant="outline" size="sm" asChild>
+                                          <Link href={`/actas/${acta.id}/edit`}>
+                                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                                          </Link>
+                                        </Button>
+                                      </div>
+                                    </TableCell>
+                                  </TableRow>
+                                );
+                              })}
+                            </TableBody>
+                          </Table>
+                      </div>
+                  </div>
+                </>
+            )}
+          </CardContent>
       </Card>
       
-      {loading ? (
-          <p>Cargando actas...</p>
-      ) : filteredActas.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">No hay actas que coincidan con la búsqueda.</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          {/* Mobile View */}
-          <div className="md:hidden space-y-4">
-            {filteredActas.map((acta) => {
-              const status = getStatus(acta.fechaCreacion);
-              return (
-                <Card key={acta.consecutivo || acta.id}>
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <p className="text-sm font-semibold">Consecutivo</p>
-                        <p className="text-sm text-muted-foreground">{acta.consecutivo || 'N/A'}</p>
-                      </div>
-                      <Badge variant={status.variant} className={status.badgeClass}>{status.text}</Badge>
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold">Usuario</p>
-                      <p className="text-sm text-muted-foreground">{acta.nombreUsuario || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold">Sede</p>
-                      <p className="text-sm text-muted-foreground">{acta.sede || 'N/A'}</p>
-                    </div>
-                     <div>
-                        <p className="text-sm font-semibold">Próximo Mantenimiento</p>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
-                            <span>{status.date}</span>
-                        </div>
-                    </div>
-                    <div className="flex justify-end gap-2 pt-2 border-t mt-3">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/actas/${acta.id}`}>
-                          <Eye className="mr-2 h-4 w-4" /> Ver
-                        </Link>
-                      </Button>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/actas/${acta.id}/edit`}>
-                          <Pencil className="mr-2 h-4 w-4" /> Editar
-                        </Link>
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-
-          {/* Desktop View */}
-          <div className="hidden md:block">
-              <Card>
-                <CardContent className="p-0">
-                    <div className="overflow-x-auto">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Consecutivo</TableHead>
-                              <TableHead>Fecha Creación</TableHead>
-                              <TableHead>Próximo Mant.</TableHead>
-                              <TableHead>Usuario</TableHead>
-                              <TableHead>Cédula</TableHead>
-                              <TableHead>Sede</TableHead>
-                              <TableHead className="text-right">Acciones</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {filteredActas.map((acta) => {
-                              const status = getStatus(acta.fechaCreacion);
-                              return (
-                                <TableRow key={acta.consecutivo || acta.id}>
-                                  <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
-                                  <TableCell>
-                                    {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                                  </TableCell>
-                                  <TableCell>
-                                    <div className="flex items-center gap-2">
-                                      <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
-                                      <span>{status.date}</span>
-                                      <Badge variant={status.variant} className={status.badgeClass}>{status.text}</Badge>
-                                    </div>
-                                  </TableCell>
-                                  <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
-                                  <TableCell>{acta.cedula || 'N/A'}</TableCell>
-                                  <TableCell>{acta.sede || 'N/A'}</TableCell>
-                                  <TableCell className="text-right">
-                                    <div className="flex items-center justify-end gap-2">
-                                      <Button variant="outline" size="sm" asChild>
-                                        <Link href={`/actas/${acta.id}`}>
-                                          <Eye className="mr-2 h-4 w-4" /> Ver
-                                        </Link>
-                                      </Button>
-                                      <Button variant="outline" size="sm" asChild>
-                                        <Link href={`/actas/${acta.id}/edit`}>
-                                          <Pencil className="mr-2 h-4 w-4" /> Editar
-                                        </Link>
-                                      </Button>
-                                    </div>
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            })}
-                          </TableBody>
-                        </Table>
-                    </div>
-                </CardContent>
-              </Card>
-          </div>
-        </>
-      )}
     </div>
   );
 }
