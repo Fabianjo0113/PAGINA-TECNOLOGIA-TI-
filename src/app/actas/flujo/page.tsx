@@ -197,11 +197,6 @@ export default function ActaFlowchartPage() {
                 {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                 {isExporting ? 'Exportando...' : 'Exportar a PDF'}
               </Button>
-              <Button asChild variant="outline">
-                <Link href="/actas">
-                  <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
-                </Link>
-              </Button>
             </div>
         </div>
         <Card>

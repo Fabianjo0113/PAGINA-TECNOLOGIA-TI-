@@ -316,14 +316,29 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
     <div className="remision-preview-container">
         <div className="container mx-auto py-6 px-4 print-hide">
              <div className="flex flex-col sm:flex-row gap-4 justify-between items-center mb-6">
-                <Button variant="outline" asChild>
-                    <Link href="/remisiones/historial">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Historial
-                    </Link>
-                </Button>
-                <h1 className="text-xl md:text-2xl font-bold text-center sm:text-left flex-grow">
+                 <h1 className="text-xl md:text-2xl font-bold text-center sm:text-left flex-grow">
                   Detalle de Remisión: {remision.consecutivo}
                 </h1>
+                <div className="flex gap-2">
+                    <Button onClick={handleDownloadDocx} disabled={isDownloadingDocx}>
+                        {isDownloadingDocx ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                        DOCX
+                    </Button>
+                     <Button onClick={handleDownloadPdf} disabled={isDownloadingPdf}>
+                        {isDownloadingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                        PDF
+                    </Button>
+                    <Button variant="outline" onClick={openEmailDialog}>
+                        <Mail className="mr-2 h-4 w-4" /> Enviar
+                    </Button>
+                     {remision.estado === 'Pendiente' && (
+                        <Button variant="secondary" asChild>
+                            <Link href={`/remisiones/${remision.id}/edit`}>
+                                <Edit className="mr-2 h-4 w-4" /> Editar
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </div>
             <RemisionStatusActions remisionId={remision.id} currentStatus={remision.estado} />
         </div>

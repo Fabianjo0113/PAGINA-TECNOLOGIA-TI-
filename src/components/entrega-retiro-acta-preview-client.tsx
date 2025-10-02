@@ -170,13 +170,7 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
   return (
     <div className="entrega-retiro-acta-preview-container">
       <div className="container mx-auto py-6 px-4 print-hide">
-        <div className="flex flex-col sm:flex-row gap-4 justify-between items-center mb-6">
-          <Button variant="outline" asChild>
-            <Link href="/actas-entrega-retiro">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
-            </Link>
-          </Button>
-          <div className="flex gap-2">
+        <div className="flex gap-2">
             <Button onClick={handleDownloadDocx} disabled={isDownloading}>
               {isDownloading ? (
                 <>
@@ -252,7 +246,6 @@ export default function EntregaRetiroActaPreviewClient({ acta }: EntregaRetiroAc
               </DialogContent>
             </Dialog>
           </div>
-        </div>
       </div>
       <EntregaRetiroForm initialData={acta} readOnly={true} />
     </div>

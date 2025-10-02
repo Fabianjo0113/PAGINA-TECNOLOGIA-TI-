@@ -432,11 +432,6 @@ export default function ActaPreviewClient({ acta }: ActaPreviewClientProps) {
     <div className="acta-preview-container">
       <div className="container mx-auto py-6 px-4 print-hide">
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-center mb-6">
-          <Button variant="outline" asChild>
-            <Link href="/actas">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
-            </Link>
-          </Button>
           <div className="flex flex-wrap gap-2 justify-center">
             {acta.encuestaCompletada ? (
                 <Button variant="outline" disabled>

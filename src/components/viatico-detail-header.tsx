@@ -249,11 +249,6 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
   return (
     <>
       <div className="flex justify-between items-center mb-6 print-hide">
-        <Button asChild variant="outline">
-          <Link href="/financiera/viaticos/historial">
-            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al historial
-          </Link>
-        </Button>
         <Button onClick={handlePrint} disabled={isDownloading}>
             {isDownloading ? (
                 <>
@@ -284,5 +279,3 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
     </>
   );
 }
-
-    
