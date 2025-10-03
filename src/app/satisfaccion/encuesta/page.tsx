@@ -4,12 +4,15 @@
 import React, { useState, useEffect } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { getUserProfile } from '@/lib/actions';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { getUserProfile, getEncuestaPreguntas } from '@/lib/actions';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { type UserProfileData } from '@/lib/schema';
-import { Mail, Briefcase, MapPin, Building, Globe } from 'lucide-react';
+import { type UserProfileData, type EncuestaPreguntaData } from '@/lib/schema';
+import { Mail, Briefcase, MapPin, Building, Globe, Send, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -18,13 +21,18 @@ const getInitials = (name: string | null | undefined) => {
 
 export default function EncuestaPage() {
     const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
+    const [preguntas, setPreguntas] = useState<(EncuestaPreguntaData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
             if (currentUser) {
-                const profile = await getUserProfile(currentUser.uid);
+                const [profile, fetchedPreguntas] = await Promise.all([
+                    getUserProfile(currentUser.uid),
+                    getEncuestaPreguntas()
+                ]);
                 setUserProfile(profile);
+                setPreguntas(fetchedPreguntas);
             }
             setLoading(false);
         });
@@ -51,8 +59,10 @@ export default function EncuestaPage() {
                         <Skeleton className="h-5 w-full" />
                         <Skeleton className="h-5 w-full" />
                     </div>
-                    <div className="border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground mt-6">
-                        <Skeleton className="h-8 w-1/2 mx-auto" />
+                    <div className="border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground mt-6 space-y-4">
+                        <Skeleton className="h-8 w-full" />
+                        <Skeleton className="h-8 w-full" />
+                        <Skeleton className="h-8 w-full" />
                     </div>
                 </CardContent>
             </Card>
@@ -84,10 +94,38 @@ export default function EncuestaPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground">
-                        <p>Próximamente: Las preguntas de la encuesta aparecerán aquí dinámicamente.</p>
-                    </div>
+                    {preguntas.length > 0 ? (
+                        <div className="space-y-6">
+                            {preguntas.map((pregunta, index) => (
+                                <div key={pregunta.id} className="p-4 border rounded-lg">
+                                    <p className="font-semibold mb-2">{index + 1}. {pregunta.texto}</p>
+                                    <RadioGroup className="flex gap-4">
+                                        <div className="flex items-center space-x-2">
+                                            <RadioGroupItem value="si" id={`si-${pregunta.id}`} />
+                                            <Label htmlFor={`si-${pregunta.id}`}>Sí</Label>
+                                        </div>
+                                        <div className="flex items-center space-x-2">
+                                            <RadioGroupItem value="no" id={`no-${pregunta.id}`} />
+                                            <Label htmlFor={`no-${pregunta.id}`}>No</Label>
+                                        </div>
+                                    </RadioGroup>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground">
+                            <p>No hay encuestas activas en este momento.</p>
+                        </div>
+                    )}
                 </CardContent>
+                {preguntas.length > 0 && (
+                    <CardFooter className="justify-end">
+                        <Button>
+                            <Send className="mr-2 h-4 w-4" />
+                            Enviar Encuesta
+                        </Button>
+                    </CardFooter>
+                )}
             </Card>
         </div>
     );

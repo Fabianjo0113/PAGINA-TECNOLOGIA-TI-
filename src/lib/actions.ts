@@ -196,7 +196,8 @@ export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<
   }
 
   try {
-    const payload = { ...validation.data, fechaCreacion: Timestamp.now() };
+    const { ...payloadToSave } = validation.data;
+    const payload = { ...payloadToSave, fechaCreacion: Timestamp.now() };
     const docRef = await addDoc(collection(db, 'preguntas'), payload);
     revalidatePath('/satisfaccion/administracion');
     return { id: docRef.id };
@@ -208,7 +209,7 @@ export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<
 
 export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { id: string })[]> {
   try {
-    const q = query(collection(db, 'preguntas'), orderBy('fechaCreacion', 'desc'));
+    const q = query(collection(db, 'preguntas'), where('activa', '==', true), orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
@@ -227,7 +228,8 @@ export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { 
 export async function updateEncuestaPregunta(id: string, data: Partial<EncuestaPreguntaData>): Promise<{ success: boolean; error?: string }> {
   const docRef = doc(db, 'preguntas', id);
   try {
-    await updateDoc(docRef, data);
+    const { ...payloadToUpdate } = data;
+    await updateDoc(docRef, payloadToUpdate);
     revalidatePath('/satisfaccion/administracion');
     return { success: true };
   } catch (error: any) {
@@ -2171,6 +2173,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
