@@ -3,7 +3,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, PlantaPersonalSchema, type PlantaPersonalData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, PlantaPersonalSchema, type PlantaPersonalData, EncuestaPreguntaSchema, type EncuestaPreguntaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -186,6 +186,66 @@ export async function deletePlantaPersonal(id: string): Promise<{ success?: bool
         console.error("Error deleting personal data: ", error);
         return { error: `Failed to delete personal data. Details: ${error.message}` };
     }
+}
+
+// Encuesta Preguntas Actions
+export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = EncuestaPreguntaSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  try {
+    const payload = { ...validation.data, fechaCreacion: Timestamp.now() };
+    const docRef = await addDoc(collection(db, 'preguntas'), payload);
+    revalidatePath('/satisfaccion/administracion');
+    return { id: docRef.id };
+  } catch (error: any) {
+    console.error("Error saving survey question: ", error);
+    return { error: `Failed to save question. Details: ${error.message}` };
+  }
+}
+
+export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { id: string })[]> {
+  try {
+    const q = query(collection(db, 'preguntas'), orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+      } as EncuestaPreguntaData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching survey questions: ", error);
+    return [];
+  }
+}
+
+export async function updateEncuestaPregunta(id: string, data: Partial<EncuestaPreguntaData>): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'preguntas', id);
+  try {
+    await updateDoc(docRef, data);
+    revalidatePath('/satisfaccion/administracion');
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating survey question:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function deleteEncuestaPregunta(id: string): Promise<{ success: boolean; error?: string }> {
+  if (!id) return { error: "ID is required.", success: false };
+  try {
+    await deleteDoc(doc(db, 'preguntas', id));
+    revalidatePath('/satisfaccion/administracion');
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error deleting survey question: ", error);
+    return { error: `Failed to delete question. Details: ${error.message}`, success: false };
+  }
 }
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -2096,6 +2156,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 

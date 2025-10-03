@@ -528,6 +528,17 @@ export const PrestamoEquipoDataSchema = z.object({
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
 
+export const EncuestaPreguntaSchema = z.object({
+  id: z.string().optional(),
+  texto: z.string().min(1, "El texto de la pregunta es requerido."),
+  aplicativo: z.string().optional().default(''),
+  categoria: z.enum(['Servicio', 'Aplicativo', 'Infraestructura']).default('Servicio'),
+  semestre: z.string().optional().default(''),
+  activa: z.boolean().default(true),
+  fechaCreacion: z.union([z.date(), z.string()]).optional(),
+});
+export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
