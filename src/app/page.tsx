@@ -21,7 +21,7 @@ import {
   Legend,
   Tooltip,
 } from 'recharts';
-import { addMonths, isPast, differenceInDays, format, subDays } from 'date-fns';
+import { addMonths, isPast, differenceInDays, format, subDays, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import DashboardLoading from './dashboard/loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
