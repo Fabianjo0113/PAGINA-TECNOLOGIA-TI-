@@ -1032,26 +1032,6 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
   }
 }
 
-export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
-  try {
-    const remisionesCollection = collection(db, 'remisiones');
-    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'), orderBy('fechaSolicitud', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
-      } as RemisionData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching pending remisiones: ", error);
-    return [];
-  }
-}
-
 // New Inventory Actions
 // The schema reference is corrected here from InformeTecnicoDataSchema to InformeTecnicoDataSchema
 export async function saveInventarioEquipo(data: InformeTecnicoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
@@ -1379,6 +1359,17 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
     } catch (error) {
         console.error("Error fetching prestamos: ", error);
         return [];
+    }
+}
+
+export async function getPendingPrestamosCount(): Promise<number> {
+    try {
+      const q = query(collection(db, 'prestamosEquipos'), where('status', '==', 'Pendiente'));
+      const querySnapshot = await getDocs(q);
+      return querySnapshot.size;
+    } catch (error) {
+      console.error("Error fetching pending prestamos count: ", error);
+      return 0;
     }
 }
 
@@ -1912,6 +1903,17 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   }
 }
 
+export async function getPendingViaticosCount(): Promise<number> {
+    try {
+      const q = query(collection(db, 'viaticos'), where('status', '==', 'Pendiente'));
+      const querySnapshot = await getDocs(q);
+      return querySnapshot.size;
+    } catch (error) {
+      console.error("Error fetching pending viaticos count: ", error);
+      return 0;
+    }
+}
+
 export async function getPendingViaticos(): Promise<(ViaticosData & { id: string })[]> {
   try {
     const q = query(
@@ -2094,6 +2096,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
