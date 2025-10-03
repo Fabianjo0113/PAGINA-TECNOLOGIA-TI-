@@ -316,16 +316,6 @@ export default function PerfilPage() {
             </div>
             
             <div className="space-y-4">
-               <div className="grid grid-cols-2 gap-4">
-                 <div className="space-y-2">
-                   <Label htmlFor="firstName">Nombres</Label>
-                   <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} />
-                 </div>
-                 <div className="space-y-2">
-                   <Label htmlFor="lastName">Apellidos</Label>
-                   <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} />
-                 </div>
-               </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="documentoIdentidad">Documento de Identidad</Label>
@@ -336,6 +326,16 @@ export default function PerfilPage() {
                         <Input id="email" type="email" value={user.email || ''} disabled />
                     </div>
                 </div>
+               <div className="grid grid-cols-2 gap-4">
+                 <div className="space-y-2">
+                   <Label htmlFor="firstName">Nombres</Label>
+                   <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} />
+                 </div>
+                 <div className="space-y-2">
+                   <Label htmlFor="lastName">Apellidos</Label>
+                   <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} />
+                 </div>
+               </div>
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="cargo">Cargo</Label>
@@ -355,7 +355,7 @@ export default function PerfilPage() {
                         )}
                     </div>
                     <div className="space-y-2">
-                       <Label htmlFor="dependencia">Dependencia</Label>
+                       <Label htmlFor="dependencia">Gerencia / Dependencia</Label>
                        <Input id="dependencia" value={dependencia} readOnly disabled className="bg-muted" />
                     </div>
                 </div>
@@ -367,7 +367,7 @@ export default function PerfilPage() {
                                 <SelectValue placeholder="Seleccionar..." />
                             </SelectTrigger>
                             <SelectContent>
-                                {superiorOptions.map(option => (
+                                 {superiorOptions.map(option => (
                                     <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                                 ))}
                             </SelectContent>
@@ -384,7 +384,7 @@ export default function PerfilPage() {
                   <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ubicacion">Ubicación</Label>
+                  <Label htmlFor="ubicacion">Localización (Ciudad/Municipio)</Label>
                   <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
                 </div>
               </div>
@@ -436,3 +436,4 @@ export default function PerfilPage() {
     </div>
   );
 }
+
