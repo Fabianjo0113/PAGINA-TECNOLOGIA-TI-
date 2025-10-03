@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type UserProfileData } from '@/lib/schema';
-import { Mail, Briefcase } from 'lucide-react';
+import { Mail, Briefcase, MapPin, Building, Globe } from 'lucide-react';
 
 const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -44,7 +44,15 @@ export default function EncuestaPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <Skeleton className="h-40 w-full" />
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 text-sm">
+                        <Skeleton className="h-5 w-full" />
+                        <Skeleton className="h-5 w-full" />
+                        <Skeleton className="h-5 w-full" />
+                        <Skeleton className="h-5 w-full" />
+                    </div>
+                    <div className="border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground mt-6">
+                        <Skeleton className="h-8 w-1/2 mx-auto" />
+                    </div>
                 </CardContent>
             </Card>
         );
@@ -60,15 +68,18 @@ export default function EncuestaPage() {
                             <AvatarFallback className="text-xl">{getInitials(userProfile?.displayName)}</AvatarFallback>
                         </Avatar>
                         <div className="flex-grow">
-                            <CardTitle>Encuesta de Satisfacción</CardTitle>
+                            <CardTitle>{userProfile?.displayName || 'Usuario'}</CardTitle>
                             <CardDescription>
-                                Tu opinión es clave para mejorar nuestros servicios.
+                                Tu opinión es clave para mejorar nuestros servicios. Por favor, verifica tu información antes de continuar.
                             </CardDescription>
-                            <div className="text-xs text-muted-foreground mt-2 space-y-1">
-                                <p className="flex items-center gap-2"><Mail className="h-3 w-3" /> {userProfile?.email}</p>
-                                <p className="flex items-center gap-2"><Briefcase className="h-3 w-3" /> {userProfile?.cargo || 'No especificado'}</p>
-                            </div>
                         </div>
+                    </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 mt-4 text-sm text-muted-foreground border-t pt-4">
+                        <p className="flex items-center gap-2"><Mail className="h-4 w-4" /> {userProfile?.email}</p>
+                        <p className="flex items-center gap-2"><Briefcase className="h-4 w-4" /> {userProfile?.cargo || 'No especificado'}</p>
+                        <p className="flex items-center gap-2"><Globe className="h-4 w-4" /> {userProfile?.regional || 'No especificado'}</p>
+                        <p className="flex items-center gap-2"><Building className="h-4 w-4" /> {userProfile?.dependencia || 'No especificado'}</p>
+                        <p className="flex items-center gap-2 md:col-span-2"><MapPin className="h-4 w-4" /> {userProfile?.location || 'No especificado'}</p>
                     </div>
                 </CardHeader>
                 <CardContent>
@@ -80,4 +91,3 @@ export default function EncuestaPage() {
         </div>
     );
 }
-
