@@ -33,34 +33,11 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { regions } from '@/lib/regional-data';
-import { dependenciaOptions } from '@/lib/options';
-import { nomenclatureData } from '@/lib/nomenclatura-data';
 
 const getInitials = (name: string | null | undefined) => {
   if (!name) return 'U';
   return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 };
-
-const ALL_OPTION_VALUE = '__TODAS__';
-
-const regionOptions = [
-    { value: ALL_OPTION_VALUE, label: 'Todas' }, 
-    ...regions.filter(r => r.slug !== 'general').flatMap(region =>
-        region.subRegions
-            ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name }))
-            : [{ value: region.name, label: region.name }]
-    )
-];
-const cargoOptions = [
-    { value: ALL_OPTION_VALUE, label: 'Todos' }, 
-    ...nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }))
-];
-const dependenciasOptions = [
-    { value: ALL_OPTION_VALUE, label: 'Todas' }, 
-    ...dependenciaOptions
-];
-
 
 // Component for managing survey questions
 function GestionPreguntas() {
@@ -80,9 +57,6 @@ function GestionPreguntas() {
             categoria: 'Servicio',
             semestre: '',
             activa: true,
-            regional: '',
-            dependencia: '',
-            cargo: ''
         },
     });
 
@@ -100,24 +74,16 @@ function GestionPreguntas() {
     const onSubmit = async (data: EncuestaPreguntaData) => {
         setIsSaving(true);
         
-        // Handle "All" option case
-        const payload = {
-          ...data,
-          regional: data.regional === ALL_OPTION_VALUE ? '' : data.regional,
-          dependencia: data.dependencia === ALL_OPTION_VALUE ? '' : data.dependencia,
-          cargo: data.cargo === ALL_OPTION_VALUE ? '' : data.cargo,
-        };
-
         const result = editingId
-            ? await updateEncuestaPregunta(editingId, payload)
-            : await saveEncuestaPregunta(payload);
+            ? await updateEncuestaPregunta(editingId, data)
+            : await saveEncuestaPregunta(data);
 
         if (result.success || result.id) {
             toast({
                 title: `Pregunta ${editingId ? 'actualizada' : 'guardada'}`,
                 description: `La pregunta ha sido ${editingId ? 'actualizada' : 'guardada'} con éxito.`,
             });
-            form.reset({ texto: '', aplicativo: '', categoria: 'Servicio', semestre: '', activa: true, regional: '', dependencia: '', cargo: '' });
+            form.reset({ texto: '', aplicativo: '', categoria: 'Servicio', semestre: '', activa: true });
             setEditingId(null);
             await fetchPreguntas();
         } else {
@@ -132,18 +98,13 @@ function GestionPreguntas() {
 
     const handleEdit = (pregunta: EncuestaPreguntaData & { id: string }) => {
         setEditingId(pregunta.id);
-        form.reset({
-          ...pregunta,
-          regional: pregunta.regional || ALL_OPTION_VALUE,
-          dependencia: pregunta.dependencia || ALL_OPTION_VALUE,
-          cargo: pregunta.cargo || ALL_OPTION_VALUE,
-        });
+        form.reset(pregunta);
         window.scrollTo(0, 0);
     };
 
     const handleCancelEdit = () => {
         setEditingId(null);
-        form.reset({ texto: '', aplicativo: '', categoria: 'Servicio', semestre: '', activa: true, regional: '', dependencia: '', cargo: '' });
+        form.reset({ texto: '', aplicativo: '', categoria: 'Servicio', semestre: '', activa: true });
     };
     
     const handleDelete = async () => {
@@ -172,24 +133,6 @@ function GestionPreguntas() {
                              <FormField control={form.control} name="texto" render={({ field }) => (
                                 <FormItem><FormLabel>Texto de la pregunta</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
-                             <Card>
-                                <CardHeader className="p-4">
-                                  <CardTitle className="text-base">Perfil de Destino (Opcional)</CardTitle>
-                                  <CardDescription className="text-xs">Asigna esta pregunta a un perfil específico. Déjalos en blanco para que aplique a todos.</CardDescription>
-                                </CardHeader>
-                                <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                                     <FormField control={form.control} name="regional" render={({ field }) => (
-                                        <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value || ALL_OPTION_VALUE}><FormControl><SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name="dependencia" render={({ field }) => (
-                                        <FormItem><FormLabel>Dependencia</FormLabel><Select onValueChange={field.onChange} value={field.value || ALL_OPTION_VALUE}><FormControl><SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger></FormControl><SelectContent>{dependenciasOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                                    )} />
-                                    <FormField control={form.control} name="cargo" render={({ field }) => (
-                                        <FormItem><FormLabel>Cargo</FormLabel><Select onValueChange={field.onChange} value={field.value || ALL_OPTION_VALUE}><FormControl><SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger></FormControl><SelectContent>{cargoOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
-                                    )} />
-                                </CardContent>
-                             </Card>
-
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <FormField control={form.control} name="aplicativo" render={({ field }) => (
                                     <FormItem><FormLabel>Aplicativo relacionado (Opcional)</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -237,11 +180,6 @@ function GestionPreguntas() {
                                         <p className="text-sm text-muted-foreground">
                                             Categoría: {p.categoria} | Semestre: {p.semestre || 'N/A'} | Activa: {p.activa ? 'Sí' : 'No'}
                                         </p>
-                                        <div className="flex gap-2 mt-1">
-                                            {p.regional && <Badge variant="outline">Regional: {p.regional}</Badge>}
-                                            {p.dependencia && <Badge variant="outline">Dep: {p.dependencia}</Badge>}
-                                            {p.cargo && <Badge variant="outline">Cargo: {p.cargo}</Badge>}
-                                        </div>
                                     </div>
                                     <div className="flex gap-2">
                                         <Button variant="outline" size="sm" onClick={() => handleEdit(p)}><Edit className="h-4 w-4 mr-1"/> Editar</Button>
