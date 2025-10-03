@@ -196,8 +196,10 @@ export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<
   }
 
   try {
-    const { ...payloadToSave } = validation.data;
-    const payload = { ...payloadToSave, fechaCreacion: Timestamp.now() };
+    const payload = {
+      ...validation.data,
+      fechaCreacion: Timestamp.now(),
+    };
     const docRef = await addDoc(collection(db, 'preguntas'), payload);
     revalidatePath('/satisfaccion/administracion');
     return { id: docRef.id };
@@ -228,8 +230,7 @@ export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { 
 export async function updateEncuestaPregunta(id: string, data: Partial<EncuestaPreguntaData>): Promise<{ success: boolean; error?: string }> {
   const docRef = doc(db, 'preguntas', id);
   try {
-    const { ...payloadToUpdate } = data;
-    await updateDoc(docRef, payloadToUpdate);
+    await updateDoc(docRef, data);
     revalidatePath('/satisfaccion/administracion');
     return { success: true };
   } catch (error: any) {
@@ -2173,6 +2174,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
