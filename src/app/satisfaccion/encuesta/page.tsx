@@ -49,6 +49,7 @@ export default function EncuestaPage() {
                         <Skeleton className="h-5 w-full" />
                         <Skeleton className="h-5 w-full" />
                         <Skeleton className="h-5 w-full" />
+                        <Skeleton className="h-5 w-full" />
                     </div>
                     <div className="border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground mt-6">
                         <Skeleton className="h-8 w-1/2 mx-auto" />
