@@ -1,11 +1,35 @@
-import React from 'react';
+
+"use client";
+
+import Link from 'next/link';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { LogIn } from 'lucide-react';
 
 export default function SatisfaccionPage() {
   return (
-    <div className="card">
-      <h2>Participa en la encuesta semestral</h2>
-      <p>Tu opinión es clave para mejorar nuestros procesos y atención institucional.</p>
-      <button className="btn">Iniciar encuesta</button>
+    <div className="flex justify-center items-center pt-10">
+      <Card className="w-full max-w-2xl text-center">
+        <CardHeader>
+          <CardTitle className="text-3xl">Bienvenido al Portal de Encuestas</CardTitle>
+          <CardDescription className="text-lg pt-2">
+            Tu opinión es clave para mejorar nuestros procesos y la atención institucional.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">
+            Para participar en la encuesta semestral y ayudarnos a crecer, por favor inicia sesión con tu cuenta corporativa.
+          </p>
+        </CardContent>
+        <CardFooter className="flex justify-center">
+            <Button asChild size="lg">
+                <Link href="/login">
+                    <LogIn className="mr-2 h-5 w-5" />
+                    Iniciar Sesión y Participar
+                </Link>
+            </Button>
+        </CardFooter>
+      </Card>
     </div>
   );
 }
