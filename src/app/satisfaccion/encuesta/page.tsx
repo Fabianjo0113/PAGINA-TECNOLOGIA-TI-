@@ -1,23 +1,83 @@
+
 "use client";
 
+import React, { useState, useEffect } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { getUserProfile } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/skeleton';
+import { type UserProfileData } from '@/lib/schema';
+import { Mail, Briefcase } from 'lucide-react';
+
+const getInitials = (name: string | null | undefined) => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+};
 
 export default function EncuestaPage() {
+    const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+            if (currentUser) {
+                const profile = await getUserProfile(currentUser.uid);
+                setUserProfile(profile);
+            }
+            setLoading(false);
+        });
+        return () => unsubscribe();
+    }, []);
+
+    if (loading) {
+        return (
+             <Card>
+                <CardHeader>
+                    <div className="flex items-center gap-4">
+                        <Skeleton className="h-14 w-14 rounded-full" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-6 w-48" />
+                            <Skeleton className="h-4 w-64" />
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-40 w-full" />
+                </CardContent>
+            </Card>
+        );
+    }
+    
     return (
         <div>
             <Card>
                 <CardHeader>
-                    <CardTitle>Encuesta de Satisfacción</CardTitle>
-                    <CardDescription>
-                        Por favor, responde las siguientes preguntas.
-                    </CardDescription>
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <Avatar className="h-16 w-16">
+                            <AvatarImage src={userProfile?.photoURL ?? undefined} />
+                            <AvatarFallback className="text-xl">{getInitials(userProfile?.displayName)}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-grow">
+                            <CardTitle>Encuesta de Satisfacción</CardTitle>
+                            <CardDescription>
+                                Tu opinión es clave para mejorar nuestros servicios.
+                            </CardDescription>
+                            <div className="text-xs text-muted-foreground mt-2 space-y-1">
+                                <p className="flex items-center gap-2"><Mail className="h-3 w-3" /> {userProfile?.email}</p>
+                                <p className="flex items-center gap-2"><Briefcase className="h-3 w-3" /> {userProfile?.cargo || 'No especificado'}</p>
+                            </div>
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-muted-foreground">
-                        Aquí se mostrarán las preguntas de la encuesta dinámicamente según el perfil del usuario.
-                    </p>
+                    <div className="border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground">
+                        <p>Próximamente: Las preguntas de la encuesta aparecerán aquí dinámicamente.</p>
+                    </div>
                 </CardContent>
             </Card>
         </div>
     );
 }
+
