@@ -42,13 +42,24 @@ const getInitials = (name: string | null | undefined) => {
   return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 };
 
-const regionOptions = [{ value: '', label: 'Todas' }, ...regions.filter(r => r.slug !== 'general').flatMap(region =>
-    region.subRegions
-        ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name }))
-        : [{ value: region.name, label: region.name }]
-)];
-const cargoOptions = [{ value: '', label: 'Todos' }, ...nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }))];
-const dependenciasOptions = [{ value: '', label: 'Todas' }, ...dependenciaOptions];
+const ALL_OPTION_VALUE = '__TODAS__';
+
+const regionOptions = [
+    { value: ALL_OPTION_VALUE, label: 'Todas' }, 
+    ...regions.filter(r => r.slug !== 'general').flatMap(region =>
+        region.subRegions
+            ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name }))
+            : [{ value: region.name, label: region.name }]
+    )
+];
+const cargoOptions = [
+    { value: ALL_OPTION_VALUE, label: 'Todos' }, 
+    ...nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }))
+];
+const dependenciasOptions = [
+    { value: ALL_OPTION_VALUE, label: 'Todas' }, 
+    ...dependenciaOptions
+];
 
 
 // Component for managing survey questions
@@ -88,9 +99,18 @@ function GestionPreguntas() {
 
     const onSubmit = async (data: EncuestaPreguntaData) => {
         setIsSaving(true);
+        
+        // Handle "All" option case
+        const payload = {
+          ...data,
+          regional: data.regional === ALL_OPTION_VALUE ? '' : data.regional,
+          dependencia: data.dependencia === ALL_OPTION_VALUE ? '' : data.dependencia,
+          cargo: data.cargo === ALL_OPTION_VALUE ? '' : data.cargo,
+        };
+
         const result = editingId
-            ? await updateEncuestaPregunta(editingId, data)
-            : await saveEncuestaPregunta(data);
+            ? await updateEncuestaPregunta(editingId, payload)
+            : await saveEncuestaPregunta(payload);
 
         if (result.success || result.id) {
             toast({
@@ -112,7 +132,12 @@ function GestionPreguntas() {
 
     const handleEdit = (pregunta: EncuestaPreguntaData & { id: string }) => {
         setEditingId(pregunta.id);
-        form.reset(pregunta);
+        form.reset({
+          ...pregunta,
+          regional: pregunta.regional || ALL_OPTION_VALUE,
+          dependencia: pregunta.dependencia || ALL_OPTION_VALUE,
+          cargo: pregunta.cargo || ALL_OPTION_VALUE,
+        });
         window.scrollTo(0, 0);
     };
 
@@ -154,13 +179,13 @@ function GestionPreguntas() {
                                 </CardHeader>
                                 <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                                      <FormField control={form.control} name="regional" render={({ field }) => (
-                                        <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value || ALL_OPTION_VALUE}><FormControl><SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={form.control} name="dependencia" render={({ field }) => (
-                                        <FormItem><FormLabel>Dependencia</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger></FormControl><SelectContent>{dependenciasOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Dependencia</FormLabel><Select onValueChange={field.onChange} value={field.value || ALL_OPTION_VALUE}><FormControl><SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger></FormControl><SelectContent>{dependenciasOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
                                     )} />
                                     <FormField control={form.control} name="cargo" render={({ field }) => (
-                                        <FormItem><FormLabel>Cargo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger></FormControl><SelectContent>{cargoOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
+                                        <FormItem><FormLabel>Cargo</FormLabel><Select onValueChange={field.onChange} value={field.value || ALL_OPTION_VALUE}><FormControl><SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger></FormControl><SelectContent>{cargoOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>
                                     )} />
                                 </CardContent>
                              </Card>
