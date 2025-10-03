@@ -7,8 +7,7 @@ export default function SatisfaccionLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es">
-      <body>
+    <div>
         <header>
           <img src="/LOGO-INSTITUCIONAL.png" alt="Logo Institucional" />
           <h1>Encuesta de Satisfacción</h1>
@@ -24,7 +23,6 @@ export default function SatisfaccionLayout({
           </nav>
           <main>{children}</main>
         </div>
-      </body>
-    </html>
+    </div>
   );
 }
