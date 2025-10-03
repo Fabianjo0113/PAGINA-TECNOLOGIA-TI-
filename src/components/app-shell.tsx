@@ -9,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarInset, SidebarMenuButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardList, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2, Tv } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2, Tv } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -26,7 +26,7 @@ const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
 
 const navConfig = [
     {
-        href: '/main',
+        href: '/',
         label: 'Inicio',
         icon: Home,
     },
@@ -60,7 +60,7 @@ const navConfig = [
             { href: '/financiera', label: 'Nuevo Viático', icon: FilePlus },
             { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
             { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
-            { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardList },
+            { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck },
         ]
     },
     {
@@ -97,6 +97,11 @@ const navConfig = [
         label: 'Tutoriales',
         icon: Video,
         href: '/tutoriales',
+    },
+    {
+        label: 'Encuestas',
+        icon: ClipboardCheck,
+        href: '/satisfaccion',
     },
     {
         label: 'Utilidades',
