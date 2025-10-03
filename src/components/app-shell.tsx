@@ -105,6 +105,7 @@ const navConfig = [
         subItems: [
             { href: '/satisfaccion', label: 'Encuesta', icon: FilePlus },
             { href: '/admin/reportes/encuestas-satisfaccion', label: 'Resultados', icon: BarChart },
+            { href: '/satisfaccion/administracion', label: 'Admin. Encuestas', icon: Settings },
             { href: '#', label: 'Informes', icon: FileDiff },
             { href: '#', label: 'Retroalimentación', icon: MessageSquare },
         ]
@@ -131,7 +132,6 @@ const navConfig = [
             { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Users2 },
             { href: '/dashboard', label: 'Reportes', icon: LayoutDashboard },
             { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: Briefcase },
-            { href: '/satisfaccion/administracion', label: 'Admin. Encuestas', icon: Settings },
         ]
     }
 ];
