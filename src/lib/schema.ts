@@ -536,9 +536,14 @@ export const EncuestaPreguntaSchema = z.object({
   semestre: z.string().optional().default(''),
   activa: z.boolean().default(true),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
+  // New fields for profiling
+  regional: z.string().optional().default(''),
+  dependencia: z.string().optional().default(''),
+  cargo: z.string().optional().default(''),
 });
 export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
