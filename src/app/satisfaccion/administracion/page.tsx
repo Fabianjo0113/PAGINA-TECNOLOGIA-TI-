@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { EncuestaPreguntaSchema, type EncuestaPreguntaData } from '@/lib/schema';
@@ -13,8 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { getEncuestaPreguntas, saveEncuestaPregunta, updateEncuestaPregunta, deleteEncuestaPregunta } from '@/lib/actions';
-import { Loader2, PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { getEncuestaPreguntas, saveEncuestaPregunta, updateEncuestaPregunta, deleteEncuestaPregunta, getUsers } from '@/lib/actions';
+import { Loader2, PlusCircle, Edit, Trash2, Users } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,10 +25,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { UserProfileData } from '@/lib/schema';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
-type Categoria = 'Servicio' | 'Aplicativo' | 'Infraestructura';
+const getInitials = (name: string | null | undefined) => {
+  if (!name) return 'U';
+  return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+};
 
-export default function AdministracionEncuestaPage() {
+// Component for managing survey questions
+function GestionPreguntas() {
     const { toast } = useToast();
     const [preguntas, setPreguntas] = useState<(EncuestaPreguntaData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
@@ -70,7 +82,7 @@ export default function AdministracionEncuestaPage() {
                 title: `Pregunta ${editingId ? 'actualizada' : 'guardada'}`,
                 description: `La pregunta ha sido ${editingId ? 'actualizada' : 'guardada'} con éxito.`,
             });
-            form.reset();
+            form.reset({ texto: '', aplicativo: '', categoria: 'Servicio', semestre: '', activa: true });
             setEditingId(null);
             await fetchPreguntas();
         } else {
@@ -91,7 +103,7 @@ export default function AdministracionEncuestaPage() {
 
     const handleCancelEdit = () => {
         setEditingId(null);
-        form.reset();
+        form.reset({ texto: '', aplicativo: '', categoria: 'Servicio', semestre: '', activa: true });
     };
     
     const handleDelete = async () => {
@@ -109,16 +121,15 @@ export default function AdministracionEncuestaPage() {
     };
 
     return (
-        <div className="w-full space-y-6">
+        <div className="space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle>{editingId ? 'Editar Pregunta' : 'Gestión de Preguntas'}</CardTitle>
-                    <CardDescription>{editingId ? 'Modifica los datos de la pregunta seleccionada.' : 'Añade nuevas preguntas para las encuestas de satisfacción.'}</CardDescription>
+                    <CardTitle>{editingId ? 'Editar Pregunta' : 'Añadir Nueva Pregunta'}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                            <FormField control={form.control} name="texto" render={({ field }) => (
+                             <FormField control={form.control} name="texto" render={({ field }) => (
                                 <FormItem><FormLabel>Texto de la pregunta</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -198,3 +209,84 @@ export default function AdministracionEncuestaPage() {
     );
 }
 
+// Component for managing users (simplified from /admin/users)
+function GestionUsuarios() {
+    const [users, setUsers] = useState<UserProfileData[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        async function fetchUsers() {
+            setLoading(true);
+            const userList = await getUsers();
+            setUsers(userList);
+            setLoading(false);
+        }
+        fetchUsers();
+    }, []);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Listado de Usuarios Registrados</CardTitle>
+                <CardDescription>Visualiza los usuarios que pueden participar en las encuestas.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                 {loading ? <div className="flex justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div> : (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                            <TableHead>Usuario</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Cargo</TableHead>
+                            <TableHead>Fecha de Registro</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {users.map(user => (
+                            <TableRow key={user.id}>
+                                <TableCell>
+                                <div className="flex items-center gap-3">
+                                    <Avatar>
+                                    <AvatarImage src={user.photoURL ?? undefined} />
+                                    <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                                    </Avatar>
+                                    <span className="font-medium">{user.displayName || 'N/A'}</span>
+                                </div>
+                                </TableCell>
+                                <TableCell>{user.email}</TableCell>
+                                <TableCell>{user.cargo ? <Badge variant="secondary">{user.cargo}</Badge> : 'N/A'}</TableCell>
+                                <TableCell>{user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</TableCell>
+                            </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                 )}
+            </CardContent>
+        </Card>
+    );
+}
+
+
+export default function AdministracionEncuestaPage() {
+  return (
+    <div className="w-full space-y-6">
+        <header className="space-y-1">
+            <h1 className="text-3xl font-bold tracking-tight">Administración de Encuestas</h1>
+            <p className="text-muted-foreground">Gestiona las preguntas de la encuesta y visualiza los usuarios registrados.</p>
+        </header>
+
+        <Tabs defaultValue="preguntas" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="preguntas">Gestionar Preguntas</TabsTrigger>
+                <TabsTrigger value="usuarios">Gestionar Usuarios</TabsTrigger>
+            </TabsList>
+            <TabsContent value="preguntas" className="mt-4">
+                <GestionPreguntas />
+            </TabsContent>
+            <TabsContent value="usuarios" className="mt-4">
+                <GestionUsuarios />
+            </TabsContent>
+        </Tabs>
+    </div>
+  );
+}
