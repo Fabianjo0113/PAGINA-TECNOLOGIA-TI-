@@ -1195,6 +1195,21 @@ export async function updateUserProfileByAdmin(uid: string, data: Partial<UserPr
     }
 }
 
+export async function deleteUserProfile(uid: string): Promise<{ success: boolean, error?: string }> {
+    if (!uid) {
+        return { success: false, error: 'User ID is required.' };
+    }
+    try {
+        const userDocRef = doc(db, 'users', uid);
+        await deleteDoc(userDocRef);
+        revalidatePath('/admin/users');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error deleting user profile:", error);
+        return { success: false, error: `Failed to delete user profile. Details: ${error.message}` };
+    }
+}
+
 export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
     if (!cedula || cedula.trim() === '') {
         return null;
@@ -2156,6 +2171,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 

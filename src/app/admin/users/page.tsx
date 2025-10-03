@@ -1,6 +1,7 @@
+
 "use client";
 
-import { getUsers, getUserProfile } from '@/lib/actions';
+import { getUsers, getUserProfile, deleteUserProfile } from '@/lib/actions';
 import type { UserProfileData } from '@/lib/schema';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -9,7 +10,7 @@ import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Users, Eye, PlusCircle, Loader2 } from 'lucide-react';
+import { Users, Eye, PlusCircle, Loader2, Trash2, MoreHorizontal } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -23,9 +24,26 @@ import {
   DialogContent,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState, useEffect } from 'react';
 import AdminUsersLoading from './loading';
 import { ProfileDialog } from '@/components/profile-dialog';
+import { useToast } from "@/hooks/use-toast";
 
 
 const getInitials = (name: string | null | undefined) => {
@@ -37,8 +55,10 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserProfileData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState<UserProfileData | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserProfileData | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const { toast } = useToast();
 
   const fetchUsers = async () => {
     const userList = await getUsers();
@@ -53,6 +73,21 @@ export default function AdminUsersPage() {
   const handleViewUser = (user: UserProfileData) => {
     setSelectedUser(user);
     setIsProfileDialogOpen(true);
+  };
+
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return;
+    setIsDeleting(true);
+    const result = await deleteUserProfile(userToDelete.id!);
+    setIsDeleting(false);
+
+    if (result.success) {
+      toast({ title: "Usuario Eliminado", description: `El perfil de ${userToDelete.displayName} ha sido eliminado.` });
+      setUserToDelete(null);
+      await fetchUsers(); // Refresh the list
+    } else {
+      toast({ title: "Error", description: result.error || "No se pudo eliminar el perfil.", variant: "destructive" });
+    }
   };
   
   if (loading) {
@@ -104,9 +139,22 @@ export default function AdminUsersPage() {
                     <TableCell>{user.cargo ? <Badge variant="secondary">{user.cargo}</Badge> : 'N/A'}</TableCell>
                     <TableCell>{user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" onClick={() => handleViewUser(user)}>
-                        <Eye className="mr-2 h-4 w-4" /> Ver
-                      </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <span className="sr-only">Abrir menú</span>
+                                    <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleViewUser(user)}>
+                                    <Eye className="mr-2 h-4 w-4" /> Ver Perfil
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setUserToDelete(user)} className="text-destructive focus:text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -127,6 +175,24 @@ export default function AdminUsersPage() {
             }} 
         />
        )}
+
+       <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro de eliminar este usuario?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará el perfil de <strong>{userToDelete?.displayName}</strong> de la base de datos. Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteUser} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
+              {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
