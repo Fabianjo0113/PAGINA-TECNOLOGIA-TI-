@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { LogIn } from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 export default function SatisfaccionPage() {
   return (
@@ -17,14 +17,14 @@ export default function SatisfaccionPage() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            Para participar en la encuesta semestral y ayudarnos a crecer, por favor inicia sesión con tu cuenta corporativa.
+            Al hacer clic en "Iniciar Encuesta", el sistema identificará tu perfil y te presentará las preguntas correspondientes.
           </p>
         </CardContent>
         <CardFooter className="flex justify-center">
             <Button asChild size="lg">
-                <Link href="/login">
-                    <LogIn className="mr-2 h-5 w-5" />
-                    Iniciar Sesión y Participar
+                <Link href="/satisfaccion/encuesta">
+                    <FileText className="mr-2 h-5 w-5" />
+                    Iniciar Encuesta
                 </Link>
             </Button>
         </CardFooter>
