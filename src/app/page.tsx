@@ -78,6 +78,7 @@ export default function DashboardPage() {
   const [allViaticosData, setAllViaticosData] = useState<ViaticosData[]>([]);
   const [allMaintenanceData, setAllMaintenanceData] = useState<ActaData[]>([]);
   const [allPrestamosData, setAllPrestamosData] = useState<(PrestamoEquipoData & { id: string })[]>([]);
+  const [allDeliveryData, setAllDeliveryData] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
 
   const [chartData, setChartData] = useState<{
       activity: any[], maintenanceStatus: any[], prestamosStatus: any[],
@@ -100,6 +101,7 @@ export default function DashboardPage() {
     setAllViaticosData(viaticosData);
     setAllMaintenanceData(maintenanceData);
     setAllPrestamosData(prestamosData);
+    setAllDeliveryData(deliveryData);
     
     setStats({
       totalMaintenance: maintenanceData.length, totalDelivery: deliveryData.length, totalPrestamos: prestamosData.length,
@@ -185,6 +187,87 @@ export default function DashboardPage() {
   if (loading) {
     return <DashboardLoading />;
   }
+  
+  const renderDynamicChart = () => {
+    const dataMap: { [key in ViewType]?: any[] } = {
+        maintenance: chartData.maintenanceStatus,
+        prestamos: chartData.prestamosStatus,
+        viaticos: chartData.viaticosStatus,
+        remisiones: chartData.remisionesStatus,
+        orders: chartData.ordersStatus,
+    };
+    
+    const data = dataMap[selectedView];
+    const title = navConfig.find(item => item.label === 'Gestión de Actas TI')?.subItems?.find(sub => sub.href.includes(selectedView))?.label || 
+                  navConfig.find(item => item.label.toLowerCase().includes(selectedView))?.label || 'General';
+    
+    if (data && data.length > 0) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Estado de {title}</CardTitle>
+                </CardHeader>
+                <CardContent className="h-[250px]">
+                    <ChartContainer config={chartConfig} className="w-full h-full">
+                        <PieChart>
+                            <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
+                            <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
+                                {data.map((entry: any) => (<Cell key={`cell-${entry.name}`} fill={entry.fill} />))}
+                            </Pie>
+                            <Legend />
+                        </PieChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
+        );
+    }
+    
+    // Default or delivery view
+    return (
+        <Card>
+            <CardHeader><CardTitle>Actividad Reciente</CardTitle></CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow><TableHead>Fecha</TableHead><TableHead>Usuario</TableHead><TableHead>Tipo</TableHead></TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {allDeliveryData.slice(0, 5).map(d => (
+                            <TableRow key={d.id}><TableCell>{format(new Date(d.fechaCreacion!), 'dd MMM, yyyy')}</TableCell><TableCell>{d.nombreUsuario}</TableCell><TableCell>{d.tipoActa}</TableCell></TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    );
+  };
+  
+  const renderDynamicBottomSection = () => {
+    switch (selectedView) {
+        case 'viaticos':
+            return (
+                <Card>
+                  <CardHeader><CardTitle>Top 5 Solicitantes de Viáticos</CardTitle><CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription></CardHeader>
+                  <CardContent>
+                      <Table>
+                          <TableHeader><TableRow><TableHead>Nombre</TableHead><TableHead className="text-center">Solicitudes</TableHead><TableHead className="text-right">Monto Total</TableHead></TableRow></TableHeader>
+                          <TableBody>
+                              {topViaticosRequesters.map(req => (
+                                  <TableRow key={req.name}>
+                                      <TableCell className="font-medium">{req.name}</TableCell>
+                                      <TableCell className="text-center">{req.count}</TableCell>
+                                      <TableCell className="text-right">{formatCurrency(req.totalAmount)}</TableCell>
+                                  </TableRow>
+                              ))}
+                          </TableBody>
+                      </Table>
+                  </CardContent>
+                </Card>
+            );
+        default:
+            return null; // Don't show this section by default or for other views
+    }
+  }
 
   return (
     <div className="w-full space-y-6">
@@ -209,11 +292,11 @@ export default function DashboardPage() {
         ))}
       </div>
 
-       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2">
               <CardHeader>
-                  <CardTitle>Actividad Reciente</CardTitle>
-                  <CardDescription>Volumen de actas creadas en los últimos 30 días.</CardDescription>
+                  <CardTitle>Actividad de Actas (Últimos 30 Días)</CardTitle>
+                  <CardDescription>Volumen de actas de mantenimiento vs. entrega/retiro.</CardDescription>
               </CardHeader>
               <CardContent>
                   <ChartContainer config={chartConfig} className="w-full h-[300px]">
@@ -230,9 +313,23 @@ export default function DashboardPage() {
                   </ChartContainer>
               </CardContent>
           </Card>
+          
           <div className="space-y-6">
-              <Card>
-                  <CardHeader><CardTitle>Préstamos y Devoluciones Próximas</CardTitle></CardHeader>
+              {renderDynamicChart()}
+          </div>
+      </div>
+      
+       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+           <div className="lg:col-span-2">
+            {renderDynamicBottomSection()}
+           </div>
+           
+           <div className="space-y-6">
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <CardTitle className="text-base">Préstamos y Devoluciones Próximas</CardTitle>
+                        <Link href="/prestamos/calendario"><Button variant="link" className="text-xs p-0 h-auto">Ver todo <ArrowRight className="h-3 w-3 ml-1"/></Button></Link>
+                    </CardHeader>
                   <CardContent>
                        {upcomingPrestamos.length > 0 ? (
                             <ul className="space-y-3">
@@ -253,7 +350,10 @@ export default function DashboardPage() {
                   </CardContent>
               </Card>
                <Card>
-                  <CardHeader><CardTitle>Mantenimientos Recientes</CardTitle></CardHeader>
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                        <CardTitle className="text-base">Mantenimientos Recientes</CardTitle>
+                        <Link href="/actas"><Button variant="link" className="text-xs p-0 h-auto">Ver todo <ArrowRight className="h-3 w-3 ml-1"/></Button></Link>
+                    </CardHeader>
                   <CardContent>
                        {recentMaintenances.length > 0 ? (
                              <ul className="space-y-3">
@@ -270,49 +370,8 @@ export default function DashboardPage() {
                        ) : <p className="text-sm text-muted-foreground text-center py-4">No hay mantenimientos recientes.</p>}
                   </CardContent>
               </Card>
-          </div>
-      </div>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-           <Card>
-              <CardHeader><CardTitle>Top 5 Solicitantes de Viáticos</CardTitle><CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription></CardHeader>
-              <CardContent className="h-[300px]">
-                  <ChartContainer config={chartConfig} className="w-full h-full">
-                      <PieChart>
-                          <ChartTooltip content={({ active, payload }) => { if (active && payload && payload.length) { return (<div className="p-2 bg-background/90 border rounded-lg shadow-lg"><p className="font-bold">{payload[0].name}</p><p style={{ color: payload[0].payload.fill }}>{`Monto: ${formatCurrency(payload[0].value as number)}`}</p><p className="text-muted-foreground text-xs">{`Solicitudes: ${payload[0].payload.payload.count}`}</p></div>); } return null; }} />
-                          <Pie data={topViaticosRequesters} dataKey="totalAmount" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
-                              {topViaticosRequesters.map((entry, index) => ( <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} /> ))}
-                          </Pie>
-                          <Legend />
-                      </PieChart>
-                  </ChartContainer>
-              </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle>Estado de Mantenimientos</CardTitle></CardHeader>
-                <CardContent className="h-[300px]">
-                  <ChartContainer config={chartConfig} className="w-full h-full">
-                    <PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.maintenanceStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>{chartData.maintenanceStatus.map((entry: any) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie><Legend /></PieChart>
-                  </ChartContainer>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader><CardTitle>Estado de Pedidos e-lab</CardTitle></CardHeader>
-                <CardContent className="h-[300px]">
-                    <ChartContainer config={chartConfig} className="w-full h-full">
-                        <PieChart>
-                            <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-                            <Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
-                                {chartData.ordersStatus.map((entry: any) => (
-                                <Cell key={entry.name} fill={entry.fill} />
-                                ))}
-                            </Pie>
-                            <Legend />
-                        </PieChart>
-                  </ChartContainer>
-                </CardContent>
-            </Card>
-      </div>
+           </div>
+       </div>
 
     </div>
   );
