@@ -22,7 +22,7 @@ import {
 } from 'recharts';
 import { addMonths, isPast, differenceInDays, format, subDays, isSameDay, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import DashboardLoading from './dashboard/loading';
+import DashboardLoading from '@/components/dashboard/loading';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -237,7 +237,7 @@ export default function DashboardPage() {
                        {upcomingPrestamos.length > 0 ? (
                             <ul className="space-y-3">
                                 {upcomingPrestamos.map(p => (
-                                    <li key={`${p.id}-${p.fechaFin}`} className="flex items-center justify-between text-sm">
+                                    <li key={p.id + '-' + p.fechaFin} className="flex items-center justify-between text-sm">
                                         <div className="flex items-center gap-2 truncate">
                                             <UsersIcon className="h-4 w-4 text-muted-foreground"/>
                                             <span className="font-medium truncate">{p.solicitanteNombre}</span>
@@ -257,13 +257,13 @@ export default function DashboardPage() {
                   <CardContent>
                        {recentMaintenances.length > 0 ? (
                              <ul className="space-y-3">
-                                {recentMaintenances.map(m => (
-                                    <li key={m.id} className="flex items-center justify-between text-sm">
+                                {recentMaintenances.map((m, index) => (
+                                    <li key={`${m.id}-${index}`} className="flex items-center justify-between text-sm">
                                          <div className="flex items-center gap-2 truncate">
                                             <Wrench className="h-4 w-4 text-muted-foreground"/>
                                             <span className="font-medium truncate">{m.nombreUsuario}</span>
                                         </div>
-                                        <span className="text-xs text-muted-foreground">{format(new Date(m.fechaCreacion!), 'dd MMM', {locale: es})}</span>
+                                        <span className="text-xs text-muted-foreground">{m.fechaCreacion ? format(new Date(m.fechaCreacion), 'dd MMM', {locale: es}) : ''}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -299,8 +299,16 @@ export default function DashboardPage() {
             <Card>
                 <CardHeader><CardTitle>Estado de Pedidos e-lab</CardTitle></CardHeader>
                 <CardContent className="h-[300px]">
-                  <ChartContainer config={chartConfig} className="w-full h-full">
-                    <PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>{chartData.ordersStatus.map((entry: any) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie><Legend /></PieChart>
+                    <ChartContainer config={chartConfig} className="w-full h-full">
+                        <PieChart>
+                            <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
+                            <Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
+                                {chartData.ordersStatus.map((entry: any) => (
+                                <Cell key={entry.name} fill={entry.fill} />
+                                ))}
+                            </Pie>
+                            <Legend />
+                        </PieChart>
                   </ChartContainer>
                 </CardContent>
             </Card>
