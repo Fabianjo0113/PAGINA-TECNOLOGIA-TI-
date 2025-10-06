@@ -3,7 +3,7 @@
 
 import { getActas, getEntregaRetiroActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { FileText, Package, AlertTriangle, Database, Handshake, Plane, Truck, ShoppingCart, X } from 'lucide-react';
+import { FileText, Package, AlertTriangle, Database, Handshake, Plane, Truck, ShoppingCart, X, User } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import type { ActaData, EntregaRetiroActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData } from '@/lib/schema';
 import { 
@@ -26,8 +26,20 @@ import DashboardLoading from './dashboard/loading';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+
+const formatCurrency = (value: number | undefined | null) => {
+  if (value === undefined || value === null) return '$ 0';
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(value);
+};
+
 
 const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
@@ -61,6 +73,8 @@ export default function DashboardPage() {
     totalMaintenance: 0, totalDelivery: 0, totalPrestamos: 0, totalViaticos: 0, totalRemisiones: 0, totalOrders: 0,
     pendingMaintenance: 0, pendingPrestamos: 0, pendingViaticos: 0, pendingRemisiones: 0, pendingOrders: 0,
   });
+  
+  const [allViaticosData, setAllViaticosData] = useState<ViaticosData[]>([]);
 
   const [chartData, setChartData] = useState<{
       activity: any[], maintenanceStatus: any[], prestamosStatus: any[],
@@ -79,6 +93,8 @@ export default function DashboardPage() {
         getActas(), getEntregaRetiroActas(), getPrestamosEquipos(), getViaticos(), getOrders(), getRemisiones(),
         getPendingOrdersCount(), getUpcomingMaintenanceCount(), getPendingRemisionesCount(), getPendingPrestamosCount(), getPendingViaticosCount()
     ]);
+    
+    setAllViaticosData(viaticosData);
     
     setStats({
       totalMaintenance: maintenanceData.length, totalDelivery: deliveryData.length, totalPrestamos: prestamosData.length,
@@ -125,6 +141,25 @@ export default function DashboardPage() {
 
     setLoading(false);
   }, []);
+  
+  const topViaticosRequesters = useMemo(() => {
+    const requesters = allViaticosData.reduce((acc, viatico) => {
+        const name = viatico.nombreTrabajador || 'Desconocido';
+        if (!acc[name]) {
+            acc[name] = { count: 0, totalAmount: 0 };
+        }
+        acc[name].count++;
+        const viaticoTotal = (viatico.items || []).reduce((sum, item) => sum + (Number(item.transporteIntermunicipal) || 0) + (Number(item.transporteUrbano) || 0) + (Number(item.viaticoPernoctado) || 0) + (Number(item.viaticosSinPernotar) || 0) + (Number(item.alimentacion) || 0), 0);
+        acc[name].totalAmount += viaticoTotal;
+        return acc;
+    }, {} as Record<string, { count: number, totalAmount: number }>);
+
+    return Object.entries(requesters)
+        .map(([name, data]) => ({ name, ...data }))
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .slice(0, 5);
+  }, [allViaticosData]);
+
 
   useEffect(() => {
     fetchData();
@@ -218,11 +253,45 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {(selectedView === 'general' || selectedView === 'viaticos') &&
+            <Card className="col-span-1 md:col-span-2">
+                <CardHeader>
+                    <CardTitle>Top 5 Solicitantes de Viáticos</CardTitle>
+                    <CardDescription>Usuarios con el mayor monto total solicitado en viáticos.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Nombre del Trabajador</TableHead>
+                                <TableHead className="text-center"># Solicitudes</TableHead>
+                                <TableHead className="text-right">Monto Total</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {topViaticosRequesters.map((item) => (
+                                <TableRow key={item.name}>
+                                    <TableCell className="font-medium flex items-center gap-2">
+                                        <User className="h-4 w-4 text-muted-foreground"/>
+                                        {item.name}
+                                    </TableCell>
+                                    <TableCell className="text-center">{item.count}</TableCell>
+                                    <TableCell className="text-right font-semibold">{formatCurrency(item.totalAmount)}</TableCell>
+                                </TableRow>
+                            ))}
+                             {topViaticosRequesters.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="text-center text-muted-foreground h-24">No hay datos de viáticos para mostrar.</TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        }
         {(selectedView === 'general' || selectedView === 'prestamos') && 
           <Card><CardHeader><CardTitle>Estado de Préstamos</CardTitle></CardHeader><CardContent><ChartContainer config={chartConfig}><PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.prestamosStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.prestamosStatus.map((entry: any, index) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent></Card>}
-        {(selectedView === 'general' || selectedView === 'viaticos') && 
-          <Card><CardHeader><CardTitle>Estado de Viáticos</CardTitle></CardHeader><CardContent><ChartContainer config={chartConfig}><PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.viaticosStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.viaticosStatus.map((entry: any, index) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent></Card>}
         {(selectedView === 'general' || selectedView === 'orders') && 
           <Card><CardHeader><CardTitle>Estado de Pedidos (e-lab)</CardTitle></CardHeader><CardContent><ChartContainer config={chartConfig}><PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.ordersStatus.map((entry: any, index) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent></Card>}
         {(selectedView === 'general' || selectedView === 'remisiones') && 
