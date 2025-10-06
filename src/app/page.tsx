@@ -20,7 +20,7 @@ import {
   ResponsiveContainer,
   Legend
 } from 'recharts';
-import { addMonths, isPast, differenceInDays, format, subDays, isSameDay } from 'date-fns';
+import { addMonths, isPast, differenceInDays, format, subDays, isSameDay, differenceInCalendarDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import DashboardLoading from './dashboard/loading';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
@@ -77,7 +77,7 @@ export default function DashboardPage() {
   
   const [allViaticosData, setAllViaticosData] = useState<ViaticosData[]>([]);
   const [allMaintenanceData, setAllMaintenanceData] = useState<ActaData[]>([]);
-  const [allPrestamosData, setAllPrestamosData] = useState<PrestamoEquipoData[]>([]);
+  const [allPrestamosData, setAllPrestamosData] = useState<(PrestamoEquipoData & { id: string })[]>([]);
 
   const [chartData, setChartData] = useState<{
       activity: any[], maintenanceStatus: any[], prestamosStatus: any[],
@@ -171,7 +171,7 @@ export default function DashboardPage() {
   
   const upcomingPrestamos = useMemo(() => {
     return allPrestamosData
-      .filter(p => p.status === 'Entregado' && p.fechaFin && differenceInCalendarDays(new Date(p.fechaFin), new Date()) <= 7)
+      .filter(p => p.status === 'Entregado' && p.fechaFin && differenceInCalendarDays(new Date(p.fechaFin), new Date()) <= 7 && differenceInCalendarDays(new Date(p.fechaFin), new Date()) >= 0)
       .sort((a,b) => new Date(a.fechaFin!).getTime() - new Date(b.fechaFin!).getTime())
       .slice(0, 5);
   }, [allPrestamosData]);
@@ -237,7 +237,7 @@ export default function DashboardPage() {
                        {upcomingPrestamos.length > 0 ? (
                             <ul className="space-y-3">
                                 {upcomingPrestamos.map(p => (
-                                    <li key={p.id} className="flex items-center justify-between text-sm">
+                                    <li key={`${p.id}-${p.fechaFin}`} className="flex items-center justify-between text-sm">
                                         <div className="flex items-center gap-2 truncate">
                                             <UsersIcon className="h-4 w-4 text-muted-foreground"/>
                                             <span className="font-medium truncate">{p.solicitanteNombre}</span>
@@ -274,7 +274,7 @@ export default function DashboardPage() {
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card>
+           <Card>
               <CardHeader><CardTitle>Top 5 Solicitantes de Viáticos</CardTitle><CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription></CardHeader>
               <CardContent className="h-[300px]">
                   <ChartContainer config={chartConfig} className="w-full h-full">
