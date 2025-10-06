@@ -193,7 +193,7 @@ export default function DashboardPage() {
     const dataMap: { [key in ViewType]?: any[] } = {
         maintenance: chartData.maintenanceStatus,
         prestamos: chartData.prestamosStatus,
-        viaticos: chartData.viaticosStatus,
+        viaticos: topViaticosRequesters,
         remisiones: chartData.remisionesStatus,
         orders: chartData.ordersStatus,
     };
@@ -203,22 +203,42 @@ export default function DashboardPage() {
                   navConfig.find(item => item.label.toLowerCase().includes(selectedView))?.label || 'General';
     
     if (data && data.length > 0) {
-      if (selectedView === 'orders') {
-         return (
+      if (selectedView === 'viaticos') {
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle>Top 5 Solicitantes</CardTitle>
+            </CardHeader>
+            <CardContent className="h-[250px]">
+              <ChartContainer config={chartConfig} className="w-full h-full">
+                <PieChart>
+                  <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
+                  <Pie data={data} dataKey="totalAmount" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>
+                    {data.map((entry: any, index) => (<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />))}
+                  </Pie>
+                  <Legend/>
+                </PieChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        );
+      }
+      if (selectedView === 'orders' || selectedView === 'prestamos' || selectedView === 'remisiones') {
+        return (
           <Card>
               <CardHeader>
                   <CardTitle>Estado de {title}</CardTitle>
               </CardHeader>
               <CardContent className="h-[250px]">
-                  <ChartContainer config={chartConfig} className="w-full h-full">
-                      <PieChart>
-                          <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-                          <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
-                              {data.map((entry: any, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}
-                          </Pie>
-                          <Legend />
-                      </PieChart>
-                  </ChartContainer>
+                <ChartContainer config={chartConfig}>
+                  <PieChart>
+                    <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
+                    <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>
+                        {data.map((entry: any, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}
+                    </Pie>
+                    <Legend />
+                  </PieChart>
+                </ChartContainer>
               </CardContent>
           </Card>
         );
@@ -279,17 +299,18 @@ export default function DashboardPage() {
                       <CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription>
                   </CardHeader>
                   <CardContent className="h-[250px]">
-                      <ChartContainer config={chartConfig} className="w-full h-full">
-                          <PieChart>
-                              <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
-                              <Pie data={topViaticosRequesters} dataKey="totalAmount" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={90} labelLine={false} label={renderCustomizedLabel}>
-                                  {topViaticosRequesters.map((entry, index) => (
-                                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                  ))}
-                              </Pie>
-                              <Legend />
-                          </PieChart>
-                      </ChartContainer>
+                    <Table>
+                      <TableHeader><TableRow><TableHead>Nombre</TableHead><TableHead>Solicitudes</TableHead><TableHead className="text-right">Monto Total</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {topViaticosRequesters.map((v, i) => (
+                          <TableRow key={i}>
+                            <TableCell>{v.name}</TableCell>
+                            <TableCell>{v.count}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(v.totalAmount)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </CardContent>
                 </Card>
             );
