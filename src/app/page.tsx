@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { navConfig } from '@/lib/nav-config';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
@@ -202,24 +203,48 @@ export default function DashboardPage() {
                   navConfig.find(item => item.label.toLowerCase().includes(selectedView))?.label || 'General';
     
     if (data && data.length > 0) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Estado de {title}</CardTitle>
-                </CardHeader>
-                <CardContent className="h-[250px]">
-                    <ChartContainer config={chartConfig} className="w-full h-full">
-                        <PieChart>
-                            <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-                            <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
-                                {data.map((entry: any) => (<Cell key={`cell-${entry.name}`} fill={entry.fill} />))}
-                            </Pie>
-                            <Legend />
-                        </PieChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
+      if (selectedView === 'orders') {
+         return (
+          <Card>
+              <CardHeader>
+                  <CardTitle>Estado de {title}</CardTitle>
+              </CardHeader>
+              <CardContent className="h-[250px]">
+                  <ChartContainer config={chartConfig} className="w-full h-full">
+                      <PieChart>
+                          <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
+                          <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
+                              {data.map((entry: any, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}
+                          </Pie>
+                          <Legend />
+                      </PieChart>
+                  </ChartContainer>
+              </CardContent>
+          </Card>
         );
+      }
+      return (
+          <Card>
+              <CardHeader>
+                  <CardTitle>Estado de {title}</CardTitle>
+              </CardHeader>
+              <CardContent className="h-[250px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={data} layout="vertical" margin={{ left: 20 }}>
+                          <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                          <XAxis type="number" hide />
+                          <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={80} />
+                          <ChartTooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
+                          <Bar dataKey="value" name="Total" radius={[0, 4, 4, 0]} barSize={20}>
+                            {data.map((entry: any, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.fill} />
+                            ))}
+                          </Bar>
+                      </BarChart>
+                  </ResponsiveContainer>
+              </CardContent>
+          </Card>
+      );
     }
     
     // Default or delivery view
@@ -247,20 +272,22 @@ export default function DashboardPage() {
         case 'viaticos':
             return (
                 <Card>
-                  <CardHeader><CardTitle>Top 5 Solicitantes de Viáticos</CardTitle><CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription></CardHeader>
-                  <CardContent>
-                      <Table>
-                          <TableHeader><TableRow><TableHead>Nombre</TableHead><TableHead className="text-center">Solicitudes</TableHead><TableHead className="text-right">Monto Total</TableHead></TableRow></TableHeader>
-                          <TableBody>
-                              {topViaticosRequesters.map(req => (
-                                  <TableRow key={req.name}>
-                                      <TableCell className="font-medium">{req.name}</TableCell>
-                                      <TableCell className="text-center">{req.count}</TableCell>
-                                      <TableCell className="text-right">{formatCurrency(req.totalAmount)}</TableCell>
-                                  </TableRow>
-                              ))}
-                          </TableBody>
-                      </Table>
+                  <CardHeader>
+                      <CardTitle>Top 5 Solicitantes de Viáticos</CardTitle>
+                      <CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="h-[250px]">
+                      <ChartContainer config={chartConfig} className="w-full h-full">
+                          <PieChart>
+                              <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
+                              <Pie data={topViaticosRequesters} dataKey="totalAmount" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={90} labelLine={false} label={renderCustomizedLabel}>
+                                  {topViaticosRequesters.map((entry, index) => (
+                                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                  ))}
+                              </Pie>
+                              <Legend />
+                          </PieChart>
+                      </ChartContainer>
                   </CardContent>
                 </Card>
             );
