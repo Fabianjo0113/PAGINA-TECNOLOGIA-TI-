@@ -189,23 +189,20 @@ export async function deletePlantaPersonal(id: string): Promise<{ success?: bool
 }
 
 // Encuesta Preguntas Actions
-export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string; success: boolean, error?: string; issues?: ZodIssue[] }> {
   const validation = EncuestaPreguntaSchema.safeParse(data);
   if (!validation.success) {
-    return { error: "Validation failed", issues: validation.error.issues };
+    return { success: false, error: "Validation failed", issues: validation.error.issues };
   }
 
   try {
-    const payload = {
-      ...validation.data,
-      fechaCreacion: Timestamp.now(),
-    };
+    const payload = { ...validation.data, fechaCreacion: Timestamp.now() };
     const docRef = await addDoc(collection(db, 'preguntas'), payload);
     revalidatePath('/satisfaccion/administracion');
-    return { id: docRef.id };
+    return { success: true, id: docRef.id };
   } catch (error: any) {
     console.error("Error saving survey question: ", error);
-    return { error: `Failed to save question. Details: ${error.message}` };
+    return { success: false, error: `Failed to save question. Details: ${error.message}` };
   }
 }
 
@@ -700,6 +697,27 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
     return [];
   }
 }
+
+export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
+  try {
+    const remisionesCollection = collection(db, 'remisiones');
+    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'), orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+      } as RemisionData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching pending remisiones: ", error);
+    return [];
+  }
+}
+
 
 export async function getPendingRemisionesCount(): Promise<number> {
   try {
@@ -1959,13 +1977,13 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   try {
     const q = query(collection(db, 'viaticos'), orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
-    const allViaticos = querySnapshot.docs.map(docSnap => {
-      const data = docSnap.data();
+    const allViaticos = querySnapshot.docs.map(doc => {
+      const data = doc.data();
       return {
-        id: docSnap.id || '', // Ensure id is always a string
+        id: doc.id,
         ...data,
-        fecha: data.fecha ? (data.fecha as Timestamp).toDate() : null,
-        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
+        fecha: (data.fecha as Timestamp)?.toDate(),
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
         items: (data.items || []).map((item: any) => ({
           ...item,
           fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
@@ -2174,6 +2192,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
