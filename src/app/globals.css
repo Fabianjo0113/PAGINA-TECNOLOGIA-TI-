@@ -20,25 +20,25 @@ body {
 
 @layer base {
   :root {
-    --background: 220 13% 96%; /* Lighter grey for main content */
+    --background: 220 13% 98%; /* Lighter grey for main content */
     --foreground: 220 15% 20%;
     --card: 0 0% 100%;
     --card-foreground: 220 15% 20%;
     --popover: 0 0% 100%;
     --popover-foreground: 220 15% 20%;
-    --primary: 158 83% 34%; /* Mutualser Green */
+    --primary: 173 58% 39%;
     --primary-foreground: 210 40% 98%;
     --secondary: 220 14% 96%;
     --secondary-foreground: 220 13% 9%;
     --muted: 220 14% 96%;
     --muted-foreground: 220 9% 46%;
-    --accent: 180 50% 45%;
+    --accent: 180 50% 45%; /* Turquoise-like accent */
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 158 83% 34%;
+    --ring: 173 58% 39%;
 
     --chart-1: 173 58% 39%;
     --chart-2: 211 100% 50%;
@@ -49,12 +49,12 @@ body {
     /* New sidebar variables from reference */
     --sidebar-background: 222 47% 11%; /* Dark Blue from reference */
     --sidebar-foreground: 210 20% 98%;
-    --sidebar-primary: 158 83% 34%; /* Green accent */
+    --sidebar-primary: 173 58% 39%; /* Green accent */
     --sidebar-primary-foreground: 210 20% 98%;
     --sidebar-accent: 222 47% 20%; /* Slightly lighter blue for hover */
     --sidebar-accent-foreground: 210 20% 98%;
     --sidebar-border: 222 47% 25%;
-    --sidebar-ring: 158 83% 34%;
+    --sidebar-ring: 173 58% 39%;
   }
 
   .dark {
@@ -64,7 +64,7 @@ body {
     --card-foreground: 210 20% 95%;
     --popover: 220 15% 15%;
     --popover-foreground: 210 20% 95%;
-    --primary: 158 83% 44%;
+    --primary: 173 58% 49%;
     --primary-foreground: 210 15% 15%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
@@ -76,7 +76,7 @@ body {
     --destructive-foreground: 210 40% 98%;
     --border: 210 15% 25%;
     --input: 210 15% 25%;
-    --ring: 158 83% 44%;
+    --ring: 173 58% 49%;
     
     --chart-1: 173 58% 49%;
     --chart-2: 211 100% 60%;
@@ -87,12 +87,12 @@ body {
     /* Sidebar dark theme variables */
     --sidebar-background: 222 47% 11%;
     --sidebar-foreground: 210 20% 98%;
-    --sidebar-primary: 158 83% 44%;
+    --sidebar-primary: 173 58% 49%;
     --sidebar-primary-foreground: 210 20% 98%;
     --sidebar-accent: 222 47% 20%;
     --sidebar-accent-foreground: 210 20% 98%;
     --sidebar-border: 222 47% 25%;
-    --sidebar-ring: 158 83% 44%;
+    --sidebar-ring: 173 58% 49%;
   }
 }
 

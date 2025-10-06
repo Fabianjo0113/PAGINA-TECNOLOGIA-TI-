@@ -63,6 +63,8 @@ const chartConfig = {
   ok: { label: "OK", color: "hsl(var(--chart-2))" },
   proximo: { label: "Próximo", color: "hsl(var(--chart-4))" },
   vencido: { label: "Vencido", color: "hsl(var(--chart-5))" },
+  solicitantes: { label: "Solicitantes", color: "hsl(var(--chart-1))"},
+  prestamos: { label: "Préstamos", color: "hsl(var(--chart-1))"},
 } satisfies ChartConfig;
 
 type ViewType = 'general' | 'maintenance' | 'delivery' | 'prestamos' | 'viaticos' | 'remisiones' | 'orders';
@@ -191,27 +193,27 @@ export default function DashboardPage() {
       </header>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Card onClick={() => setSelectedView('maintenance')} className={cn("cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1", selectedView === 'maintenance' && 'ring-2 ring-primary')}>
+        <Card onClick={() => setSelectedView('maintenance')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'maintenance' && 'ring-2 ring-primary')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Mantenimientos</CardTitle><FileText className="h-4 w-4 text-muted-foreground" /></CardHeader>
             <CardContent><div className="text-2xl font-bold">{stats.totalMaintenance}</div><p className="text-xs text-muted-foreground">{stats.pendingMaintenance} vencidos</p></CardContent>
         </Card>
-        <Card onClick={() => setSelectedView('delivery')} className={cn("cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1", selectedView === 'delivery' && 'ring-2 ring-primary')}>
+        <Card onClick={() => setSelectedView('delivery')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'delivery' && 'ring-2 ring-primary')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Entregas/Retiros</CardTitle><Handshake className="h-4 w-4 text-muted-foreground" /></CardHeader>
             <CardContent><div className="text-2xl font-bold">{stats.totalDelivery}</div><p className="text-xs text-muted-foreground">Movimientos</p></CardContent>
         </Card>
-        <Card onClick={() => setSelectedView('prestamos')} className={cn("cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1", selectedView === 'prestamos' && 'ring-2 ring-primary')}>
+        <Card onClick={() => setSelectedView('prestamos')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'prestamos' && 'ring-2 ring-primary')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Préstamos</CardTitle><Package className="h-4 w-4 text-muted-foreground" /></CardHeader>
             <CardContent><div className="text-2xl font-bold">{stats.totalPrestamos}</div><p className="text-xs text-muted-foreground">{stats.pendingPrestamos} pendientes</p></CardContent>
         </Card>
-        <Card onClick={() => setSelectedView('viaticos')} className={cn("cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1", selectedView === 'viaticos' && 'ring-2 ring-primary')}>
+        <Card onClick={() => setSelectedView('viaticos')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'viaticos' && 'ring-2 ring-primary')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Viáticos</CardTitle><Plane className="h-4 w-4 text-muted-foreground" /></CardHeader>
             <CardContent><div className="text-2xl font-bold">{stats.totalViaticos}</div><p className="text-xs text-muted-foreground">{stats.pendingViaticos} pendientes</p></CardContent>
         </Card>
-        <Card onClick={() => setSelectedView('remisiones')} className={cn("cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1", selectedView === 'remisiones' && 'ring-2 ring-primary')}>
+        <Card onClick={() => setSelectedView('remisiones')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'remisiones' && 'ring-2 ring-primary')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Remisiones</CardTitle><Truck className="h-4 w-4 text-muted-foreground" /></CardHeader>
             <CardContent><div className="text-2xl font-bold">{stats.totalRemisiones}</div><p className="text-xs text-muted-foreground">{stats.pendingRemisiones} pendientes</p></CardContent>
         </Card>
-        <Card onClick={() => setSelectedView('orders')} className={cn("cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1", selectedView === 'orders' && 'ring-2 ring-primary')}>
+        <Card onClick={() => setSelectedView('orders')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'orders' && 'ring-2 ring-primary')}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Pedidos e-lab</CardTitle><ShoppingCart className="h-4 w-4 text-muted-foreground" /></CardHeader>
             <CardContent><div className="text-2xl font-bold">{stats.totalOrders}</div><p className="text-xs text-muted-foreground">{stats.pendingOrders} pendientes</p></CardContent>
         </Card>
@@ -260,7 +262,7 @@ export default function DashboardPage() {
               <CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription>
           </CardHeader>
           <CardContent className="h-[350px]">
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartContainer config={chartConfig} className="w-full h-full">
                   <PieChart>
                       <ChartTooltip 
                           content={({ active, payload }) => {
@@ -293,19 +295,19 @@ export default function DashboardPage() {
                       </Pie>
                       <Legend />
                   </PieChart>
-              </ResponsiveContainer>
+              </ChartContainer>
           </CardContent>
         </Card>
         <Card className="md:col-span-2">
             <CardHeader><CardTitle>Estado de Préstamos</CardTitle></CardHeader>
             <CardContent className="h-[350px]">
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartContainer config={chartConfig} className="w-full h-full">
                 <PieChart>
                   <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
                   <Pie data={chartData.prestamosStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>{chartData.prestamosStatus.map((entry: any, index) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie>
                   <Legend />
                 </PieChart>
-              </ResponsiveContainer>
+              </ChartContainer>
             </CardContent>
         </Card>
       </div>
