@@ -77,7 +77,7 @@ export default function DashboardPage() {
   });
   
   const [allViaticosData, setAllViaticosData] = useState<ViaticosData[]>([]);
-  const [allMaintenanceData, setAllMaintenanceData] = useState<ActaData[]>([]);
+  const [allMaintenanceData, setAllMaintenanceData] = useState<(ActaData & { id: string })[]>([]);
   const [allPrestamosData, setAllPrestamosData] = useState<(PrestamoEquipoData & { id: string })[]>([]);
   const [allDeliveryData, setAllDeliveryData] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
 
@@ -229,6 +229,7 @@ export default function DashboardPage() {
                   <CardTitle>Estado de {title}</CardTitle>
               </CardHeader>
               <CardContent className="h-[250px]">
+                <ChartContainer config={chartConfig}>
                   <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={data} layout="vertical" margin={{ left: 20 }}>
                           <CartesianGrid strokeDasharray="3 3" horizontal={false} />
@@ -242,6 +243,7 @@ export default function DashboardPage() {
                           </Bar>
                       </BarChart>
                   </ResponsiveContainer>
+                </ChartContainer>
               </CardContent>
           </Card>
       );
@@ -257,8 +259,8 @@ export default function DashboardPage() {
                         <TableRow><TableHead>Fecha</TableHead><TableHead>Usuario</TableHead><TableHead>Tipo</TableHead></TableRow>
                     </TableHeader>
                     <TableBody>
-                        {allDeliveryData.slice(0, 5).map(d => (
-                            <TableRow key={d.id}><TableCell>{format(new Date(d.fechaCreacion!), 'dd MMM, yyyy')}</TableCell><TableCell>{d.nombreUsuario}</TableCell><TableCell>{d.tipoActa}</TableCell></TableRow>
+                        {allDeliveryData.slice(0, 5).map((d, index) => (
+                            <TableRow key={d.id || index}><TableCell>{format(new Date(d.fechaCreacion!), 'dd MMM, yyyy')}</TableCell><TableCell>{d.nombreUsuario}</TableCell><TableCell>{d.tipoActa}</TableCell></TableRow>
                         ))}
                     </TableBody>
                 </Table>
@@ -360,8 +362,8 @@ export default function DashboardPage() {
                   <CardContent>
                        {upcomingPrestamos.length > 0 ? (
                             <ul className="space-y-3">
-                                {upcomingPrestamos.map(p => (
-                                    <li key={p.id + '-' + p.fechaFin} className="flex items-center justify-between text-sm">
+                                {upcomingPrestamos.map((p, index) => (
+                                    <li key={`${p.id}-${index}`} className="flex items-center justify-between text-sm">
                                         <div className="flex items-center gap-2 truncate">
                                             <UsersIcon className="h-4 w-4 text-muted-foreground"/>
                                             <span className="font-medium truncate">{p.solicitanteNombre}</span>
