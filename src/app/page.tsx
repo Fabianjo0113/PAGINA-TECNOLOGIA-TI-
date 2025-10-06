@@ -3,7 +3,7 @@
 
 import { getActas, getEntregaRetiroActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { FileText, Package, AlertTriangle, Handshake, Plane, Truck, ShoppingCart, X, User } from 'lucide-react';
+import { FileText, Package, AlertTriangle, Handshake, Plane, Truck, ShoppingCart, X, User, ArrowRight, Wrench, Clock, Users as UsersIcon } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import type { ActaData, EntregaRetiroActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData } from '@/lib/schema';
 import { 
@@ -26,9 +26,9 @@ import DashboardLoading from './dashboard/loading';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Database } from 'lucide-react';
-
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
 
@@ -42,14 +42,11 @@ const formatCurrency = (value: number | undefined | null) => {
   }).format(value);
 };
 
-
 const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
     const x = cx + radius * Math.cos(-midAngle * (Math.PI / 180));
     const y = cy + radius * Math.sin(-midAngle * (Math.PI / 180));
-
-    if (percent < 0.05) return null; // Don't render label for small slices
-
+    if (percent < 0.05) return null;
     return (
         <text x={x} y={y} fill="white" textAnchor={x > cx ? 'start' : 'end'} dominantBaseline="central" className="text-xs font-bold">
             {`${(percent * 100).toFixed(0)}%`}
@@ -79,6 +76,8 @@ export default function DashboardPage() {
   });
   
   const [allViaticosData, setAllViaticosData] = useState<ViaticosData[]>([]);
+  const [allMaintenanceData, setAllMaintenanceData] = useState<ActaData[]>([]);
+  const [allPrestamosData, setAllPrestamosData] = useState<PrestamoEquipoData[]>([]);
 
   const [chartData, setChartData] = useState<{
       activity: any[], maintenanceStatus: any[], prestamosStatus: any[],
@@ -99,6 +98,8 @@ export default function DashboardPage() {
     ]);
     
     setAllViaticosData(viaticosData);
+    setAllMaintenanceData(maintenanceData);
+    setAllPrestamosData(prestamosData);
     
     setStats({
       totalMaintenance: maintenanceData.length, totalDelivery: deliveryData.length, totalPrestamos: prestamosData.length,
@@ -145,6 +146,10 @@ export default function DashboardPage() {
 
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
   
   const topViaticosRequesters = useMemo(() => {
     const requesters = allViaticosData.reduce((acc, viatico) => {
@@ -163,24 +168,20 @@ export default function DashboardPage() {
         .sort((a, b) => b.totalAmount - a.totalAmount)
         .slice(0, 5);
   }, [allViaticosData]);
-
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const viewConfig: Record<ViewType, { title: string; data: any[] }> = {
-    general: { title: 'Actividad Reciente', data: chartData.activity },
-    maintenance: { title: 'Estado de Mantenimientos', data: chartData.maintenanceStatus },
-    delivery: { title: 'Actividad de Entrega/Retiro', data: chartData.activity },
-    prestamos: { title: 'Estado de Préstamos', data: chartData.prestamosStatus },
-    viaticos: { title: 'Estado de Viáticos', data: chartData.viaticosStatus },
-    remisiones: { title: 'Estado de Remisiones', data: chartData.remisionesStatus },
-    orders: { title: 'Estado de Pedidos e-lab', data: chartData.ordersStatus },
-  };
   
-  const currentView = viewConfig[selectedView];
-
+  const upcomingPrestamos = useMemo(() => {
+    return allPrestamosData
+      .filter(p => p.status === 'Entregado' && p.fechaFin && differenceInCalendarDays(new Date(p.fechaFin), new Date()) <= 7)
+      .sort((a,b) => new Date(a.fechaFin!).getTime() - new Date(b.fechaFin!).getTime())
+      .slice(0, 5);
+  }, [allPrestamosData]);
+  
+  const recentMaintenances = useMemo(() => {
+      return allMaintenanceData
+        .sort((a,b) => new Date(b.fechaCreacion!).getTime() - new Date(a.fechaCreacion!).getTime())
+        .slice(0, 5);
+  }, [allMaintenanceData]);
+  
   if (loading) {
     return <DashboardLoading />;
   }
@@ -193,124 +194,118 @@ export default function DashboardPage() {
       </header>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <Card onClick={() => setSelectedView('maintenance')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'maintenance' && 'ring-2 ring-primary')}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Mantenimientos</CardTitle><FileText className="h-4 w-4 text-muted-foreground" /></CardHeader>
-            <CardContent><div className="text-2xl font-bold">{stats.totalMaintenance}</div><p className="text-xs text-muted-foreground">{stats.pendingMaintenance} vencidos</p></CardContent>
-        </Card>
-        <Card onClick={() => setSelectedView('delivery')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'delivery' && 'ring-2 ring-primary')}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Entregas/Retiros</CardTitle><Handshake className="h-4 w-4 text-muted-foreground" /></CardHeader>
-            <CardContent><div className="text-2xl font-bold">{stats.totalDelivery}</div><p className="text-xs text-muted-foreground">Movimientos</p></CardContent>
-        </Card>
-        <Card onClick={() => setSelectedView('prestamos')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'prestamos' && 'ring-2 ring-primary')}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Préstamos</CardTitle><Package className="h-4 w-4 text-muted-foreground" /></CardHeader>
-            <CardContent><div className="text-2xl font-bold">{stats.totalPrestamos}</div><p className="text-xs text-muted-foreground">{stats.pendingPrestamos} pendientes</p></CardContent>
-        </Card>
-        <Card onClick={() => setSelectedView('viaticos')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'viaticos' && 'ring-2 ring-primary')}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Viáticos</CardTitle><Plane className="h-4 w-4 text-muted-foreground" /></CardHeader>
-            <CardContent><div className="text-2xl font-bold">{stats.totalViaticos}</div><p className="text-xs text-muted-foreground">{stats.pendingViaticos} pendientes</p></CardContent>
-        </Card>
-        <Card onClick={() => setSelectedView('remisiones')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'remisiones' && 'ring-2 ring-primary')}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Remisiones</CardTitle><Truck className="h-4 w-4 text-muted-foreground" /></CardHeader>
-            <CardContent><div className="text-2xl font-bold">{stats.totalRemisiones}</div><p className="text-xs text-muted-foreground">{stats.pendingRemisiones} pendientes</p></CardContent>
-        </Card>
-        <Card onClick={() => setSelectedView('orders')} className={cn("cursor-pointer transition-all hover:shadow-xl hover:-translate-y-1", selectedView === 'orders' && 'ring-2 ring-primary')}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Pedidos e-lab</CardTitle><ShoppingCart className="h-4 w-4 text-muted-foreground" /></CardHeader>
-            <CardContent><div className="text-2xl font-bold">{stats.totalOrders}</div><p className="text-xs text-muted-foreground">{stats.pendingOrders} pendientes</p></CardContent>
-        </Card>
+        {[
+          { view: 'maintenance', title: 'Mantenimientos', icon: FileText, total: stats.totalMaintenance, pending: stats.pendingMaintenance, pendingText: 'vencidos' },
+          { view: 'delivery', title: 'Entregas/Retiros', icon: Handshake, total: stats.totalDelivery, pending: 0, pendingText: 'movimientos' },
+          { view: 'prestamos', title: 'Préstamos', icon: Package, total: stats.totalPrestamos, pending: stats.pendingPrestamos, pendingText: 'pendientes' },
+          { view: 'viaticos', title: 'Viáticos', icon: Plane, total: stats.totalViaticos, pending: stats.pendingViaticos, pendingText: 'pendientes' },
+          { view: 'remisiones', title: 'Remisiones', icon: Truck, total: stats.totalRemisiones, pending: stats.pendingRemisiones, pendingText: 'pendientes' },
+          { view: 'orders', title: 'Pedidos e-lab', icon: ShoppingCart, total: stats.totalOrders, pending: stats.pendingOrders, pendingText: 'pendientes' },
+        ].map(card => (
+          <Card key={card.view} onClick={() => setSelectedView(card.view as ViewType)} className={cn("cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1", selectedView === card.view && 'ring-2 ring-primary')}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{card.title}</CardTitle><card.icon className="h-5 w-5 text-muted-foreground" /></CardHeader>
+              <CardContent><div className="text-3xl font-bold">{card.total}</div><p className="text-xs text-muted-foreground">{card.pending > 0 ? `${card.pending} ${card.pendingText}` : `Todo al día`}</p></CardContent>
+          </Card>
+        ))}
       </div>
 
-      <Card className="col-span-full">
-        <CardHeader>
-          <CardTitle>{currentView.title}</CardTitle>
-          {selectedView !== 'general' && (
-            <Button variant="ghost" size="sm" className="absolute top-4 right-4" onClick={() => setSelectedView('general')}>
-              <X className="h-4 w-4 mr-2" />
-              Vista General
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={chartConfig} className="w-full h-[350px]">
-            {selectedView === 'general' || selectedView === 'delivery' ? (
-              <AreaChart data={chartData.activity} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                <defs><linearGradient id="colorMantenimiento" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/></linearGradient><linearGradient id="colorEntrega" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/></linearGradient></defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} />
-                <YAxis tick={{fontSize: 12}} allowDecimals={false} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Legend />
-                <Area type="monotone" dataKey="Mantenimiento" stroke="hsl(var(--chart-1))" fill="url(#colorMantenimiento)" />
-                <Area type="monotone" dataKey="Entrega/Retiro" stroke="hsl(var(--chart-2))" fill="url(#colorEntrega)" />
-              </AreaChart>
-            ) : (
-              <PieChart>
-                <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-                <Pie data={currentView.data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={120} labelLine={false} label={renderCustomizedLabel}>
-                    {currentView.data.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}
-                </Pie>
-                <Legend />
-              </PieChart>
-            )}
-          </ChartContainer>
-        </CardContent>
-      </Card>
-      
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-        <Card className="md:col-span-3">
-          <CardHeader>
-              <CardTitle>Top 5 Solicitantes de Viáticos</CardTitle>
-              <CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[350px]">
-              <ChartContainer config={chartConfig} className="w-full h-full">
-                  <PieChart>
-                      <ChartTooltip 
-                          content={({ active, payload }) => {
-                              if (active && payload && payload.length) {
-                                  return (
-                                      <div className="p-2 bg-background/90 border rounded-lg shadow-lg">
-                                          <p className="font-bold">{payload[0].name}</p>
-                                          <p style={{ color: payload[0].payload.fill }}>{`Monto: ${formatCurrency(payload[0].value as number)}`}</p>
-                                          <p className="text-muted-foreground text-xs">{`Solicitudes: ${payload[0].payload.payload.count}`}</p>
-                                      </div>
-                                  );
-                              }
-                              return null;
-                          }}
-                      />
-                      <Pie
-                          data={topViaticosRequesters}
-                          dataKey="totalAmount"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={100}
-                          labelLine={false}
-                          label={renderCustomizedLabel}
-                      >
-                          {topViaticosRequesters.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                      </Pie>
-                      <Legend />
-                  </PieChart>
-              </ChartContainer>
-          </CardContent>
-        </Card>
-        <Card className="md:col-span-2">
-            <CardHeader><CardTitle>Estado de Préstamos</CardTitle></CardHeader>
-            <CardContent className="h-[350px]">
-              <ChartContainer config={chartConfig} className="w-full h-full">
-                <PieChart>
-                  <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
-                  <Pie data={chartData.prestamosStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>{chartData.prestamosStatus.map((entry: any, index) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie>
-                  <Legend />
-                </PieChart>
-              </ChartContainer>
-            </CardContent>
-        </Card>
+       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="lg:col-span-2">
+              <CardHeader>
+                  <CardTitle>Actividad Reciente</CardTitle>
+                  <CardDescription>Volumen de actas creadas en los últimos 30 días.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <ChartContainer config={chartConfig} className="w-full h-[300px]">
+                      <AreaChart data={chartData.activity} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                          <defs><linearGradient id="colorMantenimiento" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/></linearGradient><linearGradient id="colorEntrega" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/></linearGradient></defs>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                          <XAxis dataKey="date" tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} />
+                          <YAxis tick={{fontSize: 12}} allowDecimals={false} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Legend />
+                          <Area type="monotone" dataKey="Mantenimiento" stroke="hsl(var(--chart-1))" fill="url(#colorMantenimiento)" />
+                          <Area type="monotone" dataKey="Entrega/Retiro" stroke="hsl(var(--chart-2))" fill="url(#colorEntrega)" />
+                      </AreaChart>
+                  </ChartContainer>
+              </CardContent>
+          </Card>
+          <div className="space-y-6">
+              <Card>
+                  <CardHeader><CardTitle>Préstamos y Devoluciones Próximas</CardTitle></CardHeader>
+                  <CardContent>
+                       {upcomingPrestamos.length > 0 ? (
+                            <ul className="space-y-3">
+                                {upcomingPrestamos.map(p => (
+                                    <li key={p.id} className="flex items-center justify-between text-sm">
+                                        <div className="flex items-center gap-2 truncate">
+                                            <UsersIcon className="h-4 w-4 text-muted-foreground"/>
+                                            <span className="font-medium truncate">{p.solicitanteNombre}</span>
+                                        </div>
+                                        <Badge variant={differenceInCalendarDays(new Date(p.fechaFin!), new Date()) <= 1 ? 'destructive' : 'secondary'}>
+                                            <Clock className="mr-1.5 h-3 w-3"/>
+                                            {format(new Date(p.fechaFin!), 'dd MMM', {locale: es})}
+                                        </Badge>
+                                    </li>
+                                ))}
+                            </ul>
+                       ) : <p className="text-sm text-muted-foreground text-center py-4">No hay devoluciones próximas.</p>}
+                  </CardContent>
+              </Card>
+               <Card>
+                  <CardHeader><CardTitle>Mantenimientos Recientes</CardTitle></CardHeader>
+                  <CardContent>
+                       {recentMaintenances.length > 0 ? (
+                             <ul className="space-y-3">
+                                {recentMaintenances.map(m => (
+                                    <li key={m.id} className="flex items-center justify-between text-sm">
+                                         <div className="flex items-center gap-2 truncate">
+                                            <Wrench className="h-4 w-4 text-muted-foreground"/>
+                                            <span className="font-medium truncate">{m.nombreUsuario}</span>
+                                        </div>
+                                        <span className="text-xs text-muted-foreground">{format(new Date(m.fechaCreacion!), 'dd MMM', {locale: es})}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                       ) : <p className="text-sm text-muted-foreground text-center py-4">No hay mantenimientos recientes.</p>}
+                  </CardContent>
+              </Card>
+          </div>
       </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Card>
+              <CardHeader><CardTitle>Top 5 Solicitantes de Viáticos</CardTitle><CardDescription>Usuarios con el mayor monto total solicitado.</CardDescription></CardHeader>
+              <CardContent className="h-[300px]">
+                  <ChartContainer config={chartConfig} className="w-full h-full">
+                      <PieChart>
+                          <ChartTooltip content={({ active, payload }) => { if (active && payload && payload.length) { return (<div className="p-2 bg-background/90 border rounded-lg shadow-lg"><p className="font-bold">{payload[0].name}</p><p style={{ color: payload[0].payload.fill }}>{`Monto: ${formatCurrency(payload[0].value as number)}`}</p><p className="text-muted-foreground text-xs">{`Solicitudes: ${payload[0].payload.payload.count}`}</p></div>); } return null; }} />
+                          <Pie data={topViaticosRequesters} dataKey="totalAmount" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>
+                              {topViaticosRequesters.map((entry, index) => ( <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} /> ))}
+                          </Pie>
+                          <Legend />
+                      </PieChart>
+                  </ChartContainer>
+              </CardContent>
+            </Card>
+            <Card>
+                <CardHeader><CardTitle>Estado de Mantenimientos</CardTitle></CardHeader>
+                <CardContent className="h-[300px]">
+                  <ChartContainer config={chartConfig} className="w-full h-full">
+                    <PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.maintenanceStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>{chartData.maintenanceStatus.map((entry: any) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie><Legend /></PieChart>
+                  </ChartContainer>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader><CardTitle>Estado de Pedidos e-lab</CardTitle></CardHeader>
+                <CardContent className="h-[300px]">
+                  <ChartContainer config={chartConfig} className="w-full h-full">
+                    <PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} labelLine={false} label={renderCustomizedLabel}>{chartData.ordersStatus.map((entry: any) => (<Cell key={entry.name} fill={entry.fill} />))}</Pie><Legend /></PieChart>
+                  </ChartContainer>
+                </CardContent>
+            </Card>
+      </div>
+
     </div>
   );
 }
