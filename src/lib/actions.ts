@@ -189,7 +189,7 @@ export async function deletePlantaPersonal(id: string): Promise<{ success?: bool
 }
 
 // Encuesta Preguntas Actions
-export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string; success: boolean, error?: string; issues?: ZodIssue[] }> {
+export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string; success: boolean; error?: string; issues?: ZodIssue[] }> {
   const validation = EncuestaPreguntaSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
@@ -354,7 +354,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
     const actas = querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
-        id: doc.id,
+        id: doc.id || `fallback-${Math.random().toString(36).substr(2, 9)}`,
         ...data,
         fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : new Date(),
         fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
@@ -366,6 +366,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
     return [];
   }
 }
+
 
 export async function getActa(id: string): Promise<(ActaData & { id: string }) | null> {
   try {
@@ -2192,6 +2193,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
     
 
     
+
 
 
 
