@@ -260,33 +260,40 @@ export default function DashboardPage() {
                     <CardTitle>Top 5 Solicitantes de Viáticos</CardTitle>
                     <CardDescription>Usuarios con el mayor monto total solicitado en viáticos.</CardDescription>
                 </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Nombre del Trabajador</TableHead>
-                                <TableHead className="text-center"># Solicitudes</TableHead>
-                                <TableHead className="text-right">Monto Total</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {topViaticosRequesters.map((item) => (
-                                <TableRow key={item.name}>
-                                    <TableCell className="font-medium flex items-center gap-2">
-                                        <User className="h-4 w-4 text-muted-foreground"/>
-                                        {item.name}
-                                    </TableCell>
-                                    <TableCell className="text-center">{item.count}</TableCell>
-                                    <TableCell className="text-right font-semibold">{formatCurrency(item.totalAmount)}</TableCell>
-                                </TableRow>
-                            ))}
-                             {topViaticosRequesters.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={3} className="text-center text-muted-foreground h-24">No hay datos de viáticos para mostrar.</TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
+                <CardContent className="h-[350px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                            <ChartTooltip 
+                                content={({ active, payload }) => {
+                                    if (active && payload && payload.length) {
+                                        return (
+                                            <div className="p-2 bg-background/90 border rounded-lg shadow-lg">
+                                                <p className="font-bold">{payload[0].name}</p>
+                                                <p style={{ color: payload[0].payload.fill }}>{`Monto: ${formatCurrency(payload[0].value as number)}`}</p>
+                                                <p className="text-muted-foreground">{`Solicitudes: ${payload[0].payload.payload.count}`}</p>
+                                            </div>
+                                        );
+                                    }
+                                    return null;
+                                }}
+                            />
+                            <Pie
+                                data={topViaticosRequesters}
+                                dataKey="totalAmount"
+                                nameKey="name"
+                                cx="50%"
+                                cy="50%"
+                                outerRadius={120}
+                                labelLine={false}
+                                label={renderCustomizedLabel}
+                            >
+                                {topViaticosRequesters.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                ))}
+                            </Pie>
+                            <Legend />
+                        </PieChart>
+                    </ResponsiveContainer>
                 </CardContent>
             </Card>
         }
