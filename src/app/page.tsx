@@ -238,6 +238,14 @@ export default function DashboardPage() {
                 <Area type="monotone" dataKey="Mantenimiento" stroke="hsl(var(--chart-1))" fill="url(#colorMantenimiento)" />
                 <Area type="monotone" dataKey="Entrega/Retiro" stroke="hsl(var(--chart-2))" fill="url(#colorEntrega)" />
               </AreaChart>
+            ) : selectedView === 'orders' ? (
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
+                <Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={120} labelLine={false} label={renderCustomizedLabel}>
+                    {chartData.ordersStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}
+                </Pie>
+                <Legend />
+              </PieChart>
             ) : (
               <BarChart data={currentView.data} layout="vertical" margin={{ left: 50 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
