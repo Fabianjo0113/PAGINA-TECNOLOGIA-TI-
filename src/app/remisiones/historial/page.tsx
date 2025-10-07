@@ -62,7 +62,7 @@ export default async function RemisionesHistorialPage() {
               </TableHeader>
               <TableBody>
                 {remisiones.map((remision) => (
-                  <TableRow key={remision.id}>
+                  <TableRow key={remision.id || remision.consecutivo}>
                     <TableCell>{remision.consecutivo || 'N/A'}</TableCell>
                     <TableCell>
                       {remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud), "dd/MM/yyyy") : 'N/A'}
