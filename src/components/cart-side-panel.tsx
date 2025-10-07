@@ -55,12 +55,15 @@ export function CartSidePanel() {
                         <span>Total:</span>
                         <span>${totalPrice.toFixed(2)}</span>
                     </div>
+                    <Button asChild className="w-full mt-2" size="lg">
+                        <Link href="/checkout">Finalizar Compra</Link>
+                    </Button>
                 </>
             )}
-          <Button asChild className="w-full" size="lg">
+          <Button asChild variant="outline" className="w-full">
             <Link href="/cart">Ir al carrito ({cartCount})</Link>
           </Button>
-          <Button asChild variant="outline" className="w-full" onClick={closeCartSidePanel}>
+          <Button asChild variant="ghost" className="w-full" onClick={closeCartSidePanel}>
             <Link href="/elab">Seguir comprando</Link>
           </Button>
         </SheetFooter>
