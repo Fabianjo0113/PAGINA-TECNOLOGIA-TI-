@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -252,14 +253,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
         </Sidebar>
         <SidebarInset>
             <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-sidebar-accent px-6 text-sidebar-foreground">
-                <div className="flex items-center gap-6">
+                <div className="flex items-center gap-4">
                     <SidebarTrigger className="md:hidden" />
+                    <div className="hidden md:block">
+                        <Image src="https://i.ibb.co/WpzHbwty/LOGO-CON-FONDO.png" alt="Logo Mutualser" width={150} height={50} className="object-contain" />
+                    </div>
                 </div>
-                
-                <div className="hidden md:block">
-                   <Image src="https://i.ibb.co/WpzHbwty/LOGO-CON-FONDO.png" alt="Logo Mutualser" width={150} height={50} className="object-contain" />
-                </div>
-
 
                 <div className="flex items-center gap-4 flex-wrap justify-end">
                     <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-sidebar-foreground/80">
