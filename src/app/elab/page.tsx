@@ -63,11 +63,11 @@ function ElabStorePageContent() {
   }
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full">
       <ElabHeader />
 
-      <div className="bg-background">
-          <div className="container mx-auto px-4 -mt-8">
+      <div className="container mx-auto px-4 space-y-12">
+        <div className="bg-background">
             <Carousel
                 opts={{ loop: true }}
                 plugins={[Autoplay({ delay: 5000 })]}
@@ -86,10 +86,8 @@ function ElabStorePageContent() {
                     ))}
                 </CarouselContent>
             </Carousel>
-         </div>
-      </div>
+        </div>
       
-      <div className="container mx-auto px-4 space-y-12">
        <section>
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-2xl font-bold">Recomendados</h2>
@@ -134,7 +132,7 @@ function ElabStorePageContent() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

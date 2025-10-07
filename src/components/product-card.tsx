@@ -46,9 +46,9 @@ export function ProductCard({ product }: ProductCardProps) {
         </CardHeader>
         <CardContent className="p-3 flex-grow flex flex-col">
           <p className="text-xs text-muted-foreground uppercase">{product.category || 'General'}</p>
-          <CardTitle className="text-sm mt-1 group-hover:text-primary transition-colors leading-tight flex-grow">{product.name}</CardTitle>
+          <CardTitle className="text-xs mt-1 group-hover:text-primary transition-colors leading-tight flex-grow font-semibold">{product.name}</CardTitle>
           <div className="mt-2">
-            <p className="text-lg font-semibold text-foreground">{formatCurrency(product.price)}</p>
+            <p className="text-base font-semibold text-foreground">{formatCurrency(product.price)}</p>
              <Badge variant={product.stock > 0 ? "outline" : "destructive"} className="mt-1">
               {product.stock > 0 ? `Quedan ${product.stock}` : 'Agotado'}
             </Badge>
