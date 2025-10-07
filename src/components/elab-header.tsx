@@ -21,7 +21,7 @@ export function ElabHeader() {
   };
 
   return (
-    <div className="bg-gradient-to-r from-blue-700 to-green-400 pt-2 shadow-inner mb-8 -mx-4 sm:-mx-6 md:-mx-8 -mt-4 sm:-mt-6 md:-mt-8">
+    <div className="bg-gradient-to-r from-blue-700 to-green-400 pt-2 shadow-inner mb-8">
         <header className="container mx-auto px-4">
             <div className="flex items-center justify-between gap-4">
               <Link href="/elab">
