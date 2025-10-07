@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarInset, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarInset, SidebarMenuButton } from '@/components/ui/sidebar';
 import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2, Tv, BarChart, FileDiff, MessageSquare, ListPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -250,13 +250,18 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
               })}
             </SidebarMenu>
             </SidebarContent>
+             <SidebarFooter className="p-4 border-t border-sidebar-border">
+                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={150} height={40} className="object-contain mx-auto" />
+            </SidebarFooter>
         </Sidebar>
         <SidebarInset>
             <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-sidebar-accent px-6 text-sidebar-foreground">
                 <div className="flex items-center gap-4">
                     <SidebarTrigger className="md:hidden" />
                     <div className="hidden md:block">
-                        <Image src="https://i.ibb.co/WpzHbwty/LOGO-CON-FONDO.png" alt="Logo Mutualser" width={150} height={50} className="object-contain" />
+                        <Link href="/">
+                          <Image src="https://i.ibb.co/WpzHbwty/LOGO-CON-FONDO.png" alt="Logo Mutualser" width={150} height={50} className="object-contain" />
+                        </Link>
                     </div>
                 </div>
 
