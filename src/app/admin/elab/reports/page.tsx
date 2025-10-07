@@ -7,7 +7,7 @@ import type { OrderData, ProductData } from '@/lib/schema';
 import ElabReportsLoading from './loading';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { DollarSign, ShoppingCart, Package, ListChecks, Users, TrendingUp } from 'lucide-react';
-import { format, subDays, startOfMonth, endOfMonth, startOfYesterday, startOfToday } from 'date-fns';
+import { format, subDays, startOfMonth, endOfMonth, startOfYesterday, startOfToday, addDays } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AreaChartReport } from '@/components/charts/area-chart';
 import { PieChartReport } from '@/components/charts/pie-chart';
