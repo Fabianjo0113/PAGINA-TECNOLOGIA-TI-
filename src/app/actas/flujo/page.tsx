@@ -6,7 +6,7 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Download, Loader2, FileWord } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, FileText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import jsPDF from 'jspdf';
 import { Packer, Document, Paragraph, TextRun, ImageRun } from 'docx';
@@ -272,7 +272,7 @@ export default function ActaFlowchartPage() {
                 {isExporting && exportType === 'pdf' ? 'Exportando...' : 'Exportar a PDF'}
               </Button>
                <Button onClick={handleExportToDocx} variant="outline" disabled={isExporting}>
-                {isExporting && exportType === 'docx' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileWord className="mr-2 h-4 w-4" />}
+                {isExporting && exportType === 'docx' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
                 {isExporting && exportType === 'docx' ? 'Exportando...' : 'Exportar a Word'}
               </Button>
             </div>
