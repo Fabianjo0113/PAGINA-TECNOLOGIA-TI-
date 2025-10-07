@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from 'next/link';
@@ -15,14 +14,13 @@ export function ElabHeader() {
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (searchTerm.trim()) {
-      // Redirect to the main shop page with a search query
       router.push(`/elab?search=${encodeURIComponent(searchTerm.trim())}`);
     }
   };
 
   return (
-    <div className="bg-gradient-to-r from-blue-700 to-green-400 pt-2 shadow-inner mb-8">
-        <header className="container mx-auto px-4">
+    <header className="bg-gradient-to-r from-blue-700 to-green-400 pt-2 shadow-inner -mx-4 -mt-8 sm:-mx-6 sm:-mt-8 md:-mx-8 mb-8">
+        <div className="container mx-auto px-4">
             <div className="flex items-center justify-between gap-4">
               <Link href="/elab">
                   <Image src="https://i.ibb.co/WpzHbwty/LOGO-CON-FONDO.png" alt="e-lab logo" width={120} height={40} className="object-contain" data-ai-hint="logo company" />
@@ -53,7 +51,7 @@ export function ElabHeader() {
                   <Link href="/perfil" className="hover:text-white">Mi Perfil</Link>
               </div>
             </nav>
-        </header>
-    </div>
+        </div>
+    </header>
   );
 }
