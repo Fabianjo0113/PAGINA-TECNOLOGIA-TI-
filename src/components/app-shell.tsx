@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -259,7 +257,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 </div>
                 
                 <div className="hidden md:block">
-                   
+                   <Image src="https://i.ibb.co/WpzHbwty/LOGO-CON-FONDO.png" alt="Logo Mutualser" width={150} height={50} className="object-contain" />
                 </div>
 
 
