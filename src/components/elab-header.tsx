@@ -21,9 +21,9 @@ export function ElabHeader() {
   };
 
   return (
-    <div className="bg-gradient-to-r from-blue-700 to-green-400 pt-2 shadow-inner mb-8">
-        <header>
-            <div className="container mx-auto px-4 flex items-center justify-between gap-4">
+    <div className="bg-gradient-to-r from-blue-700 to-green-400 pt-2 shadow-inner mb-8 -mx-4 sm:-mx-6 md:-mx-8 -mt-4 sm:-mt-6 md:-mt-8">
+        <header className="container mx-auto px-4">
+            <div className="flex items-center justify-between gap-4">
               <Link href="/elab">
                   <Image src="https://i.ibb.co/WpzHbwty/LOGO-CON-FONDO.png" alt="e-lab logo" width={120} height={40} className="object-contain" data-ai-hint="logo company" />
               </Link>
@@ -44,7 +44,7 @@ export function ElabHeader() {
                   </div>
                </div>
             </div>
-            <nav className="container mx-auto px-4 mt-2 flex items-center justify-between text-xs text-gray-200">
+            <nav className="mt-2 flex items-center justify-between text-xs text-gray-200">
               <div className="flex items-center gap-4">
                   <Link href="/elab" className="hover:text-white">Categorías</Link>
                   <Link href="/admin/elab/orders" className="hover:text-white">Mis Pedidos</Link>

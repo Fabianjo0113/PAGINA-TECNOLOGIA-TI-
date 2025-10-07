@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -63,81 +62,79 @@ function ElabStorePageContent() {
   }
 
   return (
-    <>
+    <div className="w-full space-y-12">
       <ElabHeader />
-      <div className="container mx-auto px-4 space-y-12">
-        <Carousel
-            opts={{ loop: true }}
-            plugins={[Autoplay({ delay: 5000 })]}
-          >
-            <CarouselContent>
-                {promoImages.map((img, index) => (
-                    <CarouselItem key={index}>
-                        <div className="aspect-[16/5] relative w-full overflow-hidden rounded-lg">
-                            <img
-                                src={img.src}
-                                alt={img.alt}
-                                className="object-cover w-full h-full"
-                            />
-                        </div>
-                    </CarouselItem>
-                ))}
-            </CarouselContent>
+      <Carousel
+          opts={{ loop: true }}
+          plugins={[Autoplay({ delay: 5000 })]}
+        >
+          <CarouselContent>
+              {promoImages.map((img, index) => (
+                  <CarouselItem key={index}>
+                      <div className="aspect-[16/5] relative w-full overflow-hidden rounded-lg">
+                          <img
+                              src={img.src}
+                              alt={img.alt}
+                              className="object-cover w-full h-full"
+                          />
+                      </div>
+                  </CarouselItem>
+              ))}
+          </CarouselContent>
+      </Carousel>
+    
+     <section>
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-2xl font-bold">Recomendados</h2>
+          <Button variant="link" asChild>
+              <Link href="#">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
+          </Button>
+        </div>
+        <Carousel opts={{ align: "start" }} className="w-full">
+          <CarouselContent className="-ml-4">
+              {recommendedProducts.map((product, index) => (
+                  <CarouselItem key={index} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
+                      <ProductCard product={product} />
+                  </CarouselItem>
+              ))}
+          </CarouselContent>
+          <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2" />
+          <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2" />
         </Carousel>
-      
-       <section>
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-2xl font-bold">Recomendados</h2>
-            <Button variant="link" asChild>
-                <Link href="#">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
-            </Button>
-          </div>
-          <Carousel opts={{ align: "start" }} className="w-full">
-            <CarouselContent className="-ml-4">
-                {recommendedProducts.map((product, index) => (
-                    <CarouselItem key={index} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
-                        <ProductCard product={product} />
-                    </CarouselItem>
-                ))}
-            </CarouselContent>
-            <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2" />
-            <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2" />
-          </Carousel>
-      </section>
+    </section>
 
-      <section>
-          <h2 className="text-2xl font-bold mb-4">Categorías</h2>
-          <div className="mb-6 flex flex-wrap justify-center gap-2">
-            {categories.map(category => (
-                <Button
-                    key={category}
-                    variant={selectedCategory === category || (selectedCategory === null && category === 'Todos') ? "default" : "outline"}
-                    onClick={() => setSelectedCategory(category)}
-                    className="rounded-full"
-                >
-                    {category}
-                </Button>
+    <section>
+        <h2 className="text-2xl font-bold mb-4">Categorías</h2>
+        <div className="mb-6 flex flex-wrap justify-center gap-2">
+          {categories.map(category => (
+              <Button
+                  key={category}
+                  variant={selectedCategory === category || (selectedCategory === null && category === 'Todos') ? "default" : "outline"}
+                  onClick={() => setSelectedCategory(category)}
+                  className="rounded-full"
+              >
+                  {category}
+              </Button>
+          ))}
+        </div>
+
+        {filteredProducts.length === 0 ? (
+          <div className="text-center py-24 border-2 border-dashed rounded-lg">
+             <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground" />
+            <h3 className="mt-4 text-sm font-semibold text-foreground">No hay productos que coincidan</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {searchTerm ? 'Intenta con otra búsqueda o cambia la categoría.' : 'Vuelve a consultar más tarde o añade nuevos productos desde el panel de administración.'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            {filteredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
-
-          {filteredProducts.length === 0 ? (
-            <div className="text-center py-24 border-2 border-dashed rounded-lg">
-               <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-4 text-sm font-semibold text-foreground">No hay productos que coincidan</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {searchTerm ? 'Intenta con otra búsqueda o cambia la categoría.' : 'Vuelve a consultar más tarde o añade nuevos productos desde el panel de administración.'}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-          )}
-      </section>
-      </div>
-    </>
+        )}
+    </section>
+    </div>
   );
 }
 
