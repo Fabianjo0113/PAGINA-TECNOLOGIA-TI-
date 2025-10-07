@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from '@/components/ui/badge';
+import { formatCurrency } from '@/lib/utils';
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
@@ -235,7 +236,7 @@ export default function AdminProductsPage() {
                           {product.condition}
                         </Badge>
                       </TableCell>
-                      <TableCell>${product.price.toFixed(2)}</TableCell>
+                      <TableCell>{formatCurrency(product.price)}</TableCell>
                       <TableCell>{product.stock}</TableCell>
                       <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
@@ -277,5 +278,3 @@ export default function AdminProductsPage() {
     </>
   );
 }
-
-    

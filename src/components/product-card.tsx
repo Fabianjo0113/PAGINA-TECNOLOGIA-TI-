@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Button } from './ui/button';
 import { ShoppingCart, Tag } from 'lucide-react';
 import { useCart } from '@/context/cart-context';
+import { formatCurrency } from '@/lib/utils';
 
 interface ProductCardProps {
   product: ProductData & { id: string };
@@ -47,7 +48,7 @@ export function ProductCard({ product }: ProductCardProps) {
           <p className="text-xs text-muted-foreground uppercase">{product.category || 'General'}</p>
           <CardTitle className="text-sm mt-1 group-hover:text-primary transition-colors leading-tight flex-grow">{product.name}</CardTitle>
           <div className="mt-2">
-            <p className="text-lg font-semibold text-foreground">${product.price.toFixed(2)}</p>
+            <p className="text-lg font-semibold text-foreground">{formatCurrency(product.price)}</p>
              <Badge variant={product.stock > 0 ? "outline" : "destructive"} className="mt-1">
               {product.stock > 0 ? `Quedan ${product.stock}` : 'Agotado'}
             </Badge>

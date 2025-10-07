@@ -1,4 +1,5 @@
 
+
 import { getOrder } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -13,6 +14,7 @@ import type { OrderData } from '@/lib/schema';
 import { AlertTriangle, Mail, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { formatCurrency } from '@/lib/utils';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -112,11 +114,11 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                     <div className="flex-1">
                       <h3 className="font-medium">{item.name}</h3>
                       <p className="text-sm text-muted-foreground">
-                        {item.quantity} x ${item.price.toFixed(2)}
+                        {item.quantity} x {formatCurrency(item.price)}
                       </p>
                     </div>
                     <p className="font-semibold">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      {formatCurrency(item.price * item.quantity)}
                     </p>
                   </li>
                 ))}
@@ -125,7 +127,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>${order.totalPrice.toFixed(2)}</span>
+                  <span>{formatCurrency(order.totalPrice)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Envío</span>
@@ -134,7 +136,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
                 <Separator />
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span>${order.totalPrice.toFixed(2)}</span>
+                  <span>{formatCurrency(order.totalPrice)}</span>
                 </div>
               </div>
             </CardContent>

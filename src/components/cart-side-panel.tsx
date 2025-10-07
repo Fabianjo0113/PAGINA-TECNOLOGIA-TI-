@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useCart } from '@/context/cart-context';
@@ -9,6 +10,7 @@ import { CheckCircle, ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
+import { formatCurrency } from '@/lib/utils';
 
 export function CartSidePanel() {
   const { isCartSidePanelOpen, closeCartSidePanel, cartItems, totalPrice, cartCount } = useCart();
@@ -35,7 +37,7 @@ export function CartSidePanel() {
                                     <p className="text-sm font-semibold line-clamp-2">{item.name}</p>
                                     <p className="text-xs text-muted-foreground">{item.quantity} {item.quantity > 1 ? 'unidades' : 'unidad'}</p>
                                 </div>
-                                <p className="text-sm font-semibold">${(item.price * item.quantity).toFixed(2)}</p>
+                                <p className="text-sm font-semibold">{formatCurrency(item.price * item.quantity)}</p>
                             </div>
                         ))}
                     </div>
@@ -53,7 +55,7 @@ export function CartSidePanel() {
                     <Separator className="my-2"/>
                     <div className="flex justify-between font-bold text-lg">
                         <span>Total:</span>
-                        <span>${totalPrice.toFixed(2)}</span>
+                        <span>{formatCurrency(totalPrice)}</span>
                     </div>
                     <Button asChild className="w-full mt-2" size="lg">
                         <Link href="/checkout">Finalizar Compra</Link>

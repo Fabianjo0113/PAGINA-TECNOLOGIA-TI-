@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -16,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { formatCurrency } from '@/lib/utils';
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string | number, icon: React.ElementType, description: string }) => (
     <Card>
@@ -140,7 +142,7 @@ export default function ElabReportsPage() {
             </header>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <StatCard title="Ingresos Totales" value={`$${stats.totalRevenue.toLocaleString('es-CO')}`} icon={DollarSign} description="Ingresos de pedidos no cancelados" />
+                <StatCard title="Ingresos Totales" value={formatCurrency(stats.totalRevenue)} icon={DollarSign} description="Ingresos de pedidos no cancelados" />
                 <StatCard title="Pedidos Totales" value={stats.totalOrders} icon={ShoppingCart} description="Incluye todos los estados" />
                 <StatCard title="Productos Vendidos" value={stats.totalProductsSold} icon={Package} description="Unidades totales vendidas" />
                 <StatCard title="Pedidos Pendientes" value={stats.pendingOrders} icon={ListChecks} description="Pedidos esperando procesamiento" />
@@ -200,7 +202,7 @@ export default function ElabReportsPage() {
                                         <TableCell>{format(new Date(order.createdAt!), 'dd MMM, yyyy', {locale: es})}</TableCell>
                                         <TableCell>{order.userEmail}</TableCell>
                                         <TableCell><Badge variant="outline" className={statusColors[order.status]}>{statusTranslations[order.status]}</Badge></TableCell>
-                                        <TableCell className="text-right font-medium">${order.totalPrice.toLocaleString('es-CO')}</TableCell>
+                                        <TableCell className="text-right font-medium">{formatCurrency(order.totalPrice)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

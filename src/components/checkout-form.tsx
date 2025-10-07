@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm } from 'react-hook-form';
@@ -15,6 +16,7 @@ import { saveOrder, getUserProfile } from '@/lib/actions';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
 
 export function CheckoutForm() {
   const { toast } = useToast();
@@ -155,7 +157,7 @@ export function CheckoutForm() {
         </Card>
 
         <Button type="submit" className="w-full" size="lg" disabled={isLoading || cartItems.length === 0}>
-          {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Procesando...</> : `Confirmar Pedido por $${totalPrice.toFixed(2)}`}
+          {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Procesando...</> : `Confirmar Pedido por ${formatCurrency(totalPrice)}`}
         </Button>
       </form>
     </Form>

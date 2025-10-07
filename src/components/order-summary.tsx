@@ -1,10 +1,12 @@
 
+
 "use client";
 
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CartItem } from '@/context/cart-context';
+import { formatCurrency } from '@/lib/utils';
 
 interface OrderSummaryProps {
   items: CartItem[];
@@ -34,10 +36,10 @@ export function OrderSummary({ items, total }: OrderSummaryProps) {
               </div>
               <div className="flex-1">
                 <h3 className="font-medium text-sm">{item.name}</h3>
-                <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                <p className="text-sm text-muted-foreground">{formatCurrency(item.price)}</p>
               </div>
               <p className="font-semibold text-sm">
-                ${(item.price * item.quantity).toFixed(2)}
+                {formatCurrency(item.price * item.quantity)}
               </p>
             </li>
           ))}
@@ -46,7 +48,7 @@ export function OrderSummary({ items, total }: OrderSummaryProps) {
         <div className="space-y-2 text-sm">
             <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>${total.toFixed(2)}</span>
+                <span>{formatCurrency(total)}</span>
             </div>
             <div className="flex justify-between">
                 <span>Envío</span>
@@ -55,7 +57,7 @@ export function OrderSummary({ items, total }: OrderSummaryProps) {
             <Separator />
             <div className="flex justify-between font-bold text-base">
                 <span>Total</span>
-                <span>${total.toFixed(2)}</span>
+                <span>{formatCurrency(total)}</span>
             </div>
         </div>
       </CardContent>

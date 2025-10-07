@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from 'next/image';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Trash2, ShoppingBag, Plus, Minus } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice } = useCart();
@@ -45,7 +47,7 @@ export default function CartPage() {
                       <div className="flex-1">
                         <h3 className="font-semibold">{item.name}</h3>
                         <p className="text-sm text-muted-foreground">{item.category}</p>
-                        <p className="text-sm font-medium">${item.price.toFixed(2)}</p>
+                        <p className="text-sm font-medium">{formatCurrency(item.price)}</p>
                       </div>
                       <div className="flex items-center gap-4">
                          <div className="flex items-center border rounded-md">
@@ -58,7 +60,7 @@ export default function CartPage() {
                           </Button>
                         </div>
                         <p className="font-semibold w-20 text-right">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          {formatCurrency(item.price * item.quantity)}
                         </p>
                         <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => removeFromCart(item.id!)}>
                           <Trash2 className="h-4 w-4" />
@@ -85,7 +87,7 @@ export default function CartPage() {
               <CardContent className="space-y-4">
                 <div className="flex justify-between">
                   <span>Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span>
-                  <span>${totalPrice.toFixed(2)}</span>
+                  <span>{formatCurrency(totalPrice)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Envío</span>
@@ -94,7 +96,7 @@ export default function CartPage() {
                 <Separator />
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span>${totalPrice.toFixed(2)}</span>
+                  <span>{formatCurrency(totalPrice)}</span>
                 </div>
               </CardContent>
               <CardFooter>

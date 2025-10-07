@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { getOrders } from '@/lib/actions';
@@ -16,6 +17,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/lib/actions';
+import { formatCurrency } from '@/lib/utils';
 
 const statusColors: { [key: string]: string } = {
   pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -110,7 +112,7 @@ export default function AdminOrdersPage() {
                             {order.createdAt ? format(new Date(order.createdAt), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}
                         </TableCell>
                         {isAdmin && <TableCell>{order.userEmail}</TableCell>}
-                        <TableCell>${order.totalPrice.toFixed(2)}</TableCell>
+                        <TableCell>{formatCurrency(order.totalPrice)}</TableCell>
                         <TableCell>
                             <Badge variant="outline" className={cn(statusColors[order.status] || 'bg-gray-100 text-gray-800 border-gray-200')}>
                                 {statusTranslations[order.status]}

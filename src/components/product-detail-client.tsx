@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Badge } from './ui/badge';
+import { formatCurrency } from '@/lib/utils';
 
 
 interface ProductDetailClientProps {
@@ -129,7 +130,7 @@ export function ProductDetailClient({ product, categoryPath }: ProductDetailClie
                 </div>
                 
                 <div>
-                  <p className="text-4xl font-light text-foreground">${product.price.toFixed(2)}</p>
+                  <p className="text-4xl font-light text-foreground">{formatCurrency(product.price)}</p>
                   <Badge variant={product.condition === 'Nuevo' ? 'default' : 'secondary'} className="mt-2">
                     <Tag className="mr-1 h-3 w-3"/>
                     {product.condition}
