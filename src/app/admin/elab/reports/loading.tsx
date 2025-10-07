@@ -1,12 +1,16 @@
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default function ElabReportsLoading() {
   return (
     <div className="w-full space-y-6 animate-pulse">
-      <header className="space-y-1">
-        <Skeleton className="h-9 w-1/3" />
-        <Skeleton className="h-4 w-2/3" />
+      <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+        <div className="space-y-1">
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-4 w-80" />
+        </div>
+        <Skeleton className="h-10 w-full sm:w-64" />
       </header>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -24,40 +28,44 @@ export default function ElabReportsLoading() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <Card className="lg:col-span-3">
+      <Card>
           <CardHeader>
             <Skeleton className="h-7 w-1/2" />
           </CardHeader>
           <CardContent>
             <Skeleton className="h-[300px] w-full" />
           </CardContent>
+      </Card>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-7 w-1/3" />
+            </CardHeader>
+            <CardContent>
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex justify-between py-2 border-b">
+                    <Skeleton className="h-5 w-1/3" />
+                    <Skeleton className="h-5 w-1/4" />
+                    <Skeleton className="h-5 w-1/6" />
+                </div>
+              ))}
+            </CardContent>
         </Card>
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <Skeleton className="h-7 w-2/3" />
-          </CardHeader>
-          <CardContent>
-            <Skeleton className="h-[300px] w-full" />
-          </CardContent>
+         <Card>
+            <CardHeader>
+                <Skeleton className="h-7 w-1/3" />
+            </CardHeader>
+            <CardContent>
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex justify-between py-2 border-b">
+                    <Skeleton className="h-5 w-1/2" />
+                    <Skeleton className="h-5 w-1/4" />
+                </div>
+              ))}
+            </CardContent>
         </Card>
       </div>
-      
-       <Card>
-        <CardHeader>
-            <Skeleton className="h-7 w-1/3" />
-        </CardHeader>
-        <CardContent>
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="flex justify-between py-2 border-b">
-                <Skeleton className="h-5 w-1/4" />
-                <Skeleton className="h-5 w-1/4" />
-                <Skeleton className="h-5 w-1/4" />
-                <Skeleton className="h-5 w-1/6" />
-            </div>
-           ))}
-        </CardContent>
-      </Card>
     </div>
   );
 }
