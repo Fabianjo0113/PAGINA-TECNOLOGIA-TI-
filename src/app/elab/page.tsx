@@ -63,9 +63,8 @@ function ElabStorePageContent() {
   }
 
   return (
-    <div className="w-full">
+    <>
       <ElabHeader />
-
       <div className="container mx-auto px-4 space-y-12">
         <Carousel
             opts={{ loop: true }}
@@ -138,7 +137,7 @@ function ElabStorePageContent() {
           )}
       </section>
       </div>
-    </div>
+    </>
   );
 }
 
