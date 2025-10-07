@@ -242,6 +242,7 @@ export const ProductSchema = z.object({
   price: z.coerce.number().positive({ message: "El precio debe ser un número positivo." }),
   stock: z.coerce.number().int().min(0, { message: "El stock no puede ser negativo." }),
   category: z.string().optional().default(''),
+  condition: z.enum(['Nuevo', 'Reacondicionado']).default('Nuevo'),
   imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." })).optional().default([]),
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
@@ -541,6 +542,7 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
 
 

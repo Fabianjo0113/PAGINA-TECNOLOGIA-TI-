@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState } from 'react';
@@ -8,11 +9,12 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { ShoppingCart, Check, Heart, ShieldCheck, ChevronLeft, ChevronRight, Store, Reply, ChevronRightIcon } from 'lucide-react';
+import { ShoppingCart, Check, Heart, ShieldCheck, ChevronLeft, ChevronRight, Store, Reply, ChevronRightIcon, Tag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Badge } from './ui/badge';
 
 
 interface ProductDetailClientProps {
@@ -126,7 +128,13 @@ export function ProductDetailClient({ product, categoryPath }: ProductDetailClie
                   <h1 className="text-2xl font-semibold mt-1">{product.name}</h1>
                 </div>
                 
-                <div><p className="text-4xl font-light text-foreground">${product.price.toFixed(2)}</p></div>
+                <div>
+                  <p className="text-4xl font-light text-foreground">${product.price.toFixed(2)}</p>
+                  <Badge variant={product.condition === 'Nuevo' ? 'default' : 'secondary'} className="mt-2">
+                    <Tag className="mr-1 h-3 w-3"/>
+                    {product.condition}
+                  </Badge>
+                </div>
 
                 <div className="space-y-3">
                    <p className="font-semibold"><Check className="inline-block h-4 w-4 text-green-500 mr-1"/> Stock disponible</p>

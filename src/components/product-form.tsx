@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useForm, useFieldArray } from 'react-hook-form';
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Save, PlusCircle, Trash2 } from 'lucide-react';
 import Image from 'next/image';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface ProductFormProps {
   initialData?: Partial<ProductData>;
@@ -28,6 +30,7 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
       price: 0,
       stock: 0,
       category: '',
+      condition: 'Nuevo',
       imageUrls: [],
       ...initialData,
     },
@@ -105,17 +108,40 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
                   )}
                 />
             </div>
-             <FormField
-                control={form.control}
-                name="category"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Categoría</FormLabel>
-                    <FormControl><Input placeholder="Ej: Componentes, Periféricos, Almacenamiento" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Categoría</FormLabel>
+                        <FormControl><Input placeholder="Ej: Componentes, Periféricos" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                />
+                <FormField
+                  control={form.control}
+                  name="condition"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Condición del Producto</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecciona una condición" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Nuevo">Nuevo</SelectItem>
+                          <SelectItem value="Reacondicionado">Reacondicionado</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+             </div>
             
             <div>
               <FormLabel>URLs de Imágenes</FormLabel>

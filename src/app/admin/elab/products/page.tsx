@@ -1,11 +1,12 @@
 
+
 "use client";
 
 import { getProducts } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download, Tag } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { DeleteProductButton } from '@/components/delete-product-button';
@@ -22,6 +23,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { Badge } from '@/components/ui/badge';
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
@@ -45,7 +47,7 @@ export default function AdminProductsPage() {
   }, []);
 
   const handleExport = () => {
-    const headers = ["name", "description", "price", "stock", "category", "imageUrls"];
+    const headers = ["name", "description", "price", "stock", "category", "condition", "imageUrls"];
     const csvRows = products.map(product => {
       return headers.map(header => {
         let value = (product as any)[header];
@@ -100,6 +102,7 @@ export default function AdminProductsPage() {
             price: parseFloat(row.price) || 0,
             stock: parseInt(row.stock, 10) || 0,
             category: row.category || '',
+            condition: row.condition === 'Reacondicionado' ? 'Reacondicionado' : 'Nuevo',
             imageUrls: row.imageUrls ? row.imageUrls.split(';').map((url: string) => url.trim()) : [],
           }));
           
@@ -206,6 +209,7 @@ export default function AdminProductsPage() {
                       <TableHead>Imagen</TableHead>
                       <TableHead>Nombre</TableHead>
                       <TableHead>Categoría</TableHead>
+                      <TableHead>Condición</TableHead>
                       <TableHead>Precio</TableHead>
                       <TableHead>Stock</TableHead>
                       <TableHead className="text-right">Acciones</TableHead>
@@ -225,12 +229,18 @@ export default function AdminProductsPage() {
                       </TableCell>
                       <TableCell className="font-medium">{product.name}</TableCell>
                       <TableCell>{product.category || 'N/A'}</TableCell>
+                       <TableCell>
+                        <Badge variant={product.condition === 'Nuevo' ? 'secondary' : 'outline'}>
+                          <Tag className="mr-1 h-3 w-3" />
+                          {product.condition}
+                        </Badge>
+                      </TableCell>
                       <TableCell>${product.price.toFixed(2)}</TableCell>
                       <TableCell>{product.stock}</TableCell>
                       <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
                           <Button variant="outline" size="sm" asChild>
-                              <Link href={`/elab`}>
+                              <Link href={`/elab/${product.id}`}>
                                   <Eye className="mr-2 h-4 w-4" /> Ver
                               </Link>
                           </Button>

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Image from 'next/image';
@@ -7,7 +8,7 @@ import type { ProductData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from './ui/button';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Tag } from 'lucide-react';
 import { useCart } from '@/context/cart-context';
 
 interface ProductCardProps {
@@ -36,6 +37,10 @@ export function ProductCard({ product }: ProductCardProps) {
               data-ai-hint="product image"
               onError={(e) => { e.currentTarget.src = 'https://placehold.co/600x400.png'; }}
             />
+             <Badge variant={product.condition === 'Nuevo' ? 'default' : 'secondary'} className="absolute top-2 left-2">
+                <Tag className="mr-1 h-3 w-3"/>
+                {product.condition}
+            </Badge>
           </div>
         </CardHeader>
         <CardContent className="p-3 flex-grow flex flex-col">
