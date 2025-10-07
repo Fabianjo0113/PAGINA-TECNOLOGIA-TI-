@@ -58,6 +58,7 @@ export const navConfig = [
             { href: '/elab', label: 'Tienda Virtual', icon: Store },
             { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
             { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List },
+            { href: '/admin/elab/reports', label: 'Informes de Ventas', icon: BarChart },
         ]
     },
     {
