@@ -16,7 +16,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData } from '@/lib/viaticos-data';
+import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -467,7 +467,16 @@ const handleCalculateTotals = useCallback(() => {
                             )} />
                             <FormField control={control} name="cargoSuperior" render={({ field }) => (<FormItem><FormLabel>Cargo del Superior</FormLabel><FormControl><Input {...field} readOnly className="bg-muted"/></FormControl><FormMessage /></FormItem>)} />
                        </div>
-                        <FormField control={control} name="descripcion" render={({ field }) => (<FormItem><FormLabel>Descripción de la Actividad</FormLabel><FormControl><Textarea {...field} rows={3} disabled={readOnly} /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={control} name="descripcion" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Descripción de la Actividad</FormLabel>
+                             <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar una descripción..." /></SelectTrigger></FormControl>
+                                <SelectContent><ScrollArea className="h-[200px]">{viaticoDescriptionOptions.map(option => (<SelectItem key={option.label} value={option.value}>{option.label}</SelectItem>))}</ScrollArea></SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
                     </CardContent>
                 </Card>
 
