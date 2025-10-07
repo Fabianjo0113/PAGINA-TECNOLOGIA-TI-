@@ -67,26 +67,24 @@ function ElabStorePageContent() {
       <ElabHeader />
 
       <div className="container mx-auto px-4 space-y-12">
-        <div className="bg-background">
-            <Carousel
-                opts={{ loop: true }}
-                plugins={[Autoplay({ delay: 5000 })]}
-             >
-                <CarouselContent>
-                    {promoImages.map((img, index) => (
-                        <CarouselItem key={index}>
-                            <div className="aspect-[16/5] relative w-full overflow-hidden rounded-lg">
-                                <img
-                                    src={img.src}
-                                    alt={img.alt}
-                                    className="object-cover w-full h-full"
-                                />
-                            </div>
-                        </CarouselItem>
-                    ))}
-                </CarouselContent>
-            </Carousel>
-        </div>
+        <Carousel
+            opts={{ loop: true }}
+            plugins={[Autoplay({ delay: 5000 })]}
+          >
+            <CarouselContent>
+                {promoImages.map((img, index) => (
+                    <CarouselItem key={index}>
+                        <div className="aspect-[16/5] relative w-full overflow-hidden rounded-lg">
+                            <img
+                                src={img.src}
+                                alt={img.alt}
+                                className="object-cover w-full h-full"
+                            />
+                        </div>
+                    </CarouselItem>
+                ))}
+            </CarouselContent>
+        </Carousel>
       
        <section>
           <div className="flex justify-between items-center mb-4">
