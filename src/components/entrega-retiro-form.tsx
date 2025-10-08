@@ -199,17 +199,17 @@ export function EntregaRetiroForm({ initialData, readOnly = false, onSubmit, isL
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <SignatureField
                     label="Entregado por:"
-                    nameField={{...form.register('entregadoPorNombre'), control: form.control}}
-                    signatureField={form.control.getFieldState('entregadoPorFirma')}
-                    setSignatureValue={(value) => form.setValue('entregadoPorFirma', value)}
+                    nameFieldName="entregadoPorNombre"
+                    ccFieldName="entregadoPorFirma"
+                    signatureFieldName="entregadoPorFirma"
                     isReadOnly={readOnly}
                     initialSignature={initialData?.entregadoPorFirma}
                 />
                 <SignatureField
                     label="Recibido a conformidad por:"
-                    nameField={{...form.register('recibidoPorNombre'), control: form.control}}
-                    signatureField={form.control.getFieldState('recibidoPorFirma')}
-                    setSignatureValue={(value) => form.setValue('recibidoPorFirma', value)}
+                    nameFieldName="recibidoPorNombre"
+                    ccFieldName="recibidoPorFirma"
+                    signatureFieldName="recibidoPorFirma"
                     isReadOnly={readOnly}
                     initialSignature={initialData?.recibidoPorFirma}
                 />
