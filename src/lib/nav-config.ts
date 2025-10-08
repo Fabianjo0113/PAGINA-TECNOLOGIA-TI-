@@ -104,6 +104,11 @@ export const navConfig = [
         href: '/presentacion',
     },
     {
+        label: 'Documentación',
+        icon: BookOpen,
+        href: '/documentacion',
+    },
+    {
         label: 'Administración',
         icon: Settings,
         subItems: [

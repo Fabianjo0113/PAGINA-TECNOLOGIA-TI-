@@ -5,7 +5,7 @@
     "excludePattern": "(node_modules|docs)"
   },
   "opts": {
-    "destination": "./out/docs",
+    "destination": "./public/docs/",
     "recurse": true,
     "readme": "./README.md"
   },
