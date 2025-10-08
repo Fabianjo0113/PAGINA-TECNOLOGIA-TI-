@@ -13,16 +13,14 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
 import { useForm, FormProvider } from 'react-hook-form';
@@ -65,14 +63,14 @@ export default function GestionRemisionesPage() {
         recibeFirma: '',
       }
     });
-    
-    // This effect ensures that when the dialog is closed, the selected remision is cleared.
-    // This was the root cause of the bug.
+
     useEffect(() => {
         if (!isConfirmDialogOpen) {
             setSelectedRemision(null);
+            form.reset();
         }
-    }, [isConfirmDialogOpen]);
+    }, [isConfirmDialogOpen, form]);
+    
 
     const fetchRemisiones = async () => {
         setLoading(true);
@@ -87,7 +85,6 @@ export default function GestionRemisionesPage() {
     }, []);
 
     const handleOpenConfirmDialog = (remision: RemisionData & { id: string }) => {
-        form.reset();
         setSelectedRemision(remision);
         setIsConfirmDialogOpen(true);
     };
