@@ -699,22 +699,14 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
 
 export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
   try {
-    const q = query(collection(db, 'remisiones'), where('estado', '==', 'Pendiente'), orderBy('fechaCreacion', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
-      } as RemisionData & { id: string };
-    });
+    const allRemisiones = await getRemisiones();
+    return allRemisiones.filter(r => r.estado === 'Pendiente');
   } catch (error) {
     console.error("Error fetching pending remisiones: ", error);
     return [];
   }
 }
+
 
 export async function getPendingRemisionesCount(): Promise<number> {
   try {
@@ -2158,3 +2150,4 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
   }
 }
     
+
