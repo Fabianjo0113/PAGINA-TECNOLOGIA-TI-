@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState, useRef } from 'react';
@@ -10,8 +11,6 @@ import { cn } from '@/lib/utils';
 import { Wrench, Package, Loader2, User, Clock, Truck, MapPin, Check, Upload, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import Link from 'next/link';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +21,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { RemisionStatusActions } from '@/components/remision-status-actions';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from "@/hooks/use-toast";
@@ -210,7 +208,7 @@ export default function GestionRemisionesPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
+            <AlertDialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
@@ -289,7 +287,7 @@ export default function GestionRemisionesPage() {
                   </form>
                 </Form>
               </AlertDialogContent>
-            </Dialog>
+            </AlertDialog>
 
         </div>
     );
