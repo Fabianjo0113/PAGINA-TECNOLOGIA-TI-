@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { getPendingRemisiones, updateRemision } from '@/lib/actions';
+import { getRemisiones, updateRemision } from '@/lib/actions';
 import type { RemisionData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Image from 'next/image';
+import { Textarea } from '@/components/ui/textarea';
 
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
@@ -73,8 +74,9 @@ export default function GestionRemisionesPage() {
 
     const fetchRemisiones = async () => {
         setLoading(true);
-        const data = await getPendingRemisiones();
-        setRemisiones(data);
+        const data = await getRemisiones();
+        const pendingRemisiones = data.filter(r => r.estado === 'Pendiente');
+        setRemisiones(pendingRemisiones);
         setLoading(false);
     }
 
@@ -119,7 +121,11 @@ export default function GestionRemisionesPage() {
   
       form.setValue('recibeFirma', firmaFinal);
       const isValid = await form.trigger();
-      if (!isValid) return;
+  
+      if (!isValid) {
+        toast({ title: "Información Incompleta", description: "Por favor, completa todos los campos requeridos, incluida la firma.", variant: "destructive"});
+        return;
+      }
   
       setIsLoadingAction(true);
       const result = await updateRemision(selectedRemision.id, {
