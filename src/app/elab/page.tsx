@@ -87,7 +87,7 @@ function ElabStorePageContent() {
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-2xl font-bold">Recomendados</h2>
           <Button variant="link" asChild>
-              <Link href="#">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
+              <Link href="/admin/elab/orders">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
           </Button>
         </div>
         <Carousel opts={{ align: "start" }} className="w-full">
