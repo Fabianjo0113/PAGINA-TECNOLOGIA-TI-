@@ -1,19 +1,29 @@
 
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { getPendingRemisiones } from '@/lib/actions';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { getPendingRemisiones, updateRemision } from '@/lib/actions';
 import type { RemisionData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Wrench, Package, Loader2, User, Clock, Truck, MapPin } from 'lucide-react';
+import { Wrench, Package, Loader2, User, Clock, Truck, MapPin, Check, Upload, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import RemisionPreviewClient from '@/components/remision-preview-client';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { RemisionStatusActions } from '@/components/remision-status-actions';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from "@/hooks/use-toast";
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Image from 'next/image';
 
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
@@ -21,11 +31,38 @@ const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
   Recibido: 'bg-green-100 text-green-800 border-green-300',
 };
 
+const receptionSchema = z.object({
+  recibeNombre: z.string().min(1, "El nombre es requerido."),
+  recibeCC: z.string().min(1, "La cédula es requerida."),
+  recibeFirma: z.string().min(1, "La firma es requerida."),
+  observaciones: z.string().optional(),
+});
+type ReceptionFormData = z.infer<typeof receptionSchema>;
+
+
 export default function GestionRemisionesPage() {
     const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedRemision, setSelectedRemision] = useState<(RemisionData & { id: string }) | null>(null);
-    const [isManagementDialogOpen, setIsManagementDialogOpen] = useState(false);
+    const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
+    
+    const [isLoadingAction, setIsLoadingAction] = useState(false);
+    const { toast } = useToast();
+    const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
+    const [uploadedSignature, setUploadedSignature] = useState<string | null>(null);
+
+
+    const form = useForm<ReceptionFormData>({
+      resolver: zodResolver(receptionSchema),
+      defaultValues: {
+        recibeNombre: '',
+        recibeCC: '',
+        recibeFirma: '',
+        observaciones: '',
+      }
+    });
 
     const fetchRemisiones = async () => {
         setLoading(true);
@@ -38,16 +75,71 @@ export default function GestionRemisionesPage() {
         fetchRemisiones();
     }, []);
 
-    const handleOpenManagementDialog = (remision: RemisionData & { id: string }) => {
+    const handleOpenConfirmDialog = (remision: RemisionData & { id: string }) => {
         setSelectedRemision(remision);
-        setIsManagementDialogOpen(true);
+        form.reset();
+        setUploadedSignature(null);
+        signatureCanvasRef.current?.clear();
+        setIsConfirmDialogOpen(true);
     };
-
+    
     const handleActionSuccess = () => {
         fetchRemisiones();
-        setIsManagementDialogOpen(false);
-        setSelectedRemision(null);
     };
+
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = reader.result as string;
+          setUploadedSignature(result);
+          form.setValue('recibeFirma', result, { shouldValidate: true });
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    
+    const handleConfirmReception = async (data: ReceptionFormData) => {
+      if (!selectedRemision) return;
+  
+      let firmaFinal = '';
+      if (signatureMethod === 'draw') {
+        firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
+      } else {
+        firmaFinal = uploadedSignature || '';
+      }
+  
+      form.setValue('recibeFirma', firmaFinal);
+      const isValid = await form.trigger();
+      if (!isValid) return;
+  
+      setIsLoadingAction(true);
+      const result = await updateRemision(selectedRemision.id, {
+        estado: 'Recibido',
+        recibeNombre: data.recibeNombre,
+        recibeCC: data.recibeCC,
+        recibeFirma: firmaFinal,
+        observaciones: data.observaciones,
+      });
+      setIsLoadingAction(false);
+  
+      if (result.success) {
+        toast({
+          title: "Recepción Confirmada",
+          description: `La remisión ha sido marcada como 'Recibido'.`,
+        });
+        setIsConfirmDialogOpen(false);
+        fetchRemisiones();
+      } else {
+        toast({
+          title: "Error al Actualizar",
+          description: result.error || "No se pudo actualizar el estado de la remisión.",
+          variant: "destructive",
+        });
+      }
+    };
+
 
     if (loading) {
         return (
@@ -97,7 +189,7 @@ export default function GestionRemisionesPage() {
                                         </div>
                                    </CardContent>
                                    <div className="p-2 bg-primary">
-                                        <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => handleOpenManagementDialog(remision)}>
+                                        <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => handleOpenConfirmDialog(remision)}>
                                                <Wrench className="mr-2 h-4 w-4" />
                                                Gestionar
                                         </Button>
@@ -109,18 +201,87 @@ export default function GestionRemisionesPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
-                <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0">
-                    <DialogHeader className="p-6 pb-0">
-                        <DialogTitle>Gestionar Remisión #{selectedRemision?.consecutivo}</DialogTitle>
-                    </DialogHeader>
-                    {selectedRemision && (
-                        <div className="flex-grow overflow-y-auto px-6 pb-6">
-                           <RemisionPreviewClient remision={selectedRemision} onActionSuccess={handleActionSuccess} />
-                        </div>
-                    )}
-                </DialogContent>
+            <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Por favor, complete los datos de la persona que recibe para confirmar la entrega.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(handleConfirmReception)} className="space-y-4">
+                    <FormField
+                        control={form.control}
+                        name="recibeNombre"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nombre de quien recibe</FormLabel>
+                            <FormControl><Input {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="recibeCC"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Cédula de quien recibe</FormLabel>
+                            <FormControl><Input {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="recibeFirma"
+                        render={() => (
+                          <FormItem>
+                              <FormLabel>Firma</FormLabel>
+                                <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
+                                <TabsList className="grid w-full grid-cols-2 h-9">
+                                  <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
+                                  <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="draw">
+                                    <div className="bg-muted border rounded-md p-1 mt-1">
+                                      <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" />
+                                    </div>
+                                    <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
+                                </TabsContent>
+                                  <TabsContent value="upload">
+                                    <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
+                                      {uploadedSignature ? (
+                                        <div className="relative">
+                                          <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
+                                          <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); form.setValue('recibeFirma', '');}}><Trash2 className="h-3 w-3"/></Button>
+                                        </div>
+                                      ) : (
+                                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
+                                          <Upload className="mr-2 h-4 w-4" />Subir imagen
+                                        </Button>
+                                      )}
+                                      <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
+                                    </div>
+                                  </TabsContent>
+                              </Tabs>
+                              <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    <AlertDialogFooter>
+                      <AlertDialogCancel type="button">Cancelar</AlertDialogCancel>
+                      <Button type="submit" disabled={isLoadingAction}>
+                        {isLoadingAction ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Confirmar Recepción
+                      </Button>
+                    </AlertDialogFooter>
+                  </form>
+                </Form>
+              </AlertDialogContent>
             </Dialog>
+
         </div>
     );
 }

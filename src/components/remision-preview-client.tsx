@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
@@ -337,8 +336,8 @@ export default function RemisionPreviewClient({ remision, onActionSuccess }: Rem
                         </Button>
                     )}
                 </div>
+                <RemisionStatusActions remisionId={remision.id} onActionSuccess={onActionSuccess} />
             </div>
-            <RemisionStatusActions remisionId={remision.id} currentStatus={remision.estado || 'Pendiente'} onActionSuccess={onActionSuccess} />
         </div>
       <RemisionPreview data={remision} />
 
