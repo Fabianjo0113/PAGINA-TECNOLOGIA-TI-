@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from "@/hooks/use-toast";
-import { useForm } from 'react-hook-form';
+import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -178,7 +178,7 @@ export default function GestionRemisionesPage() {
                     Por favor, complete los datos de la persona que recibe para confirmar la entrega.
                   </DialogDescription>
                 </DialogHeader>
-                <Form {...form}>
+                <FormProvider {...form}>
                   <form onSubmit={form.handleSubmit(handleConfirmReception)} className="space-y-4">
                       <FormField control={form.control} name="recibeNombre" render={({ field }) => (
                         <FormItem>
@@ -201,21 +201,12 @@ export default function GestionRemisionesPage() {
                           <FormMessage />
                         </FormItem>
                       )} />
-                      <FormField
-                          control={form.control}
-                          name="recibeFirma"
-                          render={({ field }) => (
-                              <FormItem>
-                                  <SignatureField
-                                      label=""
-                                      nameField={null}
-                                      signatureField={field}
-                                      setSignatureValue={(value) => form.setValue('recibeFirma', value, { shouldValidate: true })}
-                                      isReadOnly={false}
-                                  />
-                                  <FormMessage />
-                              </FormItem>
-                          )}
+                      <SignatureField
+                          label=""
+                          nameFieldName="recibeNombre"
+                          ccFieldName="recibeCC"
+                          signatureFieldName="recibeFirma"
+                          isReadOnly={false}
                       />
                     <DialogFooter>
                       <Button type="button" variant="outline" onClick={() => setIsConfirmDialogOpen(false)}>Cancelar</Button>
@@ -225,7 +216,7 @@ export default function GestionRemisionesPage() {
                       </Button>
                     </DialogFooter>
                   </form>
-                </Form>
+                </FormProvider>
               </DialogContent>
             </Dialog>
 
