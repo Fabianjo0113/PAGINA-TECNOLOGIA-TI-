@@ -742,7 +742,7 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
 
 export async function updateRemision(id: string, data: Partial<RemisionData>): Promise<{ success: boolean; error?: string }> {
   if (!id) {
-    return { success: false, error: 'Document ID is required.' };
+    return { success: false, error: 'Se requiere el ID del documento.' };
   }
   const docRef = doc(db, 'remisiones', id);
   try {
@@ -759,7 +759,7 @@ export async function updateRemision(id: string, data: Partial<RemisionData>): P
 
 export async function deleteRemision(id: string): Promise<{ success: boolean; error?: string }> {
   if (!id) {
-      return { success: false, error: 'Document ID is required.' };
+      return { success: false, error: 'Se requiere el ID del documento para eliminar.' };
   }
   try {
       const docRef = doc(db, 'remisiones', id);
@@ -2167,5 +2167,6 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
   }
 }
     
+
 
 
