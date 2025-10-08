@@ -8,22 +8,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Wrench, Package, Loader2, User, Clock, Truck, MapPin, Save, Upload, Trash2 } from 'lucide-react';
+import { Wrench, Package, Loader2, User, Clock, Truck, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useToast } from "@/hooks/use-toast";
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import Image from 'next/image';
 import { Textarea } from '@/components/ui/textarea';
 import { SignatureField } from '@/components/signature-field';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
@@ -202,7 +208,7 @@ export default function GestionRemisionesPage() {
                         </FormItem>
                       )} />
                       <SignatureField
-                          label=""
+                          label="Firma de quien recibe"
                           nameFieldName="recibeNombre"
                           ccFieldName="recibeCC"
                           signatureFieldName="recibeFirma"
