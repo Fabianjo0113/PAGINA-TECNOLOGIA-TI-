@@ -18,7 +18,7 @@ import { format, differenceInCalendarDays, addDays, isValid, isSameDay } from 'd
 import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
-import { getUserProfile, findUserByCedula } from '@/lib/actions';
+import { getUserProfile, findUserByCedula } from '@/app/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -501,14 +501,15 @@ const handleCalculateTotals = useCallback(() => {
                 <Card>
                     <CardHeader><CardTitle>Firma del Solicitante</CardTitle></CardHeader>
                     <CardContent>
-                        <SignatureField
-                            label="Firma Solicitante:"
-                            nameField={form.register('firmaSolicitanteNombre')}
-                            signatureField={form.control.getFieldState('firmaSolicitanteFirma')}
-                            setSignatureValue={(value) => form.setValue('firmaSolicitanteFirma', value)}
-                            isReadOnly={readOnly}
-                            initialSignature={initialData?.firmaSolicitanteFirma}
-                        />
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                           <SignatureField
+                                label="Firma Solicitante:"
+                                nameFieldName="firmaSolicitanteNombre"
+                                signatureFieldName="firmaSolicitanteFirma"
+                                isReadOnly={readOnly}
+                                initialSignature={initialData?.firmaSolicitanteFirma}
+                            />
+                       </div>
                     </CardContent>
                 </Card>
 
