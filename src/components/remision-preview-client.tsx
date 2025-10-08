@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
@@ -20,12 +21,12 @@ import type { UserOptions } from 'jspdf-autotable';
 
 interface RemisionPreviewClientProps {
   remision: RemisionData & { id: string };
+  onActionSuccess?: () => void;
 }
 
 async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     if (!url) return null;
     try {
-        // Handle blob URLs, data URLs, and external URLs appropriately
         let finalUrl = url;
         if (!url.startsWith('data:') && !url.startsWith('blob:')) {
             finalUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
@@ -45,7 +46,7 @@ async function fetchImageAsBuffer(url: string): Promise<Buffer | null> {
     }
 }
 
-export default function RemisionPreviewClient({ remision }: RemisionPreviewClientProps) {
+export default function RemisionPreviewClient({ remision, onActionSuccess }: RemisionPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloadingDocx, setIsDownloadingDocx] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -318,7 +319,7 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                  <h1 className="text-xl md:text-2xl font-bold text-center sm:text-left flex-grow">
                   Detalle de Remisión: {remision.consecutivo}
                 </h1>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap justify-center">
                     <Button onClick={handleDownloadDocx} disabled={isDownloadingDocx}>
                         {isDownloadingDocx ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                         DOCX
@@ -339,9 +340,71 @@ export default function RemisionPreviewClient({ remision }: RemisionPreviewClien
                     )}
                 </div>
             </div>
-            <RemisionStatusActions remisionId={remision.id} currentStatus={remision.estado || 'Pendiente'} />
+            <RemisionStatusActions remisionId={remision.id} currentStatus={remision.estado || 'Pendiente'} onActionSuccess={onActionSuccess} />
         </div>
       <RemisionPreview data={remision} />
+
+        <Dialog open={isEmailDialogOpen} onOpenChange={setIsEmailDialogOpen}>
+            <DialogContent className="sm:max-w-md">
+            {isGeneratingLink && !generatedLink ? (
+                <div className="py-8">
+                <DialogHeader>
+                    <DialogTitle className="text-center">Generando Enlace...</DialogTitle>
+                    <DialogDescription className="text-center">
+                    Por favor espere mientras se procesa y sube el PDF.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="flex items-center justify-center p-8">
+                    <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                </div>
+                </div>
+            ) : !generatedLink ? (
+                <>
+                <DialogHeader>
+                    <DialogTitle>Enviar por Correo Electrónico</DialogTitle>
+                    <DialogDescription>
+                    Se generará un enlace seguro para compartir el PDF. Ingresa el correo del destinatario.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="email" className="text-right">Correo</Label>
+                    <Input id="email" type="email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} className="col-span-3" />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cancelar</Button>
+                    <Button onClick={handleEmailFlow} disabled={isGeneratingLink}>
+                    {isGeneratingLink ? 'Generando...' : 'Generar Enlace'}
+                    </Button>
+                </DialogFooter>
+                </>
+            ) : (
+                <>
+                <DialogHeader>
+                    <DialogTitle>Enlace Generado Exitosamente</DialogTitle>
+                    <DialogDescription>
+                    Copia el enlace para compartirlo o abre tu cliente de correo para enviarlo directamente.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="flex items-center space-x-2 pt-4">
+                    <Input value={generatedLink} readOnly />
+                    <Button type="button" size="sm" className="px-3" onClick={copyToClipboard}>
+                    {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    <span className="sr-only">Copiar</span>
+                    </Button>
+                </div>
+                <DialogFooter className="sm:justify-between pt-4">
+                    <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cerrar</Button>
+                    <Button asChild>
+                        <a href={mailtoLink} target="_blank" rel="noopener noreferrer">Abrir en Correo</a>
+                    </Button>
+                </DialogFooter>
+                </>
+            )}
+            </DialogContent>
+        </Dialog>
+
     </div>
   );
 }

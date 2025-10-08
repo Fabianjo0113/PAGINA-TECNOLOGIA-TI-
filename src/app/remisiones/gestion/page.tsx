@@ -13,8 +13,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { RemisionStatusActions } from '@/components/remision-status-actions';
-import { RemisionPreview } from '@/components/remision-preview';
+import RemisionPreviewClient from '@/components/remision-preview-client';
 
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
@@ -111,19 +110,13 @@ export default function GestionRemisionesPage() {
             </Card>
 
             <Dialog open={isManagementDialogOpen} onOpenChange={setIsManagementDialogOpen}>
-                <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
-                    <DialogHeader>
+                <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0">
+                    <DialogHeader className="p-6 pb-0">
                         <DialogTitle>Gestionar Remisión #{selectedRemision?.consecutivo}</DialogTitle>
-                        <DialogDescription>
-                            Confirma la recepción de los elementos de esta remisión.
-                        </DialogDescription>
                     </DialogHeader>
                     {selectedRemision && (
-                        <div className="flex-grow overflow-y-auto pr-6 -mr-6">
-                            <div className="space-y-4">
-                                <RemisionStatusActions remisionId={selectedRemision.id} currentStatus={selectedRemision.estado} onActionSuccess={handleActionSuccess}/>
-                                <RemisionPreview data={selectedRemision} />
-                            </div>
+                        <div className="flex-grow overflow-y-auto px-6 pb-6">
+                           <RemisionPreviewClient remision={selectedRemision} onActionSuccess={handleActionSuccess} />
                         </div>
                     )}
                 </DialogContent>
