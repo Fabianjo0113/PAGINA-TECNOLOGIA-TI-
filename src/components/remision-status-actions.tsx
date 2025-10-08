@@ -35,7 +35,7 @@ export function RemisionStatusActions({ remisionId, onActionSuccess }: RemisionS
 
     if (result.success) {
       toast({ title: "Remisión Eliminada", description: "La remisión ha sido eliminada permanentemente." });
-      onActionSuccess?.();
+      if (onActionSuccess) onActionSuccess();
     } else {
       toast({ title: "Error al Eliminar", description: result.error || "No se pudo eliminar la remisión.", variant: "destructive" });
     }

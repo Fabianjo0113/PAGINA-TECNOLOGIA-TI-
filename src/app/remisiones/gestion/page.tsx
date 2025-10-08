@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useEffect, useMemo, useState, useRef } from 'react';
@@ -33,7 +34,6 @@ const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
 const receptionSchema = z.object({
   recibeNombre: z.string().min(1, "El nombre es requerido."),
   recibeCC: z.string().min(1, "La cédula es requerida."),
-  recibeFirma: z.string().optional(), // La validación de la firma se hará manualmente
   observaciones: z.string().optional(),
 });
 type ReceptionFormData = z.infer<typeof receptionSchema>;
@@ -58,7 +58,6 @@ export default function GestionRemisionesPage() {
       defaultValues: {
         recibeNombre: '',
         recibeCC: '',
-        recibeFirma: '',
         observaciones: '',
       }
     });
@@ -90,7 +89,6 @@ export default function GestionRemisionesPage() {
         reader.onloadend = () => {
           const result = reader.result as string;
           setUploadedSignature(result);
-          form.setValue('recibeFirma', result, { shouldValidate: true });
         };
         reader.readAsDataURL(file);
       }
@@ -109,19 +107,9 @@ export default function GestionRemisionesPage() {
         firmaFinal = uploadedSignature || '';
       }
       
-      // Manually set and validate signature
-      form.setValue('recibeFirma', firmaFinal);
-      const isSignatureValid = await form.trigger('recibeFirma');
-      
       if (!firmaFinal.trim()) {
           toast({ title: "Firma Requerida", description: "Por favor, proporciona una firma para continuar.", variant: "destructive" });
           return;
-      }
-
-      // Validate other fields
-      const isFormValid = await form.trigger(['recibeNombre', 'recibeCC']);
-      if (!isFormValid) {
-        return;
       }
   
       setIsLoadingAction(true);
@@ -243,43 +231,48 @@ export default function GestionRemisionesPage() {
                           </FormItem>
                         )}
                       />
-                      <FormField
+                       <FormField
                         control={form.control}
-                        name="recibeFirma"
+                        name="observaciones"
                         render={({ field }) => (
                           <FormItem>
-                              <FormLabel>Firma</FormLabel>
-                                <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
-                                <TabsList className="grid w-full grid-cols-2 h-9">
-                                  <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
-                                  <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
-                                </TabsList>
-                                <TabsContent value="draw">
-                                    <div className="bg-muted border rounded-md p-1 mt-1">
-                                      <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" />
-                                    </div>
-                                    <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
-                                </TabsContent>
-                                  <TabsContent value="upload">
-                                    <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
-                                      {uploadedSignature ? (
-                                        <div className="relative">
-                                          <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                                          <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => {setUploadedSignature(null); form.setValue('recibeFirma', '');}}><Trash2 className="h-3 w-3"/></Button>
-                                        </div>
-                                      ) : (
-                                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
-                                          <Upload className="mr-2 h-4 w-4" />Subir imagen
-                                        </Button>
-                                      )}
-                                      <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
-                                    </div>
-                                  </TabsContent>
-                              </Tabs>
-                              <FormMessage />
+                            <FormLabel>Observaciones (Opcional)</FormLabel>
+                            <FormControl><Textarea {...field} placeholder="Ej: El paquete llegó en buen estado."/></FormControl>
+                            <FormMessage />
                           </FormItem>
                         )}
                       />
+                       <div className="space-y-2">
+                         <Label>Firma de quien recibe</Label>
+                         <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
+                            <TabsList className="grid w-full grid-cols-2 h-9">
+                              <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
+                              <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="draw">
+                               <div className="bg-muted border rounded-md p-1 mt-1">
+                                  <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" />
+                               </div>
+                               <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
+                            </TabsContent>
+                             <TabsContent value="upload">
+                                <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
+                                  {uploadedSignature ? (
+                                    <div className="relative">
+                                      <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
+                                      <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => setUploadedSignature(null)}><Trash2 className="h-3 w-3"/></Button>
+                                    </div>
+                                  ) : (
+                                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
+                                      <Upload className="mr-2 h-4 w-4" />Subir imagen
+                                    </Button>
+                                  )}
+                                  <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
+                                </div>
+                              </TabsContent>
+                         </Tabs>
+                    </div>
+
                     <DialogFooter>
                       <Button type="button" variant="outline" onClick={() => setIsConfirmDialogOpen(false)}>Cancelar</Button>
                       <Button type="submit" disabled={isLoadingAction}>
