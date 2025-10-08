@@ -100,6 +100,9 @@ const SignatureCanvas = forwardRef<SignatureCanvasRef, SignatureCanvasProps>(
       setIsDrawing(true);
       setIsEmpty(false);
       points.current = [getCoordinates(event)];
+      if (!isDrawing) {
+        animationFrameId.current = requestAnimationFrame(renderPath);
+      }
     };
     
     const renderPath = useCallback(() => {

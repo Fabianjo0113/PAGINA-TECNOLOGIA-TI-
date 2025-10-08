@@ -7,7 +7,7 @@ import { updateRemision, deleteRemision } from '@/lib/actions';
 import type { RemisionData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Check, Trash2 } from 'lucide-react';
+import { Loader2, Check, Trash2, Upload } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +22,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import SignatureCanvas, { type SignatureCanvasRef } from '@/components/signature-canvas';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import Image from 'next/image';
 
 interface RemisionStatusActionsProps {
   remisionId: string;
@@ -39,6 +41,10 @@ export function RemisionStatusActions({ remisionId, currentStatus, onActionSucce
   const [recibeNombre, setRecibeNombre] = useState('');
   const [recibeCC, setRecibeCC] = useState('');
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [signatureMethod, setSignatureMethod] = useState<'draw' | 'upload'>('draw');
+  const [uploadedSignature, setUploadedSignature] = useState<string | null>(null);
+
   
   const { toast } = useToast();
   
@@ -50,14 +56,33 @@ export function RemisionStatusActions({ remisionId, currentStatus, onActionSucce
     // Reset state when opening
     setRecibeNombre('');
     setRecibeCC('');
+    setUploadedSignature(null);
     signatureCanvasRef.current?.clear();
     setIsConfirmDialogOpen(true);
   };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setUploadedSignature(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   const handleConfirmReception = async () => {
-    const firmaRecibe = signatureCanvasRef.current?.toDataURL();
+    let firmaRecibe = '';
+    if (signatureMethod === 'draw') {
+        firmaRecibe = signatureCanvasRef.current?.toDataURL() || '';
+    } else {
+        firmaRecibe = uploadedSignature || '';
+    }
 
-    if (!recibeNombre.trim() || !recibeCC.trim() || signatureCanvasRef.current?.isEmpty()) {
+
+    if (!recibeNombre.trim() || !recibeCC.trim() || !firmaRecibe) {
         toast({ title: "Datos incompletos", description: "El nombre, la cédula y la firma son requeridos.", variant: "destructive" });
         return;
     }
@@ -137,11 +162,35 @@ export function RemisionStatusActions({ remisionId, currentStatus, onActionSucce
                         <Label htmlFor="recibeCC">Cédula de quien recibe</Label>
                         <Input id="recibeCC" value={recibeCC} onChange={(e) => setRecibeCC(e.target.value)} />
                     </div>
-                    <div className="space-y-2">
+                     <div className="space-y-2">
                         <Label>Firma</Label>
-                        <div className="bg-gray-100 border rounded-md p-1">
-                          <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" />
-                        </div>
+                        <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
+                           <TabsList className="grid w-full grid-cols-2 h-9">
+                             <TabsTrigger value="draw" className="text-xs px-2">Dibujar Firma</TabsTrigger>
+                             <TabsTrigger value="upload" className="text-xs px-2">Subir Firma</TabsTrigger>
+                           </TabsList>
+                           <TabsContent value="draw">
+                              <div className="bg-muted border rounded-md p-1 mt-1">
+                                 <SignatureCanvas ref={signatureCanvasRef} className="w-full h-[150px] bg-white rounded-md" />
+                              </div>
+                              <Button type="button" variant="ghost" size="sm" onClick={() => signatureCanvasRef.current?.clear()} className="mt-1">Limpiar</Button>
+                           </TabsContent>
+                            <TabsContent value="upload">
+                               <div className="bg-muted border rounded-md p-1 mt-1 flex items-center justify-center h-[158px]">
+                                 {uploadedSignature ? (
+                                   <div className="relative">
+                                     <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
+                                     <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => setUploadedSignature(null)}><Trash2 className="h-3 w-3"/></Button>
+                                   </div>
+                                 ) : (
+                                   <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
+                                     <Upload className="mr-2 h-4 w-4" />Subir imagen
+                                   </Button>
+                                 )}
+                                 <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/png, image/jpeg" className="hidden"/>
+                               </div>
+                             </TabsContent>
+                        </Tabs>
                     </div>
                 </div>
                 <AlertDialogFooter>
