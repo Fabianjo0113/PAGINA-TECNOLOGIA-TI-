@@ -84,34 +84,25 @@ export function RemisionStatusActions({ remisionId, currentStatus, onActionSucce
     }
   };
 
-
   const handleConfirmReception = async (data: ReceptionFormData) => {
     let firmaFinal = '';
     if (signatureMethod === 'draw') {
-        firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
+      firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
     } else {
-        firmaFinal = uploadedSignature || '';
+      firmaFinal = uploadedSignature || '';
     }
 
-    if (!firmaFinal) {
-        form.setError('recibeFirma', { type: 'manual', message: 'La firma es requerida.' });
-        return;
-    }
-    form.setValue('recibeFirma', firmaFinal, { shouldValidate: true });
-    
-    // Re-validate before submitting
+    form.setValue('recibeFirma', firmaFinal);
     const isValid = await form.trigger();
-    if (!isValid) {
-      return;
-    }
+    if (!isValid) return;
 
     setIsLoading(true);
-    const result = await updateRemision(remisionId, { 
+    const result = await updateRemision(remisionId, {
       estado: 'Recibido',
       recibeNombre: data.recibeNombre,
       recibeCC: data.recibeCC,
       recibeFirma: firmaFinal,
-      observaciones: data.observaciones, // You can add this field if needed.
+      observaciones: data.observaciones,
     });
     setIsLoading(false);
 
