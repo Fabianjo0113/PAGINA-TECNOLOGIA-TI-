@@ -11,16 +11,7 @@ import { cn } from '@/lib/utils';
 import { Wrench, Package, Loader2, User, Clock, Truck, MapPin, Check, Upload, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from "@/hooks/use-toast";
@@ -86,8 +77,8 @@ export default function GestionRemisionesPage() {
 
     const handleOpenConfirmDialog = (remision: RemisionData & { id: string }) => {
         setSelectedRemision(remision);
-        form.reset();
-        setUploadedSignature(null);
+        form.reset(); // Reset form fields to default
+        setUploadedSignature(null); // Clear any previously uploaded signature
         signatureCanvasRef.current?.clear();
         setIsConfirmDialogOpen(true);
     };
@@ -106,30 +97,30 @@ export default function GestionRemisionesPage() {
     };
     
     const handleConfirmReception = async (data: ReceptionFormData) => {
-      if (!selectedRemision) return;
+      if (!selectedRemision) {
+        toast({ title: "Error", description: "No se ha seleccionado ninguna remisión.", variant: "destructive" });
+        return;
+      }
   
       let firmaFinal = '';
       if (signatureMethod === 'draw') {
-        // Asegúrate de que el lienzo no esté vacío
-        firmaFinal = signatureCanvasRef.current?.isEmpty() ? '' : signatureCanvasRef.current?.toDataURL() || '';
+        firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
       } else {
         firmaFinal = uploadedSignature || '';
       }
       
-      // Asigna el valor para que esté en `data`
-      data.recibeFirma = firmaFinal;
-
-      // Validación manual de la firma
-      if (!data.recibeFirma) {
-        form.setError('recibeFirma', { type: 'manual', message: 'La firma es requerida.' });
-        return;
-      } else {
-        form.clearErrors('recibeFirma');
+      // Manually set and validate signature
+      form.setValue('recibeFirma', firmaFinal);
+      const isSignatureValid = await form.trigger('recibeFirma');
+      
+      if (!firmaFinal.trim()) {
+          toast({ title: "Firma Requerida", description: "Por favor, proporciona una firma para continuar.", variant: "destructive" });
+          return;
       }
 
-      // Validar los otros campos
-      const isValid = await form.trigger(['recibeNombre', 'recibeCC']);
-      if (!isValid) {
+      // Validate other fields
+      const isFormValid = await form.trigger(['recibeNombre', 'recibeCC']);
+      if (!isFormValid) {
         return;
       }
   
@@ -220,14 +211,14 @@ export default function GestionRemisionesPage() {
                 </CardContent>
             </Card>
 
-            <AlertDialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
-                  <AlertDialogDescription>
+            <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Confirmar Recepción</DialogTitle>
+                  <DialogDescription>
                     Por favor, complete los datos de la persona que recibe para confirmar la entrega.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
+                  </DialogDescription>
+                </DialogHeader>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(handleConfirmReception)} className="space-y-4">
                     <FormField
@@ -255,7 +246,7 @@ export default function GestionRemisionesPage() {
                       <FormField
                         control={form.control}
                         name="recibeFirma"
-                        render={() => (
+                        render={({ field }) => (
                           <FormItem>
                               <FormLabel>Firma</FormLabel>
                                 <Tabs defaultValue="draw" onValueChange={(v) => setSignatureMethod(v as any)} className="w-full">
@@ -289,17 +280,17 @@ export default function GestionRemisionesPage() {
                           </FormItem>
                         )}
                       />
-                    <AlertDialogFooter>
-                      <AlertDialogCancel type="button">Cancelar</AlertDialogCancel>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setIsConfirmDialogOpen(false)}>Cancelar</Button>
                       <Button type="submit" disabled={isLoadingAction}>
                         {isLoadingAction ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                         Confirmar Recepción
                       </Button>
-                    </AlertDialogFooter>
+                    </DialogFooter>
                   </form>
                 </Form>
-              </AlertDialogContent>
-            </AlertDialog>
+              </DialogContent>
+            </Dialog>
 
         </div>
     );
