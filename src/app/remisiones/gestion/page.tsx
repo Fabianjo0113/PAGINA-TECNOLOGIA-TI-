@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -73,7 +74,7 @@ export default function GestionRemisionesPage() {
                     ) : (
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                            {remisiones.map((remision) => (
-                               <Card key={remision.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                               <Card key={remision.id || remision.consecutivo} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                                    <CardContent className="p-4 flex-grow space-y-2">
                                         <div className="flex justify-between items-start">
                                             <p className="font-bold text-gray-800">{remision.consecutivo}</p>
