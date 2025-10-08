@@ -794,5 +794,3 @@ export {
   SidebarTrigger,
   useSidebar,
 }
-
-    

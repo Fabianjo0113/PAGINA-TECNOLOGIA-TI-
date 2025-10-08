@@ -39,9 +39,11 @@ import type { PlantaPersonalData } from '@/lib/schema';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 
-const getInitials = (name: string | null | undefined) => {
-    if (!name) return 'U';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+const getInitials = (name?: string | null): string => {
+  if (!name) return 'U';
+  const names = name.split(' ');
+  const initials = names.map((n) => n[0]).join('');
+  return initials.substring(0, 2).toUpperCase();
 };
 
 const regionOptions = regions
@@ -180,11 +182,6 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen: bo
     };
     
     const getDisplayName = () => `${firstName || user.firstName} ${lastName || user.lastName}`.trim();
-
-    const getInitials = (name: string | null | undefined) => {
-        if (!name) return 'U';
-        return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-    };
 
     const formatDate = (dateValue: any) => {
         if (!dateValue) return 'N/A';

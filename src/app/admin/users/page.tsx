@@ -46,9 +46,11 @@ import { ProfileDialog } from '@/components/profile-dialog';
 import { useToast } from "@/hooks/use-toast";
 
 
-const getInitials = (name: string | null | undefined) => {
+const getInitials = (name?: string | null) => {
   if (!name) return 'U';
-  return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  const names = name.split(' ');
+  const initials = names.map((n) => n[0]).join('');
+  return initials.substring(0, 2).toUpperCase();
 };
 
 export default function AdminUsersPage() {
