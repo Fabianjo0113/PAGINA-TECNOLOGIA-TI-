@@ -42,7 +42,7 @@ const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
 const receptionSchema = z.object({
   recibeNombre: z.string().min(1, "El nombre es requerido."),
   recibeCC: z.string().min(1, "La cédula es requerida."),
-  recibeFirma: z.string().min(1, "La firma es requerida."),
+  recibeFirma: z.string().optional(), // La validación de la firma se hará manualmente
   observaciones: z.string().optional(),
 });
 type ReceptionFormData = z.infer<typeof receptionSchema>;
@@ -92,10 +92,6 @@ export default function GestionRemisionesPage() {
         setIsConfirmDialogOpen(true);
     };
     
-    const handleActionSuccess = () => {
-        fetchRemisiones();
-    };
-
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       if (file) {
@@ -114,16 +110,26 @@ export default function GestionRemisionesPage() {
   
       let firmaFinal = '';
       if (signatureMethod === 'draw') {
-        firmaFinal = signatureCanvasRef.current?.toDataURL() || '';
+        // Asegúrate de que el lienzo no esté vacío
+        firmaFinal = signatureCanvasRef.current?.isEmpty() ? '' : signatureCanvasRef.current?.toDataURL() || '';
       } else {
         firmaFinal = uploadedSignature || '';
       }
-  
-      form.setValue('recibeFirma', firmaFinal);
-      const isValid = await form.trigger();
-  
+      
+      // Asigna el valor para que esté en `data`
+      data.recibeFirma = firmaFinal;
+
+      // Validación manual de la firma
+      if (!data.recibeFirma) {
+        form.setError('recibeFirma', { type: 'manual', message: 'La firma es requerida.' });
+        return;
+      } else {
+        form.clearErrors('recibeFirma');
+      }
+
+      // Validar los otros campos
+      const isValid = await form.trigger(['recibeNombre', 'recibeCC']);
       if (!isValid) {
-        toast({ title: "Información Incompleta", description: "Por favor, completa todos los campos requeridos, incluida la firma.", variant: "destructive"});
         return;
       }
   
