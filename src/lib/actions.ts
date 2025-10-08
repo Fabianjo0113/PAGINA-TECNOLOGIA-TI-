@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -695,6 +693,25 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
     return remisiones;
   } catch (error) {
     console.error("Error fetching remisiones: ", error);
+    return [];
+  }
+}
+
+export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
+  try {
+    const q = query(collection(db, 'remisiones'), where('estado', '==', 'Pendiente'), orderBy('fechaCreacion', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+      } as RemisionData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching pending remisiones: ", error);
     return [];
   }
 }
@@ -2141,58 +2158,3 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
   }
 }
     
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-
-
-
-
-
-
-  
-
-    
-
-
-    
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
