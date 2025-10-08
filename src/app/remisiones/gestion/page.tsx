@@ -12,6 +12,16 @@ import { Wrench, Package, Loader2, User, Clock, Truck, MapPin } from 'lucide-rea
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
@@ -21,15 +31,6 @@ import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import { SignatureField } from '@/components/signature-field';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
@@ -64,6 +65,14 @@ export default function GestionRemisionesPage() {
         recibeFirma: '',
       }
     });
+    
+    // This effect ensures that when the dialog is closed, the selected remision is cleared.
+    // This was the root cause of the bug.
+    useEffect(() => {
+        if (!isConfirmDialogOpen) {
+            setSelectedRemision(null);
+        }
+    }, [isConfirmDialogOpen]);
 
     const fetchRemisiones = async () => {
         setLoading(true);
@@ -78,8 +87,8 @@ export default function GestionRemisionesPage() {
     }, []);
 
     const handleOpenConfirmDialog = (remision: RemisionData & { id: string }) => {
-        setSelectedRemision(remision);
         form.reset();
+        setSelectedRemision(remision);
         setIsConfirmDialogOpen(true);
     };
     
@@ -95,7 +104,7 @@ export default function GestionRemisionesPage() {
             recibeNombre: data.recibeNombre,
             recibeCC: data.recibeCC,
             recibeFirma: data.recibeFirma,
-            observaciones: data.observaciones,
+            observaciones: `${selectedRemision.observaciones || ''}\nObservaciones de recepción: ${data.observaciones || 'Sin observaciones.'}`.trim(),
         });
         setIsLoadingAction(false);
   
@@ -229,3 +238,5 @@ export default function GestionRemisionesPage() {
         </div>
     );
 }
+
+    
