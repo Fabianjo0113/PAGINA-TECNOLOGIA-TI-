@@ -1,12 +1,13 @@
 
+
 "use client";
 
 import { useState, useRef } from 'react';
-import { updateRemision } from '@/lib/actions';
+import { updateRemision, deleteRemision } from '@/lib/actions';
 import type { RemisionData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Check } from 'lucide-react';
+import { Loader2, Check, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +34,7 @@ const allStatuses: NonNullable<RemisionData['estado']>[] = ['Pendiente', 'Recibi
 export function RemisionStatusActions({ remisionId, currentStatus, onActionSuccess }: RemisionStatusActionsProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
   const [recibeNombre, setRecibeNombre] = useState('');
   const [recibeCC, setRecibeCC] = useState('');
@@ -85,6 +87,20 @@ export function RemisionStatusActions({ remisionId, currentStatus, onActionSucce
     }
   };
 
+  const handleDelete = async () => {
+    setIsLoading(true);
+    const result = await deleteRemision(remisionId);
+    setIsLoading(false);
+    setIsDeleteDialogOpen(false);
+
+    if (result.success) {
+      toast({ title: "Remisión Eliminada", description: "La remisión ha sido eliminada permanentemente." });
+      onActionSuccess?.();
+    } else {
+      toast({ title: "Error al Eliminar", description: result.error || "No se pudo eliminar la remisión.", variant: "destructive" });
+    }
+  };
+
   return (
     <>
         <Card className="mb-6">
@@ -92,10 +108,14 @@ export function RemisionStatusActions({ remisionId, currentStatus, onActionSucce
                 <CardTitle>Gestión de Remisión</CardTitle>
                 <CardDescription>Actualiza el estado de la remisión una vez que los elementos hayan sido recibidos por el destinatario.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex gap-2">
                  <Button onClick={handleOpenConfirmDialog} disabled={isLoading}>
                     <Check className="mr-2 h-4 w-4" />
                     Marcar como Recibido y Firmar
+                </Button>
+                <Button variant="destructive" onClick={() => setIsDeleteDialogOpen(true)} disabled={isLoading}>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Eliminar Remisión
                 </Button>
             </CardContent>
         </Card>
@@ -129,6 +149,24 @@ export function RemisionStatusActions({ remisionId, currentStatus, onActionSucce
                     <AlertDialogAction onClick={handleConfirmReception} disabled={isLoading}>
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                         Confirmar Recepción
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+         <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>¿Estás seguro de eliminar esta remisión?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Esta acción no se puede deshacer. Se eliminará permanentemente la remisión.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} disabled={isLoading} className="bg-destructive hover:bg-destructive/90">
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Eliminar
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

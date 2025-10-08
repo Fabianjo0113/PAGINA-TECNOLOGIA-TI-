@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -678,29 +679,35 @@ export async function saveRemision(data: RemisionData): Promise<{ id?: string; c
 
 
 export async function getRemisiones(): Promise<(RemisionData & { id: string })[]> {
-  try {
-    const remisionesCollection = collection(db, 'remisiones');
-    const q = query(remisionesCollection, orderBy('fechaCreacion', 'desc'));
-    const querySnapshot = await getDocs(q);
-    const remisiones = querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id || data.consecutivo || `fallback-${Math.random().toString(36).substring(2, 9)}`,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
-      } as RemisionData & { id: string };
-    });
-    return remisiones;
-  } catch (error) {
-    console.error("Error fetching remisiones: ", error);
-    return [];
-  }
+    try {
+        const remisionesCollection = collection(db, 'remisiones');
+        const q = query(remisionesCollection, orderBy('fechaCreacion', 'desc'));
+        const querySnapshot = await getDocs(q);
+        const remisiones = querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                consecutivo: data.consecutivo || '', // Ensure consecutivo is a string
+                ...data,
+                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+            } as RemisionData & { id: string };
+        });
+        return remisiones;
+    } catch (error) {
+        console.error("Error fetching remisiones: ", error);
+        return [];
+    }
 }
 
 export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
-  const allRemisiones = await getRemisiones();
-  return allRemisiones.filter(r => r.estado === 'Pendiente');
+  try {
+    const allRemisiones = await getRemisiones();
+    return allRemisiones.filter(r => r.estado === 'Pendiente');
+  } catch (error) {
+    console.error("Error in getPendingRemisiones:", error);
+    return [];
+  }
 }
 
 
@@ -748,6 +755,22 @@ export async function updateRemision(id: string, data: Partial<RemisionData>): P
       return { success: true };
   } catch (error: any) {
       console.error("Error updating remision:", error);
+      return { success: false, error: error.message };
+  }
+}
+
+export async function deleteRemision(id: string): Promise<{ success: boolean; error?: string }> {
+  if (!id) {
+      return { success: false, error: 'Document ID is required.' };
+  }
+  try {
+      const docRef = doc(db, 'remisiones', id);
+      await deleteDoc(docRef);
+      revalidatePath('/remisiones/gestion');
+      revalidatePath('/remisiones/historial');
+      return { success: true };
+  } catch (error: any) {
+      console.error("Error deleting remision:", error);
       return { success: false, error: error.message };
   }
 }
@@ -2146,3 +2169,4 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
   }
 }
     
+
