@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
@@ -316,9 +317,6 @@ export default function RemisionPreviewClient({ remision, onActionSuccess }: Rem
     <div className="remision-preview-container">
         <div className="container mx-auto py-6 px-4 print-hide">
              <div className="flex flex-col sm:flex-row gap-4 justify-between items-center mb-6">
-                 <h1 className="text-xl md:text-2xl font-bold text-center sm:text-left flex-grow">
-                  Detalle de Remisión: {remision.consecutivo}
-                </h1>
                 <div className="flex gap-2 flex-wrap justify-center">
                     <Button onClick={handleDownloadDocx} disabled={isDownloadingDocx}>
                         {isDownloadingDocx ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
@@ -390,8 +388,8 @@ export default function RemisionPreviewClient({ remision, onActionSuccess }: Rem
                 <div className="flex items-center space-x-2 pt-4">
                     <Input value={generatedLink} readOnly />
                     <Button type="button" size="sm" className="px-3" onClick={copyToClipboard}>
-                    {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    <span className="sr-only">Copiar</span>
+                        {hasCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                        <span className="sr-only">Copiar</span>
                     </Button>
                 </div>
                 <DialogFooter className="sm:justify-between pt-4">

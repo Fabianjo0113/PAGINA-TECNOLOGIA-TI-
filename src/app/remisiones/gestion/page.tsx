@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getPendingRemisiones, updateRemision } from '@/lib/actions';
 import type { RemisionData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import RemisionPreviewClient from '@/components/remision-preview-client';
+import { RemisionPreviewClient } from '@/components/remision-preview-client';
 
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
