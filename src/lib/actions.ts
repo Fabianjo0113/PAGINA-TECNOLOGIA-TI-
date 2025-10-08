@@ -701,13 +701,8 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
 }
 
 export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
-  try {
     const allRemisiones = await getRemisiones();
     return allRemisiones.filter(r => r.estado === 'Pendiente');
-  } catch (error) {
-    console.error("Error in getPendingRemisiones:", error);
-    return [];
-  }
 }
 
 
@@ -746,6 +741,9 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
 }
 
 export async function updateRemision(id: string, data: Partial<RemisionData>): Promise<{ success: boolean; error?: string }> {
+  if (!id) {
+    return { success: false, error: 'Document ID is required.' };
+  }
   const docRef = doc(db, 'remisiones', id);
   try {
       await updateDoc(docRef, data);
@@ -2169,4 +2167,5 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
   }
 }
     
+
 
