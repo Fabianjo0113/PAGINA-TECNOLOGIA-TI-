@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -239,7 +238,11 @@ const presentationCards = [
       href: "/presentacion/prestamo-equipo", 
       description: "App para la solicitud, aprobación y seguimiento de equipos tecnológicos." 
     },
-    { title: "Informe de Proceso de Viáticos", href: "/presentacion/informe-viaticos", description: "Descripción detallada del ciclo de vida de una solicitud de viáticos." },
+    { 
+      title: "Módulo de Viáticos", 
+      href: "/presentacion/informe-viaticos", 
+      description: "Gestión de solicitudes, aprobaciones y legalización de viáticos." 
+    },
     { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
     { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
     { title: "Migración de Proyectos Firebase", href: "/presentacion/migracion-firebase", description: "Resumen del problema de migración de proyectos en Firebase Studio." },
