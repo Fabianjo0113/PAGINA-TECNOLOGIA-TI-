@@ -1,10 +1,9 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, Target, Puzzle, Paintbrush, TrendingUp, Cpu, Milestone, MessagesSquare, type LucideIcon, BarChart } from 'lucide-react';
+import { ArrowLeft, Target, Puzzle, Paintbrush, TrendingUp, Cpu, Milestone, MessagesSquare, type LucideIcon, BarChart, CheckCircle } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
