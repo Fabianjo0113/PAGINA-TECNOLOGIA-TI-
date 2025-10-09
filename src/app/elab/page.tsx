@@ -70,16 +70,16 @@ function ElabStorePageContent() {
                 <Link href="/admin/elab/orders">Ver historial <ArrowRight className="ml-1 h-4 w-4"/></Link>
             </Button>
           </div>
-          <Carousel opts={{ align: "start" }} className="w-full">
+          <Carousel opts={{ align: "start", loop: true }} plugins={[Autoplay({ delay: 5000, stopOnInteraction: false })]} className="w-full">
             <CarouselContent className="-ml-4">
                 {recommendedProducts.map((product, index) => (
-                    <CarouselItem key={index} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5">
+                    <CarouselItem key={index} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5">
                         <ProductCard product={product} />
                     </CarouselItem>
                 ))}
             </CarouselContent>
-            <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2" />
-            <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2" />
+            <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2 hidden sm:flex" />
+            <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2 hidden sm:flex" />
           </Carousel>
       </section>
 
