@@ -6,10 +6,10 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useForm, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { FileText, MapPin, CalendarIcon, Computer, Receipt, FilePenLine, ListChecks, MessageSquare, PlusCircle, Trash2, UserCheck, Save } from 'lucide-react';
@@ -55,6 +55,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
   const form = useForm<RemisionData>({
     resolver: zodResolver(RemisionDataSchema),
     defaultValues: defaultFormValues,
+    mode: 'onChange', // Validate on change to enable/disable button
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -201,19 +202,19 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <AccordionContent className="pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
                        <SignatureField
                             label="ENTREGA"
-                            nameField={{...form.register('entregaNombre'), control: form.control}}
-                            ccField={{...form.register('entregaCC'), control: form.control}}
+                            nameField={form.register('entregaNombre')}
+                            ccField={form.register('entregaCC')}
                             signatureField={form.control.getFieldState('entregaFirma')}
-                            setSignatureValue={(value) => form.setValue('entregaFirma', value)}
+                            setSignatureValue={(value) => form.setValue('entregaFirma', value, { shouldValidate: true })}
                             isReadOnly={readOnly}
                             initialSignature={initialData?.entregaFirma}
                         />
                         <SignatureField
                             label="RECIBE"
-                            nameField={{...form.register('recibeNombre'), control: form.control}}
-                            ccField={{...form.register('recibeCC'), control: form.control}}
+                            nameField={form.register('recibeNombre')}
+                            ccField={form.register('recibeCC')}
                             signatureField={form.control.getFieldState('recibeFirma')}
-                            setSignatureValue={(value) => form.setValue('recibeFirma', value)}
+                            setSignatureValue={(value) => form.setValue('recibeFirma', value, { shouldValidate: true })}
                             isReadOnly={readOnly}
                              initialSignature={initialData?.recibeFirma}
                         />
@@ -227,7 +228,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                     <Trash2 className="mr-2 h-4 w-4"/>
                     Limpiar
                 </Button>
-                <Button size="lg" type="submit" disabled={isLoading}>
+                <Button size="lg" type="submit" disabled={isLoading || !form.formState.isValid}>
                   <Save className="mr-2 h-4 w-4" />
                   {isLoading ? 'Generando...' : 'Generar Remisión'}
                 </Button>
