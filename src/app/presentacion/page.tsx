@@ -1,9 +1,10 @@
+
 "use client";
 
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight, Package, Plane, Database } from 'lucide-react';
+import { Users, CheckCircle, Settings, Calendar, DollarSign, Target, FileText, ClipboardCheck, Search, type LucideIcon, Briefcase, ShoppingCart, BookOpen, Brain, GitBranch, GanttChart, Telescope, BarChart, Flag, Zap, Repeat, ArrowLeft, ArrowRight, Package, Plane, Database, Truck, FileQuestion } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -243,6 +244,11 @@ const presentationCards = [
       href: "/presentacion/informe-viaticos", 
       description: "Gestión de solicitudes, aprobaciones y legalización de viáticos." 
     },
+     { 
+      title: "Módulo de Remisiones", 
+      href: "/presentacion/remisiones", 
+      description: "Formaliza el envío y recepción de equipos entre sedes." 
+    },
     { 
       title: "Tienda Interna e-lab", 
       href: "/presentacion/e-lab", 
@@ -367,3 +373,5 @@ export default function GeneralPresentationPage() {
         </div>
     );
 }
+
+    
