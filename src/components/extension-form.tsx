@@ -1,24 +1,20 @@
+
 "use client";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { Extension, Regional } from '@/lib/data';
 import { useEffect } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { regionalData } from '@/lib/nomenclatura-data';
 
-const regionalGroups: Regional[] = [
-    'REGIONAL SUCRE',
-    'REGIONAL CORDOBA',
-    'BOLIVAR SUR',
-    'BOLIVAR CENTRO',
-    'REGIONAL MAGDALENA',
-    'REGIONAL ATLANTICO'
-];
+const regionalGroups = [...new Set(regionalData.map(item => item.departamento))];
+
 
 const extensionSchema = z.object({
   name: z.string().min(1, 'El nombre es requerido'),
@@ -28,7 +24,7 @@ const extensionSchema = z.object({
   location: z.string().optional(),
   address: z.string().optional(),
   regional: z.string().min(1, 'La regional es requerida'),
-  imageUrl: z.string().url('URL de imagen inválida').optional(),
+  imageUrl: z.string().url('URL de imagen inválida').optional().or(z.literal('')),
 });
 
 type ExtensionFormValues = z.infer<typeof extensionSchema>;
@@ -41,7 +37,7 @@ interface ExtensionFormProps {
 }
 
 export function ExtensionForm({ isOpen, onClose, onSave, extension }: ExtensionFormProps) {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<ExtensionFormValues>({
+  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<ExtensionFormValues>({
     resolver: zodResolver(extensionSchema),
   });
 
@@ -56,7 +52,7 @@ export function ExtensionForm({ isOpen, onClose, onSave, extension }: ExtensionF
         celular: '',
         location: '',
         address: '',
-        regional: 'REGIONAL SUCRE',
+        regional: 'SUCRE',
         imageUrl: '',
       });
     }
@@ -111,11 +107,22 @@ export function ExtensionForm({ isOpen, onClose, onSave, extension }: ExtensionF
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
              <Label htmlFor="regional" className="text-right">Regional</Label>
-             <select id="regional" {...register('regional')} className="col-span-3 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary sm:text-sm">
-                {regionalGroups.map(group => (
-                  <option key={group} value={group}>{group}</option>
-                ))}
-            </select>
+             <Controller
+                name="regional"
+                control={control}
+                render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                        <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="Seleccionar Regional" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {regionalGroups.map(group => (
+                                <SelectItem key={group} value={group}>{group}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
+             />
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="imageUrl" className="text-right">URL de Imagen</Label>
