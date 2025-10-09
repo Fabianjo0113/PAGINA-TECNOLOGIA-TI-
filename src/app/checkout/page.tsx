@@ -9,7 +9,6 @@ import { useEffect } from 'react';
 import { ArrowLeft, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ElabHeader } from '@/components/elab-header';
 
 export default function CheckoutPage() {
   const { cartItems, totalPrice } = useCart();
@@ -27,7 +26,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="w-full">
-        <ElabHeader />
+        
         <div className="container mx-auto px-4">
             <div className="mb-6">
                 

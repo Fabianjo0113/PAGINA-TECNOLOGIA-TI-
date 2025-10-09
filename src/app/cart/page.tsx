@@ -9,14 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Trash2, ShoppingBag, Plus, Minus } from 'lucide-react';
-import { ElabHeader } from '@/components/elab-header';
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice } = useCart();
 
   return (
     <div className="w-full">
-      <ElabHeader />
+      
       <div className="container mx-auto px-4">
         <h1 className="text-3xl font-bold mb-6">Tu Carrito de Compras</h1>
         {cartItems.length === 0 ? (

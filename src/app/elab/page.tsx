@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -11,7 +12,6 @@ import ElabStoreLoading from './loading';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import Link from 'next/link';
-import { ElabHeader } from '@/components/elab-header';
 import { useSearchParams } from 'next/navigation';
 
 const promoImages = [
@@ -63,7 +63,7 @@ function ElabStorePageContent() {
 
   return (
     <div className="w-full space-y-12">
-      <ElabHeader />
+      
       <Carousel
           opts={{ loop: true }}
           plugins={[Autoplay({ delay: 5000 })]}
