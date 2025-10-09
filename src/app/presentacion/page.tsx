@@ -234,10 +234,14 @@ const presentationCards = [
       href: "/actas/flujo", 
       description: "Centraliza la creación y consulta de actas de mantenimiento, entrega/retiro e informes técnicos." 
     },
+     { 
+      title: "Préstamo de Equipos", 
+      href: "/presentacion/prestamo-equipo", 
+      description: "App para la solicitud, aprobación y seguimiento de equipos tecnológicos." 
+    },
     { title: "Informe de Proceso de Viáticos", href: "/presentacion/informe-viaticos", description: "Descripción detallada del ciclo de vida de una solicitud de viáticos." },
     { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
     { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
-    { title: "App de Préstamo de Equipos", href: "/presentacion/prestamo-equipo", description: "Propuesta de valor para la nueva aplicación de gestión de préstamos." },
     { title: "Migración de Proyectos Firebase", href: "/presentacion/migracion-firebase", description: "Resumen del problema de migración de proyectos en Firebase Studio." },
 ];
 

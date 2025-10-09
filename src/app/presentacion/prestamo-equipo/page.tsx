@@ -4,8 +4,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, Target, Puzzle, Paintbrush, TrendingUp, Cpu, Milestone, MessagesSquare, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Target, Puzzle, Paintbrush, TrendingUp, Cpu, Milestone, MessagesSquare, type LucideIcon, BarChart } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 
 interface FeatureCardProps {
     icon: LucideIcon;
@@ -34,100 +35,89 @@ const characteristics = [
     { icon: TrendingUp, title: "Trazabilidad Completa", description: "Historial detallado de cada préstamo, desde la solicitud hasta la devolución, para auditorías." },
 ];
 
-const designFeatures = [ "Interfaz institucional con colores corporativos", "Mensajes motivacionales y empáticos", "Flujos guiados por pasos", "Panel de métricas para Coordinadores TIC"];
-const benefits = ["Reducción de tiempos de gestión", "Mayor control sobre inventario y logística", "Mejora en la experiencia del usuario", "Trazabilidad completa para auditoría", "Cultura de servicio fortalecida"];
-const techStack = ["Frontend: Flutter o React Native", "Backend: Node.js + Firebase o MongoDB", "Autenticación: Credenciales institucionales", "Integración: Correo, QR, panel web para TI"];
 const nextSteps = ["Validación de la propuesta por parte del equipo directivo", "Diseño funcional y técnico con desarrolladores", "Prueba piloto en una sede o área específica", "Ajustes y despliegue progresivo"];
 
 export default function PrestamoEquipoPage() {
     return (
         <div className="w-full space-y-6">
             <div className="flex justify-between items-center">
-                <h1 className="text-3xl font-bold">Propuesta: App para Préstamo de Equipos Tecnológicos</h1>
+                <h1 className="text-3xl font-bold">Informe: Módulo de Préstamo de Equipos</h1>
                 <Button asChild variant="outline">
                     <Link href="/presentacion">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Presentaciones
                     </Link>
                 </Button>
             </div>
 
             <Card>
                 <CardHeader className="flex flex-row items-center gap-4">
-                    <Target className="h-8 w-8 text-primary" />
+                    <Target className="h-8 w-8 text-primary flex-shrink-0" />
                     <div>
-                        <CardTitle>Objetivo General</CardTitle>
+                        <CardTitle>Justificación y Alcance</CardTitle>
                         <CardDescription>Modernizar el proceso de préstamo de equipos tecnológicos mediante una aplicación institucional que permita gestionar solicitudes, seguimientos, entregas y devoluciones de forma ágil, segura y trazable.</CardDescription>
                     </div>
                 </CardHeader>
-            </Card>
-            
-            <Card>
-                <CardHeader>
-                    <CardTitle>🧩 Justificación</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-muted-foreground">
-                    <p>- El procedimiento actual se basa en formatos físicos y validaciones manuales.</p>
-                    <p>- La trazabilidad depende de correos y registros dispersos.</p>
-                    <p>- La experiencia del usuario puede mejorar con automatización, notificaciones y seguimiento en tiempo real.</p>
-                    <p>- La app se alinea con el procedimiento <strong>PRO-TIC-01</strong> y el formato oficial de préstamo.</p>
+                 <CardContent className="text-muted-foreground">
+                    <p>El procedimiento actual, basado en formatos físicos y registros dispersos en correos, dificulta la trazabilidad y consume tiempo valioso. Esta aplicación centraliza todo el ciclo de vida del préstamo, alineándose con el procedimiento <strong>PRO-TIC-01</strong>, y mejorando la experiencia del usuario con notificaciones y seguimiento en tiempo real.</p>
                 </CardContent>
             </Card>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>🖥️ Características de la App</CardTitle>
+                    <CardTitle className="flex items-center gap-2"><Paintbrush /><span>Características y Funcionalidades</span></CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {characteristics.map(char => <FeatureCard key={char.title} {...char} />)}
                 </CardContent>
             </Card>
-            
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>🎨 Diseño y Experiencia</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                        {designFeatures.map(feat => <Badge key={feat} variant="secondary" className="text-sm">{feat}</Badge>)}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>📈 Beneficios Esperados</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                        {benefits.map(ben => <Badge key={ben} variant="secondary" className="text-sm">{ben}</Badge>)}
-                    </CardContent>
-                </Card>
-            </div>
-            
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>🛠️ Tecnología Sugerida</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                        {techStack.map(tech => <Badge key={tech} variant="outline">{tech}</Badge>)}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>📌 Próximos Pasos Sugeridos</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap gap-2">
-                        {nextSteps.map(step => <Badge key={step} variant="outline">{step}</Badge>)}
-                    </CardContent>
-                </Card>
-            </div>
 
-            <Card className="bg-primary/10 border-primary/20">
-                <CardHeader>
-                    <CardTitle>💬 Cierre Motivacional</CardTitle>
-                    <CardDescription>
-                        “Transformar la gestión de equipos es más que digitalizar: es fortalecer la confianza, la trazabilidad y el servicio. Esta app es una herramienta para que todos hagamos parte de la solución.”
-                    </CardDescription>
-                </CardHeader>
-            </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Estado y Avance</CardTitle>
+                         <CardDescription>Progreso: 85% Funcional</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <Progress value={85} className="w-full" indicatorClassName="bg-blue-500" />
+                        <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+                            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Formulario de solicitud de préstamo.</li>
+                            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Flujo de aprobación para administradores.</li>
+                            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Seguimiento de estados (Pendiente, Aprobado, Entregado, Devuelto).</li>
+                             <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Generación de PDF para la solicitud.</li>
+                        </ul>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Proyección Futura y Faltantes</CardTitle>
+                        <CardDescription>Funcionalidades pendientes y mejoras a futuro.</CardDescription>
+                    </CardHeader>
+                     <CardContent className="space-y-4">
+                         <div className="flex items-start gap-3">
+                            <div className="bg-yellow-100 p-2 rounded-full mt-1"><BarChart className="h-4 w-4 text-yellow-600"/></div>
+                            <div>
+                                <h4 className="font-semibold">Faltantes Actuales</h4>
+                                <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                                    <li>Notificaciones automáticas por correo electrónico.</li>
+                                    <li>Integración de calendario para visualizar fechas de devolución.</li>
+                                    <li>Panel de gestión para líderes de proceso (aprobación delegada).</li>
+                                </ul>
+                            </div>
+                        </div>
+                         <div className="flex items-start gap-3">
+                             <div className="bg-blue-100 p-2 rounded-full mt-1"><TrendingUp className="h-4 w-4 text-blue-600"/></div>
+                            <div>
+                                <h4 className="font-semibold">Proyección Futura</h4>
+                                 <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                                    <li>Sistema de código QR para agilizar entregas y devoluciones.</li>
+                                    <li>Reportes sobre uso de equipos y tiempos de préstamo.</li>
+                                    <li>Integración con el módulo de inventario para una gestión de stock en tiempo real.</li>
+                                </ul>
+                            </div>
+                        </div>
+                     </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }
