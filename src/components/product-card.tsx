@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -53,17 +54,18 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </CardContent>
       </Link>
-      <CardFooter className="p-3 mt-auto">
+      <CardFooter className="p-2 pt-0">
         <Button 
-            className="w-full" 
+            className="w-full h-9" 
             size="sm" 
             onClick={handleAddToCart} 
             disabled={product.stock === 0}
         >
           <ShoppingCart className="mr-2 h-4 w-4" />
-          Agregar al carrito
+          Agregar
         </Button>
       </CardFooter>
     </Card>
   );
 }
+
