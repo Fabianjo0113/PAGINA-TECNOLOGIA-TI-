@@ -57,8 +57,7 @@ function ElabStorePageContent() {
   }
 
   return (
-    <div className="container mx-auto px-4">
-      <div className="w-full space-y-12">
+    <div className="w-full space-y-12">
         <header className="text-center py-8">
             <h1 className="text-4xl font-bold tracking-tight">Tienda e-lab</h1>
             <p className="mt-2 text-lg text-muted-foreground">Tu centro de recursos de TI y periféricos.</p>
@@ -116,7 +115,6 @@ function ElabStorePageContent() {
           )}
       </section>
       </div>
-    </div>
   );
 }
 
