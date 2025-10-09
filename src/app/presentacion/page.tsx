@@ -255,9 +255,14 @@ const presentationCards = [
       description: "Plataforma para la solicitud de componentes y periféricos de TI." 
     },
     { 
-      title: "Encuestas", 
+      title: "Encuestas de Satisfacción", 
       href: "/presentacion/encuestas", 
       description: "Módulo para la creación y gestión de encuestas de satisfacción." 
+    },
+    {
+      title: "Curso de Inducción",
+      href: "/presentacion/curso-induccion",
+      description: "Plataforma de e-learning para la capacitación inicial de personal de TI."
     },
     { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
     { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
@@ -373,5 +378,3 @@ export default function GeneralPresentationPage() {
         </div>
     );
 }
-
-    
