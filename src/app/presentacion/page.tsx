@@ -243,6 +243,16 @@ const presentationCards = [
       href: "/presentacion/informe-viaticos", 
       description: "Gestión de solicitudes, aprobaciones y legalización de viáticos." 
     },
+    { 
+      title: "Tienda Interna e-lab", 
+      href: "/presentacion/e-lab", 
+      description: "Plataforma para la solicitud de componentes y periféricos de TI." 
+    },
+    { 
+      title: "Encuestas", 
+      href: "/presentacion/encuestas", 
+      description: "Módulo para la creación y gestión de encuestas de satisfacción." 
+    },
     { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
     { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
     { title: "Migración de Proyectos Firebase", href: "/presentacion/migracion-firebase", description: "Resumen del problema de migración de proyectos en Firebase Studio." },
@@ -275,7 +285,7 @@ export default function GeneralPresentationPage() {
                 </div>
             </header>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {presentationCards.map((card) => (
                     <Link key={card.href} href={card.href}>
                         <Card className="hover:bg-muted/50 transition-colors h-full">
