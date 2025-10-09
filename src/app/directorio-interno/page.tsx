@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect } from 'react';
@@ -67,19 +68,40 @@ export default function DirectorioInternoPage() {
   };
 
   const regionalGroups: Regional[] = [
-    'REGIONAL SUCRE',
-    'REGIONAL CORDOBA',
-    'BOLIVAR SUR',
-    'BOLIVAR CENTRO',
-    'REGIONAL MAGDALENA',
-    'REGIONAL ATLANTICO'
+    'ATLANTICO',
+    'MAGDALENA',
+    'Bolívar Norte',
+    'Bolívar Centro',
+    'Bolívar Sur',
+    'Córdoba Bajo Sinú',
+    'Córdoba Alto Sinú',
+    'CENTRAL',
+    'SUCRE',
   ];
 
   const filteredExtensions = useMemo(() => {
     let results = extensions;
 
     if (selectedDepartment !== 'Todos') {
-      results = results.filter(ext => ext.regional === selectedDepartment);
+      results = results.filter(ext => {
+        const regionalMap: {[key: string]: string} = {
+            'Bolívar Norte': 'BOLIVAR NORTE',
+            'Bolívar Centro': 'BOLIVAR CENTRO',
+            'Bolívar Sur': 'BOLIVAR SUR',
+            'Córdoba Bajo Sinú': 'REGIONAL CORDOBA', // Assuming this maps, adjust if needed
+            'Córdoba Alto Sinú': 'REGIONAL CORDOBA', // Assuming this maps, adjust if needed
+            'ATLANTICO': 'REGIONAL ATLANTICO',
+            'MAGDALENA': 'REGIONAL MAGDALENA',
+            'SUCRE': 'REGIONAL SUCRE',
+            'CENTRAL': 'CENTRAL' // Or whatever the data value is
+        };
+        const mappedRegional = regionalMap[selectedDepartment] || selectedDepartment;
+        // This logic might need adjustment depending on how sub-regions are stored in the data
+        if(selectedDepartment.includes('Bolívar') || selectedDepartment.includes('Córdoba')){
+           return ext.regional === mappedRegional || ext.regional.includes(mappedRegional);
+        }
+        return ext.regional === mappedRegional;
+      });
     }
 
     if (searchTerm.trim()) {

@@ -11,9 +11,19 @@ export type Extension = {
 };
 
 export type Regional =
+  | 'ATLANTICO'
+  | 'MAGDALENA'
+  | 'Bolívar Norte'
+  | 'Bolívar Centro'
+  | 'Bolívar Sur'
+  | 'Córdoba Bajo Sinú'
+  | 'Córdoba Alto Sinú'
+  | 'CENTRAL'
+  | 'SUCRE'
   | 'REGIONAL SUCRE'
   | 'REGIONAL CORDOBA'
   | 'BOLIVAR SUR'
   | 'BOLIVAR CENTRO'
   | 'REGIONAL MAGDALENA'
-  | 'REGIONAL ATLANTICO';
+  | 'REGIONAL ATLANTICO'
+  | 'BOLIVAR NORTE';
