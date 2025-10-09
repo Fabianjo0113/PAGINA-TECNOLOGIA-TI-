@@ -13,7 +13,17 @@ import { useEffect } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 
-const regionalGroups = [...new Set(regionalData.map(item => item.departamento))];
+const regionalGroups: Regional[] = [
+    'ATLANTICO',
+    'MAGDALENA',
+    'Bolívar Norte',
+    'Bolívar Centro',
+    'Bolívar Sur',
+    'Córdoba Bajo Sinú',
+    'Córdoba Alto Sinú',
+    'CENTRAL',
+    'SUCRE',
+  ];
 
 
 const extensionSchema = z.object({
