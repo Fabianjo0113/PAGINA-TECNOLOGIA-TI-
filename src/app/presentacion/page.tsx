@@ -229,7 +229,11 @@ const projectPoints: ProjectPoint[] = [
 ];
 
 const presentationCards = [
-    { title: "Flujo de Proceso de Mantenimiento", href: "/actas/flujo", description: "Diagrama de flujo que detalla el ciclo de vida de un acta de mantenimiento." },
+    { 
+      title: "Gestión de Actas TI", 
+      href: "/actas/flujo", 
+      description: "Centraliza la creación y consulta de actas de mantenimiento, entrega/retiro e informes técnicos." 
+    },
     { title: "Informe de Proceso de Viáticos", href: "/presentacion/informe-viaticos", description: "Descripción detallada del ciclo de vida de una solicitud de viáticos." },
     { title: "Flujograma General del Portal", href: "/presentacion/flujo", description: "Visión completa de la arquitectura y módulos del sistema." },
     { title: "Guía para Auxiliares de TI", href: "/presentacion/auxiliares", description: "Presentación del flujo de trabajo específico para el equipo de soporte." },
