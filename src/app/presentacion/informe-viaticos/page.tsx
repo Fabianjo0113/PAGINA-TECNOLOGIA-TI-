@@ -3,8 +3,8 @@
 
 import { useEffect, useState } from 'react';
 import mermaid from 'mermaid';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowLeft, Send, ShieldCheck, Calculator, Plane, FileCheck, Banknote, Landmark, type LucideIcon } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
