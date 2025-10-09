@@ -15,8 +15,8 @@ import { FormField, FormItem, FormLabel, FormControl, FormMessage } from './ui/f
 
 interface SignatureFieldProps {
   label: string;
-  nameField: UseFormRegisterReturn<string>;
-  ccField?: UseFormRegisterReturn<string>;
+  nameField: UseFormRegisterReturn<string> | null;
+  ccField?: UseFormRegisterReturn<string> | null;
   signatureField: any; // Controller field state
   setSignatureValue: (value: string) => void;
   isReadOnly?: boolean;
@@ -40,7 +40,7 @@ export function SignatureField({
   const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
   const [currentSignature, setCurrentSignature] = useState<string | null>(initialSignature);
   
-  const nameValue = watch(nameField.name);
+  const nameValue = nameField ? watch(nameField.name) : '';
   const ccValue = ccField ? watch(ccField.name) : undefined;
 
 
@@ -94,7 +94,7 @@ export function SignatureField({
           </div>
         ) : <div className="border rounded-md p-2 bg-muted text-center text-xs text-muted-foreground h-[100px] flex items-center justify-center">No hay firma.</div>}
         <p className="h-8 text-xs p-1 border-t text-center">{nameValue || 'N/A'}</p>
-        {ccFieldName && <p className="h-8 text-xs p-1 border-t text-center">{ccValue || 'N/A'}</p>}
+        {ccField && <p className="h-8 text-xs p-1 border-t text-center">{ccValue || 'N/A'}</p>}
       </div>
     );
   }
@@ -102,10 +102,12 @@ export function SignatureField({
   return (
     <div className="space-y-2">
       <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
-      <div className="space-y-2">
-        <Label htmlFor={nameField.name} className="text-xs">Nombre</Label>
-        <Input id={nameField.name} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
-      </div>
+      {nameField && (
+        <div className="space-y-2">
+          <Label htmlFor={nameField.name} className="text-xs">Nombre</Label>
+          <Input id={nameField.name} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
+        </div>
+      )}
       {ccField && (
         <div className="space-y-2">
           <Label htmlFor={ccField.name} className="text-xs">Cargo/Cédula</Label>
