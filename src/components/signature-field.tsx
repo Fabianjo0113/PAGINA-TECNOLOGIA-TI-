@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
@@ -21,6 +22,7 @@ interface SignatureFieldProps {
   setSignatureValue: (value: string) => void;
   isReadOnly?: boolean;
   initialSignature?: string | null;
+  isRequired?: boolean;
 }
 
 export function SignatureField({
@@ -31,8 +33,9 @@ export function SignatureField({
   setSignatureValue,
   isReadOnly = false,
   initialSignature = null,
+  isRequired = false,
 }: SignatureFieldProps) {
-  const { control, setValue, watch } = useFormContext();
+  const { control, setValue, watch, formState: { errors } } = useFormContext();
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,8 +43,11 @@ export function SignatureField({
   const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
   const [currentSignature, setCurrentSignature] = useState<string | null>(initialSignature);
   
-  const nameValue = nameField ? watch(nameField.name) : '';
-  const ccValue = ccField ? watch(ccField.name) : undefined;
+  const nameFieldName = nameField?.name || '';
+  const ccFieldName = ccField?.name || '';
+  
+  const nameValue = watch(nameFieldName);
+  const ccValue = ccFieldName ? watch(ccFieldName) : undefined;
 
 
   useEffect(() => {
@@ -102,18 +108,19 @@ export function SignatureField({
   return (
     <div className="space-y-2">
       <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
-      {nameField && (
-        <div className="space-y-2">
-          <Label htmlFor={nameField.name} className="text-xs">Nombre</Label>
-          <Input id={nameField.name} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
-        </div>
-      )}
-      {ccField && (
-        <div className="space-y-2">
-          <Label htmlFor={ccField.name} className="text-xs">Cargo/Cédula</Label>
-          <Input id={ccField.name} {...ccField} placeholder="Cargo o C.C." className="h-8 text-xs" />
-        </div>
-      )}
+        {nameField && (
+            <div className="space-y-2">
+            <Label htmlFor={nameFieldName} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
+            <Input id={nameFieldName} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
+            {errors[nameFieldName] && <p className="text-xs text-red-500">{(errors[nameFieldName] as any).message}</p>}
+            </div>
+        )}
+        {ccField && (
+            <div className="space-y-2">
+            <Label htmlFor={ccFieldName} className="text-xs">Cargo/Cédula</Label>
+            <Input id={ccFieldName} {...ccField} placeholder="Cargo o C.C." className="h-8 text-xs" />
+            </div>
+        )}
       <div className="space-y-2">
         <Label className="text-xs">Firma</Label>
         <div className="border rounded-md p-2 min-h-[70px] flex items-center justify-center bg-muted">

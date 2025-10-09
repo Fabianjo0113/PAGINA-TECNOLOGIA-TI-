@@ -123,7 +123,8 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         <FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="origen" render={({ field }) => (
-                        <FormItem><FormLabel>Oficina Origen</FormLabel>
+                        <FormItem>
+                          <FormLabel>Oficina Origen <span className="text-red-500">*</span></FormLabel>
                           {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : 
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar origen..." /></SelectTrigger></FormControl>
@@ -133,7 +134,8 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                         <FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="destino" render={({ field }) => (
-                        <FormItem><FormLabel>Destino</FormLabel>
+                        <FormItem>
+                          <FormLabel>Destino <span className="text-red-500">*</span></FormLabel>
                           {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : 
                             <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar destino..." /></SelectTrigger></FormControl>
@@ -208,6 +210,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                             setSignatureValue={(value) => form.setValue('entregaFirma', value, { shouldValidate: true })}
                             isReadOnly={readOnly}
                             initialSignature={initialData?.entregaFirma}
+                            isRequired
                         />
                         <SignatureField
                             label="RECIBE"
