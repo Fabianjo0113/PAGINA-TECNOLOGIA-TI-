@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
@@ -448,19 +449,17 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
              <SignatureField
                 label="Entrega:"
-                nameField={{...form.register('entregaNombre'), control: form.control}}
-                ccField={{...form.register('entregaCargo'), control: form.control}}
-                signatureField={form.control.getFieldState('entregaFirma')}
-                setSignatureValue={(value) => form.setValue('entregaFirma', value)}
+                nameField={form.register('entregaNombre')}
+                ccField={form.register('entregaCargo')}
+                signatureFieldName="entregaFirma"
                 isReadOnly={readOnly}
                 initialSignature={initialData?.entregaFirma}
             />
             <SignatureField
                 label="Recibe:"
-                nameField={{...form.register('recibeNombre'), control: form.control}}
-                ccField={{...form.register('recibeCargo'), control: form.control}}
-                signatureField={form.control.getFieldState('recibeFirma')}
-                setSignatureValue={(value) => form.setValue('recibeFirma', value)}
+                nameField={form.register('recibeNombre')}
+                ccField={form.register('recibeCargo')}
+                signatureFieldName="recibeFirma"
                 isReadOnly={readOnly}
                 initialSignature={initialData?.recibeFirma}
             />

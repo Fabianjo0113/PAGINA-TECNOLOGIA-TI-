@@ -214,7 +214,7 @@ const TotalDisplay = () => {
   );
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, alimentacionConfig, aplicaHotel }: {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, aplicaHotel }: {
     initialData?: Partial<ViaticosData>;
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
@@ -504,8 +504,9 @@ const handleCalculateTotals = useCallback(() => {
                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                            <SignatureField
                                 label="Firma Solicitante:"
-                                nameFieldName="firmaSolicitanteNombre"
-                                signatureFieldName="firmaSolicitanteFirma"
+                                nameField={form.register('firmaSolicitanteNombre')}
+                                signatureField={form.control.getFieldState('firmaSolicitanteFirma')}
+                                setSignatureValue={(value) => form.setValue('firmaSolicitanteFirma', value)}
                                 isReadOnly={readOnly}
                                 initialSignature={initialData?.firmaSolicitanteFirma}
                             />
