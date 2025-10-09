@@ -6,47 +6,28 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Download, Loader2, FileText } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, FileText, Workflow, Search, Database, CheckCircle, SlidersHorizontal, AlertTriangle, Cloud, Code } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import jsPDF from 'jspdf';
-import { Packer, Document, Paragraph, TextRun, ImageRun } from 'docx';
-import { saveAs } from 'file-saver';
-
+import { Progress } from '@/components/ui/progress';
 
 const flowchartDefinition = `
 graph TD
-    subgraph "Fase de Creación"
-        A(Inicio) --> B{Login de Usuario};
-        B --> C[Seleccionar 'Checklist de mantenimientos'];
-        C --> D[Llenar Datos de Usuario y Equipo];
-        D --> E{¿Buscar por Serial?};
-        E -- Sí --> F[Buscar Acta Anterior];
-        F --> G{¿Datos Encontrados?};
-        G -- Sí --> H[Autocompletar Datos];
-        G -- No --> I[Llenado Manual];
-        E -- No --> I;
-        H --> J[Completar Checklists y Firmas];
-        I --> J;
+    subgraph "Flujo de Mantenimiento Preventivo"
+        A(Inicio) --> B{Seleccionar 'Crear Acta'};
+        B --> C{¿Equipo nuevo o existente?};
+        C -- Existente --> D[Buscar por Serial];
+        D --> E{¿Encontrado?};
+        E -- Sí --> F[Autocompletar datos];
+        C -- Nuevo --> G[Llenar datos manualmente];
+        E -- No --> G;
+        F --> H[Completar Checklist];
+        G --> H;
+        H --> I[Capturar Firmas Digitales];
+        I --> J[Guardar Acta];
+        J --> K(Acta almacenada en Firestore);
+        K --> L[Generar PDF];
+        L --> M((Fin));
     end
-
-    subgraph "Fase de Guardado"
-        J --> K[Click en 'Guardar Acta'];
-        K --> L[Sistema Genera Consecutivo];
-        L --> M[Guarda Acta en Base de Datos];
-        M --> N{¿Guardado Exitoso?};
-        N -- Sí --> O[Notificación de Éxito];
-        N -- No --> P[Notificación de Error];
-    end
-
-    subgraph "Fase Post-Creación"
-        O --> Q[Redirección a Vista Previa];
-        Q --> R{Acciones Posibles};
-        R -- Descargar --> S[Generar PDF];
-        R -- Editar --> T[Crear Nueva Acta Basada en la Actual];
-        R -- Volver --> U[Ir al Listado de Actas];
-    end
-    
-    P --> K;
 `;
 
 mermaid.initialize({
@@ -68,13 +49,11 @@ mermaid.initialize({
 export default function ActaFlowchartPage() {
   const [svg, setSvg] = useState('');
   const [loading, setLoading] = useState(true);
-  const [isExporting, setIsExporting] = useState(false);
-  const [exportType, setExportType] = useState<'pdf' | 'docx' | null>(null);
 
   useEffect(() => {
     async function renderDiagram() {
       try {
-        const { svg } = await mermaid.render('flowchart-svg', flowchartDefinition);
+        const { svg } = await mermaid.render('flowchart-svg-acta', flowchartDefinition);
         setSvg(svg);
       } catch (error) {
         console.error("Error rendering mermaid diagram:", error);
@@ -85,211 +64,125 @@ export default function ActaFlowchartPage() {
     const timer = setTimeout(renderDiagram, 100);
     return () => clearTimeout(timer);
   }, []);
-  
-  const getPngDataUrl = async (svgContent: string): Promise<string | null> => {
-      const image = new Image();
-      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgContent)));
-
-      return new Promise<string | null>((resolve) => {
-        image.onload = () => {
-          const canvas = document.createElement('canvas');
-          const padding = 20;
-          canvas.width = image.width + padding * 2;
-          canvas.height = image.height + padding * 2;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.fillStyle = 'white';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(image, padding, padding);
-            resolve(canvas.toDataURL('image/png'));
-          } else {
-            resolve(null);
-          }
-        };
-        image.onerror = () => {
-          console.error("Could not load SVG as image.");
-          resolve(null);
-        };
-        image.src = url;
-      });
-  };
-
-  const handleExportToPdf = async () => {
-    if (!svg) return;
-    setIsExporting(true);
-    setExportType('pdf');
-  
-    try {
-      const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
-      const pngDataUrl = await getPngDataUrl(svg);
-      if (!pngDataUrl) throw new Error("Failed to convert SVG to PNG.");
-      
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const margin = 15;
-      const contentWidth = pdfWidth - margin * 2;
-      
-      const img = new Image();
-      img.src = pngDataUrl;
-      await new Promise(resolve => { img.onload = resolve; });
-
-      pdf.setFontSize(18);
-      pdf.text("Diagrama de Flujo del Proceso de Mantenimiento", pdfWidth / 2, margin, { align: 'center' });
-
-      const aspectRatio = img.height / img.width;
-      const imgPdfHeight = contentWidth * aspectRatio;
-      
-      let currentY = margin + 10;
-      pdf.addImage(pngDataUrl, 'PNG', margin, currentY, contentWidth, imgPdfHeight);
-      currentY += imgPdfHeight + 10;
-
-      const checkAndAddPage = (heightNeeded: number) => {
-        if (currentY + heightNeeded > pdf.internal.pageSize.getHeight() - margin) {
-            pdf.addPage();
-            currentY = margin;
-        }
-      }
-
-      checkAndAddPage(20);
-      pdf.setFontSize(14);
-      pdf.text("Código Fuente del Diagrama (Editable)", margin, currentY);
-      currentY += 7;
-
-      checkAndAddPage(5);
-      pdf.setFontSize(9);
-      pdf.setTextColor(100);
-      pdf.text("Puedes copiar este código y pegarlo en un editor en línea como mermaid.live para editar.", margin, currentY);
-      currentY += 10;
-
-      checkAndAddPage(10);
-      pdf.setFontSize(8);
-      pdf.setFont('courier', 'normal');
-      pdf.setTextColor(0);
-
-      const codeLines = pdf.splitTextToSize(flowchartDefinition.trim(), contentWidth);
-      
-      for (const line of codeLines) {
-        checkAndAddPage(4);
-        pdf.text(line, margin, currentY);
-        currentY += 4;
-      }
-
-      pdf.save("diagrama-flujo-mantenimiento.pdf");
-  
-    } catch (error) {
-      console.error("Error exporting to PDF:", error);
-    } finally {
-      setIsExporting(false);
-      setExportType(null);
-    }
-  };
-
-  const handleExportToDocx = async () => {
-    if (!svg) return;
-    setIsExporting(true);
-    setExportType('docx');
-
-    try {
-        const pngDataUrl = await getPngDataUrl(svg);
-        if (!pngDataUrl) throw new Error("Failed to convert SVG to PNG data URL.");
-
-        // We need the raw buffer from the data URL
-        const response = await fetch(pngDataUrl);
-        const imageBuffer = await response.blob();
-        
-        const doc = new Document({
-            sections: [{
-                properties: {},
-                children: [
-                    new Paragraph({
-                        text: "Diagrama de Flujo del Proceso de Mantenimiento",
-                        heading: "Heading1",
-                        alignment: "center",
-                    }),
-                    new Paragraph({
-                        children: [
-                            new ImageRun({
-                                data: imageBuffer,
-                                transformation: {
-                                    width: 600,
-                                    height: 750,
-                                },
-                            }),
-                        ],
-                    }),
-                    new Paragraph({
-                      text: "\nCódigo Fuente del Diagrama (Editable)",
-                      heading: "Heading2",
-                    }),
-                     new Paragraph({
-                        children: [new TextRun({
-                            text: flowchartDefinition.trim(),
-                            font: "Courier New",
-                            size: 16, // 8pt
-                        })],
-                        style: "code",
-                    }),
-                ],
-            }],
-             styles: {
-                paragraphStyles: [{
-                    id: "code",
-                    name: "Code Block",
-                    basedOn: "Normal",
-                    next: "Normal",
-                    quickFormat: true,
-                    run: {
-                        font: "Courier New",
-                        size: 16,
-                    },
-                     paragraph: {
-                        spacing: {
-                            line: 240, // single line spacing
-                        },
-                    },
-                }],
-            }
-        });
-
-        const blob = await Packer.toBlob(doc);
-        saveAs(blob, "diagrama-flujo.docx");
-
-    } catch (error) {
-        console.error("Error exporting to DOCX:", error);
-    } finally {
-        setIsExporting(false);
-        setExportType(null);
-    }
-  };
-
 
   return (
-    <div className="w-full">
-        <div className="flex justify-between items-center mb-8">
-            <h1 className="text-3xl font-bold">Diagrama de Flujo del Proceso</h1>
-             <div className="flex items-center gap-2">
-              <Button onClick={handleExportToPdf} variant="outline" disabled={isExporting}>
-                {isExporting && exportType === 'pdf' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                {isExporting && exportType === 'pdf' ? 'Exportando...' : 'Exportar a PDF'}
+    <div className="w-full space-y-6">
+        <div className="flex justify-between items-center">
+            <h1 className="text-3xl font-bold">Informe: Módulo de Gestión de Actas</h1>
+             <Button asChild variant="outline">
+                <Link href="/presentacion">
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Presentaciones
+                </Link>
               </Button>
-               <Button onClick={handleExportToDocx} variant="outline" disabled={isExporting}>
-                {isExporting && exportType === 'docx' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
-                {isExporting && exportType === 'docx' ? 'Exportando...' : 'Exportar a Word'}
-              </Button>
-            </div>
         </div>
+
         <Card>
             <CardHeader>
-                <CardTitle>Flujo de Creación de Acta de Mantenimiento</CardTitle>
-                <CardDescription>Este diagrama describe el proceso completo desde la creación hasta la visualización de un acta de mantenimiento.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><FileText className="text-primary"/><span>Justificación y Alcance</span></CardTitle>
+                <CardDescription>Este módulo digitaliza y centraliza la creación de actas de mantenimiento y de entrega/retiro de equipos, reemplazando procesos manuales y propensos a errores.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 text-muted-foreground">
+                <p>La gestión de actas en papel o en hojas de cálculo descentralizadas dificultaba la trazabilidad del historial de mantenimientos, generaba inconsistencias y consumía tiempo valioso. Este módulo soluciona estos problemas al proporcionar un formulario digital estandarizado, una base de datos centralizada y la generación automática de documentos.</p>
+            </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Flujo del Proceso</span></CardTitle>
             </CardHeader>
             <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
               {loading ? (
-                 <Skeleton className="h-[600px] w-full" />
+                 <Skeleton className="h-[400px] w-full" />
               ) : (
                 <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />
               )}
             </CardContent>
         </Card>
+
+        <Card>
+             <CardHeader>
+                <CardTitle className="flex items-center gap-2"><SlidersHorizontal className="text-primary"/><span>Componentes y Funcionalidades</span></CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                    <Search className="h-5 w-5 text-primary mt-1"/>
+                    <div>
+                        <h4 className="font-semibold">Búsqueda y Autocompletado</h4>
+                        <p className="text-sm text-muted-foreground">Permite buscar un equipo por su número de serial y autocompletar la información del usuario y del dispositivo, agilizando la creación de nuevas actas.</p>
+                    </div>
+                </div>
+                 <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                    <FileText className="h-5 w-5 text-primary mt-1"/>
+                    <div>
+                        <h4 className="font-semibold">Formulario Digital</h4>
+                        <p className="text-sm text-muted-foreground">Formularios estandarizados para actas de mantenimiento y de entrega/retiro con checklists, campos de texto y captura de firmas digitales.</p>
+                    </div>
+                </div>
+                 <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                    <Database className="h-5 w-5 text-primary mt-1"/>
+                    <div>
+                        <h4 className="font-semibold">Base de Datos Centralizada</h4>
+                        <p className="text-sm text-muted-foreground">Toda la información se almacena de forma segura en Firestore, creando un historial completo y auditable.</p>
+                    </div>
+                </div>
+                 <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
+                    <Download className="h-5 w-5 text-primary mt-1"/>
+                    <div>
+                        <h4 className="font-semibold">Exportación a PDF</h4>
+                        <p className="text-sm text-muted-foreground">Genera un documento PDF con formato profesional de cada acta, listo para ser archivado o enviado.</p>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Estado y Avance</CardTitle>
+                    <CardDescription>Progreso: 100% Funcional</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Progress value={100} className="w-full" indicatorClassName="bg-green-500" />
+                    <ul className="mt-4 space-y-2 text-sm">
+                        <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Formulario de Mantenimiento Preventivo.</li>
+                        <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Formulario de Entrega/Retiro.</li>
+                        <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Generación de PDF para ambos tipos de acta.</li>
+                        <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Historial y búsqueda de actas.</li>
+                        <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Firmas digitales.</li>
+                    </ul>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Proyección Futura y Faltantes</CardTitle>
+                    <CardDescription>Funcionalidades pendientes y mejoras a futuro.</CardDescription>
+                </CardHeader>
+                 <CardContent className="space-y-4">
+                     <div className="flex items-start gap-3">
+                        <AlertTriangle className="h-5 w-5 text-yellow-500 mt-1 flex-shrink-0"/>
+                        <div>
+                            <h4 className="font-semibold">Faltantes Actuales</h4>
+                            <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                                <li>Notificaciones automáticas por correo para mantenimientos próximos a vencer.</li>
+                                <li>Integración con el módulo de Inventario para actualizar estado de equipos.</li>
+                            </ul>
+                        </div>
+                    </div>
+                     <div className="flex items-start gap-3">
+                        <Cloud className="h-5 w-5 text-blue-500 mt-1 flex-shrink-0"/>
+                        <div>
+                            <h4 className="font-semibold">Proyección Futura</h4>
+                             <ul className="list-disc pl-5 text-sm text-muted-foreground">
+                                <li>Reportes avanzados sobre recurrencia de fallos por modelo o marca.</li>
+                                <li>Adjuntar PDFs generados directamente a los tickets de Jira Service Management.</li>
+                            </ul>
+                        </div>
+                    </div>
+                 </CardContent>
+            </Card>
+        </div>
     </div>
   );
 }
+
+    
