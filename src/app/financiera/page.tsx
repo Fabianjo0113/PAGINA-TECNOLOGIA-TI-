@@ -136,13 +136,7 @@ export default function FinancieraConfigPage() {
                         </Select>
                     </div>
                      
-                    <div className="space-y-2">
-                        <Label htmlFor="alimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>Alimentación</Label>
-                        <Select value={alimentacion} onValueChange={setAlimentacion} disabled={!aplicaAlimentacion}>
-                          <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger>
-                          <SelectContent>{getOptionsForAmbito().sort().map(municipio => (<SelectItem key={`alimentacion-${municipio}`} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
-                        </Select>
-                    </div>
+                    
                 </div>
                 
                  <div className="md:col-span-3 flex items-center justify-center pt-4 gap-8">
