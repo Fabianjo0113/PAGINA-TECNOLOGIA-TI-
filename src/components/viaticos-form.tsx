@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
@@ -214,7 +213,7 @@ const TotalDisplay = () => {
   );
 };
 
-export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, aplicaHotel }: {
+export function ViaticosForm({ initialData, onSubmit, isLoading = false, readOnly, ambito, transporteUrbanoConfig, alimentacionConfig, aplicaHotel }: {
     initialData?: Partial<ViaticosData>;
     onSubmit?: (data: ViaticosData) => Promise<void>;
     isLoading?: boolean;
@@ -505,6 +504,7 @@ const handleCalculateTotals = useCallback(() => {
                            <SignatureField
                                 label="Firma Solicitante:"
                                 nameField={form.register('firmaSolicitanteNombre')}
+                                ccField={null}
                                 signatureField={form.control.getFieldState('firmaSolicitanteFirma')}
                                 setSignatureValue={(value) => form.setValue('firmaSolicitanteFirma', value)}
                                 isReadOnly={readOnly}
@@ -527,3 +527,5 @@ const handleCalculateTotals = useCallback(() => {
         </FormProvider>
     );
 }
+
+    
