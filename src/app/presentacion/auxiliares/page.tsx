@@ -6,7 +6,7 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { FileText, Workflow, CheckCircle } from 'lucide-react';
+import { FileText, Workflow, CheckCircle, Search, FileJson, Database } from 'lucide-react';
 import Image from 'next/image';
 
 const flowchartDefinition = `
@@ -97,7 +97,7 @@ export default function AuxiliaresPresentationPage() {
                                 <h3 className="text-center font-semibold mb-4">Representación Visual del Formato</h3>
                                 <div className="w-full bg-white p-4 rounded-lg shadow-lg border">
                                     <div className="flex justify-between items-center pb-2 border-b">
-                                        <Image src="https://i.ibb.co/Xx4Rxfb/logo.png" alt="Logo" width={120} height={30} data-ai-hint="logo company" />
+                                        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Logo" width={120} height={30} data-ai-hint="logo company" />
                                         <div className="text-right">
                                             <p className="font-bold text-lg">Checklist de Mantenimiento</p>
                                             <p className="text-sm text-red-600 font-bold">ACTA-00123</p>
@@ -140,12 +140,43 @@ export default function AuxiliaresPresentationPage() {
                             <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Flujo del Proceso de Mantenimiento</span></CardTitle>
                             <CardDescription>Paso a paso del ciclo de vida de un mantenimiento.</CardDescription>
                         </CardHeader>
-                         <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
+                         <CardContent className="flex flex-col items-center p-6 bg-gray-50 rounded-b-lg space-y-8">
                             {loadingDiagram ? (
                                 <p>Cargando diagrama...</p>
                             ) : (
                                 <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />
                             )}
+
+                            <div className="w-full max-w-4xl space-y-6">
+                                <h3 className="text-2xl font-bold text-center">Justificación y Componentes del Módulo</h3>
+                                <p className="text-center text-muted-foreground">
+                                    Este módulo fue diseñado para reemplazar los procesos manuales basados en Excel y papel, centralizando la información, mejorando la trazabilidad y agilizando el trabajo del equipo de soporte de TI.
+                                </p>
+                                
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div className="border p-4 rounded-lg bg-white space-y-2">
+                                        <div className="flex items-center gap-2">
+                                            <FileJson className="h-6 w-6 text-primary"/>
+                                            <h4 className="font-semibold">Formulario Dinámico</h4>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">Formulario digital que se adapta para capturar toda la información necesaria, incluyendo datos del usuario, equipos, checklists y firmas digitales.</p>
+                                    </div>
+                                    <div className="border p-4 rounded-lg bg-white space-y-2">
+                                        <div className="flex items-center gap-2">
+                                            <Search className="h-6 w-6 text-primary"/>
+                                            <h4 className="font-semibold">Búsqueda y Reutilización</h4>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">Permite buscar actas anteriores por serial de equipo para autocompletar la información del usuario y del dispositivo, ahorrando tiempo y reduciendo errores.</p>
+                                    </div>
+                                    <div className="border p-4 rounded-lg bg-white space-y-2">
+                                        <div className="flex items-center gap-2">
+                                            <Database className="h-6 w-6 text-primary"/>
+                                            <h4 className="font-semibold">Base de Datos Centralizada</h4>
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">Toda la información se almacena de forma segura en Firestore, creando un historial completo de mantenimientos accesible desde cualquier lugar.</p>
+                                    </div>
+                                </div>
+                            </div>
                         </CardContent>
                     </Card>
                 </TabsContent>
