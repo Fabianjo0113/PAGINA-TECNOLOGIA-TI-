@@ -1,5 +1,4 @@
 
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -19,6 +18,18 @@ export const PlantaPersonalSchema = z.object({
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type PlantaPersonalData = z.infer<typeof PlantaPersonalSchema>;
+
+// Schema para Productos de Inventario Administrativo
+export const InventarioProductoSchema = z.object({
+  id: z.string().optional(),
+  nombre: z.string().min(1, 'El nombre es requerido.'),
+  categoria: z.string().min(1, 'La categoría es requerida.'),
+  unidad: z.string().min(1, 'La unidad es requerida.'),
+  codigo: z.string().optional(),
+  stock: z.coerce.number().min(0, 'El stock no puede ser negativo.'),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+});
+export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
 
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
@@ -542,6 +553,7 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
 
 

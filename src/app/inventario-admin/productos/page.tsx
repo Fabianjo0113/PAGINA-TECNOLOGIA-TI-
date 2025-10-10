@@ -1,41 +1,29 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { InventarioProductoSchema, type InventarioProductoData } from '@/lib/schema';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, PackagePlus, Package } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/hooks/use-toast";
+import { saveInventarioProducto, getInventarioProductos } from '@/lib/actions';
 
-// Placeholder data - in a real app, this would come from a database.
-const initialProducts = [
-    { id: '1', nombre: 'Resma de Papel Carta', categoria: 'Oficina', unidad: 'Unidad', codigo: 'PAP-001', stock: 100 },
-    { id: '2', nombre: 'Caja de Lapiceros', categoria: 'Oficina', unidad: 'Caja x12', codigo: 'OFI-012', stock: 50 },
-    { id: '3', nombre: 'Limpiador Multiusos', categoria: 'Limpieza', unidad: 'Litro', codigo: 'LMP-001', stock: 75 },
-];
-
-const productSchema = z.object({
-  nombre: z.string().min(1, 'El nombre es requerido.'),
-  categoria: z.string().min(1, 'La categoría es requerida.'),
-  unidad: z.string().min(1, 'La unidad es requerida.'),
-  codigo: z.string().optional(),
-  stock: z.coerce.number().min(0, 'El stock no puede ser negativo.'),
-});
-
-type ProductFormValues = z.infer<typeof productSchema>;
+type ProductFormValues = InventarioProductoData;
 
 export default function ProductosPage() {
-    const [products, setProducts] = useState(initialProducts);
+    const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
     const { toast } = useToast();
+    const [loadingProducts, setLoadingProducts] = useState(true);
+
     const form = useForm<ProductFormValues>({
-        resolver: zodResolver(productSchema),
+        resolver: zodResolver(InventarioProductoSchema),
         defaultValues: {
             nombre: '',
             categoria: '',
@@ -45,24 +33,35 @@ export default function ProductosPage() {
         },
     });
 
-    const onSubmit = (data: ProductFormValues) => {
-        // Simulate saving data
-        const newProduct = { ...data, id: String(products.length + 1) };
-        setProducts(prev => [...prev, newProduct]);
-        toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido al inventario.` });
-        form.reset();
+    const fetchProducts = async () => {
+        setLoadingProducts(true);
+        const fetchedProducts = await getInventarioProductos();
+        setProducts(fetchedProducts);
+        setLoadingProducts(false);
+    };
+
+    useEffect(() => {
+        fetchProducts();
+    }, []);
+
+    const onSubmit = async (data: ProductFormValues) => {
+        const result = await saveInventarioProducto(data);
+        if (result.id) {
+            toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido al inventario.` });
+            form.reset();
+            await fetchProducts(); // Refresh the list
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
+        }
     };
 
     return (
         <div className="w-full space-y-6">
-            <header className="space-y-1">
-                <h1 className="text-3xl font-bold tracking-tight">Gestión de Productos de Bodega</h1>
-                <p className="text-muted-foreground">Añade nuevos productos al inventario y consulta los existentes.</p>
-            </header>
-
-            <Card>
+            <Card className="bg-[#2a2a2a] border-none text-white">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><PackagePlus /> Registro de Producto</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-[#00cccc]">
+                        <PackagePlus /> Registro de Producto
+                    </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Form {...form}>
@@ -74,7 +73,7 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Nombre del Producto</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormControl><Input {...field} className="bg-[#333] border-none" /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -86,7 +85,7 @@ export default function ProductosPage() {
                                         <FormItem>
                                             <FormLabel>Categoría</FormLabel>
                                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                                <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                                <FormControl><SelectTrigger className="bg-[#333] border-none"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                                 <SelectContent>
                                                     <SelectItem value="Oficina">Oficina</SelectItem>
                                                     <SelectItem value="Limpieza">Limpieza</SelectItem>
@@ -104,7 +103,7 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Unidad de Medida</FormLabel>
-                                            <FormControl><Input placeholder="Ej. Caja, Litro, Unidad" {...field} /></FormControl>
+                                            <FormControl><Input placeholder="Ej. Caja, Litro, Unidad" {...field} className="bg-[#333] border-none" /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -115,7 +114,7 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Código Interno (Opcional)</FormLabel>
-                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormControl><Input {...field} className="bg-[#333] border-none"/></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -126,15 +125,15 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Stock Inicial</FormLabel>
-                                            <FormControl><Input type="number" min="0" {...field} /></FormControl>
+                                            <FormControl><Input type="number" min="0" {...field} className="bg-[#333] border-none" /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
                             </div>
                              <div className="flex justify-end pt-4">
-                                <Button type="submit" disabled={form.formState.isSubmitting}>
-                                    {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                <Button type="submit" disabled={form.formState.isSubmitting} className="bg-[#00aaaa] hover:bg-[#008888]">
+                                    {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Registrar Producto
                                 </Button>
                             </div>
@@ -143,24 +142,26 @@ export default function ProductosPage() {
                 </CardContent>
             </Card>
 
-            <Card>
+            <Card className="bg-[#2a2a2a] border-none text-white">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Package /> Listado de Productos</CardTitle>
+                    <CardTitle className="flex items-center gap-2 text-[#00cccc]"><Package /> Listado de Productos</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
-                            <TableRow>
-                                <TableHead>Nombre</TableHead>
-                                <TableHead>Categoría</TableHead>
-                                <TableHead>Unidad</TableHead>
-                                <TableHead>Código</TableHead>
-                                <TableHead className="text-right">Stock</TableHead>
+                            <TableRow className="border-b border-gray-600 hover:bg-transparent">
+                                <TableHead className="text-white">Nombre</TableHead>
+                                <TableHead className="text-white">Categoría</TableHead>
+                                <TableHead className="text-white">Unidad</TableHead>
+                                <TableHead className="text-white">Código</TableHead>
+                                <TableHead className="text-right text-white">Stock</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {products.map(product => (
-                                <TableRow key={product.id}>
+                            {loadingProducts ? (
+                                <TableRow><TableCell colSpan={5} className="text-center p-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
+                            ) : products.map(product => (
+                                <TableRow key={product.id} className="border-b border-gray-700 hover:bg-transparent">
                                     <TableCell className="font-medium">{product.nombre}</TableCell>
                                     <TableCell>{product.categoria}</TableCell>
                                     <TableCell>{product.unidad}</TableCell>
