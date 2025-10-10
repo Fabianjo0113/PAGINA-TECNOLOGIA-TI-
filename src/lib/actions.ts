@@ -1,11 +1,12 @@
 
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, InventarioProductoSchema, type InventarioProductoData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, InventarioProductoSchema, type InventarioProductoData, EncuestaPreguntaSchema, type EncuestaPreguntaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
-import type { ZodIssue } from 'zod';
+import { z, type ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays } from 'date-fns';
@@ -2027,15 +2028,6 @@ export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { 
     return [];
   }
 }
-
-export const EncuestaPreguntaSchema = z.object({
-  texto: z.string().min(1, 'El texto es requerido.'),
-  aplicativo: z.string().optional().default(''),
-  categoria: z.enum(['Servicio', 'Aplicativo', 'Infraestructura']).default('Servicio'),
-  semestre: z.string().min(1, 'El semestre es requerido.'),
-  activa: z.boolean().default(true),
-});
-export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
 
 export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string, error?: string, issues?: ZodIssue[] }> {
     const validation = EncuestaPreguntaSchema.safeParse(data);
