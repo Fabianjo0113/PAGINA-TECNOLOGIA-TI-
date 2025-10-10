@@ -1,3 +1,4 @@
+
 "use client";
 
 import { MovimientoInventarioForm } from "@/components/movimiento-inventario-form";
