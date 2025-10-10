@@ -306,6 +306,10 @@ export const UserProfileSchema = z.object({
   phoneNumber: z.string().optional().default(''),
   location: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
+  documentoIdentidad: z.string().optional().default(''),
+  dependencia: z.string().optional().default(''),
+  nombreSuperior: z.string().optional().default(''),
+  cargoSuperior: z.string().optional().default(''),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
 
@@ -539,20 +543,10 @@ export const PrestamoEquipoDataSchema = z.object({
 });
 
 export type PrestamoEquipoData = z.infer<typeof PrestamoEquipoDataSchema>;
-
-export const EncuestaPreguntaSchema = z.object({
-  id: z.string().optional(),
-  texto: z.string().min(1, "El texto de la pregunta es requerido."),
-  aplicativo: z.string().optional().default(''),
-  categoria: z.enum(['Servicio', 'Aplicativo', 'Infraestructura']).default('Servicio'),
-  semestre: z.string().optional().default(''),
-  activa: z.boolean().default(true),
-  fechaCreacion: z.union([z.date(), z.string()]).optional(),
-});
-export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
 
 

@@ -1,252 +1,17 @@
 
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, PlantaPersonalSchema, type PlantaPersonalData, EncuestaPreguntaSchema, type EncuestaPreguntaData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, InventarioProductoSchema, type InventarioProductoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays } from 'date-fns';
-import { sendPasswordResetEmail } from 'firebase/auth';
+import { sendPasswordResetEmail, deleteUser } from 'firebase/auth';
 import { createEvents } from 'ics';
 
-
-// Planta de Personal Actions
-export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
-  try {
-    const personalCollection = collection(db, 'personnel');
-    const q = query(personalCollection, orderBy('nombres', 'asc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate(),
-        fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate() : undefined,
-        fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate() : undefined,
-      } as PlantaPersonalData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching planta personal: ", error);
-    return [];
-  }
-}
-
-export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number }> {
-    const BATCH_SIZE = 400;
-    let createdCount = 0;
-    let updatedCount = 0;
-
-    try {
-        const personalCollectionRef = collection(db, 'personnel');
-        
-        const existingDocsSnapshot = await getDocs(personalCollectionRef);
-        const existingDataMap = new Map<string, string>();
-        existingDocsSnapshot.forEach(doc => {
-            const docData = doc.data();
-            if (typeof docData.identificacion === 'string' && docData.identificacion.trim() !== '') {
-                existingDataMap.set(docData.identificacion.trim(), doc.id);
-            }
-        });
-
-        for (let i = 0; i < data.length; i += BATCH_SIZE) {
-            const batch = writeBatch(db);
-            const chunk = data.slice(i, i + BATCH_SIZE);
-
-            for (const item of chunk) {
-                const validation = PlantaPersonalSchema.safeParse(item);
-                if (validation.success) {
-                    const validatedItem = validation.data;
-                    const identificacion = validatedItem.identificacion?.trim();
-                    
-                    if (!identificacion) {
-                        console.warn("Skipping record due to missing 'identificacion':", validatedItem);
-                        continue;
-                    }
-
-                    const payload = {
-                        ...validatedItem,
-                        createdAt: Timestamp.now(),
-                        fechaContrato: validatedItem.fechaContrato ? Timestamp.fromDate(new Date(validatedItem.fechaContrato)) : null,
-                        fechaVencimiento: validatedItem.fechaVencimiento ? Timestamp.fromDate(new Date(validatedItem.fechaVencimiento)) : null,
-                    };
-
-                    const existingDocId = existingDataMap.get(identificacion);
-
-                    if (existingDocId) {
-                        const docRef = doc(personalCollectionRef, existingDocId);
-                        batch.update(docRef, payload);
-                        updatedCount++;
-                    } else {
-                        const docRef = doc(personalCollectionRef);
-                        batch.set(docRef, payload);
-                        createdCount++;
-                    }
-                } else {
-                    console.warn("Skipping invalid personal data during import:", validation.error.format());
-                }
-            }
-            
-            await batch.commit();
-        }
-
-        revalidatePath('/admin/planta-personal');
-        return { success: true, createdCount, updatedCount };
-    } catch (error: any) {
-        console.error("Error saving personal data batch:", error);
-        return { success: false, error: error.message };
-    }
-}
-
-
-export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonalData & { id: string }) | null> {
-    if (!id) return null;
-    try {
-        const docRef = doc(db, 'personnel', id);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            return {
-                id: docSnap.id,
-                ...data,
-                createdAt: (data.createdAt as Timestamp)?.toDate(),
-                fechaContrato: data.fechaContrato ? (data.fechaContrato as Timestamp).toDate() : undefined,
-                fechaVencimiento: data.fechaVencimiento ? (data.fechaVencimiento as Timestamp).toDate() : undefined,
-            } as PlantaPersonalData & { id: string };
-        }
-        return null;
-    } catch (error) {
-        console.error("Error fetching personal by id:", error);
-        return null;
-    }
-}
-
-export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
-  const validation = PlantaPersonalSchema.safeParse(data);
-  if (!validation.success) {
-    return { error: "Validation failed", issues: validation.error.issues };
-  }
-
-  try {
-    const payload = {
-      ...validation.data,
-      createdAt: Timestamp.now(),
-      fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-      fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
-    };
-    const docRef = await addDoc(collection(db, 'personnel'), payload);
-    revalidatePath('/admin/planta-personal');
-    return { id: docRef.id };
-  } catch (error: any) {
-    console.error("Error saving personal data: ", error);
-    return { error: `Failed to save personal data. Details: ${error.message}` };
-  }
-}
-
-export async function updatePlantaPersonal(id: string, data: PlantaPersonalData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-    const validation = PlantaPersonalSchema.safeParse(data);
-    if (!validation.success) {
-        return { error: "Validation failed", issues: validation.error.issues };
-    }
-
-    const docRef = doc(db, 'personnel', id);
-    try {
-        const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
-        
-        const payload = {
-          ...payloadToUpdate,
-          fechaContrato: payloadToUpdate.fechaContrato ? Timestamp.fromDate(new Date(payloadToUpdate.fechaContrato)) : null,
-          fechaVencimiento: payloadToUpdate.fechaVencimiento ? Timestamp.fromDate(new Date(payloadToUpdate.fechaVencimiento)) : null,
-        }
-        
-        await updateDoc(docRef, payload as any);
-
-        revalidatePath('/admin/planta-personal');
-        revalidatePath(`/admin/planta-personal/${id}/edit`);
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating personal data: ", error);
-        return { error: `Failed to update personal data. Details: ${error.message}` };
-    }
-}
-
-export async function deletePlantaPersonal(id: string): Promise<{ success?: boolean; error?: string }> {
-    if (!id) {
-        return { error: "ID is required." };
-    }
-    try {
-        await deleteDoc(doc(db, 'personnel', id));
-        revalidatePath('/admin/planta-personal');
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error deleting personal data: ", error);
-        return { error: `Failed to delete personal data. Details: ${error.message}` };
-    }
-}
-
-// Encuesta Preguntas Actions
-export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string; success: boolean; error?: string; issues?: ZodIssue[] }> {
-  const validation = EncuestaPreguntaSchema.safeParse(data);
-  if (!validation.success) {
-    return { success: false, error: "Validation failed", issues: validation.error.issues };
-  }
-
-  try {
-    const payload = { ...validation.data, fechaCreacion: Timestamp.now() };
-    const docRef = await addDoc(collection(db, 'preguntas'), payload);
-    revalidatePath('/satisfaccion/administracion');
-    return { success: true, id: docRef.id };
-  } catch (error: any) {
-    console.error("Error saving survey question: ", error);
-    return { success: false, error: `Failed to save question. Details: ${error.message}` };
-  }
-}
-
-export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { id: string })[]> {
-  try {
-    const q = query(collection(db, 'preguntas'), where('activa', '==', true), orderBy('fechaCreacion', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-      } as EncuestaPreguntaData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching survey questions: ", error);
-    return [];
-  }
-}
-
-export async function updateEncuestaPregunta(id: string, data: Partial<EncuestaPreguntaData>): Promise<{ success: boolean; error?: string }> {
-  const docRef = doc(db, 'preguntas', id);
-  try {
-    await updateDoc(docRef, data);
-    revalidatePath('/satisfaccion/administracion');
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error updating survey question:", error);
-    return { success: false, error: error.message };
-  }
-}
-
-export async function deleteEncuestaPregunta(id: string): Promise<{ success: boolean; error?: string }> {
-  if (!id) return { error: "ID is required.", success: false };
-  try {
-    await deleteDoc(doc(db, 'preguntas', id));
-    revalidatePath('/satisfaccion/administracion');
-    return { success: true };
-  } catch (error: any) {
-    console.error("Error deleting survey question: ", error);
-    return { error: `Failed to delete question. Details: ${error.message}`, success: false };
-  }
-}
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
   if (!pdfDataUri.startsWith('data:application/pdf;base64,')) {
@@ -354,7 +119,7 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
     const actas = querySnapshot.docs.map(doc => {
       const data = doc.data();
       return {
-        id: doc.id || `fallback-${Math.random().toString(36).substr(2, 9)}`,
+        id: doc.id,
         ...data,
         fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : new Date(),
         fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
@@ -366,7 +131,6 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
     return [];
   }
 }
-
 
 export async function getActa(id: string): Promise<(ActaData & { id: string }) | null> {
   try {
@@ -679,42 +443,23 @@ export async function saveRemision(data: RemisionData): Promise<{ id?: string; c
 
 
 export async function getRemisiones(): Promise<(RemisionData & { id: string })[]> {
-    try {
-        const remisionesCollection = collection(db, 'remisiones');
-        const q = query(remisionesCollection, orderBy('fechaCreacion', 'desc'));
-        const querySnapshot = await getDocs(q);
-        const remisiones = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                consecutivo: data.consecutivo || '', // Ensure consecutivo is a string
-                ...data,
-                fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-                fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
-            } as RemisionData & { id: string };
-        });
-        return remisiones;
-    } catch (error) {
-        console.error("Error fetching remisiones: ", error);
-        return [];
-    }
-}
-
-export async function getPendingRemisiones(): Promise<(RemisionData & { id: string })[]> {
-    const allRemisiones = await getRemisiones();
-    return allRemisiones.filter(r => r.estado === 'Pendiente');
-}
-
-
-export async function getPendingRemisionesCount(): Promise<number> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
-    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'));
+    const q = query(remisionesCollection, orderBy('fechaCreacion', 'desc'));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.size;
+    const remisiones = querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaSolicitud: (data.fechaSolicitud as Timestamp)?.toDate(),
+      } as RemisionData & { id: string };
+    });
+    return remisiones;
   } catch (error) {
-    console.error("Error fetching pending remisiones count: ", error);
-    return 0;
+    console.error("Error fetching remisiones: ", error);
+    return [];
   }
 }
 
@@ -741,34 +486,14 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
 }
 
 export async function updateRemision(id: string, data: Partial<RemisionData>): Promise<{ success: boolean; error?: string }> {
-  if (!id) {
-    return { success: false, error: 'Se requiere el ID del documento.' };
-  }
   const docRef = doc(db, 'remisiones', id);
   try {
       await updateDoc(docRef, data);
       revalidatePath(`/remisiones/historial`);
       revalidatePath(`/remisiones/${id}`);
-      revalidatePath('/remisiones/gestion');
       return { success: true };
   } catch (error: any) {
       console.error("Error updating remision:", error);
-      return { success: false, error: error.message };
-  }
-}
-
-export async function deleteRemision(id: string): Promise<{ success: boolean; error?: string }> {
-  if (!id) {
-      return { success: false, error: 'Se requiere el ID del documento para eliminar.' };
-  }
-  try {
-      const docRef = doc(db, 'remisiones', id);
-      await deleteDoc(docRef);
-      revalidatePath('/remisiones/gestion');
-      revalidatePath('/remisiones/historial');
-      return { success: true };
-  } catch (error: any) {
-      console.error("Error deleting remision:", error);
       return { success: false, error: error.message };
   }
 }
@@ -1097,13 +822,38 @@ export async function getUpcomingMaintenanceCount(): Promise<number> {
   }
 }
 
-export async function getTotalRemisionesCount(): Promise<number> {
+export async function getPendingRemisionesCount(): Promise<number> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
-    const querySnapshot = await getDocs(remisionesCollection);
+    const q = query(remisionesCollection, where('estado', '==', 'Pendiente'));
+    const querySnapshot = await getDocs(q);
     return querySnapshot.size;
   } catch (error) {
     console.error("Error fetching remisiones count: ", error);
+    return 0;
+  }
+}
+
+export async function getPendingPrestamosCount(): Promise<number> {
+  try {
+    const prestamosCollection = collection(db, 'prestamosEquipos');
+    const q = query(prestamosCollection, where('status', '==', 'Pendiente'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.size;
+  } catch (error) {
+    console.error("Error fetching pending prestamos count: ", error);
+    return 0;
+  }
+}
+
+export async function getPendingViaticosCount(): Promise<number> {
+  try {
+    const viaticosCollection = collection(db, 'viaticos');
+    const q = query(viaticosCollection, where('status', '==', 'Pendiente'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.size;
+  } catch (error) {
+    console.error("Error fetching pending viaticos count: ", error);
     return 0;
   }
 }
@@ -1120,9 +870,9 @@ export async function getTotalEntregaRetiroCount(): Promise<number> {
 }
 
 // New Inventory Actions
-// The schema reference is corrected here from InformeTecnicoDataSchema to InformeTecnicoDataSchema
-export async function saveInventarioEquipo(data: InformeTecnicoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
-  const validation = InformeTecnicoDataSchema.safeParse(data);
+
+export async function saveInventarioProducto(data: InventarioProductoData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = InventarioProductoSchema.safeParse(data);
   if (!validation.success) {
     return { error: "Validation failed", issues: validation.error.issues };
   }
@@ -1131,22 +881,20 @@ export async function saveInventarioEquipo(data: InformeTecnicoData): Promise<{ 
     const payload = {
       ...validation.data,
       createdAt: Timestamp.now(),
-      fechaCompra: validation.data.fechaEntregaEquipo ? Timestamp.fromDate(new Date(validation.data.fechaEntregaEquipo)) : null,
-      fechaGarantia: validation.data.fechaHoraEvento ? Timestamp.fromDate(new Date(validation.data.fechaHoraEvento)) : null,
     };
     
-    const docRef = await addDoc(collection(db, 'inventario'), payload);
-    revalidatePath('/inventario');
+    const docRef = await addDoc(collection(db, 'productos_inventario'), payload);
+    revalidatePath('/inventario-admin/productos');
     return { id: docRef.id };
   } catch (error: any) {
-    console.error("Error saving inventory item: ", error);
-    return { error: `Failed to save item. Details: ${error.message}` };
+    console.error("Error saving inventory product: ", error);
+    return { error: `Failed to save product. Details: ${error.message}` };
   }
 }
 
-export async function getInventarioEquipos(): Promise<(InformeTecnicoData & { id: string })[]> {
+export async function getInventarioEquipos(): Promise<(InventarioProductoData & { id: string })[]> {
   try {
-    const collectionRef = collection(db, 'inventario');
+    const collectionRef = collection(db, 'productos_inventario');
     const q = query(collectionRef, orderBy('createdAt', 'desc'));
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
@@ -1155,9 +903,7 @@ export async function getInventarioEquipos(): Promise<(InformeTecnicoData & { id
         id: doc.id,
         ...data,
         createdAt: (data.createdAt as Timestamp)?.toDate(),
-        fechaCompra: (data.fechaEntregaEquipo as Timestamp)?.toDate(),
-        fechaGarantia: (data.fechaHoraEvento as Timestamp)?.toDate(),
-      } as InformeTecnicoData & { id: string };
+      } as InventarioProductoData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching inventory items: ", error);
@@ -1222,21 +968,6 @@ export async function updateUserProfileByAdmin(uid: string, data: Partial<UserPr
     }
 }
 
-export async function deleteUserProfile(uid: string): Promise<{ success: boolean, error?: string }> {
-    if (!uid) {
-        return { success: false, error: 'User ID is required.' };
-    }
-    try {
-        const userDocRef = doc(db, 'users', uid);
-        await deleteDoc(userDocRef);
-        revalidatePath('/admin/users');
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error deleting user profile:", error);
-        return { success: false, error: `Failed to delete user profile. Details: ${error.message}` };
-    }
-}
-
 export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
     if (!cedula || cedula.trim() === '') {
         return null;
@@ -1269,62 +1000,29 @@ export async function findUserByCedula(cedula: string): Promise<(UserProfileData
     }
 }
 
-export async function findPersonalByEmail(email: string): Promise<PlantaPersonalData | null> {
-    if (!email) return null;
-    const personalCollection = collection(db, 'personnel');
-    const q = query(personalCollection, where('correo', '==', email.toLowerCase()), limit(1));
-    const querySnapshot = await getDocs(q);
-    if (!querySnapshot.empty) {
-        const docData = querySnapshot.docs[0].data();
-        // Convert Firestore Timestamps to a serializable format (ISO string)
-        const serializableData = {
-            ...docData,
-            createdAt: docData.createdAt ? (docData.createdAt as Timestamp).toDate().toISOString() : undefined,
-            fechaContrato: docData.fechaContrato ? (docData.fechaContrato as Timestamp).toDate().toISOString() : undefined,
-            fechaVencimiento: docData.fechaVencimiento ? (docData.fechaVencimiento as Timestamp).toDate().toISOString() : undefined,
-        };
-        return serializableData as PlantaPersonalData;
-    }
-    return null;
-}
-
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
-    if (!user.uid || !user.email) return;
-
+    if (!user.uid) return;
     const userDocRef = doc(db, 'users', user.uid);
     const userDocSnap = await getDoc(userDocRef);
 
     if (!userDocSnap.exists()) {
-        const personalData = await findPersonalByEmail(user.email);
-        
-        let profileData: Partial<UserProfileData> = {};
-
-        if (personalData) {
-            profileData = {
-                displayName: `${personalData.nombres || ''} ${personalData.apellidos || ''}`.trim(),
-                firstName: personalData.nombres || '',
-                lastName: personalData.apellidos || '',
-                documentoIdentidad: personalData.identificacion || '',
-                cargo: personalData.cargo || '',
-            };
-        } else {
-            const nameParts = user.displayName?.split(' ') || [];
-            profileData = {
-                displayName: user.displayName || user.email.split('@')[0] || 'Nuevo Usuario',
-                firstName: nameParts[0] || '',
-                lastName: nameParts.slice(1).join(' '),
-            };
-        }
+        const nameParts = user.displayName?.split(' ') || [];
+        const firstName = nameParts[0] || '';
+        const lastName = nameParts.slice(1).join(' ');
 
         await setDoc(userDocRef, {
             email: user.email,
+            displayName: user.displayName || user.email?.split('@')[0] || 'Nuevo Usuario',
             photoURL: user.photoURL || '',
             createdAt: Timestamp.now(),
-            ...profileData,
-        }, { merge: true });
+            cargo: '',
+            location: '',
+            phoneNumber: '',
+            firstName: firstName,
+            lastName: lastName,
+        });
     }
 }
-
 
 export async function sendPasswordResetLink(email: string): Promise<{ success: boolean; message: string }> {
   try {
@@ -1464,17 +1162,6 @@ export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id:
     }
 }
 
-export async function getPendingPrestamosCount(): Promise<number> {
-    try {
-      const q = query(collection(db, 'prestamosEquipos'), where('status', '==', 'Pendiente'));
-      const querySnapshot = await getDocs(q);
-      return querySnapshot.size;
-    } catch (error) {
-      console.error("Error fetching pending prestamos count: ", error);
-      return 0;
-    }
-}
-
 export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { id: string })[]> {
   try {
       const prestamosCollection = collection(db, 'prestamosEquipos');
@@ -1505,7 +1192,6 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
 }
 
 export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData & { id: string }) | null> {
-    if (!id) return null;
     try {
         const docRef = doc(db, 'prestamosEquipos', id);
         const docSnap = await getDoc(docRef);
@@ -2005,17 +1691,6 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
   }
 }
 
-export async function getPendingViaticosCount(): Promise<number> {
-    try {
-      const q = query(collection(db, 'viaticos'), where('status', '==', 'Pendiente'));
-      const querySnapshot = await getDocs(q);
-      return querySnapshot.size;
-    } catch (error) {
-      console.error("Error fetching pending viaticos count: ", error);
-      return 0;
-    }
-}
-
 export async function getPendingViaticos(): Promise<(ViaticosData & { id: string })[]> {
   try {
     const q = query(
@@ -2023,24 +1698,20 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
       where('status', '==', 'Pendiente')
     );
     const querySnapshot = await getDocs(q);
-    const viaticos = querySnapshot.docs
-      .map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          fecha: (data.fecha as Timestamp)?.toDate(),
-          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-          items: (data.items || []).map((item: any) => ({
-            ...item,
-            fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
-            fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
-          })),
-          cargo: data.cargo || null, // Explicitly include cargo
-        } as ViaticosData & { id: string };
-      })
-      .filter(v => v.consecutivo !== 'VIAT-00025' && v.consecutivo !== 'VIAT-00026'); // Filter out specific viaticos
-
+    const viaticos = querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        fecha: (data.fecha as Timestamp)?.toDate(),
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        items: (data.items || []).map((item: any) => ({
+          ...item,
+          fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
+          fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
+        })),
+      } as ViaticosData & { id: string };
+    });
     // Sort manually after fetching
     return viaticos.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
   } catch (error) {
@@ -2051,7 +1722,6 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
 
 
 export async function getViatico(id: string): Promise<(ViaticosData & { id: string }) | null> {
-  if (!id) return null;
   try {
     const docRef = doc(db, 'viaticos', id);
     const docSnap = await getDoc(docRef);
@@ -2166,10 +1836,245 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
       return null;
   }
 }
+
+export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
+    try {
+        const collectionRef = collection(db, 'planta-personal');
+        const q = query(collectionRef, orderBy('nombres', 'asc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
+                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as PlantaPersonalData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching personal list: ", error);
+        return [];
+    }
+}
+
+export async function findPersonalByEmail(email: string): Promise<(PlantaPersonalData & { id: string }) | null> {
+    if (!email) return null;
+    try {
+        const q = query(collection(db, 'planta-personal'), where('correo', '==', email.toLowerCase()), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) {
+            return null;
+        }
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
+            fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+        } as PlantaPersonalData & { id: string };
+    } catch (error) {
+        console.error("Error finding personal by email:", error);
+        return null;
+    }
+}
+
+export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id?: string, error?: string, issues?: ZodIssue[] }> {
+    const validation = PlantaPersonalSchema.safeParse(data);
+    if (!validation.success) {
+        return { error: "Validation failed", issues: validation.error.issues };
+    }
     
+    try {
+        const payload = {
+            ...validation.data,
+            createdAt: Timestamp.now(),
+            fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+            fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+        };
 
+        const existingQuery = query(collection(db, 'planta-personal'), where('identificacion', '==', payload.identificacion));
+        const existingDocs = await getDocs(existingQuery);
 
+        if (!existingDocs.empty) {
+            const docRef = existingDocs.docs[0].ref;
+            await updateDoc(docRef, payload);
+            revalidatePath('/admin/planta-personal');
+            return { id: docRef.id };
+        } else {
+            const docRef = await addDoc(collection(db, 'planta-personal'), payload);
+            revalidatePath('/admin/planta-personal');
+            return { id: docRef.id };
+        }
+    } catch (error: any) {
+        return { error: `Failed to save personal data. Details: ${error.message}` };
+    }
+}
 
+export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
+    const batch = writeBatch(db);
+    let createdCount = 0;
+    let updatedCount = 0;
 
+    for (const record of data) {
+        const validation = PlantaPersonalSchema.safeParse(record);
+        if (validation.success) {
+            const payload = {
+                ...validation.data,
+                fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+                fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+            };
 
+            const existingQuery = query(collection(db, 'planta-personal'), where('identificacion', '==', payload.identificacion), limit(1));
+            const existingDocs = await getDocs(existingQuery);
 
+            if (!existingDocs.empty) {
+                const docRef = existingDocs.docs[0].ref;
+                batch.update(docRef, payload);
+                updatedCount++;
+            } else {
+                const newDocRef = doc(collection(db, 'planta-personal'));
+                batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                createdCount++;
+            }
+        } else {
+            console.warn("Skipping invalid record for import:", validation.error);
+        }
+    }
+
+    try {
+        await batch.commit();
+        revalidatePath('/admin/planta-personal');
+        return { success: true, createdCount, updatedCount };
+    } catch (error: any) {
+        console.error("Error importing personal data:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonalData & { id: string }) | null> {
+    try {
+        const docRef = doc(db, 'planta-personal', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
+                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+            } as PlantaPersonalData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        return null;
+    }
+}
+
+export async function updatePlantaPersonal(id: string, data: PlantaPersonalData): Promise<{ success: boolean; error?: string }> {
+    const validation = PlantaPersonalSchema.safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed" };
+    }
+    const docRef = doc(db, 'planta-personal', id);
+    try {
+        await updateDoc(docRef, {
+            ...validation.data,
+            fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+            fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+        } as any);
+        revalidatePath('/admin/planta-personal');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function deletePlantaPersonal(id: string): Promise<{ success: boolean; error?: string }> {
+    try {
+        const docRef = doc(db, 'planta-personal', id);
+        await deleteDoc(docRef);
+        revalidatePath('/admin/planta-personal');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function deleteUserProfile(uid: string): Promise<{ success: boolean; error?: string }> {
+    try {
+        const docRef = doc(db, 'users', uid);
+        await deleteDoc(docRef);
+        revalidatePath('/admin/users');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function getEncuestaPreguntas(): Promise<(EncuestaPreguntaData & { id: string })[]> {
+  try {
+    const collectionRef = collection(db, 'encuestaPreguntas');
+    const q = query(collectionRef, orderBy('createdAt', 'asc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return { id: doc.id, ...data } as EncuestaPreguntaData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching survey questions: ", error);
+    return [];
+  }
+}
+
+export const EncuestaPreguntaSchema = z.object({
+  texto: z.string().min(1, 'El texto es requerido.'),
+  aplicativo: z.string().optional().default(''),
+  categoria: z.enum(['Servicio', 'Aplicativo', 'Infraestructura']).default('Servicio'),
+  semestre: z.string().min(1, 'El semestre es requerido.'),
+  activa: z.boolean().default(true),
+});
+export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
+
+export async function saveEncuestaPregunta(data: EncuestaPreguntaData): Promise<{ id?: string, error?: string, issues?: ZodIssue[] }> {
+    const validation = EncuestaPreguntaSchema.safeParse(data);
+    if (!validation.success) {
+        return { error: "Validation failed", issues: validation.error.issues };
+    }
+    try {
+        const payload = { ...validation.data, createdAt: Timestamp.now() };
+        const docRef = await addDoc(collection(db, 'encuestaPreguntas'), payload);
+        revalidatePath('/satisfaccion/administracion');
+        return { id: docRef.id };
+    } catch (error: any) {
+        return { error: `Failed to save question. Details: ${error.message}` };
+    }
+}
+
+export async function updateEncuestaPregunta(id: string, data: EncuestaPreguntaData): Promise<{ success: boolean, error?: string }> {
+     const validation = EncuestaPreguntaSchema.safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed" };
+    }
+    try {
+        const docRef = doc(db, 'encuestaPreguntas', id);
+        await updateDoc(docRef, validation.data as any);
+        revalidatePath('/satisfaccion/administracion');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+
+export async function deleteEncuestaPregunta(id: string): Promise<{ success: boolean, error?: string }> {
+    try {
+        const docRef = doc(db, 'encuestaPreguntas', id);
+        await deleteDoc(docRef);
+        revalidatePath('/satisfaccion/administracion');
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error.message };
+    }
+}
+    

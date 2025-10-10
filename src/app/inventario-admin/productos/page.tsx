@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, PackagePlus, Package } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { saveInventarioProducto, getInventarioProductos } from '@/lib/actions';
+import { saveInventarioProducto, getInventarioEquipos } from '@/lib/actions';
 
 type ProductFormValues = InventarioProductoData;
 
@@ -35,7 +35,7 @@ export default function ProductosPage() {
 
     const fetchProducts = async () => {
         setLoadingProducts(true);
-        const fetchedProducts = await getInventarioProductos();
+        const fetchedProducts = await getInventarioEquipos();
         setProducts(fetchedProducts);
         setLoadingProducts(false);
     };
