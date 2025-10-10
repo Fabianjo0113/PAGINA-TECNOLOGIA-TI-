@@ -31,6 +31,25 @@ export const InventarioProductoSchema = z.object({
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
 
+export const DestinationEnum = z.enum(["pivijay", "cienaga", "el banco", "plato", "tenerife", "santa marta"]);
+export type Destination = z.infer<typeof DestinationEnum>;
+
+export const SantaMartaAreaEnum = z.enum(["atencion al usuario", "revisoria de factura", "administrativa"]);
+export type SantaMartaArea = z.infer<typeof SantaMartaAreaEnum>;
+
+export const StockMovementSchema = z.object({
+  id: z.string(),
+  productId: z.string(),
+  type: z.enum(['in', 'out']),
+  quantity: z.number(),
+  date: z.string(), // ISO string
+  supplier: z.string().optional(),
+  destination: DestinationEnum.optional(),
+  area: SantaMartaAreaEnum.optional(),
+});
+
+export type StockMovementData = z.infer<typeof StockMovementSchema>;
+
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
 export const EquiposEnum = [
@@ -557,6 +576,7 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
 
 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -20,14 +21,19 @@ interface SpentProduct {
     quantity: number;
 }
 
+interface ProductWithQuantity extends InventarioProductoData {
+  id: string;
+  quantity: number;
+}
+
 interface Report {
     mostSpentProduct: { name: string; quantity: number } | null;
-    productsToReorder: (InventarioProductoData & { id: string; })[];
+    productsToReorder: ProductWithQuantity[];
     spentProducts: SpentProduct[];
 }
 
 function ReportsComponent() {
-    const { movements, products, loading } = useInventory();
+    const { movements, productsWithQuantity, loading } = useInventory();
     const [selectedMonth, setSelectedMonth] = useState<string>(formatMonth(new Date()));
     const [selectedDestination, setSelectedDestination] = useState<string>('todos');
     const [report, setReport] = useState<Report | null>(null);
@@ -72,7 +78,7 @@ function ReportsComponent() {
         let mostSpentProduct: { name: string; quantity: number } | null = null;
         if (Object.keys(spentByProduct).length > 0) {
             const mostSpentId = Object.keys(spentByProduct).reduce((a, b) => spentByProduct[a] > spentByProduct[b] ? a : b);
-            const product = products.find(p => p.id === mostSpentId);
+            const product = productsWithQuantity.find(p => p.id === mostSpentId);
             if (product) {
                 mostSpentProduct = {
                     name: product.nombre,
@@ -82,7 +88,7 @@ function ReportsComponent() {
         }
         
         const spentProducts: SpentProduct[] = Object.keys(spentByProduct).map(productId => {
-            const product = products.find(p => p.id === productId);
+            const product = productsWithQuantity.find(p => p.id === productId);
             return {
                 codigo: product?.codigo || 'N/A',
                 nombre: product?.nombre || 'Producto Desconocido',
@@ -91,7 +97,7 @@ function ReportsComponent() {
         }).sort((a,b) => b.quantity - a.quantity);
 
 
-        const productsToReorder = products.filter(p => (p.stock || 0) <= 20);
+        const productsToReorder = productsWithQuantity.filter(p => (p.quantity || 0) <= 20);
 
         setReport({ mostSpentProduct, productsToReorder, spentProducts });
     };
@@ -108,7 +114,7 @@ function ReportsComponent() {
                 return m.type === 'out' && getYear(moveDate) === reportYear && getMonth(moveDate) === reportMonth && destinationMatch;
             })
             .map(mov => {
-                const product = products.find(p => p.id === mov.productId);
+                const product = productsWithQuantity.find(p => p.id === mov.productId);
                 return {
                     ...mov,
                     productName: product?.nombre || 'Desconocido',
@@ -189,7 +195,7 @@ function ReportsComponent() {
                            }
                         </SelectContent>
                     </Select>
-                     <Select value={selectedDestination} onValueChange={(v) => setSelectedDestination(v as Destination | 'todos')}>
+                     <Select value={selectedDestination} onValueChange={(v) => setSelectedDestination(v)}>
                         <SelectTrigger className="w-[180px]">
                             <SelectValue placeholder="Selecciona un destino" />
                         </SelectTrigger>
@@ -253,7 +259,7 @@ function ReportsComponent() {
                                                 <TableRow key={p.id}>
                                                     <TableCell className="font-mono text-sm">{p.codigo}</TableCell>
                                                     <TableCell className="font-medium">{p.nombre}</TableCell>
-                                                    <TableCell className="text-right text-red-500 font-bold">{p.stock}</TableCell>
+                                                    <TableCell className="text-right text-red-500 font-bold">{p.quantity}</TableCell>
                                                 </TableRow>
                                             ))
                                         ) : (

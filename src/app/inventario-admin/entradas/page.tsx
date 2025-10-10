@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -21,7 +22,7 @@ interface StockInData {
 }
 
 function StockInComponent() {
-    const { products, addStockMovement, movements } = useInventory();
+    const { productsWithQuantity, addStockMovement, movements } = useInventory();
     const [stockInData, setStockInData] = useState<{ [key: string]: StockInData }>({});
     const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
@@ -37,7 +38,7 @@ function StockInComponent() {
     };
 
     const handleAddStock = (productId: string) => {
-        const product = products.find(p => p.id === productId);
+        const product = productsWithQuantity.find(p => p.id === productId);
         if (!product) return;
 
         const data = stockInData[productId] || {};
@@ -78,24 +79,25 @@ function StockInComponent() {
     };
 
     const stockInMovements = useMemo(() => 
-        movements
+        (movements || [])
             .filter(m => m.type === 'in')
             .map(m => {
-                const product = products.find(p => p.id === m.productId);
+                const product = productsWithQuantity.find(p => p.id === m.productId);
                 return {
                     ...m,
                     productName: product?.nombre || 'Producto no encontrado'
                 }
             })
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    , [movements, products]);
+    , [movements, productsWithQuantity]);
     
     const filteredProducts = useMemo(() => {
-        return products.filter(product =>
+        if (!productsWithQuantity) return [];
+        return productsWithQuantity.filter(product =>
             product.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(searchTerm.toLowerCase())
         );
-    }, [products, searchTerm]);
+    }, [productsWithQuantity, searchTerm]);
 
 
     return (
