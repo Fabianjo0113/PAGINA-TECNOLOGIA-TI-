@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo } from "react";
@@ -20,20 +19,16 @@ import {
 import { useInventory } from "@/contexts/inventory-context"
 
 function DashboardContent() {
-  const { products, loading } = useInventory();
+  const { products, movements, loading } = useInventory();
 
-  const productsWithQuantity = products;
-  const movements: { type: 'in' | 'out'; quantity: number }[] = [];
-
-
-  const totalProducts = productsWithQuantity.length;
-  const totalStock = useMemo(() => productsWithQuantity.reduce((sum, p) => sum + (p.stock || 0), 0), [productsWithQuantity]);
+  const totalProducts = products.length;
+  const totalStock = useMemo(() => products.reduce((sum, p) => sum + (p.stock || 0), 0), [products]);
   
   const totalIn = useMemo(() => movements.filter(m => m.type === 'in').reduce((sum, m) => sum + m.quantity, 0), [movements]);
   const totalOut = useMemo(() => movements.filter(m => m.type === 'out').reduce((sum, m) => sum + m.quantity, 0), [movements]);
 
   const chartData = useMemo(() => {
-    return productsWithQuantity
+    return products
       .filter(p => (p.stock || 0) > 0)
       .sort((a, b) => (b.stock || 0) - (a.stock || 0))
       .slice(0, 5) // Take the top 5
@@ -41,7 +36,7 @@ function DashboardContent() {
         name: p.nombre,
         quantity: p.stock
       }));
-  }, [productsWithQuantity]);
+  }, [products]);
 
   const chartConfig = {
     quantity: {
