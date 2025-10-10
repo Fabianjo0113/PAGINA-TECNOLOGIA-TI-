@@ -22,6 +22,7 @@ export default function FinancieraConfigPage() {
   const [medio, setMedio] = useState<string>('terrestre');
   const [transporteUrbano, setTransporteUrbano] = useState('');
   const [aplicaHotel, setAplicaHotel] = useState(false);
+  const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
   const [aplicaAereo, setAplicaAereo] = useState(false);
 
   const router = useRouter();
@@ -45,8 +46,8 @@ export default function FinancieraConfigPage() {
     
     if (ambito === 'interregional' || ambito === 'intermunicipal' || ambito === 'ciudad_principal') {
         query.set('transporteUrbano', transporteUrbano);
-        query.set('aplicaAlimentacion', 'true'); // Always true now
-        if (transporteUrbano) query.set('alimentacion', transporteUrbano); // Alimentacion is same as transporteUrbano
+        query.set('aplicaAlimentacion', String(aplicaAlimentacion)); 
+        if (aplicaAlimentacion && transporteUrbano) query.set('alimentacion', transporteUrbano);
         query.set('aplicaAereo', String(aplicaAereo));
         query.set('aplicaHotel', String(aplicaHotel));
     }
@@ -73,17 +74,17 @@ export default function FinancieraConfigPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
         <div className="relative z-10 text-center">
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-               Configuración de Viáticos
+               Gestión Estratégica de Viáticos
             </h1>
             <p className="text-muted-foreground mt-2 text-white/90">
-                Selecciona el tipo de viático que vas a registrar.
+                Solicita, documenta y valida tus desplazamientos institucionales con eficiencia y claridad
             </p>
         </div>
       </header>
 
       <Card>
         <CardHeader>
-          <CardTitle>Paso 1: Define el Tipo de Viaje</CardTitle>
+          <CardTitle>Definición del Ámbito y Alcance del Desplazamiento</CardTitle>
           <CardDescription>
             Elige el ámbito y el medio de transporte para tu solicitud de viáticos.
           </CardDescription>
@@ -99,14 +100,14 @@ export default function FinancieraConfigPage() {
               <Label htmlFor="intermunicipal" className="flex flex-col items-start gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
                  <RadioGroupItem value="intermunicipal" id="intermunicipal" />
                  <div>
-                    <span className="font-semibold">Intermunicipal</span>
+                    <span className="font-semibold">🚌 Desplazamiento Regional</span>
                     <p className="text-sm text-muted-foreground">Viajes entre municipios de la misma regional.</p>
                  </div>
               </Label>
               <Label htmlFor="ciudad_principal" className="flex flex-col items-start gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
                  <RadioGroupItem value="ciudad_principal" id="ciudad_principal" />
                  <div>
-                    <span className="font-semibold">CIUDAD PRINCIPAL</span>
+                    <span className="font-semibold">🌆 Desplazamiento Interregional</span>
                     <p className="text-sm text-muted-foreground">Viajes que cruzan los límites de las regionales.</p>
                  </div>
               </Label>
@@ -115,11 +116,11 @@ export default function FinancieraConfigPage() {
           
            <div className={cn("space-y-4 transition-all duration-300 ease-in-out", showTarifasEspeciales ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
                 <Separator />
-                <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Tarifas Especiales</Label>
+                <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Selección de Medios de Transporte y Aplicabilidad de Tarifas</Label>
                 
                  <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 items-end">
                     <div className="space-y-2">
-                        <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Transporte Urbano</Label>
+                        <Label htmlFor="transporteUrbano" className="flex items-center"><Bus className="mr-2 h-4 w-4"/>Municipio</Label>
                         <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
                           <SelectTrigger id="transporteUrbano"><SelectValue placeholder="Seleccionar municipio..." /></SelectTrigger>
                           <SelectContent>{getOptionsForAmbito().sort().map(municipio => (<SelectItem key={`transporte-${municipio}`} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
@@ -127,11 +128,11 @@ export default function FinancieraConfigPage() {
                     </div>
                     <div className="flex items-center space-x-2">
                         <Switch id="aplicaHotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
-                        <Label htmlFor="aplicaHotel" className="flex items-center"><Hotel className="mr-2 h-4 w-4"/>¿Aplica Hotel?</Label>
+                        <Label htmlFor="aplicaHotel" className="flex items-center"><Hotel className="mr-2 h-4 w-4"/>¿Incluye Hospedaje?</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                        <Switch id="aplicaAereo" checked={aplicaAereo} onCheckedChange={setAplicaAereo} />
-                        <Label htmlFor="aplicaAereo" className="flex items-center"><Plane className="mr-2 h-4 w-4"/>¿Aplica Aéreo?</Label>
+                        <Switch id="aplicaAlimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
+                        <Label htmlFor="aplicaAlimentacion" className="flex items-center"><Utensils className="mr-2 h-4 w-4"/>Alimentacion</Label>
                     </div>
                 </div>
 
@@ -140,7 +141,7 @@ export default function FinancieraConfigPage() {
           <Separator />
 
           <div className="space-y-4">
-            <Label className="text-lg font-semibold flex items-center"><Globe className="mr-2 h-5 w-5 text-primary" />Medio de Transporte Principal</Label>
+            <Label className="text-lg font-semibold flex items-center"><Globe className="mr-2 h-5 w-5 text-primary" />Modalidad de Transporte Seleccionada</Label>
             <RadioGroup
               value={(ambito === 'ciudad_principal' && aplicaAereo) ? 'aereo' : 'terrestre'}
               onValueChange={value => {
@@ -157,13 +158,13 @@ export default function FinancieraConfigPage() {
               <Label htmlFor="terrestre" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
                 <Bus className="h-6 w-6" />
                 <RadioGroupItem value="terrestre" id="terrestre" />
-                <span className="font-semibold">Terrestre</span>
+                <span className="font-semibold">🚍 Terrestre</span>
               </Label>
               {ambito === 'ciudad_principal' && (
                 <Label htmlFor="aereo" className="flex items-center gap-3 rounded-md border p-4 hover:bg-accent hover:text-accent-foreground [&:has([data-state=checked])]:border-primary">
                     <Plane className="h-6 w-6" />
                     <RadioGroupItem value="aereo" id="aereo" />
-                    <span className="font-semibold">Aéreo</span>
+                    <span className="font-semibold">✈️ Aéreo</span>
                 </Label>
               )}
             </RadioGroup>
@@ -172,7 +173,7 @@ export default function FinancieraConfigPage() {
       </Card>
       <div className="flex justify-end">
         <Button size="lg" onClick={handleContinue}>
-            Continuar al Formulario
+            Proceder con la Solicitud
             <ArrowRight className="ml-2 h-5 w-5" />
         </Button>
       </div>
