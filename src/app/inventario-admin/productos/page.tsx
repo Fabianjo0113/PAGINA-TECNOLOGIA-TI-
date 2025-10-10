@@ -21,6 +21,8 @@ export default function ProductosPage() {
     const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
     const { toast } = useToast();
     const [loadingProducts, setLoadingProducts] = useState(true);
+    const [showOtherCategoryInput, setShowOtherCategoryInput] = useState(false);
+
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(InventarioProductoSchema),
@@ -44,11 +46,22 @@ export default function ProductosPage() {
         fetchProducts();
     }, []);
 
+    const handleCategoryChange = (value: string) => {
+        if (value === 'otra') {
+            setShowOtherCategoryInput(true);
+            form.setValue('categoria', ''); 
+        } else {
+            setShowOtherCategoryInput(false);
+            form.setValue('categoria', value);
+        }
+    };
+
     const onSubmit = async (data: ProductFormValues) => {
         const result = await saveInventarioProducto(data);
         if (result.id) {
             toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido al inventario.` });
             form.reset();
+            setShowOtherCategoryInput(false);
             await fetchProducts(); // Refresh the list
         } else {
             toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
@@ -84,19 +97,33 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Categoría</FormLabel>
-                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                            <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
                                                 <FormControl><SelectTrigger className="bg-[#333] border-none"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                                 <SelectContent>
                                                     <SelectItem value="Oficina">Oficina</SelectItem>
                                                     <SelectItem value="Limpieza">Limpieza</SelectItem>
                                                     <SelectItem value="Alimentos">Alimentos</SelectItem>
                                                     <SelectItem value="Tecnologia">Tecnología</SelectItem>
+                                                    <SelectItem value="otra">Otra...</SelectItem>
                                                 </SelectContent>
                                             </Select>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
+                                {showOtherCategoryInput && (
+                                    <FormField
+                                        control={form.control}
+                                        name="categoria"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Nueva Categoría</FormLabel>
+                                                <FormControl><Input {...field} placeholder="Escribe la nueva categoría" className="bg-[#333] border-none" /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                )}
                                 <FormField
                                     control={form.control}
                                     name="unidad"
