@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, Archive, FileStack, FileBarChart
 } from 'lucide-react';
 
 export const navConfig = [
@@ -59,6 +59,17 @@ export const navConfig = [
             { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
             { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List },
             { href: '/admin/elab/reports', label: 'Informes de Ventas', icon: BarChart },
+        ]
+    },
+    {
+        label: 'Control de Inventario Administrativo',
+        icon: Archive,
+        subItems: [
+            { href: '/inventario-admin/productos', label: 'Productos', icon: Package },
+            { href: '/inventario-admin/entradas', label: 'Entrada', icon: ArrowRight },
+            { href: '/inventario-admin/salidas', label: 'Salida', icon: ArrowLeft },
+            { href: '/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
+            { href: '/inventario-admin/informes', label: 'Informes', icon: FileBarChart },
         ]
     },
     {
