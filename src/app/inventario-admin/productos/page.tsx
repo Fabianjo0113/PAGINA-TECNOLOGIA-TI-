@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -13,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, PackagePlus, Package } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { saveInventarioProducto, getInventarioEquipos } from '@/lib/actions';
+import { saveInventarioProducto, getInventarioProductos } from '@/lib/actions';
 
 type ProductFormValues = InventarioProductoData;
 
@@ -37,7 +36,7 @@ export default function ProductosPage() {
 
     const fetchProducts = async () => {
         setLoadingProducts(true);
-        const fetchedProducts = await getInventarioEquipos();
+        const fetchedProducts = await getInventarioProductos();
         setProducts(fetchedProducts);
         setLoadingProducts(false);
     };
@@ -152,7 +151,7 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Stock Inicial</FormLabel>
-                                            <FormControl><Input type="number" min="0" {...field} className="bg-[#333] border-none" /></FormControl>
+                                            <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} className="bg-[#333] border-none" /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}

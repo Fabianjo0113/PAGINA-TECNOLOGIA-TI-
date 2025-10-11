@@ -1,13 +1,14 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { getInventarioEquipos, deleteInventarioEquipo } from '@/lib/actions';
+import { getInventarioEquipos, deleteInventarioEquipo, saveInventarioEquipo, updateInventarioEquipo } from '@/lib/actions';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Search } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, PlusCircle, Loader2, Search, Pencil, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -29,7 +30,6 @@ import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
   'En reparación': 'bg-yellow-100 text-yellow-800',
@@ -37,7 +37,7 @@ const statusColors: Record<string, string> = {
   'Baja': 'bg-red-100 text-red-800',
 };
 
-export default function InventarioPage() {
+function InventarioPageComponent() {
   const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -95,7 +95,6 @@ export default function InventarioPage() {
     await fetchInventario();
   };
 
-
   return (
     <>
       <div className="w-full space-y-6">
@@ -149,9 +148,7 @@ export default function InventarioPage() {
               <TableBody>
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell colSpan={7}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
-                    </TableRow>
+                    <TableRow key={i}><TableCell colSpan={7}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
                   ))
                 ) : filteredInventario.length > 0 ? (
                   filteredInventario.map((item) => (
@@ -225,9 +222,16 @@ export default function InventarioPage() {
           </DialogHeader>
           <div className="max-h-[70vh] overflow-y-auto p-1">
             <InventarioForm
-              initialData={editingItem}
+              initialData={editingItem || undefined}
               onSuccess={handleFormSuccess}
             />
           </div>
         </DialogContent>
-      </Dialog
+      </Dialog>
+    </>
+  );
+}
+
+export default function InventarioPage() {
+    return <InventarioPageComponent />
+}
