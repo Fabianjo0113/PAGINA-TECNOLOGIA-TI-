@@ -33,11 +33,34 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
     const form = useForm<InventarioEquipoData>({
         resolver: zodResolver(InventarioEquipoSchema),
         defaultValues: {
-            ...InventarioEquipoSchema.parse({}), // Get all defaults from schema
+            tipo: '',
+            marca: '',
+            modelo: '',
+            serial: '',
+            placa: '',
+            nombreEquipo: '',
+            usuarioAsignado: '',
+            cedula: '',
+            regional: '',
+            ubicacion: '',
+            area: '',
+            estado: '',
+            fechaCompra: undefined,
+            fechaGarantia: undefined,
+            memoria: '',
+            sistemaOperativo: '',
+            processorType: '',
+            dispositivosAdicionales: [],
+            observaciones: '',
+            ultimoLogin: '',
+            ultimoArranque: '',
+            ultimoEscaneo: '',
+            fechaInstalacion: '',
+            notas: '',
+            ip: '',
             ...initialData,
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
-            dispositivosAdicionales: initialData?.dispositivosAdicionales || [],
         },
     });
 
@@ -48,11 +71,34 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
     
     useEffect(() => {
         form.reset({
-            ...InventarioEquipoSchema.parse({}), // Ensure all defaults are present
+            tipo: '',
+            marca: '',
+            modelo: '',
+            serial: '',
+            placa: '',
+            nombreEquipo: '',
+            usuarioAsignado: '',
+            cedula: '',
+            regional: '',
+            ubicacion: '',
+            area: '',
+            estado: '',
+            fechaCompra: undefined,
+            fechaGarantia: undefined,
+            memoria: '',
+            sistemaOperativo: '',
+            processorType: '',
+            dispositivosAdicionales: [],
+            observaciones: '',
+            ultimoLogin: '',
+            ultimoArranque: '',
+            ultimoEscaneo: '',
+            fechaInstalacion: '',
+            notas: '',
+            ip: '',
             ...initialData,
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
-            dispositivosAdicionales: initialData?.dispositivosAdicionales || [],
         });
     }, [initialData, form]);
 
