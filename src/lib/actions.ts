@@ -862,7 +862,7 @@ export async function getPendingViaticosCount(): Promise<number> {
 export async function getTotalEntregaRetiroCount(): Promise<number> {
   try {
     const actasCollection = collection(db, 'actasEntregaRetiro');
-    const querySnapshot = await getDocs(actasCollection);
+    const querySnapshot = await getDocs(q);
     return querySnapshot.size;
   } catch (error) {
     console.error("Error fetching entrega/retiro actas count: ", error);
@@ -953,6 +953,17 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     let createdCount = 0;
     let updatedCount = 0;
 
+    // Step 1: Fetch all existing serial numbers in one go.
+    const inventarioCollection = collection(db, 'inventario');
+    const allDocsSnapshot = await getDocs(inventarioCollection);
+    const existingSerials = new Map<string, { id: string }>();
+    allDocsSnapshot.forEach(doc => {
+        const serial = doc.data().serial;
+        if (serial) {
+            existingSerials.set(serial.trim().toLowerCase(), { id: doc.id });
+        }
+    });
+
     for (const record of data) {
         if (!record || typeof record !== 'object') {
             console.warn("Skipping invalid record for import (not an object):", record);
@@ -967,22 +978,15 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
             };
             
-            // Critical fix: Ensure serial exists before querying
-            if (payload.serial && payload.serial.trim() !== '') {
-                const existingQuery = query(collection(db, 'inventario'), where('serial', '==', payload.serial), limit(1));
-                const existingDocs = await getDocs(existingQuery);
+            const serial = payload.serial?.trim().toLowerCase();
 
-                if (!existingDocs.empty) {
-                    const docRef = existingDocs.docs[0].ref;
-                    batch.update(docRef, payload);
-                    updatedCount++;
-                } else {
-                    const newDocRef = doc(collection(db, 'inventario'));
-                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                    createdCount++;
-                }
+            // Step 2: Process in memory instead of querying inside the loop.
+            if (serial && existingSerials.has(serial)) {
+                const docId = existingSerials.get(serial)!.id;
+                const docRef = doc(db, 'inventario', docId);
+                batch.update(docRef, payload);
+                updatedCount++;
             } else {
-                 // Handle records without a serial number - create new ones
                 const newDocRef = doc(collection(db, 'inventario'));
                 batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
                 createdCount++;
@@ -2202,4 +2206,3 @@ export async function getInventarioProductos(): Promise<(InventarioProductoData 
 }
     
     
-
