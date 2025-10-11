@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -25,7 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
@@ -122,7 +121,7 @@ function InventarioPageComponent() {
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+ const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -131,70 +130,86 @@ function InventarioPageComponent() {
     setImportProgress(0);
 
     Papa.parse<any>(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: async (results) => {
-        if (results.errors.length) {
-          toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
-          setIsImporting(false);
-          return;
-        }
+        header: true,
+        skipEmptyLines: true,
+        complete: async (results) => {
+            if (results.errors.length) {
+                toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
+                setIsImporting(false);
+                return;
+            }
 
-        try {
-          setImportProgress(50);
-          const dataToImport = results.data.map(row => {
-            const fechaCompra = row.fechaCompra ? new Date(row.fechaCompra) : undefined;
-            const fechaGarantia = row.fechaGarantia ? new Date(row.fechaGarantia) : undefined;
-            let dispositivos = [];
             try {
-              if (row.dispositivosAdicionales && row.dispositivosAdicionales.trim()) {
-                dispositivos = JSON.parse(row.dispositivosAdicionales);
-              }
-            } catch(e) {
-              console.warn("Could not parse dispositivosAdicionales, treating as empty array. Value was:", row.dispositivosAdicionales);
-              dispositivos = [];
-            }
+                setImportProgress(25); // Parsing complete
+                const allData: InventarioEquipoData[] = results.data.map(row => {
+                    const fechaCompra = row.fechaCompra ? new Date(row.fechaCompra) : undefined;
+                    const fechaGarantia = row.fechaGarantia ? new Date(row.fechaGarantia) : undefined;
+                    let dispositivos = [];
+                    try {
+                        if (row.dispositivosAdicionales && row.dispositivosAdicionales.trim()) {
+                            dispositivos = JSON.parse(row.dispositivosAdicionales);
+                        }
+                    } catch(e) {
+                        console.warn("Could not parse dispositivosAdicionales, treating as empty array. Value was:", row.dispositivosAdicionales);
+                        dispositivos = [];
+                    }
+                    return {
+                      ...row,
+                      fechaCompra: fechaCompra && !isNaN(fechaCompra.getTime()) ? fechaCompra : undefined,
+                      fechaGarantia: fechaGarantia && !isNaN(fechaGarantia.getTime()) ? fechaGarantia : undefined,
+                      dispositivosAdicionales: Array.isArray(dispositivos) ? dispositivos : [],
+                    }
+                });
 
-            return {
-              ...row,
-              fechaCompra: fechaCompra && !isNaN(fechaCompra.getTime()) ? fechaCompra : undefined,
-              fechaGarantia: fechaGarantia && !isNaN(fechaGarantia.getTime()) ? fechaGarantia : undefined,
-              dispositivosAdicionales: Array.isArray(dispositivos) ? dispositivos : [],
-            }
-          });
-          
-          const result = await importInventarioEquipos(dataToImport as InventarioEquipoData[]);
-          setImportProgress(100);
+                const BATCH_SIZE = 100;
+                let totalCreated = 0;
+                let totalUpdated = 0;
 
-          if (result.success) {
-            let description = '';
-            if ((result.createdCount || 0) > 0 && (result.updatedCount || 0) > 0) {
-              description = `Se crearon ${result.createdCount} nuevos registros y se actualizaron ${result.updatedCount}.`;
-            } else if ((result.createdCount || 0) > 0) {
-              description = `${result.createdCount} nuevos registros fueron importados.`;
-            } else if ((result.updatedCount || 0) > 0) {
-              description = `${result.updatedCount} registros existentes fueron actualizados.`;
-            } else {
-              description = 'No se realizaron cambios.';
+                for (let i = 0; i < allData.length; i += BATCH_SIZE) {
+                    const batch = allData.slice(i, i + BATCH_SIZE);
+                    const result = await importInventarioEquipos(batch);
+                    
+                    if (!result.success) {
+                        throw new Error(result.error || "Error desconocido durante la importación de un lote.");
+                    }
+                    
+                    totalCreated += result.createdCount || 0;
+                    totalUpdated += result.updatedCount || 0;
+
+                    // Update progress: 50% for parsing, remaining 50% for uploading
+                    const uploadProgress = ((i + batch.length) / allData.length) * 50;
+                    setImportProgress(50 + uploadProgress);
+                }
+
+                setImportProgress(100);
+
+                let description = '';
+                if (totalCreated > 0 && totalUpdated > 0) {
+                    description = `Se crearon ${totalCreated} nuevos registros y se actualizaron ${totalUpdated}.`;
+                } else if (totalCreated > 0) {
+                    description = `${totalCreated} nuevos registros fueron importados.`;
+                } else if (totalUpdated > 0) {
+                    description = `${totalUpdated} registros existentes fueron actualizados.`;
+                } else {
+                    description = 'No se realizaron cambios.';
+                }
+                toast({ title: "Importación Completa", description });
+                await fetchInventario();
+
+            } catch (error: any) {
+                toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+            } finally {
+                setTimeout(() => setIsImporting(false), 1500);
             }
-            toast({ title: "Importación Completa", description });
-            await fetchInventario();
-          } else {
-            throw new Error(result.error || "Error desconocido en el servidor.");
-          }
-        } catch (error: any) {
-          toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
-        } finally {
-          setTimeout(() => setIsImporting(false), 1000);
+        },
+        error: (error: Error) => {
+            toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
+            setIsImporting(false);
         }
-      },
-      error: (error: Error) => {
-        toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
-        setIsImporting(false);
-      }
     });
+
     if (event.target) event.target.value = '';
-  };
+};
 
   return (
     <>

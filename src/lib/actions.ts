@@ -953,7 +953,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     let createdCount = 0;
     let updatedCount = 0;
 
-    // Step 1: Fetch all existing serial numbers in one go.
     const inventarioCollection = collection(db, 'inventario');
     const allDocsSnapshot = await getDocs(inventarioCollection);
     const existingSerials = new Map<string, { id: string }>();
@@ -980,7 +979,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             
             const serial = payload.serial?.trim().toLowerCase();
 
-            // Step 2: Process in memory instead of querying inside the loop.
             if (serial && existingSerials.has(serial)) {
                 const docId = existingSerials.get(serial)!.id;
                 const docRef = doc(db, 'inventario', docId);
@@ -1898,7 +1896,7 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
 }
 
 
-export async function findInventarioByCedula(cedula: string): Promise<(InformeTecnicoData & { id: string }) | null> {
+export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
   if (!cedula || cedula.trim() === '') {
       return null;
   }
@@ -1907,7 +1905,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
       const q = query(
           inventarioCollection,
           where('documentoIdentidad', '==', cedula.trim()),
-          orderBy('fechaCreacion', 'desc'),
+          orderBy('createdAt', 'desc'),
           limit(1)
       );
       const querySnapshot = await getDocs(q);
@@ -1922,9 +1920,9 @@ export async function findInventarioByCedula(cedula: string): Promise<(InformeTe
       return {
           id: docSnap.id,
           ...data,
-          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+          createdAt: (data.createdAt as Timestamp)?.toDate(),
           // Add other date conversions if necessary
-      } as InformeTecnicoData & { id: string };
+      } as InventarioEquipoData & { id: string };
 
   } catch (error) {
       console.error("Error fetching inventory by cedula: ", error);
@@ -2206,3 +2204,4 @@ export async function getInventarioProductos(): Promise<(InventarioProductoData 
 }
     
     
+
