@@ -1,8 +1,9 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos, saveInventarioEquipo, updateInventarioEquipo } from '@/lib/actions';
+import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos } from '@/lib/actions';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -24,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
@@ -42,7 +43,7 @@ const statusColors: Record<string, string> = {
   'Baja': 'bg-red-100 text-red-800',
 };
 
-export default function InventarioPage() {
+function InventarioPageComponent() {
   const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -226,7 +227,7 @@ export default function InventarioPage() {
             <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <div className="relative flex-grow">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Buscar por usuario, serial o equipo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 sm:w-64" />
+                <Input placeholder="Buscar por usuario, serial o equip..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 sm:w-64" />
               </div>
               <Select value={selectedRegional} onValueChange={setSelectedRegional}>
                 <SelectTrigger className="w-full sm:w-[200px]">
@@ -355,3 +356,5 @@ export default function InventarioPage() {
     </>
   );
 }
+
+export default InventarioPageComponent;
