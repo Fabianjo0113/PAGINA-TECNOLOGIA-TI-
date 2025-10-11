@@ -1,3 +1,5 @@
+
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -964,15 +966,23 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
                 fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
             };
+            
+            // Critical fix: Ensure serial exists before querying
+            if (payload.serial && payload.serial.trim() !== '') {
+                const existingQuery = query(collection(db, 'inventario'), where('serial', '==', payload.serial), limit(1));
+                const existingDocs = await getDocs(existingQuery);
 
-            const existingQuery = query(collection(db, 'inventario'), where('serial', '==', payload.serial), limit(1));
-            const existingDocs = await getDocs(existingQuery);
-
-            if (!existingDocs.empty) {
-                const docRef = existingDocs.docs[0].ref;
-                batch.update(docRef, payload);
-                updatedCount++;
+                if (!existingDocs.empty) {
+                    const docRef = existingDocs.docs[0].ref;
+                    batch.update(docRef, payload);
+                    updatedCount++;
+                } else {
+                    const newDocRef = doc(collection(db, 'inventario'));
+                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                    createdCount++;
+                }
             } else {
+                 // Handle records without a serial number - create new ones
                 const newDocRef = doc(collection(db, 'inventario'));
                 batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
                 createdCount++;
