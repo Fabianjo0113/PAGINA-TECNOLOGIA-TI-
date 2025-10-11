@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos } from '@/lib/actions';
+import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos, saveInventarioEquipo, updateInventarioEquipo } from '@/lib/actions';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -42,7 +42,7 @@ const statusColors: Record<string, string> = {
   'Baja': 'bg-red-100 text-red-800',
 };
 
-function InventarioPageComponent() {
+export default function InventarioPage() {
   const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -354,3 +354,4 @@ function InventarioPageComponent() {
       </Dialog>
     </>
   );
+}
