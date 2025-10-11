@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo } from 'react';
@@ -31,6 +32,18 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
     const form = useForm<InventarioEquipoData>({
         resolver: zodResolver(InventarioEquipoSchema),
         defaultValues: {
+            tipo: '',
+            marca: '',
+            modelo: '',
+            serial: '',
+            nombreEquipo: '',
+            usuarioAsignado: '',
+            ubicacion: '',
+            regional: '',
+            estado: '',
+            sistemaOperativo: '',
+            ip: '',
+            observaciones: '',
             ...initialData,
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
@@ -39,6 +52,18 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
     
     useEffect(() => {
         form.reset({
+            tipo: '',
+            marca: '',
+            modelo: '',
+            serial: '',
+            nombreEquipo: '',
+            usuarioAsignado: '',
+            ubicacion: '',
+            regional: '',
+            estado: '',
+            sistemaOperativo: '',
+            ip: '',
+            observaciones: '',
             ...initialData,
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
@@ -118,10 +143,14 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="fechaCompra" render={({ field }) => (
-                        <FormItem><FormLabel>Fecha de Compra</FormLabel><DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaCompraOpen} setIsOpen={setIsFechaCompraOpen} /></FormItem>
+                        <FormItem><FormLabel>Fecha de Compra</FormLabel>
+                            <DatePicker date={field.value || undefined} setDate={field.onChange} isOpen={isFechaCompraOpen} setIsOpen={setIsFechaCompraOpen} />
+                        <FormMessage /></FormItem>
                     )} />
-                    <FormField control={form.control} name="fechaGarantia" render={({ field }) => (
-                        <FormItem><FormLabel>Vencimiento de Garantía</FormLabel><DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaGarantiaOpen} setIsOpen={setIsFechaGarantiaOpen} /></FormItem>
+                     <FormField control={form.control} name="fechaGarantia" render={({ field }) => (
+                        <FormItem><FormLabel>Vencimiento de Garantía</FormLabel>
+                             <DatePicker date={field.value || undefined} setDate={field.onChange} isOpen={isFechaGarantiaOpen} setIsOpen={setIsFechaGarantiaOpen} />
+                        <FormMessage /></FormItem>
                     )} />
                 </div>
                 <FormField control={form.control} name="observaciones" render={({ field }) => (
