@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { getInventarioEquipos, deleteInventarioEquipo, saveInventarioEquipo, updateInventarioEquipo } from '@/lib/actions';
+import { getInventarioEquipos, deleteInventarioEquipo } from '@/lib/actions';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -10,8 +10,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, Loader2, Search, Pencil, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -215,12 +213,12 @@ function InventarioPageComponent() {
       </AlertDialog>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="max-w-4xl">
           <DialogHeader>
             <DialogTitle>{editingItem ? 'Editar Equipo' : 'Agregar Nuevo Equipo'}</DialogTitle>
             <DialogDescription>Completa la información del activo tecnológico.</DialogDescription>
           </DialogHeader>
-          <div className="max-h-[70vh] overflow-y-auto p-1">
+          <div className="max-h-[80vh] overflow-y-auto p-1 pr-4">
             <InventarioForm
               initialData={editingItem || undefined}
               onSuccess={handleFormSuccess}

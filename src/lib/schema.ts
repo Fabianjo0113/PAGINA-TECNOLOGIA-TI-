@@ -50,28 +50,60 @@ export const StockMovementSchema = z.object({
 
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
 
-export const equipoTipos = ["Portátil", "Desktop", "Todo en uno", "Impresora", "Escaner", "Teléfono IP", "Monitor"] as const;
-export const equipoMarcas = ["HP", "Lenovo", "Dell", "Asus", "Acer", "Apple", "Microsoft", "Otra"] as const;
+export const equipoTipos = ["Portátil", "Desktop", "Todo en uno", "Impresora", "Escaner", "Teléfono IP", "Monitor", "Otro"] as const;
+export const equipoMarcas = ["HP", "Lenovo", "Dell", "Asus", "Acer", "Apple", "Microsoft", "Epson", "Kyocera", "3nstar", "Otro"] as const;
 export const equipoEstados = ["Activo", "En bodega", "En reparación", "Baja"] as const;
-export const sistemaOperativoOptions = ["Windows 10 Pro", "Windows 11 Pro", "macOS", "Linux", "No aplica"] as const;
+export const sistemaOperativoOptions = ["Windows 10 Pro", "Windows 11 Pro", "macOS", "Linux", "No aplica", "Otro"] as const;
+export const processorOptions = ["Intel Core i3", "Intel Core i5", "Intel Core i7", "Intel Core i9", "AMD Ryzen 3", "AMD Ryzen 5", "AMD Ryzen 7", "AMD Ryzen 9", "Otro"] as const;
+export const memoryOptions = ["4GB", "8GB", "16GB", "32GB", "64GB", "Otro"] as const;
+
+export const DispositivoAdicionalSchema = z.object({
+  tipo: z.string().optional().default(''),
+  marca: z.string().optional().default(''),
+  modelo: z.string().optional().default(''),
+  serial: z.string().optional().default(''),
+  placa: z.string().optional().default(''),
+});
+export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema>;
 
 
 export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
+  // Main device info
   tipo: z.string().min(1, "El tipo de equipo es requerido."),
   marca: z.string().min(1, "La marca es requerida."),
   modelo: z.string().optional().default(''),
   serial: z.string().optional().default(''),
-  nombreEquipo: z.string().optional().default(''),
-  usuarioAsignado: z.string().optional().default(''),
-  ubicacion: z.string().optional().default(''),
+  placa: z.string().optional().default(''),
+  nombreEquipo: z.string().min(1, "El nombre del equipo es requerido."),
+  
+  // Assignment Info
+  usuarioAsignado: z.string().min(1, "El usuario es requerido."),
+  cedula: z.string().optional().default(''),
   regional: z.string().min(1, "La regional es requerida."),
+  ubicacion: z.string().optional().default(''),
+  area: z.string().optional().default(''),
+  
+  // Status and Specs
   estado: z.string().min(1, "El estado es requerido."),
-  sistemaOperativo: z.string().optional().default(''),
-  ip: z.string().optional().default(''),
   fechaCompra: z.union([z.date(), z.string()]).optional().nullable(),
   fechaGarantia: z.union([z.date(), z.string()]).optional().nullable(),
+  memoria: z.string().optional().default(''),
+  sistemaOperativo: z.string().optional().default(''),
+  processorType: z.string().optional().default(''),
+
+  // Additional Devices
+  dispositivosAdicionales: z.array(DispositivoAdicionalSchema).optional().default([]),
+
+  // Other info
   observaciones: z.string().optional().default(''),
+  ultimoLogin: z.string().optional().default(''),
+  ultimoArranque: z.string().optional().default(''),
+  ultimoEscaneo: z.string().optional().default(''),
+  fechaInstalacion: z.string().optional().default(''),
+  notas: z.string().optional().default(''),
+  ip: z.string().optional().default(''),
+  
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
@@ -602,6 +634,7 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
 
 
