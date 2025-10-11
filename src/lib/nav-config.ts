@@ -23,6 +23,13 @@ export const navConfig = [
         ]
     },
     {
+        label: 'Inventario TI',
+        icon: Archive,
+        subItems: [
+            { href: '/inventario', label: 'Inventario General', icon: List },
+        ]
+    },
+    {
         label: 'Préstamo de Equipos',
         icon: Package,
         subItems: [
