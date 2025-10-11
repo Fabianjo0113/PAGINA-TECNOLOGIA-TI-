@@ -80,11 +80,11 @@ export function ActasList({ actas }: ActasListProps) {
           <>
             {/* Mobile View */}
             <div className="md:hidden space-y-4 p-4">
-              {filteredActas.map((acta) => {
+              {filteredActas.map((acta, index) => {
                 const status = getStatus(acta.fechaCreacion);
                 const badgeClass = badgeClassMap[status.variant] || '';
                 return (
-                  <Card key={acta.id}>
+                  <Card key={acta.id || index}>
                     <CardContent className="p-4 space-y-3">
                       <div className="flex justify-between items-start">
                         <div>
