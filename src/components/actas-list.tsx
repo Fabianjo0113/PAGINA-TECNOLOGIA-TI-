@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -142,11 +143,11 @@ export function ActasList({ actas }: ActasListProps) {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredActas.map((acta) => {
+                    {filteredActas.map((acta, index) => {
                       const status = getStatus(acta.fechaCreacion);
                       const badgeClass = badgeClassMap[status.variant] || '';
                       return (
-                        <TableRow key={acta.id}>
+                        <TableRow key={acta.id || index}>
                           <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
                           <TableCell>
                             {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
