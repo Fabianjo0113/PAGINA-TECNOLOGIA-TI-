@@ -947,6 +947,47 @@ export async function deleteInventarioEquipo(id: string): Promise<{ success: boo
     }
 }
 
+export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
+    const batch = writeBatch(db);
+    let createdCount = 0;
+    let updatedCount = 0;
+
+    for (const record of data) {
+        const validation = InventarioEquipoSchema.safeParse(record);
+        if (validation.success) {
+            const payload = {
+                ...validation.data,
+                fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+                fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+            };
+
+            const existingQuery = query(collection(db, 'inventario'), where('serial', '==', payload.serial), limit(1));
+            const existingDocs = await getDocs(existingQuery);
+
+            if (!existingDocs.empty) {
+                const docRef = existingDocs.docs[0].ref;
+                batch.update(docRef, payload);
+                updatedCount++;
+            } else {
+                const newDocRef = doc(collection(db, 'inventario'));
+                batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                createdCount++;
+            }
+        } else {
+            console.warn("Skipping invalid record for import:", validation.error);
+        }
+    }
+
+    try {
+        await batch.commit();
+        revalidatePath('/inventario');
+        return { success: true, createdCount, updatedCount };
+    } catch (error: any) {
+        console.error("Error importing inventory data:", error);
+        return { success: false, error: error.message };
+    }
+}
+
 
 // User Management Actions
 export async function getUsers(): Promise<UserProfileData[]> {

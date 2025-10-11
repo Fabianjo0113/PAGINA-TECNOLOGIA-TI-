@@ -1,14 +1,14 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { getInventarioEquipos, deleteInventarioEquipo } from '@/lib/actions';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos } from '@/lib/actions';
 import type { InventarioEquipoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Loader2, Search, Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Loader2, Search, Pencil, Trash2, Upload, Download } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -21,12 +21,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { InventarioForm } from '@/components/inventario-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { Progress } from "@/components/ui/progress";
+import Papa from 'papaparse';
+import { saveAs } from 'file-saver';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -44,6 +47,11 @@ function InventarioPageComponent() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importFileName, setImportFileName] = useState("");
 
   const { toast } = useToast();
 
@@ -93,6 +101,69 @@ function InventarioPageComponent() {
     await fetchInventario();
   };
 
+  const handleExport = () => {
+    const csvData = Papa.unparse(inventario.map(({ id, createdAt, ...rest }) => rest));
+    const blob = new Blob([`\uFEFF${csvData}`], { type: 'text/csv;charset=utf-8;' });
+    saveAs(blob, "inventario_ti.csv");
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImportFileName(file.name);
+    setIsImporting(true);
+    setImportProgress(0);
+
+    Papa.parse<InventarioEquipoData>(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        if (results.errors.length) {
+          toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
+          setIsImporting(false);
+          return;
+        }
+
+        try {
+          setImportProgress(50);
+          const result = await importInventarioEquipos(results.data);
+          setImportProgress(100);
+
+          if (result.success) {
+            let description = '';
+            if ((result.createdCount || 0) > 0 && (result.updatedCount || 0) > 0) {
+              description = `Se crearon ${result.createdCount} nuevos registros y se actualizaron ${result.updatedCount}.`;
+            } else if ((result.createdCount || 0) > 0) {
+              description = `${result.createdCount} nuevos registros fueron importados.`;
+            } else if ((result.updatedCount || 0) > 0) {
+              description = `${result.updatedCount} registros existentes fueron actualizados.`;
+            } else {
+              description = 'No se realizaron cambios.';
+            }
+            toast({ title: "Importación Completa", description });
+            await fetchInventario();
+          } else {
+            throw new Error(result.error || "Error desconocido en el servidor.");
+          }
+        } catch (error: any) {
+          toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
+        } finally {
+          setTimeout(() => setIsImporting(false), 1000);
+        }
+      },
+      error: (error: Error) => {
+        toast({ title: "Error al leer archivo", description: error.message, variant: "destructive" });
+        setIsImporting(false);
+      }
+    });
+    if (event.target) event.target.value = '';
+  };
+
   return (
     <>
       <div className="w-full space-y-6">
@@ -101,9 +172,18 @@ function InventarioPageComponent() {
             <h1 className="text-2xl md:text-3xl font-bold">Inventario General de TI</h1>
             <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
           </div>
-          <Button onClick={() => handleOpenModal(null)}>
-            <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button onClick={() => handleOpenModal(null)}>
+              <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
+            </Button>
+             <Button variant="outline" onClick={handleImportClick}>
+              <Upload className="mr-2 h-4 w-4" /> Importar
+            </Button>
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="mr-2 h-4 w-4" /> Exportar
+            </Button>
+          </div>
         </header>
 
         <Card>
@@ -225,6 +305,21 @@ function InventarioPageComponent() {
             />
           </div>
         </DialogContent>
+      </Dialog>
+      
+       <Dialog open={isImporting} onOpenChange={setIsImporting}>
+          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
+              <DialogHeader>
+                  <DialogTitle>Importando Equipos</DialogTitle>
+                  <DialogDescription>
+                      Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2 py-4">
+                  <Progress value={importProgress} className="w-full" />
+                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+              </div>
+          </DialogContent>
       </Dialog>
     </>
   );
