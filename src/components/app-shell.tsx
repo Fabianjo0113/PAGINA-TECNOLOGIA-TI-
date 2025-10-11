@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -366,7 +365,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </div>
             </header>
-            <main className="flex-1 p-4 sm:p-6 md:p-8 bg-gray-50 overflow-x-auto">
+            <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background overflow-x-auto">
                 {children}
             </main>
         </SidebarInset>
