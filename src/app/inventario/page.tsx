@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -30,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { Progress } from "@/components/ui/progress";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
+import { format } from 'date-fns';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -102,7 +102,13 @@ function InventarioPageComponent() {
   };
 
   const handleExport = () => {
-    const csvData = Papa.unparse(inventario.map(({ id, createdAt, ...rest }) => rest));
+    const dataToExport = inventario.map(({ id, createdAt, ...rest }) => ({
+        ...rest,
+        fechaCompra: rest.fechaCompra ? format(new Date(rest.fechaCompra), 'yyyy-MM-dd') : '',
+        fechaGarantia: rest.fechaGarantia ? format(new Date(rest.fechaGarantia), 'yyyy-MM-dd') : '',
+        dispositivosAdicionales: JSON.stringify(rest.dispositivosAdicionales)
+    }));
+    const csvData = Papa.unparse(dataToExport);
     const blob = new Blob([`\uFEFF${csvData}`], { type: 'text/csv;charset=utf-8;' });
     saveAs(blob, "inventario_ti.csv");
   };
@@ -119,7 +125,7 @@ function InventarioPageComponent() {
     setIsImporting(true);
     setImportProgress(0);
 
-    Papa.parse<InventarioEquipoData>(file, {
+    Papa.parse<any>(file, {
       header: true,
       skipEmptyLines: true,
       complete: async (results) => {
@@ -131,7 +137,27 @@ function InventarioPageComponent() {
 
         try {
           setImportProgress(50);
-          const result = await importInventarioEquipos(results.data);
+          const dataToImport = results.data.map(row => {
+            const fechaCompra = row.fechaCompra ? new Date(row.fechaCompra) : undefined;
+            const fechaGarantia = row.fechaGarantia ? new Date(row.fechaGarantia) : undefined;
+            let dispositivos = [];
+            try {
+              if(row.dispositivosAdicionales) {
+                dispositivos = JSON.parse(row.dispositivosAdicionales);
+              }
+            } catch(e) {
+              console.warn("Could not parse dispositivosAdicionales", row.dispositivosAdicionales);
+            }
+
+            return {
+              ...row,
+              fechaCompra: fechaCompra && !isNaN(fechaCompra.getTime()) ? fechaCompra : undefined,
+              fechaGarantia: fechaGarantia && !isNaN(fechaGarantia.getTime()) ? fechaGarantia : undefined,
+              dispositivosAdicionales: Array.isArray(dispositivos) ? dispositivos : [],
+            }
+          });
+          
+          const result = await importInventarioEquipos(dataToImport as InventarioEquipoData[]);
           setImportProgress(100);
 
           if (result.success) {

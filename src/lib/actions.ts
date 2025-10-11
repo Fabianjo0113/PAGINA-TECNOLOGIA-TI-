@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -861,7 +860,7 @@ export async function getPendingViaticosCount(): Promise<number> {
 export async function getTotalEntregaRetiroCount(): Promise<number> {
   try {
     const actasCollection = collection(db, 'actasEntregaRetiro');
-    const querySnapshot = await getDocs(actasCollection);
+    const querySnapshot = await getDocs(q);
     return querySnapshot.size;
   } catch (error) {
     console.error("Error fetching entrega/retiro actas count: ", error);
@@ -953,6 +952,11 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     let updatedCount = 0;
 
     for (const record of data) {
+        if (!record || typeof record !== 'object') {
+            console.warn("Skipping invalid record for import (not an object):", record);
+            continue;
+        }
+
         const validation = InventarioEquipoSchema.safeParse(record);
         if (validation.success) {
             const payload = {
