@@ -11,7 +11,6 @@ const Card = React.forwardRef<
     ref={ref}
     className={cn(
       "rounded-lg border bg-card text-card-foreground shadow-sm",
-      "bg-white/90 backdrop-blur-sm",
       className
     )}
     {...props}
