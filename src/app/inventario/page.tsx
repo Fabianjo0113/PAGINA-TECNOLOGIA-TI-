@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -7,8 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Loader2, Search, Pencil, Trash2, Upload, Download } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2 } from 'lucide-react';
+import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
+import { format } from 'date-fns';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,16 +23,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
+import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import Papa from 'papaparse';
+import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regions } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Progress } from "@/components/ui/progress";
-import Papa from 'papaparse';
-import { saveAs } from 'file-saver';
-import { format } from 'date-fns';
+import { Search } from 'lucide-react';
+
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -142,11 +146,12 @@ function InventarioPageComponent() {
             const fechaGarantia = row.fechaGarantia ? new Date(row.fechaGarantia) : undefined;
             let dispositivos = [];
             try {
-              if(row.dispositivosAdicionales) {
+              if (row.dispositivosAdicionales && row.dispositivosAdicionales.trim()) {
                 dispositivos = JSON.parse(row.dispositivosAdicionales);
               }
             } catch(e) {
-              console.warn("Could not parse dispositivosAdicionales", row.dispositivosAdicionales);
+              console.warn("Could not parse dispositivosAdicionales, treating as empty array. Value was:", row.dispositivosAdicionales);
+              dispositivos = [];
             }
 
             return {
@@ -203,11 +208,11 @@ function InventarioPageComponent() {
               <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
             </Button>
              <Button variant="outline" onClick={handleImportClick}>
-              <Upload className="mr-2 h-4 w-4" /> Importar
+              <FileUp className="mr-2 h-4 w-4" /> Importar
             </Button>
             <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
             <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" /> Exportar
+              <FileDown className="mr-2 h-4 w-4" /> Exportar
             </Button>
           </div>
         </header>
@@ -349,8 +354,3 @@ function InventarioPageComponent() {
       </Dialog>
     </>
   );
-}
-
-export default function InventarioPage() {
-    return <InventarioPageComponent />
-}
