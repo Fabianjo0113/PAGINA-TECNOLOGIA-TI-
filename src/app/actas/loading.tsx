@@ -1,44 +1,29 @@
-
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Loader2 } from "lucide-react";
 
 export default function ActasListLoading() {
   return (
-    <div className="container mx-auto py-10 px-4">
-      <div className="flex justify-between items-center mb-8">
-        <Skeleton className="h-9 w-1/3" />
-        <Skeleton className="h-10 w-32" />
-      </div>
+    <div className="w-full space-y-6">
+       <header
+        className="relative w-full h-52 bg-gray-200 rounded-lg overflow-hidden flex flex-col justify-center items-center"
+      >
+        <Skeleton className="h-10 w-2/5" />
+        <div className="absolute bottom-4 right-4 z-10">
+            <Skeleton className="h-10 w-36" />
+        </div>
+      </header>
+
       <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead><Skeleton className="h-5 w-24" /></TableHead>
-                <TableHead><Skeleton className="h-5 w-32" /></TableHead>
-                <TableHead><Skeleton className="h-5 w-32" /></TableHead>
-                <TableHead><Skeleton className="h-5 w-32" /></TableHead>
-                <TableHead><Skeleton className="h-5 w-20" /></TableHead>
-                <TableHead><Skeleton className="h-5 w-20" /></TableHead>
-                <TableHead className="text-right"><Skeleton className="h-5 w-16 ml-auto" /></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {[...Array(5)].map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                  <TableCell className="text-right"><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
+          <CardHeader>
+               <Skeleton className="h-11 w-full" />
+          </CardHeader>
+          <CardContent className="p-0">
+             <div className="p-8 text-center text-muted-foreground flex items-center justify-center h-64">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Cargando actas...
+            </div>
+          </CardContent>
       </Card>
     </div>
   );
