@@ -1,0 +1,233 @@
+"use client";
+
+import React, { useState, useEffect, useMemo } from 'react';
+import { getInventarioEquipos, deleteInventarioEquipo } from '@/lib/actions';
+import type { InventarioEquipoData } from '@/lib/schema';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Search } from 'lucide-react';
+import { useToast } from "@/hooks/use-toast";
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { InventarioForm } from '@/components/inventario-form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { regions } from '@/lib/regional-data';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+
+
+const statusColors: Record<string, string> = {
+  'Activo': 'bg-green-100 text-green-800',
+  'En reparación': 'bg-yellow-100 text-yellow-800',
+  'En bodega': 'bg-blue-100 text-blue-800',
+  'Baja': 'bg-red-100 text-red-800',
+};
+
+export default function InventarioPage() {
+  const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedRegional, setSelectedRegional] = useState('Todos');
+  const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+
+  const { toast } = useToast();
+
+  const fetchInventario = async () => {
+    setLoading(true);
+    const data = await getInventarioEquipos();
+    setInventario(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchInventario();
+  }, []);
+
+  const filteredInventario = useMemo(() => {
+    return inventario.filter(item => {
+        const regionalMatch = selectedRegional === 'Todos' || item.regional === selectedRegional;
+        const searchMatch = searchTerm === '' ||
+            item.usuarioAsignado?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.serial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.nombreEquipo?.toLowerCase().includes(searchTerm.toLowerCase());
+        return regionalMatch && searchMatch;
+    });
+  }, [inventario, searchTerm, selectedRegional]);
+
+  const handleDelete = async () => {
+    if (!itemToDelete) return;
+    setIsDeleting(true);
+    const result = await deleteInventarioEquipo(itemToDelete.id!);
+    if (result.success) {
+      toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
+      await fetchInventario();
+    } else {
+      toast({ title: "Error", description: result.error, variant: "destructive" });
+    }
+    setIsDeleting(false);
+    setItemToDelete(null);
+  };
+  
+  const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null = null) => {
+    setEditingItem(item);
+    setIsModalOpen(true);
+  };
+
+  const handleFormSuccess = async () => {
+    setIsModalOpen(false);
+    await fetchInventario();
+  };
+
+
+  return (
+    <>
+      <div className="w-full space-y-6">
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl md:text-3xl font-bold">Inventario General de TI</h1>
+            <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
+          </div>
+          <Button onClick={() => handleOpenModal(null)}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
+          </Button>
+        </header>
+
+        <Card>
+          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
+              <CardDescription>Equipos registrados en el sistema.</CardDescription>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <div className="relative flex-grow">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Buscar por usuario, serial o equipo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 sm:w-64" />
+              </div>
+              <Select value={selectedRegional} onValueChange={setSelectedRegional}>
+                <SelectTrigger className="w-full sm:w-[200px]">
+                  <SelectValue placeholder="Filtrar por regional..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Todos">Todas las Regionales</SelectItem>
+                  {regions.filter(r => r.slug !== 'general').map(r => (
+                    <SelectItem key={r.slug} value={r.name}>{r.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuario Asignado</TableHead>
+                  <TableHead>Nombre del Equipo</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Serial</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Regional</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={7}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell>
+                    </TableRow>
+                  ))
+                ) : filteredInventario.length > 0 ? (
+                  filteredInventario.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
+                      <TableCell>{item.nombreEquipo}</TableCell>
+                      <TableCell>{item.tipo}</TableCell>
+                      <TableCell className="font-mono text-xs">{item.serial}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>
+                          {item.estado}
+                        </Badge>
+                      </TableCell>
+                       <TableCell>{item.regional}</TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <span className="sr-only">Abrir menú</span>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleOpenModal(item)}>
+                              <Pencil className="mr-2 h-4 w-4" /> Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive">
+                              <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
+                      No hay equipos que coincidan con los filtros.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+
+      <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro de eliminar este registro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. Se eliminará permanentemente el equipo <strong>{itemToDelete?.nombreEquipo} ({itemToDelete?.serial})</strong>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
+              {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? 'Editar Equipo' : 'Agregar Nuevo Equipo'}</DialogTitle>
+            <DialogDescription>Completa la información del activo tecnológico.</DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[70vh] overflow-y-auto p-1">
+            <InventarioForm
+              initialData={editingItem}
+              onSuccess={handleFormSuccess}
+            />
+          </div>
+        </DialogContent>
+      </Dialog

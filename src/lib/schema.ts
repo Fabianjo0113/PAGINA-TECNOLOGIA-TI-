@@ -50,6 +50,32 @@ export const StockMovementSchema = z.object({
 
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
 
+export const equipoTipos = ["Portátil", "Desktop", "Todo en uno", "Impresora", "Escaner", "Teléfono IP", "Monitor"] as const;
+export const equipoMarcas = ["HP", "Lenovo", "Dell", "Asus", "Acer", "Apple", "Microsoft", "Otra"] as const;
+export const equipoEstados = ["Activo", "En bodega", "En reparación", "Baja"] as const;
+export const sistemaOperativoOptions = ["Windows 10 Pro", "Windows 11 Pro", "macOS", "Linux", "No aplica"] as const;
+
+
+export const InventarioEquipoSchema = z.object({
+  id: z.string().optional(),
+  tipo: z.string().min(1, "El tipo de equipo es requerido."),
+  marca: z.string().min(1, "La marca es requerida."),
+  modelo: z.string().optional().default(''),
+  serial: z.string().optional().default(''),
+  nombreEquipo: z.string().optional().default(''),
+  usuarioAsignado: z.string().optional().default(''),
+  ubicacion: z.string().optional().default(''),
+  regional: z.string().min(1, "La regional es requerida."),
+  estado: z.string().min(1, "El estado es requerido."),
+  sistemaOperativo: z.string().optional().default(''),
+  ip: z.string().optional().default(''),
+  fechaCompra: z.union([z.date(), z.string()]).optional().nullable(),
+  fechaGarantia: z.union([z.date(), z.string()]).optional().nullable(),
+  observaciones: z.string().optional().default(''),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+});
+export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
+
 
 // Schema para Acta de Mantenimiento Preventivo (existente)
 export const EquiposEnum = [
@@ -576,6 +602,7 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
 
 
