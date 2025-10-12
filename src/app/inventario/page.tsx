@@ -216,7 +216,7 @@ function InventarioPageComponent() {
       <div className="w-full space-y-6">
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl md:text-3xl font-bold">Inventario General de TI</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Inventario General de TI</h1>
             <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
           </div>
           <div className="flex items-center gap-2">
@@ -242,7 +242,7 @@ function InventarioPageComponent() {
             <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <div className="relative flex-grow">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Buscar por usuario, serial o equip..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 sm:w-64" />
+                <Input placeholder="Buscar por usuario, serial o equip..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
               </div>
               <Select value={selectedRegional} onValueChange={setSelectedRegional}>
                 <SelectTrigger className="w-full sm:w-[200px]">
