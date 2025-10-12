@@ -1,4 +1,3 @@
-
 import { getEntregaRetiroActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,10 +12,9 @@ export default async function ActasEntregaRetiroListPage() {
   return (
     <div className="w-full">
       <header
-        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white mb-8"
-        style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+        className="relative w-full h-52 bg-primary/10 rounded-lg overflow-hidden flex flex-col justify-center items-center text-primary-foreground mb-8"
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-0" />
         <div className="relative z-10 text-center">
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
                Historial de Actas (Entrega/Retiro)

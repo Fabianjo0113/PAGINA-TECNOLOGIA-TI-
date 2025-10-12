@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -45,10 +44,9 @@ export default function CreateRemisionPage() {
   return (
     <div className="space-y-6">
        <header
-        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
-        style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+        className="relative w-full h-52 bg-primary/10 rounded-lg overflow-hidden flex flex-col justify-center items-center text-primary-foreground"
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-0" />
         <div className="relative z-10 text-center">
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
                Generar Nueva Remisión

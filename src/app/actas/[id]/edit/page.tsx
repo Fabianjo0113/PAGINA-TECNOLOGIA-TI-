@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -103,15 +102,14 @@ export default function EditActaPage() {
   return (
     <div className="space-y-6">
        <header
-        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
-        style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
+        className="relative w-full h-52 bg-primary/10 rounded-lg overflow-hidden flex flex-col justify-center items-center text-primary-foreground"
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-0" />
         <div className="relative z-10 text-center">
             <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
                Crear Acta (basada en {originalConsecutivo})
             </h1>
-            <p className="text-muted-foreground text-white/90 mt-2">
+            <p className="text-muted-foreground text-primary-foreground/90 mt-2">
                 Estás editando la información de un acta anterior para crear un nuevo registro.
             </p>
         </div>
