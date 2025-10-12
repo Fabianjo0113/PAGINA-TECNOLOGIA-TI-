@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -8,7 +9,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarInset, SidebarMenuButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Workflow, Calendar, PackageCheck, Contact, BookOpen, Bot, Users2, Tv, BarChart, FileDiff, MessageSquare, ListPlus } from 'lucide-react';
+import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -19,6 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
 import { Search } from 'lucide-react';
 import { navConfig } from '@/lib/nav-config';
+import { useTheme } from 'next-themes';
 
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
@@ -49,6 +51,41 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
     </DropdownMenuItem>
   );
 };
+
+const ThemeToggleButton = () => {
+    const { theme, setTheme } = useTheme();
+
+    return (
+        <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-sidebar-foreground/80 hover:text-white hover:bg-transparent transition-transform hover:-translate-y-0.5"
+        >
+            <div className="h-5 w-5 flex items-center justify-center">
+                 <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                 <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+            </div>
+            <span>Tema</span>
+            <span className="sr-only">Toggle theme</span>
+        </Button>
+    )
+}
+
+const MobileThemeToggleButton = () => {
+     const { theme, setTheme } = useTheme();
+     return (
+        <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+        >
+            <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+            <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+            <span className="sr-only">Toggle theme</span>
+        </Button>
+     )
+}
 
 
 const AppShell = ({ children }: { children: React.ReactNode }) => {
@@ -312,6 +349,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         </DropdownMenuContent>
                         </DropdownMenu>
 
+                         <ThemeToggleButton />
+
                         <Button onClick={handleLogout} variant="ghost" className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-sidebar-foreground/80 hover:text-white hover:bg-transparent transition-transform hover:-translate-y-0.5">
                             <LogOut className="h-5 w-5" />
                             <span>Salir</span>
@@ -358,6 +397,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                             )}
                         </DropdownMenuContent>
                         </DropdownMenu>
+
+                        <MobileThemeToggleButton />
                         
                         <Button onClick={handleLogout} variant="ghost" size="icon">
                             <LogOut className="h-5 w-5" />
