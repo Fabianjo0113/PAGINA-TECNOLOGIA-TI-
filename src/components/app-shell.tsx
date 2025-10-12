@@ -290,7 +290,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={150} height={40} className="object-contain mx-auto" />
             </SidebarFooter>
         </Sidebar>
-        <SidebarInset>
+        <div className="flex flex-1 flex-col min-w-0">
             <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-sidebar-accent px-6 text-sidebar-foreground">
                 <div className="flex items-center gap-4">
                     <SidebarTrigger className="md:hidden" />
@@ -406,10 +406,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </div>
             </header>
-            <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background overflow-x-auto">
+            <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background overflow-y-auto">
                 {children}
             </main>
-        </SidebarInset>
+        </div>
       </SidebarProvider>
     </div>
   );
