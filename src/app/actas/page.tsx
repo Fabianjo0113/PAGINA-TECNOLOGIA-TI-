@@ -27,22 +27,20 @@ export default function ActasListPage() {
 
   return (
     <div className="w-full space-y-6">
-       <header
-        className="relative w-full h-52 bg-primary/10 rounded-lg overflow-hidden flex flex-col justify-center items-center text-primary-foreground"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-0" />
-        <div className="relative z-10 text-center">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-               Listado de Actas y Programación
-            </h1>
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">
+            Listado de Actas y Programación
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Consulta, edita o crea nuevas actas de mantenimiento.
+          </p>
         </div>
-        <div className="absolute bottom-4 right-4 z-10">
-            <Button asChild>
-              <Link href="/crear-acta">
-                <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
-              </Link>
-            </Button>
-        </div>
+        <Button asChild>
+          <Link href="/crear-acta">
+            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
+          </Link>
+        </Button>
       </header>
       
       {loading ? (
