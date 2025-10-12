@@ -66,21 +66,15 @@ export default function FinancieraConfigPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
-       <header
-        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
-        style={{ backgroundImage: "url('https://i.ibb.co/ZRdhRNcr/descarga-31.png')" }}
-        data-ai-hint="financial planning"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
-        <div className="relative z-10 text-center">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-               Gestión Estratégica de Viáticos
-            </h1>
-            <p className="text-muted-foreground mt-2 text-white/90">
-                Solicita, documenta y valida tus desplazamientos institucionales con eficiencia y claridad
-            </p>
-        </div>
-      </header>
+      <div className="space-y-1">
+        <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+          Gestión Estratégica de Viáticos
+        </h1>
+        <p className="text-muted-foreground mt-2">
+            Solicita, documenta y valida tus desplazamientos institucionales con eficiencia y claridad
+        </p>
+      </div>
+
 
       <Card>
         <CardHeader>
