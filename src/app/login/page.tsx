@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { signInWithEmailAndPassword, OAuthProvider, signInWithPopup } from 'firebase/auth';
+import { signInWithEmailAndPassword, OAuthProvider, signInWithRedirect } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -197,18 +197,10 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       const provider = new OAuthProvider('microsoft.com');
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-
-      await ensureUserProfileExists({
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-      });
-
-      handleSuccessfulLogin(user.email!);
-      
+      // Using signInWithRedirect instead of signInWithPopup to avoid unauthorized-domain error in some environments.
+      await signInWithRedirect(auth, provider);
+      // The user will be redirected to the Microsoft login page.
+      // After login, they will be redirected back. The onAuthStateChanged listener in AppShell will handle the rest.
     } catch (error: any) {
       let errorMessage = "Ocurrió un error al iniciar sesión con Microsoft.";
       if (error.code === 'auth/account-exists-with-different-credential') {
@@ -224,8 +216,7 @@ export default function LoginPage() {
         description: errorMessage,
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
+       setIsLoading(false);
     }
   };
 
