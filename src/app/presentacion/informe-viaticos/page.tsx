@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowLeft, Send, ShieldCheck, Calculator, Plane, FileCheck, Banknote, Landmark, type LucideIcon } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 const flowchartDefinition = `
 graph TD
@@ -120,22 +122,40 @@ const processSteps: ProcessStep[] = [
 ];
 
 export default function ViaticosPresentationPage() {
-    const [svg, setSvg] = useState('');
     const [loadingDiagram, setLoadingDiagram] = useState(true);
+    const diagramRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        let isMounted = true;
         async function renderDiagram() {
-          try {
-            const { svg } = await mermaid.render('viaticos-flowchart-svg', flowchartDefinition);
-            setSvg(svg);
-          } catch (error) {
-            console.error("Error rendering mermaid diagram:", error);
-          } finally {
-            setLoadingDiagram(false);
+          if (diagramRef.current) {
+            try {
+              if(diagramRef.current.getAttribute('data-mermaid-rendered')) {
+                  setLoadingDiagram(false);
+                  return;
+              }
+              const { svg } = await mermaid.render('viaticos-flowchart-svg', flowchartDefinition);
+              if (isMounted && diagramRef.current) {
+                diagramRef.current.innerHTML = svg;
+                diagramRef.current.setAttribute('data-mermaid-rendered', 'true');
+              }
+            } catch (error) {
+              console.error("Error rendering mermaid diagram:", error);
+            } finally {
+              if(isMounted) {
+                setLoadingDiagram(false);
+              }
+            }
           }
         }
-        const timer = setTimeout(renderDiagram, 100);
-        return () => clearTimeout(timer);
+        renderDiagram();
+        return () => {
+            isMounted = false;
+            if (diagramRef.current) {
+                diagramRef.current.innerHTML = '';
+                diagramRef.current.removeAttribute('data-mermaid-rendered');
+            }
+        }
     }, []);
 
     return (
@@ -157,8 +177,8 @@ export default function ViaticosPresentationPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
-                    {loadingDiagram ? <p>Cargando diagrama...</p> : 
-                        <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full max-w-2xl" />
+                    {loadingDiagram ? <Skeleton className="h-[400px] w-full max-w-2xl" /> : 
+                        <div ref={diagramRef} className="w-full max-w-2xl" />
                     }
                 </CardContent>
             </Card>

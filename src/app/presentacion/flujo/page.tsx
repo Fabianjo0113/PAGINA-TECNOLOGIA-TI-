@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -127,33 +126,55 @@ mermaid.initialize({
 });
 
 export default function GeneralFlowchartPage() {
-  const [svg, setSvg] = useState('');
   const [loading, setLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const diagramRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let isMounted = true;
     async function renderDiagram() {
-      try {
-        const { svg } = await mermaid.render('general-flowchart-svg', flowchartDefinition);
-        setSvg(svg);
-      } catch (error) {
-        console.error("Error rendering mermaid diagram:", error);
-      } finally {
-        setLoading(false);
+      if (diagramRef.current) {
+        try {
+          if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
+            setLoading(false);
+            return;
+          }
+          const { svg } = await mermaid.render('general-flowchart-svg', flowchartDefinition);
+          if (isMounted && diagramRef.current) {
+            diagramRef.current.innerHTML = svg;
+            diagramRef.current.setAttribute('data-mermaid-rendered', 'true');
+          }
+        } catch (error) {
+          console.error("Error rendering mermaid diagram:", error);
+        } finally {
+            if (isMounted) {
+              setLoading(false);
+            }
+        }
       }
     }
-    const timer = setTimeout(renderDiagram, 100);
-    return () => clearTimeout(timer);
+    renderDiagram();
+    return () => {
+        isMounted = false;
+        if(diagramRef.current) {
+            diagramRef.current.innerHTML = '';
+            diagramRef.current.removeAttribute('data-mermaid-rendered');
+        }
+    };
   }, []);
 
   const handleExportToPdf = async () => {
-    if (!svg) return;
+    if (!diagramRef.current?.innerHTML) return;
     setIsExporting(true);
   
     try {
+      const svgElement = diagramRef.current.querySelector('svg');
+      if (!svgElement) throw new Error("SVG element not found for PDF export.");
+
+      const svgData = new XMLSerializer().serializeToString(svgElement);
       const pdf = new jsPDF({ orientation: 'l', unit: 'mm', format: 'legal' });
       const image = new Image();
-      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+      const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
 
       const pngDataUrl = await new Promise<string | null>((resolve) => {
         image.onload = () => {
@@ -230,11 +251,10 @@ export default function GeneralFlowchartPage() {
                 <CardDescription>Este diagrama describe la interacción entre los diferentes módulos del portal de TI y los roles de usuario.</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg min-h-[600px]">
-              {loading ? (
+              {loading && (
                  <Skeleton className="h-[600px] w-full" />
-              ) : (
-                <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />
               )}
+              <div ref={diagramRef} className={loading ? 'hidden' : 'w-full mermaid-container'} />
             </CardContent>
         </Card>
     </div>

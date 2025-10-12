@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,22 +46,44 @@ mermaid.initialize({
 });
 
 export default function ActaFlowchartPage() {
-  const [svg, setSvg] = useState('');
   const [loading, setLoading] = useState(true);
+  const diagramRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let isMounted = true;
+
     async function renderDiagram() {
-      try {
-        const { svg } = await mermaid.render('flowchart-svg-acta', flowchartDefinition);
-        setSvg(svg);
-      } catch (error) {
-        console.error("Error rendering mermaid diagram:", error);
-      } finally {
-        setLoading(false);
+      if (diagramRef.current) {
+        try {
+            // Ensure Mermaid only renders once
+            if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
+                setLoading(false);
+                return;
+            }
+          const { svg } = await mermaid.render('flowchart-svg-acta', flowchartDefinition);
+          if (isMounted && diagramRef.current) {
+            diagramRef.current.innerHTML = svg;
+            diagramRef.current.setAttribute('data-mermaid-rendered', 'true');
+          }
+        } catch (error) {
+          console.error("Error rendering mermaid diagram:", error);
+        } finally {
+            if (isMounted) {
+                setLoading(false);
+            }
+        }
       }
     }
-    const timer = setTimeout(renderDiagram, 100);
-    return () => clearTimeout(timer);
+
+    renderDiagram();
+
+    return () => {
+      isMounted = false;
+      if (diagramRef.current) {
+        diagramRef.current.innerHTML = '';
+        diagramRef.current.removeAttribute('data-mermaid-rendered');
+      }
+    };
   }, []);
 
   return (
@@ -90,11 +112,8 @@ export default function ActaFlowchartPage() {
                 <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Flujo del Proceso</span></CardTitle>
             </CardHeader>
             <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
-              {loading ? (
-                 <Skeleton className="h-[400px] w-full" />
-              ) : (
-                <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />
-              )}
+              {loading && <Skeleton className="h-[400px] w-full" />}
+              <div ref={diagramRef} className={loading ? 'hidden' : 'w-full mermaid-container'} />
             </CardContent>
         </Card>
 

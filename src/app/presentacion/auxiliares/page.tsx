@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -11,7 +10,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-
+import { Skeleton } from '@/components/ui/skeleton';
 
 const flowchartDefinition = `
 graph TD
@@ -57,22 +56,40 @@ mermaid.initialize({
 
 
 export default function AuxiliaresPresentationPage() {
-    const [svg, setSvg] = useState('');
     const [loadingDiagram, setLoadingDiagram] = useState(true);
+    const diagramRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        let isMounted = true;
         async function renderDiagram() {
-          try {
-            const { svg } = await mermaid.render('flowchart-svg-presentation-aux', flowchartDefinition);
-            setSvg(svg);
-          } catch (error) {
-            console.error("Error rendering mermaid diagram:", error);
-          } finally {
-            setLoadingDiagram(false);
+          if (diagramRef.current) {
+            try {
+              if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
+                  setLoadingDiagram(false);
+                  return;
+              }
+              const { svg } = await mermaid.render('flowchart-svg-presentation-aux', flowchartDefinition);
+              if (isMounted && diagramRef.current) {
+                diagramRef.current.innerHTML = svg;
+                diagramRef.current.setAttribute('data-mermaid-rendered', 'true');
+              }
+            } catch (error) {
+              console.error("Error rendering mermaid diagram:", error);
+            } finally {
+              if (isMounted) {
+                setLoadingDiagram(false);
+              }
+            }
           }
         }
-        const timer = setTimeout(renderDiagram, 100);
-        return () => clearTimeout(timer);
+        renderDiagram();
+        return () => {
+            isMounted = false;
+            if (diagramRef.current) {
+                diagramRef.current.innerHTML = '';
+                diagramRef.current.removeAttribute('data-mermaid-rendered');
+            }
+        };
     }, []);
 
     return (
@@ -152,11 +169,8 @@ export default function AuxiliaresPresentationPage() {
                             <CardDescription>Paso a paso del ciclo de vida de un mantenimiento.</CardDescription>
                         </CardHeader>
                          <CardContent className="flex flex-col items-center p-6 bg-gray-50 rounded-b-lg space-y-8">
-                            {loadingDiagram ? (
-                                <p>Cargando diagrama...</p>
-                            ) : (
-                                <div dangerouslySetInnerHTML={{ __html: svg }} className="w-full mermaid-container" />
-                            )}
+                            {loadingDiagram && <Skeleton className="h-[500px] w-full" />}
+                            <div ref={diagramRef} className={loadingDiagram ? 'hidden' : 'w-full mermaid-container'} />
 
                             <div className="w-full max-w-4xl space-y-6">
                                 <h3 className="text-2xl font-bold text-center">Justificación y Componentes del Módulo</h3>
