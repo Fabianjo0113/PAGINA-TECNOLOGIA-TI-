@@ -3,7 +3,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, InventarioEquipoSchema, type InventarioEquipoData, InventarioProductoSchema, type InventarioProductoData, EncuestaPreguntaSchema, type EncuestaPreguntaData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, EntregaRetiroActaDataSchema, type EntregaRetiroActaData, RemisionDataSchema, type RemisionData, ProductSchema, type ProductData, OrderSchema, type OrderData, UserProfileSchema, type UserProfileData, SatisfaccionMantenimientoSchema, type SatisfaccionMantenimientoData, MantenimientoProgramadoSchema, type MantenimientoProgramadoData, InformeTecnicoDataSchema, type InformeTecnicoData, ViaticosDataSchema, type ViaticosData, UserCourseProgressSchema, type UserCourseProgressData, TelepresenciaEventSchema, type TelepresenciaEventData, PrestamoEquipoDataSchema, type PrestamoEquipoData, InventarioEquipoSchema, type InventarioEquipoData, InventarioProductoSchema, type InventarioProductoData, EncuestaPreguntaSchema, type EncuestaPreguntaData, PlantaPersonalSchema, type PlantaPersonalData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, setDoc, updateDoc, where, limit, deleteDoc, writeBatch, arrayUnion, WriteBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { z, type ZodIssue } from 'zod';
@@ -862,7 +862,7 @@ export async function getPendingViaticosCount(): Promise<number> {
 export async function getTotalEntregaRetiroCount(): Promise<number> {
   try {
     const actasCollection = collection(db, 'actasEntregaRetiro');
-    const querySnapshot = await getDocs(q);
+    const querySnapshot = await getDocs(actasCollection);
     return querySnapshot.size;
   } catch (error) {
     console.error("Error fetching entrega/retiro actas count: ", error);
@@ -1904,7 +1904,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
       const inventarioCollection = collection(db, 'inventario');
       const q = query(
           inventarioCollection,
-          where('documentoIdentidad', '==', cedula.trim()),
+          where('cedula', '==', cedula.trim()),
           orderBy('createdAt', 'desc'),
           limit(1)
       );
@@ -1921,7 +1921,8 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
           id: docSnap.id,
           ...data,
           createdAt: (data.createdAt as Timestamp)?.toDate(),
-          // Add other date conversions if necessary
+          fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
+          fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
       } as InventarioEquipoData & { id: string };
 
   } catch (error) {
@@ -2204,3 +2205,4 @@ export async function getInventarioProductos(): Promise<(InventarioProductoData 
 }
     
     
+
