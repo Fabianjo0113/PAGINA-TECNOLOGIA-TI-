@@ -222,14 +222,14 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 font-sans">
-      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 bg-white rounded-2xl shadow-2xl overflow-hidden my-8">
+      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 bg-card rounded-2xl shadow-2xl overflow-hidden my-8">
         
         {/* Left Side: Form */}
         <div className="p-8 sm:p-12 flex flex-col justify-center">
             <div className="flex justify-center mb-6">
                  <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={250} height={150} className="object-contain" />
             </div>
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">Bienvenido de Nuevo</h1>
+          <h1 className="text-2xl font-bold text-card-foreground mb-2">Bienvenido de Nuevo</h1>
           <p className="text-muted-foreground mb-8">Ingresa a tu cuenta para continuar.</p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -238,7 +238,7 @@ export default function LoginPage() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-semibold text-gray-700">Usuario</FormLabel>
+                    <FormLabel className="font-semibold text-card-foreground">Usuario</FormLabel>
                     <div className="relative mt-1">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                       <FormControl>
@@ -254,7 +254,7 @@ export default function LoginPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="font-semibold text-gray-700">Contraseña</FormLabel>
+                    <FormLabel className="font-semibold text-card-foreground">Contraseña</FormLabel>
                      <div className="relative mt-1">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                         <FormControl>
@@ -278,13 +278,13 @@ export default function LoginPage() {
               </div>
               
               <div className="flex items-center my-4">
-                <hr className="flex-grow border-gray-200" />
-                <span className="mx-4 text-sm text-gray-400">O</span>
-                <hr className="flex-grow border-gray-200" />
+                <hr className="flex-grow border-border" />
+                <span className="mx-4 text-sm text-muted-foreground">O</span>
+                <hr className="flex-grow border-border" />
               </div>
 
               <div className="flex justify-center">
-                <Button type="button" variant="outline" className="w-auto h-12 border-gray-300" onClick={handleMicrosoftLogin} disabled={isLoading}>
+                <Button type="button" variant="outline" className="w-auto h-12 border-input" onClick={handleMicrosoftLogin} disabled={isLoading}>
                     <MicrosoftIcon />
                     Ingresar con Microsoft
                 </Button>
@@ -302,7 +302,7 @@ export default function LoginPage() {
         </div>
 
         {/* Right Side: Image and Promo */}
-        <div className="hidden lg:flex flex-col items-center justify-center relative bg-muted p-12">
+        <div className="hidden lg:flex flex-col items-center justify-center relative p-12">
             <div>
                 <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={300} height={180} className="object-contain" data-ai-hint="logo company" />
             </div>
