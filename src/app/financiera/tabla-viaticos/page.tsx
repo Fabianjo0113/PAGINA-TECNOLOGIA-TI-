@@ -1,11 +1,10 @@
 
-
 "use client";
 
 import React, { useState, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils } from 'lucide-react';
+import { Plane, Bus, Utensils, Search } from 'lucide-react';
 import { viaticosData, transporteUrbanoData, alimentacionData, getViaticoRates } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -59,20 +58,26 @@ export default function TablaViaticosPage() {
 
   return (
     <div className="w-full space-y-8">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Tabla de Viáticos</h1>
-        <div className="w-full max-w-sm">
-          <Input
-            placeholder="Buscar municipio..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Tabla de Viáticos</h1>
+        <p className="text-muted-foreground">Consulta las tarifas oficiales para transporte y viáticos.</p>
+      </header>
       <div>
         <Card>
-            <CardHeader>
-                <CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardTitle>
+            <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="space-y-1">
+                    <CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardTitle>
+                    <CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription>
+                </div>
+                <div className="relative w-full sm:w-auto sm:min-w-64">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Buscar municipio..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-9"
+                    />
+                </div>
             </CardHeader>
             <CardContent>
             <div className="overflow-auto relative">

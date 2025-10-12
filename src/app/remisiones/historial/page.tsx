@@ -19,23 +19,17 @@ export default async function RemisionesHistorialPage() {
   const remisiones = await getRemisiones();
 
   return (
-    <div className="w-full">
-      <header
-        className="relative w-full h-52 bg-primary/10 rounded-lg overflow-hidden flex flex-col justify-center items-center text-primary-foreground mb-8"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-0" />
-        <div className="relative z-10 text-center">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-               Historial de Remisiones
-            </h1>
+    <div className="w-full space-y-6">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Historial de Remisiones</h1>
+          <p className="text-muted-foreground">Consulta y gestiona todas las remisiones generadas.</p>
         </div>
-        <div className="absolute bottom-4 right-4 z-10">
-            <Button asChild>
-              <Link href="/remisiones">
-                <PlusCircle className="mr-2 h-4 w-4" /> Nueva Remisión
-              </Link>
-            </Button>
-        </div>
+        <Button asChild>
+          <Link href="/remisiones">
+            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Remisión
+          </Link>
+        </Button>
       </header>
 
       {remisiones.length === 0 ? (

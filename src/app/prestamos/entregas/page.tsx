@@ -42,7 +42,7 @@ const getReturnStatus = (returnDate: Date | null): { text: string; color: string
     if (daysLeft === 0) {
         return { text: "Vence Hoy", color: 'bg-red-500 text-white', daysLeft, icon: Clock };
     }
-    if (daysLeft < 3) {
+    if (daysLeft < 3) { // Changed from <= 3 to < 3
         return { text: "Próximo", color: 'bg-yellow-400 text-yellow-900', daysLeft, icon: Clock };
     }
     return { text: "En Tiempo", color: 'bg-green-500 text-white', daysLeft, icon: Clock };
@@ -107,12 +107,12 @@ export default function GestionEntregasPage() {
                         </div>
                     ) : (
                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                           {prestamos.map((prestamo) => {
+                           {prestamos.map((prestamo, index) => {
                                 const returnStatus = getReturnStatus(prestamo.fechaFin ? new Date(prestamo.fechaFin) : null);
                                 const totalEquipos = Array.isArray(prestamo.equipos) ? prestamo.equipos.filter(e => e.selected).reduce((acc, eq) => acc + (eq.cantidad || 0), 0) : 0;
 
                                 return (
-                                   <Card key={prestamo.id} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                                   <Card key={`${prestamo.id}-${index}`} className="flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                                        <CardContent className="p-4 flex-grow space-y-2">
                                             <div className="flex justify-between items-start">
                                                 <p className="font-bold text-gray-800">{prestamo.consecutivo}</p>
@@ -141,8 +141,8 @@ export default function GestionEntregasPage() {
                                                 </Badge>
                                             )}
                                        </CardContent>
-                                       <div className="p-2 bg-green-500">
-                                            <Button size="sm" className="w-full bg-transparent hover:bg-green-600 text-white shadow-none" onClick={() => handleOpenManagementDialog(prestamo)}>
+                                       <div className="p-2 bg-primary">
+                                            <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => handleOpenManagementDialog(prestamo)}>
                                                    <Wrench className="mr-2 h-4 w-4" />
                                                    Gestionar
                                             </Button>

@@ -65,19 +65,20 @@ export default function EditViaticoPage() {
 
   return (
     <div className="space-y-6">
+        <header className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight">
+                Editar Viático Rechazado: {initialData?.consecutivo}
+            </h1>
+            <p className="text-muted-foreground max-w-xl">
+                Motivo del rechazo: <span className="italic">{initialData.rejectionReason || 'No especificado.'}</span>
+            </p>
+        </header>
         <Button variant="outline" asChild className="mb-4">
             <Link href="/financiera/viaticos/historial">
+                <ArrowLeft className="mr-2 h-4 w-4" />
                 Volver al historial
             </Link>
         </Button>
-       <div className="space-y-1">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-            Editar Viático Rechazado: {initialData?.consecutivo}
-          </h1>
-          <p className="text-muted-foreground mt-2 max-w-xl">
-              Motivo del rechazo: <span className="italic">{initialData.rejectionReason || 'No especificado.'}</span>
-          </p>
-        </div>
       <ViaticosForm 
         onSubmit={handleSubmit} 
         isLoading={isLoading} 
@@ -98,5 +99,3 @@ export default function EditViaticoPage() {
     </div>
   );
 }
-
-    

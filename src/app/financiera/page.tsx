@@ -66,14 +66,14 @@ export default function FinancieraConfigPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">
           Gestión Estratégica de Viáticos
         </h1>
-        <p className="text-muted-foreground mt-2">
+        <p className="text-muted-foreground">
             Solicita, documenta y valida tus desplazamientos institucionales con eficiencia y claridad
         </p>
-      </div>
+      </header>
 
 
       <Card>

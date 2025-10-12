@@ -212,9 +212,9 @@ export default function PlantaPersonalPage() {
   return (
     <>
     <div className="w-full space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
-            <h1 className="text-2xl md:text-3xl font-bold">Planta de Personal</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Planta de Personal</h1>
             <p className="text-muted-foreground">Gestiona la información de los empleados.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -248,7 +248,7 @@ export default function PlantaPersonalPage() {
                 <FileDown className="mr-2 h-4 w-4" /> Exportar
             </Button>
         </div>
-      </div>
+      </header>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
             <div>

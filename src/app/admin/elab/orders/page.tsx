@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { getOrders } from '@/lib/actions';
@@ -72,10 +71,13 @@ export default function AdminOrdersPage() {
   }
 
   return (
-    <div className="w-full">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Historial de Pedidos</h1>
-      </div>
+    <div className="w-full space-y-6">
+      <header className="flex justify-between items-center">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Historial de Pedidos</h1>
+          <p className="text-muted-foreground">Consulta todos los pedidos realizados en la tienda e-lab.</p>
+        </div>
+      </header>
 
       {orders.length === 0 ? (
         <Card>

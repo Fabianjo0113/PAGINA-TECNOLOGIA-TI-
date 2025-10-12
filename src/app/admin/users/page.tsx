@@ -98,15 +98,18 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <div className="w-full">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold">Gestión de Usuarios</h1>
+      <div className="w-full space-y-6">
+        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight">Gestión de Usuarios</h1>
+            <p className="text-muted-foreground">Administra los usuarios registrados en el portal.</p>
+          </div>
           <Button asChild>
               <Link href="/signup">
                   <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Usuario
               </Link>
           </Button>
-        </div>
+        </header>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

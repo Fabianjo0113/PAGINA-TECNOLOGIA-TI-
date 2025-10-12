@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -283,15 +284,9 @@ export default function GeneralPresentationPage() {
 
     return (
         <div className="w-full space-y-6">
-             <header
-                className="relative w-full h-52 bg-primary/10 rounded-lg overflow-hidden flex flex-col justify-center items-center text-primary-foreground"
-            >
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-0" />
-                <div className="relative z-10 text-center">
-                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-                       Centro de Presentaciones
-                    </h1>
-                </div>
+            <header className="space-y-1">
+                <h1 className="text-2xl font-bold tracking-tight">Centro de Presentaciones</h1>
+                <p className="text-muted-foreground">Informes detallados y resúmenes de los módulos del proyecto.</p>
             </header>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

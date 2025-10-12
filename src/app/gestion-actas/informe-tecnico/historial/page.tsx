@@ -30,15 +30,18 @@ export default function HistorialInformesPage() {
   }
 
   return (
-    <div className="w-full">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Historial de Informes Técnicos</h1>
+    <div className="w-full space-y-6">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Historial de Informes Técnicos</h1>
+          <p className="text-muted-foreground">Consulta los informes técnicos generados.</p>
+        </div>
         <Button asChild>
           <Link href="/gestion-actas/informe-tecnico">
             <FilePlus className="mr-2 h-4 w-4" /> Nuevo Informe
           </Link>
         </Button>
-      </div>
+      </header>
 
       {informes.length === 0 ? (
         <Card>

@@ -22,23 +22,17 @@ export default async function PrestamosHistorialPage() {
   const prestamos = await getPrestamosEquipos();
   
   return (
-    <div className="w-full">
-      <header
-        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white mb-8"
-        style={{ backgroundImage: "url('https://i.ibb.co/xSCfT7qv/hardware1.png')" }}
-        data-ai-hint="laptops loan"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/30 z-0" />
-        <div className="relative z-10 text-center">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Historial de Préstamos</h1>
+    <div className="w-full space-y-6">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Historial de Préstamos</h1>
+          <p className="text-muted-foreground">Consulta todas las solicitudes de préstamo de equipos.</p>
         </div>
-        <div className="absolute bottom-4 right-4 z-10">
-            <Button asChild>
-              <Link href="/solicitud-prestamo">
-                <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
-              </Link>
-            </Button>
-        </div>
+        <Button asChild>
+          <Link href="/solicitud-prestamo">
+            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Solicitud
+          </Link>
+        </Button>
       </header>
 
       {prestamos.length === 0 ? (

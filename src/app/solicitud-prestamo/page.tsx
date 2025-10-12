@@ -136,17 +136,10 @@ export default function SolicitudPrestamoPage() {
   };
 
   return (
-    <div className="w-full">
-      <header
-        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white mb-8"
-        style={{ backgroundImage: "url('https://i.ibb.co/xSCfT7qv/hardware1.png')" }}
-        data-ai-hint="laptop loan"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/30 z-0" />
-        <div className="relative z-10 text-center">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Solicitud de Préstamo de Equipos</h1>
-          <p className="mt-2 text-lg text-white/90">Completa el formulario para solicitar los equipos que necesitas.</p>
-        </div>
+    <div className="w-full space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Solicitud de Préstamo de Equipos</h1>
+        <p className="text-muted-foreground">Completa el formulario para solicitar los equipos que necesitas.</p>
       </header>
 
       <Form {...form}>

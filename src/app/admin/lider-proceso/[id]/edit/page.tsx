@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -77,11 +77,15 @@ export default function EditLiderPage() {
   }
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
+    <div className="w-full max-w-2xl mx-auto space-y-6">
+       <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Editar Líder de Proceso</h1>
+        <p className="text-muted-foreground">Modifica la información del líder seleccionado.</p>
+      </header>
       <Card>
         <form onSubmit={handleSave}>
           <CardHeader>
-            <CardTitle>Editar Líder de Proceso</CardTitle>
+            <CardTitle>Datos del Líder</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">

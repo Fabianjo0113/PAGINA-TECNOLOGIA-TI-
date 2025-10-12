@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -64,16 +65,12 @@ export default function EditEntregaRetiroActaPage() {
 
   return (
     <div className="space-y-6">
-       <header
-        className="relative w-full h-52 bg-primary/10 rounded-lg overflow-hidden flex flex-col justify-center items-center text-primary-foreground"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent z-0" />
-        <div className="relative z-10 text-center">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-               Editar Acta de Entrega/Retiro: {initialData?.consecutivo}
-            </h1>
-        </div>
-      </header>
+       <header className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">
+            Editar Acta de Entrega/Retiro: {initialData?.consecutivo}
+          </h1>
+          <p className="text-muted-foreground">Modifica la información del acta.</p>
+        </header>
       <EntregaRetiroForm 
         onSubmit={handleSubmit} 
         isLoading={isLoading} 

@@ -75,20 +75,9 @@ export default function CampusTIPage() {
 
   return (
     <div className="w-full space-y-6">
-       <header className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white">
-            <Image
-              src="https://i.ibb.co/VvzSZgM/descarga-1.png"
-              alt="Bienvenida al Campus TI"
-              fill
-              className="object-cover"
-              data-ai-hint="welcome banner"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-            <div className="relative z-10 text-center p-4">
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={200} height={80} className="object-contain mx-auto mb-4" />
-                <h1 className="text-xl md:text-2xl font-bold tracking-tight">BIENVENIDOS AL CAMPUS DE TECNOLOGÍA DE INFORMACIÓN</h1>
-                <p className="text-sm md:text-base text-white/90 mt-1">- Educación sin límites -</p>
-            </div>
+        <header className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight">BIENVENIDOS AL CAMPUS DE TECNOLOGÍA DE INFORMACIÓN</h1>
+            <p className="text-muted-foreground">- Educación sin límites -</p>
         </header>
 
         <CourseProgressIndicator />

@@ -39,8 +39,11 @@ export default function CreateInformeTecnicoPage() {
   };
 
   return (
-    <div className="w-full space-y-4">
-       <h1 className="text-3xl font-bold">Informe Técnico</h1>
+    <div className="w-full space-y-6">
+       <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Informe Técnico</h1>
+        <p className="text-muted-foreground">Registra un nuevo informe técnico de diagnóstico.</p>
+      </header>
        <InformeTecnicoForm 
         onSubmit={handleSubmit} 
         isLoading={isSaving} 

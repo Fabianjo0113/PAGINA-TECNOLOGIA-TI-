@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { getProducts } from '@/lib/actions';
@@ -162,9 +161,11 @@ export default function AdminProductsPage() {
 
 
   return (
-    <div className="container mx-auto px-4">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Gestionar Productos de e-lab</h1>
+    <div className="w-full space-y-6">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Gestionar Productos de e-lab</h1>
+        </div>
         <div className="flex items-center gap-2">
           <Button asChild>
             <Link href="/admin/elab/products/new">
@@ -185,7 +186,7 @@ export default function AdminProductsPage() {
             accept=".csv"
           />
         </div>
-      </div>
+      </header>
 
       {products.length === 0 ? (
         <Card>

@@ -16,8 +16,8 @@ export default function CartPage() {
   return (
     <div className="w-full">
       
-      <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold mb-6">Tu Carrito de Compras</h1>
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold tracking-tight">Tu Carrito de Compras</h1>
         {cartItems.length === 0 ? (
           <Card className="text-center py-12">
             <CardContent className="flex flex-col items-center gap-4">

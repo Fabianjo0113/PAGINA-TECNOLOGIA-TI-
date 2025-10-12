@@ -38,18 +38,10 @@ export default function NewProductPage() {
 
   return (
     <div className="space-y-6">
-       <header
-        className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
-        style={{ backgroundImage: "url('https://i.ibb.co/8nWRnZKQ/image.png')" }}
-        data-ai-hint="online store"
-      >
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
-        <div className="relative z-10 text-center">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-               Crear Nuevo Producto
-            </h1>
-        </div>
-      </header>
+       <header className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Crear Nuevo Producto</h1>
+          <p className="text-muted-foreground">Añade un nuevo artículo al catálogo de e-lab.</p>
+        </header>
       <ProductForm onSubmit={handleSubmit} isLoading={isLoading} />
     </div>
   );

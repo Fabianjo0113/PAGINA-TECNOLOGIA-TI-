@@ -59,7 +59,12 @@ export default function InductionCoursePage() {
   const progress = totalLessonsCount > 0 ? (completedLessonsCount / totalLessonsCount) * 100 : 0;
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Campus Virtual</h1>
+        <p className="text-muted-foreground">Bienvenido a tu centro de aprendizaje y desarrollo.</p>
+      </header>
+
       <Carousel
         opts={{ loop: true }}
         plugins={[Autoplay({ delay: 5000, stopOnInteraction: false })]}
@@ -72,9 +77,9 @@ export default function InductionCoursePage() {
                 <Image src={img.src} alt={img.alt} fill className="object-cover" data-ai-hint={img.dataAiHint} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10" />
                 <div className="absolute inset-0 flex flex-col justify-center items-center text-white z-20 p-8 text-center">
-                    <h1 className="text-3xl md:text-5xl font-bold tracking-tight" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
+                    <h2 className="text-3xl md:text-5xl font-bold tracking-tight" style={{ textShadow: '2px 2px 6px rgba(0,0,0,0.7)' }}>
                         COMIENCE DESDE YA NUESTROS CURSOS
-                    </h1>
+                    </h2>
                      <Button className="mt-6 bg-yellow-500 hover:bg-yellow-600 text-black font-bold text-lg px-8 py-6 rounded-full">
                         ÚNETE AHORA
                     </Button>

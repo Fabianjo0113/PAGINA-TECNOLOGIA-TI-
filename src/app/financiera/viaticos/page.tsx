@@ -45,14 +45,14 @@ function ViaticosPageContent() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">
           Nueva Solicitud de Viáticos
         </h1>
-        <p className="text-muted-foreground mt-2">
+        <p className="text-muted-foreground">
             Sigue los pasos para completar tu solicitud.
         </p>
-      </div>
+      </header>
       <ViaticosForm 
         onSubmit={handleFinalSubmit} 
         isLoading={isLoading}

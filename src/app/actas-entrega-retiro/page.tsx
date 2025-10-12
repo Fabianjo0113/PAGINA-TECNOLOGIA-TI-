@@ -137,25 +137,13 @@ export default function MantenimientoSearchPage() {
 
     return (
         <div className="w-full space-y-6">
-             <header
-                className="relative w-full h-52 bg-cover bg-center rounded-lg overflow-hidden flex flex-col justify-center items-center text-white"
-                style={{ backgroundImage: "url('https://i.ibb.co/sJRX9CtC/descarga-12.png')" }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 z-0" />
-                <div className="relative z-10 text-center">
-                    <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
-                       Portal de Mantenimiento
-                    </h1>
-                </div>
-              </header>
-            
-            <div className="space-y-2">
-                <h2 className="text-2xl font-bold">Consultar Equipo o Acta</h2>
+            <header className="space-y-1">
+                <h1 className="text-2xl font-bold tracking-tight">Consultar Equipo o Acta</h1>
                 <p className="text-muted-foreground">
                     Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.
                 </p>
-            </div>
-
+            </header>
+            
             <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-grow">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />

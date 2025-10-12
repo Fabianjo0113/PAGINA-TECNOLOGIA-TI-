@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -7,6 +8,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { FileText, Workflow, CheckCircle, Search, FileJson, Database } from 'lucide-react';
 import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+
 
 const flowchartDefinition = `
 graph TD
@@ -72,9 +77,16 @@ export default function AuxiliaresPresentationPage() {
 
     return (
         <div className="w-full space-y-6">
-            <header className="space-y-1">
-                <h1 className="text-3xl font-bold tracking-tight">Presentación para Auxiliares de TI</h1>
-                <p className="text-muted-foreground">Una guía sobre el flujo de trabajo de mantenimiento y gestión de actas.</p>
+            <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="space-y-1">
+                  <h1 className="text-2xl font-bold tracking-tight">Presentación para Auxiliares de TI</h1>
+                  <p className="text-muted-foreground">Una guía sobre el flujo de trabajo de mantenimiento y gestión de actas.</p>
+              </div>
+              <Button asChild variant="outline">
+                  <Link href="/presentacion">
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Presentaciones
+                  </Link>
+                </Button>
             </header>
 
             <Tabs defaultValue="acta">

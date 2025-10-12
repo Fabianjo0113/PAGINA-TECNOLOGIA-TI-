@@ -125,18 +125,13 @@ export default function DirectorioInternoPage() {
   
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <main className="flex-1 container mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <header className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-foreground tracking-tight sm:text-5xl">
-              DIRECTORIO TELEFONICO MUTUAL SER
-            </h1>
-            <p className="mt-4 text-xl text-muted-foreground">
-              Colaboradores MutualSER EPS
-            </p>
-          </header>
+      <main className="flex-1 container mx-auto px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+        <header className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">DIRECTORIO TELEFONICO MUTUAL SER</h1>
+          <p className="text-muted-foreground">Colaboradores MutualSER EPS</p>
+        </header>
 
-          <div className="flex items-center justify-end space-x-2 mb-6">
+          <div className="flex items-center justify-end space-x-2">
             <Switch id="admin-mode" checked={isAdmin} onCheckedChange={setIsAdmin} />
             <Label htmlFor="admin-mode">Admin Mode</Label>
           </div>
@@ -201,7 +196,6 @@ export default function DirectorioInternoPage() {
               <p className="mt-2 text-muted-foreground">Intenta con una búsqueda o filtro diferente.</p>
             </div>
           )}
-        </div>
       </main>
       <footer className="py-6 text-center text-sm text-muted-foreground">
         <p>DIRECTORIO DE EXTENSIONES | Tu directorio de empresa, simplificado.</p>

@@ -57,12 +57,11 @@ function ElabStorePageContent() {
   }
 
   return (
-    <div className="container mx-auto px-4">
-      <div className="space-y-12">
-        <header className="text-center py-8">
-            <h1 className="text-4xl font-bold tracking-tight">Tienda e-lab</h1>
-            <p className="mt-2 text-lg text-muted-foreground">Tu centro de recursos de TI y periféricos.</p>
-        </header>
+    <div className="w-full space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Tienda e-lab</h1>
+        <p className="text-muted-foreground">Tu centro de recursos de TI y periféricos.</p>
+      </header>
       
        <section>
           <div className="flex justify-between items-center mb-4">
@@ -115,7 +114,6 @@ function ElabStorePageContent() {
             </div>
           )}
       </section>
-      </div>
     </div>
   );
 }

@@ -44,15 +44,18 @@ export default async function ViaticosHistorialPage() {
   const viaticos = await getViaticos();
 
   return (
-    <div className="w-full">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Historial de Viáticos</h1>
+    <div className="w-full space-y-6">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Historial de Viáticos</h1>
+          <p className="text-muted-foreground">Consulta y gestiona todas las solicitudes de viáticos.</p>
+        </div>
         <Button asChild>
           <Link href="/financiera">
             <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Viático
           </Link>
         </Button>
-      </div>
+      </header>
 
       {viaticos.length === 0 ? (
         <Card>

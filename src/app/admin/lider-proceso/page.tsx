@@ -55,21 +55,13 @@ export default function LiderDeProcesoPage() {
   };
 
   return (
-    <div className="w-full">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <h1 className="text-3xl font-bold">Líder de Proceso</h1>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-grow">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Buscar..."
-              className="pl-8 w-full"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={handleKeyDown}
-            />
-          </div>
+    <div className="w-full space-y-6">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">Líder de Proceso</h1>
+          <p className="text-muted-foreground">Gestiona los líderes de proceso para las aprobaciones.</p>
+        </div>
+        <div className="flex items-center gap-2">
           <Button variant="outline">
             <Upload className="mr-2 h-4 w-4" /> Importar
           </Button>
@@ -77,13 +69,24 @@ export default function LiderDeProcesoPage() {
             <Download className="mr-2 h-4 w-4" /> Exportar
           </Button>
         </div>
-      </div>
+      </header>
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <Briefcase />
             <span>Listado de Líderes de Proceso</span>
           </CardTitle>
+           <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Buscar..."
+              className="pl-8"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={handleKeyDown}
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
