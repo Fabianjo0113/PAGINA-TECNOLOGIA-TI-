@@ -982,7 +982,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             if (serial && existingSerials.has(serial)) {
                 const docId = existingSerials.get(serial)!.id;
                 const docRef = doc(db, 'inventario', docId);
-                batch.update(docRef, payload);
+                batch.update(docRef, payload as any); // Use 'as any' to bypass strict type-checking issues if they arise
                 updatedCount++;
             } else {
                 const newDocRef = doc(collection(db, 'inventario'));
@@ -2204,4 +2204,3 @@ export async function getInventarioProductos(): Promise<(InventarioProductoData 
 }
     
     
-
