@@ -8,10 +8,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Search, Loader2 } from 'lucide-react';
+import { Eye, Pencil, Search } from 'lucide-react';
 import Link from 'next/link';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 interface ActasListProps {
   actas: (ActaData & { id: string })[];
@@ -78,59 +79,62 @@ export function ActasList({ actas }: ActasListProps) {
             No se encontraron actas que coincidan con la búsqueda.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="min-w-full">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[120px]">Consecutivo</TableHead>
-                  <TableHead className="w-[150px]">Fecha Creación</TableHead>
-                  <TableHead className="w-[200px]">Próximo Mant.</TableHead>
-                  <TableHead className="w-[200px]">Usuario</TableHead>
-                  <TableHead className="w-[120px]">Cédula</TableHead>
-                  <TableHead className="w-[150px]">Sede</TableHead>
-                  <TableHead className="sticky right-0 bg-card z-10 text-right w-[200px]">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredActas.map((acta, index) => {
-                  const status = getStatus(acta.fechaCreacion);
-                  const badgeClass = badgeClassMap[status.variant] || '';
-                  return (
-                    <TableRow key={acta.id || index}>
-                      <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
-                      <TableCell>
-                        {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
-                          <span>{status.date}</span>
-                          <Badge variant={status.variant} className={badgeClass}>{status.text}</Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
-                      <TableCell>{acta.cedula || 'N/A'}</TableCell>
-                      <TableCell>{acta.sede || 'N/A'}</TableCell>
-                      <TableCell className="sticky right-0 bg-card z-10 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/actas/${acta.id}`}>
-                              <Eye className="mr-2 h-4 w-4" /> Ver
-                            </Link>
-                          </Button>
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/actas/${acta.id}/edit`}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </Link>
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <ScrollArea className="w-full">
+            <div className="max-h-[60vh] overflow-y-auto">
+              <Table className="min-w-full">
+                <TableHeader className="sticky top-0 bg-card z-10">
+                  <TableRow>
+                    <TableHead className="w-[120px]">Consecutivo</TableHead>
+                    <TableHead className="w-[150px]">Fecha Creación</TableHead>
+                    <TableHead className="w-[200px]">Próximo Mant.</TableHead>
+                    <TableHead className="w-[200px]">Usuario</TableHead>
+                    <TableHead className="w-[120px]">Cédula</TableHead>
+                    <TableHead className="w-[150px]">Sede</TableHead>
+                    <TableHead className="sticky right-0 bg-card z-10 text-right w-[200px]">Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredActas.map((acta, index) => {
+                    const status = getStatus(acta.fechaCreacion);
+                    const badgeClass = badgeClassMap[status.variant] || '';
+                    return (
+                      <TableRow key={acta.id || index}>
+                        <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
+                        <TableCell>
+                          {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
+                            <span>{status.date}</span>
+                            <Badge variant={status.variant} className={badgeClass}>{status.text}</Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
+                        <TableCell>{acta.cedula || 'N/A'}</TableCell>
+                        <TableCell>{acta.sede || 'N/A'}</TableCell>
+                        <TableCell className="sticky right-0 bg-card z-10 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/actas/${acta.id}`}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver
+                              </Link>
+                            </Button>
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/actas/${acta.id}/edit`}>
+                                <Pencil className="mr-2 h-4 w-4" /> Editar
+                              </Link>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         )}
       </CardContent>
     </Card>
