@@ -79,16 +79,16 @@ export function ActasList({ actas }: ActasListProps) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="min-w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Consecutivo</TableHead>
-                  <TableHead>Fecha Creación</TableHead>
-                  <TableHead>Próximo Mant.</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Cédula</TableHead>
-                  <TableHead>Sede</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
+                  <TableHead className="w-[120px]">Consecutivo</TableHead>
+                  <TableHead className="w-[150px]">Fecha Creación</TableHead>
+                  <TableHead className="w-[200px]">Próximo Mant.</TableHead>
+                  <TableHead className="w-[200px]">Usuario</TableHead>
+                  <TableHead className="w-[120px]">Cédula</TableHead>
+                  <TableHead className="w-[150px]">Sede</TableHead>
+                  <TableHead className="sticky right-0 bg-card z-10 text-right w-[200px]">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -111,7 +111,7 @@ export function ActasList({ actas }: ActasListProps) {
                       <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
                       <TableCell>{acta.cedula || 'N/A'}</TableCell>
                       <TableCell>{acta.sede || 'N/A'}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="sticky right-0 bg-card z-10 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Button variant="outline" size="sm" asChild>
                             <Link href={`/actas/${acta.id}`}>
