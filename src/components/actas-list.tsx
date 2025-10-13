@@ -8,43 +8,38 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Search, Info } from 'lucide-react';
+import { Eye, Pencil, Search, ArrowUpDown } from 'lucide-react';
 import Link from 'next/link';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-  DialogClose,
-} from "@/components/ui/dialog";
+import { DataTableViewOptions } from '@/components/data-table-view-options';
 
 interface ActasListProps {
   actas: (ActaData & { id: string })[];
 }
 
+type SortConfig = {
+  key: keyof (ActaData & { status?: string });
+  direction: 'ascending' | 'descending';
+} | null;
+
+const columnsConfig = {
+  consecutivo: { label: "Consecutivo" },
+  fechaCreacion: { label: "Fecha Creación" },
+  status: { label: "Próximo Mant." },
+  nombreUsuario: { label: "Usuario" },
+  cedula: { label: "Cédula" },
+  sede: { label: "Sede" },
+};
+
 export function ActasList({ actas }: ActasListProps) {
   const [searchTerm, setSearchTerm] = useState('');
-
-  const filteredActas = useMemo(() => {
-    if (!searchTerm.trim()) {
-      return actas;
-    }
-    const lowercasedTerm = searchTerm.toLowerCase();
-    return actas.filter(acta => 
-      acta.consecutivo?.toLowerCase().includes(lowercasedTerm) ||
-      acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
-      acta.cedula?.toLowerCase().includes(lowercasedTerm) ||
-      acta.sede?.toLowerCase().includes(lowercasedTerm) ||
-      (acta.equipos && acta.equipos.some(eq => eq.serial?.toLowerCase().includes(lowercasedTerm)))
-    );
-  }, [actas, searchTerm]);
-
+  const [sortConfig, setSortConfig] = useState<SortConfig>(null);
+  const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>(
+    Object.keys(columnsConfig).reduce((acc, key) => ({ ...acc, [key]: true }), {})
+  );
+  
   const getStatus = (fechaCreacion: Date | string | undefined) => {
     if (!fechaCreacion) {
       return { text: 'N/A', variant: 'outline' as const, colorClass: 'bg-gray-400' };
@@ -64,6 +59,62 @@ export function ActasList({ actas }: ActasListProps) {
     return { text: 'OK', variant: 'outline' as const, date: proximoMantenimientoStr, colorClass: 'bg-green-500' };
   };
 
+  const sortedAndFilteredActas = useMemo(() => {
+    let sortableItems = [...actas].map(acta => ({
+        ...acta,
+        status: getStatus(acta.fechaCreacion).text
+    }));
+
+    if (searchTerm.trim()) {
+        const lowercasedTerm = searchTerm.toLowerCase();
+        sortableItems = sortableItems.filter(acta => 
+          acta.consecutivo?.toLowerCase().includes(lowercasedTerm) ||
+          acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
+          acta.cedula?.toLowerCase().includes(lowercasedTerm) ||
+          acta.sede?.toLowerCase().includes(lowercasedTerm) ||
+          (acta.equipos && acta.equipos.some(eq => eq.serial?.toLowerCase().includes(lowercasedTerm)))
+        );
+    }
+    
+    if (sortConfig !== null) {
+      sortableItems.sort((a, b) => {
+        const aValue = a[sortConfig.key];
+        const bValue = b[sortConfig.key];
+
+        if (aValue === null || aValue === undefined) return 1;
+        if (bValue === null || bValue === undefined) return -1;
+        
+        let comparison = 0;
+        if (typeof aValue === 'string' && typeof bValue === 'string') {
+            comparison = aValue.localeCompare(bValue);
+        } else if (aValue instanceof Date && bValue instanceof Date) {
+            comparison = aValue.getTime() - bValue.getTime();
+        } else if (typeof aValue === 'number' && typeof bValue === 'number') {
+            comparison = aValue - bValue;
+        }
+
+        return sortConfig.direction === 'ascending' ? comparison : -comparison;
+      });
+    }
+
+    return sortableItems;
+  }, [actas, searchTerm, sortConfig]);
+
+  const requestSort = (key: keyof (ActaData & { status: string })) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+  
+  const getSortIndicator = (key: string) => {
+    if (!sortConfig || sortConfig.key !== key) {
+        return <ArrowUpDown className="ml-2 h-4 w-4" />;
+    }
+    return sortConfig.direction === 'ascending' ? ' ▲' : ' ▼';
+  };
+
   const badgeClassMap = {
     destructive: 'bg-red-100 text-red-800 border-transparent hover:bg-red-200',
     secondary: 'bg-yellow-100 text-yellow-800 border-transparent hover:bg-yellow-200',
@@ -72,57 +123,64 @@ export function ActasList({ actas }: ActasListProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="relative">
+      <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="relative flex-grow w-full sm:w-auto">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <Input 
             placeholder="Filtrar por consecutivo, usuario, cédula, sede o serial..." 
             value={searchTerm} 
             onChange={(e) => setSearchTerm(e.target.value)} 
-            className="pl-10 h-11"
+            className="pl-10 h-11 w-full"
           />
         </div>
+        <DataTableViewOptions
+            columns={columnsConfig}
+            columnVisibility={columnVisibility}
+            setColumnVisibility={setColumnVisibility}
+        />
       </CardHeader>
       <CardContent className="p-0">
-        {filteredActas.length === 0 ? (
-          <div className="p-8 text-center text-muted-foreground">
-            No se encontraron actas que coincidan con la búsqueda.
-          </div>
-        ) : (
-          <ScrollArea className="w-full whitespace-nowrap">
-            <div className="max-h-[60vh] overflow-y-auto">
-              <Table className="min-w-full">
-                <TableHeader className="sticky top-0 bg-card z-10">
+        <ScrollArea className="w-full whitespace-nowrap">
+          <div className="max-h-[60vh] overflow-y-auto">
+            <Table className="min-w-full">
+              <TableHeader className="sticky top-0 bg-card z-10">
+                <TableRow>
+                   {columnVisibility.consecutivo && <TableHead className="w-[120px]"><Button variant="ghost" onClick={() => requestSort('consecutivo')}>Consecutivo{getSortIndicator('consecutivo')}</Button></TableHead>}
+                   {columnVisibility.fechaCreacion && <TableHead className="w-[150px]"><Button variant="ghost" onClick={() => requestSort('fechaCreacion')}>Fecha Creación{getSortIndicator('fechaCreacion')}</Button></TableHead>}
+                   {columnVisibility.status && <TableHead className="w-[200px]"><Button variant="ghost" onClick={() => requestSort('status')}>Próximo Mant.{getSortIndicator('status')}</Button></TableHead>}
+                   {columnVisibility.nombreUsuario && <TableHead className="w-[200px]"><Button variant="ghost" onClick={() => requestSort('nombreUsuario')}>Usuario{getSortIndicator('nombreUsuario')}</Button></TableHead>}
+                   {columnVisibility.cedula && <TableHead className="w-[120px]"><Button variant="ghost" onClick={() => requestSort('cedula')}>Cédula{getSortIndicator('cedula')}</Button></TableHead>}
+                   {columnVisibility.sede && <TableHead className="w-[150px]"><Button variant="ghost" onClick={() => requestSort('sede')}>Sede{getSortIndicator('sede')}</Button></TableHead>}
+                  <TableHead className="sticky right-0 bg-card z-20 text-right w-[200px]">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sortedAndFilteredActas.length === 0 ? (
                   <TableRow>
-                    <TableHead className="w-[120px]">Consecutivo</TableHead>
-                    <TableHead className="w-[150px]">Fecha Creación</TableHead>
-                    <TableHead className="w-[200px]">Próximo Mant.</TableHead>
-                    <TableHead className="w-[200px]">Usuario</TableHead>
-                    <TableHead className="w-[120px]">Cédula</TableHead>
-                    <TableHead className="w-[150px]">Sede</TableHead>
-                    <TableHead className="sticky right-0 bg-card z-20 text-right w-[200px]">Acciones</TableHead>
+                      <TableCell colSpan={Object.values(columnVisibility).filter(v => v).length + 1} className="h-24 text-center">
+                          No se encontraron resultados.
+                      </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredActas.map((acta, index) => {
+                ) : (
+                  sortedAndFilteredActas.map((acta, index) => {
                     const status = getStatus(acta.fechaCreacion);
                     const badgeClass = badgeClassMap[status.variant] || '';
                     return (
                       <TableRow key={acta.id || index}>
-                        <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
-                        <TableCell>
+                        {columnVisibility.consecutivo && <TableCell>{acta.consecutivo || 'N/A'}</TableCell>}
+                        {columnVisibility.fechaCreacion && <TableCell>
                           {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                        </TableCell>
-                        <TableCell>
+                        </TableCell>}
+                         {columnVisibility.status && <TableCell>
                           <div className="flex items-center gap-2">
                             <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
                             <span>{status.date}</span>
                             <Badge variant={status.variant} className={badgeClass}>{status.text}</Badge>
                           </div>
-                        </TableCell>
-                        <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
-                        <TableCell>{acta.cedula || 'N/A'}</TableCell>
-                        <TableCell>{acta.sede || 'N/A'}</TableCell>
+                        </TableCell>}
+                        {columnVisibility.nombreUsuario && <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>}
+                        {columnVisibility.cedula && <TableCell>{acta.cedula || 'N/A'}</TableCell>}
+                        {columnVisibility.sede && <TableCell>{acta.sede || 'N/A'}</TableCell>}
                         <TableCell className="sticky right-0 bg-card text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button variant="outline" size="sm" asChild>
@@ -139,13 +197,13 @@ export function ActasList({ actas }: ActasListProps) {
                         </TableCell>
                       </TableRow>
                     );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
-        )}
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       </CardContent>
     </Card>
   );
