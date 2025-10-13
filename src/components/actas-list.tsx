@@ -53,7 +53,7 @@ export function ActasList({ actas }: ActasListProps) {
       sortableItems = sortableItems.filter(acta => 
         acta.consecutivo?.toLowerCase().includes(lowercasedTerm) ||
         acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
-        acta.cedula?.toLowerCase().includes(lowercasedTerm) ||
+        acta.cedula?.includes(searchTerm) || // Corrected: Search directly without toLowerCase
         acta.sede?.toLowerCase().includes(lowercasedTerm) ||
         (Array.isArray(acta.equipos) && acta.equipos.some(eq => eq.serial?.toLowerCase().includes(lowercasedTerm)))
       );
@@ -111,7 +111,7 @@ export function ActasList({ actas }: ActasListProps) {
       <CardContent className="p-0">
         <ScrollArea className="w-full whitespace-nowrap">
             <div className="max-h-[60vh] overflow-y-auto">
-                <Table className="min-w-[1200px]">
+                <Table className="min-w-full table-fixed">
                     <TableHeader className="sticky top-0 bg-card z-10">
                     <TableRow>
                         <TableHead className="w-[150px]">
