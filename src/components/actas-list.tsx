@@ -123,7 +123,7 @@ export function ActasList({ actas }: ActasListProps) {
                         <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
                         <TableCell>{acta.cedula || 'N/A'}</TableCell>
                         <TableCell>{acta.sede || 'N/A'}</TableCell>
-                        <TableCell className="sticky right-0 bg-card z-10 text-right">
+                        <TableCell className="sticky right-0 bg-card text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button variant="outline" size="sm" asChild>
                               <Link href={`/actas/${acta.id}`}>
