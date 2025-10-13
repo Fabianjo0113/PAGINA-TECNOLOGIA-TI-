@@ -1,24 +1,128 @@
+"use client";
+
+import { useEffect, useMemo, useState } from 'react';
 import { getEntregaRetiroActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Eye, PackageOpenIcon, Pencil } from 'lucide-react';
+import { Eye, PackageOpenIcon, Pencil, Loader2, Info } from 'lucide-react';
 import Link from 'next/link';
+import type { EntregaRetiroActaData } from '@/lib/schema';
+import { type ColumnDef, type SortingState, type ColumnFiltersState, type VisibilityState, getCoreRowModel, getFilteredRowModel, getSortedRowModel, getPaginationRowModel, useReactTable, flexRender } from '@tanstack/react-table';
+import { DataTableColumnHeader } from '@/components/data-table-column-header';
+import { DataTableViewOptions } from '@/components/data-table-view-options';
+import { Input } from '@/components/ui/input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
-export default async function ActasEntregaRetiroListPage() {
-  const actas = await getEntregaRetiroActas();
+export default function ActasEntregaRetiroListPage() {
+  const [actas, setActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [globalFilter, setGlobalFilter] = useState('');
+
+  const fetchActas = async () => {
+    setLoading(true);
+    const data = await getEntregaRetiroActas();
+    setActas(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchActas();
+  }, []);
+
+  const columns = useMemo<ColumnDef<EntregaRetiroActaData & { id: string }>[]>(() => [
+    { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" />, cell: ({ row }) => <div>{row.getValue('consecutivo')}</div> },
+    { 
+      accessorKey: 'fechaCreacion', 
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Creación" />, 
+      cell: ({ row }) => {
+        const fecha = row.getValue('fechaCreacion');
+        return fecha ? format(new Date(fecha as string), 'dd/MM/yyyy HH:mm') : 'N/A';
+      }
+    },
+    { accessorKey: 'nombreUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" />, cell: ({ row }) => <div>{row.getValue('nombreUsuario')}</div> },
+    { accessorKey: 'cedulaUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" />, cell: ({ row }) => <div>{row.getValue('cedulaUsuario')}</div> },
+    { accessorKey: 'tipoActa', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo Acta" />, cell: ({ row }) => <div>{row.getValue('tipoActa')}</div> },
+    {
+      id: 'actions',
+      enableHiding: false,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/actas-entrega-retiro/${row.original.id}`}>
+              <Eye className="mr-2 h-4 w-4" /> Ver
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/actas-entrega-retiro/${row.original.id}/edit`}>
+              <Pencil className="mr-2 h-4 w-4" /> Editar
+            </Link>
+          </Button>
+        </div>
+      ),
+    },
+  ], []);
+
+  const table = useReactTable({
+    data: actas,
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
+    onGlobalFilterChange: setGlobalFilter,
+    state: {
+      sorting,
+      columnFilters,
+      columnVisibility,
+      globalFilter,
+    },
+  });
 
   return (
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Historial de Actas (Entrega/Retiro)
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Consulta el registro de todos los movimientos de equipos.
-          </p>
+        <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight">
+              Historial de Actas (Entrega/Retiro)
+            </h1>
+            <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Info className="h-5 w-5 text-muted-foreground" />
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Historial de Actas (Entrega/Retiro)</DialogTitle>
+                    <DialogDescription>
+                        Consulta el registro de todos los movimientos de equipos.
+                    </DialogDescription>
+                </DialogHeader>
+                 <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button">Cerrar</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
         <Button asChild>
           <Link href="/entrega-retiro-equipos">
@@ -26,59 +130,103 @@ export default async function ActasEntregaRetiroListPage() {
           </Link>
         </Button>
       </header>
-      
 
-      {actas.length === 0 ? (
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">No hay actas de entrega/retiro guardadas todavía.</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
-          <CardContent className="p-0">
+      <Card>
+        <CardHeader>
+             <div className="flex items-center justify-between">
+                <Input
+                    placeholder="Filtrar registros..."
+                    value={globalFilter ?? ''}
+                    onChange={(event) => setGlobalFilter(String(event.target.value))}
+                    className="max-w-sm"
+                />
+                <DataTableViewOptions 
+                  columns={Object.fromEntries(columns.filter(c => c.id !== 'actions').map(c => [c.id || c.accessorKey, { label: (c.header as any).title }]))} 
+                  columnVisibility={columnVisibility}
+                  setColumnVisibility={setColumnVisibility}
+                />
+            </div>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Consecutivo</TableHead>
-                  <TableHead>Fecha Creación</TableHead>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Cédula</TableHead>
-                  <TableHead>Tipo Acta</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {actas.map((acta) => (
-                  <TableRow key={acta.id}>
-                    <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
-                    <TableCell>
-                      {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                    </TableCell>
-                    <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
-                    <TableCell>{acta.cedulaUsuario || 'N/A'}</TableCell>
-                    <TableCell>{acta.tipoActa || 'N/A'}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                          <Link href={`/actas-entrega-retiro/${acta.id}`}>
-                            <Eye className="mr-2 h-4 w-4" /> Ver
-                          </Link>
-                        </Button>
-                        <Button variant="outline" size="sm" asChild>
-                          <Link href={`/actas-entrega-retiro/${acta.id}/edit`}>
-                            <Pencil className="mr-2 h-4 w-4" /> Editar
-                          </Link>
-                        </Button>
-                      </div>
-                    </TableCell>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => (
+                      <TableHead key={header.id}>
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                      </TableHead>
+                    ))}
                   </TableRow>
                 ))}
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={columns.length} className="h-24 text-center">
+                      <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                    </TableCell>
+                  </TableRow>
+                ) : table.getRowModel().rows?.length ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && "selected"}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={columns.length}
+                      className="h-24 text-center"
+                    >
+                      No se encontraron resultados.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
-          </CardContent>
-        </Card>
-      )}
+          </div>
+           <div className="flex items-center justify-end space-x-2 py-4">
+            <div className="flex-1 text-sm text-muted-foreground">
+              {table.getFilteredRowModel().rows.length} de {actas.length} registro(s).
+            </div>
+            <div className="space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+              >
+                Anterior
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+              >
+                Siguiente
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
