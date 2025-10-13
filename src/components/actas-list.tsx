@@ -98,94 +98,99 @@ export function ActasList({ actas }: ActasListProps) {
   return (
     <Card>
       <CardHeader>
-        <Input 
-            placeholder="Filtrar por consecutivo, usuario, etc..." 
-            value={searchTerm} 
-            onChange={(e) => setSearchTerm(e.target.value)} 
-            className="max-w-sm"
-        />
+        <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input 
+                placeholder="Filtrar por consecutivo, usuario, etc..." 
+                value={searchTerm} 
+                onChange={(e) => setSearchTerm(e.target.value)} 
+                className="pl-8 max-w-sm"
+            />
+        </div>
       </CardHeader>
       <CardContent className="p-0">
         <ScrollArea className="w-full whitespace-nowrap">
-          <Table className="min-w-full table-fixed">
-            <TableHeader className="sticky top-0 bg-card z-10">
-              <TableRow>
-                <TableHead className="w-[150px]">
-                  <Button variant="ghost" onClick={() => requestSort('consecutivo')}>
-                    Consecutivo
-                  </Button>
-                </TableHead>
-                <TableHead className="w-[180px]">
-                  <Button variant="ghost" onClick={() => requestSort('fechaCreacion')}>
-                    Fecha Creación
-                  </Button>
-                </TableHead>
-                <TableHead className="w-[220px]">Próximo Mant.</TableHead>
-                <TableHead className="w-[250px]">
-                  <Button variant="ghost" onClick={() => requestSort('nombreUsuario')}>
-                    Usuario
-                  </Button>
-                </TableHead>
-                <TableHead className="w-[150px]">
-                   <Button variant="ghost" onClick={() => requestSort('cedula')}>
-                    Cédula
-                  </Button>
-                </TableHead>
-                <TableHead className="w-[180px]">
-                  <Button variant="ghost" onClick={() => requestSort('sede')}>
-                    Sede
-                  </Button>
-                </TableHead>
-                <TableHead className="sticky right-0 bg-card z-10 text-right w-[200px] p-4">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="h-[55vh] overflow-y-auto">
-              {sortedAndFilteredActas.length === 0 ? (
-                <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
-                        No se encontraron resultados.
-                    </TableCell>
-                </TableRow>
-              ) : (
-                sortedAndFilteredActas.map((acta, index) => {
-                  const status = getStatus(acta.fechaCreacion);
-                  const badgeClass = badgeClassMap[status.variant] || '';
-                  return (
-                    <TableRow key={acta.id || index}>
-                      <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
-                      <TableCell>
-                        {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
-                          <span className="min-w-[80px]">{status.date}</span>
-                          <Badge variant={status.variant} className={badgeClass}>{status.text}</Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>{acta.nombreUsuario || 'N/A'}</TableCell>
-                      <TableCell>{acta.cedula || 'N/A'}</TableCell>
-                      <TableCell>{acta.sede || 'N/A'}</TableCell>
-                      <TableCell className="sticky right-0 bg-card z-10 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/actas/${acta.id}`}>
-                              <Eye className="mr-2 h-4 w-4" /> Ver
-                            </Link>
-                          </Button>
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/actas/${acta.id}/edit`}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </Link>
-                          </Button>
-                        </div>
-                      </TableCell>
+            <div className="max-h-[60vh] overflow-y-auto">
+                <Table className="min-w-[1200px]">
+                    <TableHeader className="sticky top-0 bg-card z-10">
+                    <TableRow>
+                        <TableHead className="w-[150px]">
+                        <Button variant="ghost" onClick={() => requestSort('consecutivo')}>
+                            Consecutivo
+                        </Button>
+                        </TableHead>
+                        <TableHead className="w-[180px]">
+                        <Button variant="ghost" onClick={() => requestSort('fechaCreacion')}>
+                            Fecha Creación
+                        </Button>
+                        </TableHead>
+                        <TableHead className="w-[220px]">Próximo Mant.</TableHead>
+                        <TableHead className="w-[250px] truncate max-w-[200px]">
+                        <Button variant="ghost" onClick={() => requestSort('nombreUsuario')}>
+                            Usuario
+                        </Button>
+                        </TableHead>
+                        <TableHead className="w-[150px]">
+                        <Button variant="ghost" onClick={() => requestSort('cedula')}>
+                            Cédula
+                        </Button>
+                        </TableHead>
+                        <TableHead className="w-[180px] truncate max-w-[200px]">
+                        <Button variant="ghost" onClick={() => requestSort('sede')}>
+                            Sede
+                        </Button>
+                        </TableHead>
+                        <TableHead className="sticky right-0 bg-card z-20 text-right w-[200px] p-4">Acciones</TableHead>
                     </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                    </TableHeader>
+                    <TableBody>
+                    {sortedAndFilteredActas.length === 0 ? (
+                        <TableRow>
+                            <TableCell colSpan={7} className="h-24 text-center">
+                                No se encontraron resultados.
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        sortedAndFilteredActas.map((acta, index) => {
+                        const status = getStatus(acta.fechaCreacion);
+                        const badgeClass = badgeClassMap[status.variant] || '';
+                        return (
+                            <TableRow key={acta.id || index}>
+                            <TableCell>{acta.consecutivo || 'N/A'}</TableCell>
+                            <TableCell>
+                                {acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}
+                            </TableCell>
+                            <TableCell>
+                                <div className="flex items-center gap-2">
+                                <span className={cn('h-3 w-3 rounded-full', status.colorClass)} title={status.text} />
+                                <span className="min-w-[80px]">{status.date}</span>
+                                <Badge variant={status.variant} className={badgeClass}>{status.text}</Badge>
+                                </div>
+                            </TableCell>
+                            <TableCell className="truncate max-w-[200px]">{acta.nombreUsuario || 'N/A'}</TableCell>
+                            <TableCell>{acta.cedula || 'N/A'}</TableCell>
+                            <TableCell className="truncate max-w-[200px]">{acta.sede || 'N/A'}</TableCell>
+                            <TableCell className="sticky right-0 bg-card z-10 text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={`/actas/${acta.id}`}>
+                                    <Eye className="mr-2 h-4 w-4" /> Ver
+                                    </Link>
+                                </Button>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={`/actas/${acta.id}/edit`}>
+                                    <Pencil className="mr-2 h-4 w-4" /> Editar
+                                    </Link>
+                                </Button>
+                                </div>
+                            </TableCell>
+                            </TableRow>
+                        );
+                        })
+                    )}
+                    </TableBody>
+                </Table>
+            </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
       </CardContent>
