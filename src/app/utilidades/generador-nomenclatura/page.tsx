@@ -47,14 +47,11 @@ const NomenclatureGenerator = () => {
 
 
     return (
-        <div className="w-full max-w-4xl mx-auto space-y-6">
-            <header className="text-center space-y-2">
-                <div className="inline-block p-3 bg-primary/10 rounded-full">
-                    <Wand2 className="h-8 w-8 text-primary" />
-                </div>
-                <h1 className="text-3xl font-bold tracking-tight">Generador de Nomenclatura</h1>
+        <div className="w-full space-y-6">
+            <header className="space-y-1">
+                <h1 className="text-2xl font-bold tracking-tight">Generador de Nomenclatura</h1>
                 <p className="text-muted-foreground">
-                    Selecciona las opciones para generar automáticamente el nombre del equipo según las convenciones.
+                    Crea nombres de equipo estandarizados de forma rápida y sencilla.
                 </p>
             </header>
 
@@ -182,5 +179,3 @@ const NomenclatureGenerator = () => {
 };
 
 export default NomenclatureGenerator;
-
-    

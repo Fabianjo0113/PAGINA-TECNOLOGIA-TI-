@@ -138,7 +138,7 @@ export default function SolicitudPrestamoPage() {
   return (
     <div className="w-full space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Solicitud de Préstamo de Equipos</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Nueva Solicitud</h1>
         <p className="text-muted-foreground">Completa el formulario para solicitar los equipos que necesitas.</p>
       </header>
 

@@ -136,9 +136,9 @@ export default function NomenclaturaPage() {
   return (
     <div className="w-full space-y-8">
       <header className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">ESTANDAR PARA NOMBRAR LAS ESTACIONES DE TRABAJO DE USUARIO FINAL</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Ver Nomenclatura</h1>
         <p className="text-muted-foreground">
-          Utilizamos un sistema de nomenclatura estandarizado para identificar y clasificar a nuestros equipos de trabajo. Este sistema facilita una rápida identificación de los equipos que hacen parte de nuestro parque tecnológico.
+          Consulta los estándares para nombrar estaciones de trabajo.
         </p>
       </header>
 

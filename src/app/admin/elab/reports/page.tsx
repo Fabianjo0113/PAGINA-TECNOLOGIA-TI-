@@ -156,7 +156,7 @@ export default function ElabReportsPage() {
         <div className="w-full space-y-6">
             <header className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div className="space-y-1">
-                    <h1 className="text-3xl font-bold tracking-tight">Informes de la Tienda e-lab</h1>
+                    <h1 className="text-2xl font-bold tracking-tight">Informes de Ventas</h1>
                     <p className="text-muted-foreground">Análisis de ventas, productos y rendimiento general.</p>
                 </div>
                 <DateRangePicker date={dateRange} setDate={setDateRange} />

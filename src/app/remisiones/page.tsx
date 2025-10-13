@@ -45,7 +45,7 @@ export default function CreateRemisionPage() {
   return (
     <div className="space-y-6">
        <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Generar Nueva Remisión</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Crear Remisión</h1>
         <p className="text-muted-foreground">Completa la información para registrar un nuevo envío.</p>
       </header>
       <RemisionForm onSubmit={handleSubmit} isLoading={isLoading} />

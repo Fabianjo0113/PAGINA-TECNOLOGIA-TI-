@@ -164,7 +164,8 @@ export default function AdminProductsPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Gestionar Productos de e-lab</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Gestión de Productos</h1>
+          <p className="text-muted-foreground">Añade, edita o elimina productos del catálogo de e-lab.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button asChild>

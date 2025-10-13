@@ -59,7 +59,7 @@ function ElabStorePageContent() {
   return (
     <div className="w-full space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Tienda e-lab</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Tienda Virtual</h1>
         <p className="text-muted-foreground">Tu centro de recursos de TI y periféricos.</p>
       </header>
       

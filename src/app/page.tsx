@@ -321,8 +321,8 @@ export default function DashboardPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold">Dashboard de Operaciones</h1>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard Principal</h1>
         <p className="text-muted-foreground">Vista general de la actividad del portal.</p>
       </header>
 

@@ -101,7 +101,7 @@ export default function AdminUsersPage() {
       <div className="w-full space-y-6">
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight">Gestión de Usuarios</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Gestionar Usuarios</h1>
             <p className="text-muted-foreground">Administra los usuarios registrados en el portal.</p>
           </div>
           <Button asChild>

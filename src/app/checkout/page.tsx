@@ -28,9 +28,6 @@ export default function CheckoutPage() {
     <div className="w-full">
         
         <div className="container mx-auto px-4">
-            <div className="mb-6">
-                
-            </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
                 <div className="lg:order-2">
                     <h2 className="text-2xl font-bold mb-4">Resumen del Pedido</h2>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -39,7 +40,7 @@ export default function KnowledgeBasePage() {
   return (
     <Card className="w-full h-[calc(100vh-10rem)] flex flex-col">
       <CardHeader>
-        <CardTitle>Asistente de Base de Conocimiento de TI</CardTitle>
+        <CardTitle>Base de Conocimiento</CardTitle>
         <CardDescription>
           Pregunta lo que necesites sobre el manual de configuración de la VPN.
         </CardDescription>
