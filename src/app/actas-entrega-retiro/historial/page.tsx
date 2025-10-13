@@ -3,16 +3,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getEntregaRetiroActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Eye, PackageOpenIcon, Pencil, Loader2, Info } from 'lucide-react';
+import { Eye, PackageOpenIcon, Pencil, Loader2, Info, Search } from 'lucide-react';
 import Link from 'next/link';
 import type { EntregaRetiroActaData } from '@/lib/schema';
-import { type ColumnDef, type SortingState, type ColumnFiltersState, type VisibilityState, getCoreRowModel, getFilteredRowModel, getSortedRowModel, getPaginationRowModel, useReactTable, flexRender } from '@tanstack/react-table';
+import { type ColumnDef, type SortingState, getCoreRowModel, getSortedRowModel, useReactTable, flexRender } from '@tanstack/react-table';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
-import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { Input } from '@/components/ui/input';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -29,9 +30,7 @@ export default function ActasEntregaRetiroListPage() {
   const [loading, setLoading] = useState(true);
 
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [globalFilter, setGlobalFilter] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const fetchActas = async () => {
     setLoading(true);
@@ -44,19 +43,54 @@ export default function ActasEntregaRetiroListPage() {
     fetchActas();
   }, []);
 
+  const filteredActas = useMemo(() => {
+    if (!searchTerm) return actas;
+    const lowercasedTerm = searchTerm.toLowerCase();
+    return actas.filter(acta =>
+      acta.consecutivo?.toLowerCase().includes(lowercasedTerm) ||
+      acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
+      acta.cedulaUsuario?.includes(lowercasedTerm) ||
+      acta.tipoActa?.toLowerCase().includes(lowercasedTerm)
+    );
+  }, [actas, searchTerm]);
+
+  const sortedActas = useMemo(() => {
+    const sortableItems = [...filteredActas];
+    if (sorting.length > 0) {
+      const sortConfig = sorting[0];
+      sortableItems.sort((a, b) => {
+        const aValue = (a as any)[sortConfig.id];
+        const bValue = (b as any)[sortConfig.id];
+        if (aValue === null || aValue === undefined) return 1;
+        if (bValue === null || bValue === undefined) return -1;
+        
+        let comparison = 0;
+        if (typeof aValue === 'string' && typeof bValue === 'string') {
+            comparison = aValue.localeCompare(bValue);
+        } else if (aValue instanceof Date && bValue instanceof Date) {
+            comparison = aValue.getTime() - bValue.getTime();
+        }
+
+        return sortConfig.desc ? -comparison : comparison;
+      });
+    }
+    return sortableItems;
+  }, [filteredActas, sorting]);
+
   const columns = useMemo<ColumnDef<EntregaRetiroActaData & { id: string }>[]>(() => [
-    { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" />, cell: ({ row }) => <div>{row.getValue('consecutivo')}</div> },
+    { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" />, cell: ({ row }) => <div>{row.getValue('consecutivo')}</div>, enableSorting: true },
     { 
       accessorKey: 'fechaCreacion', 
       header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Creación" />, 
       cell: ({ row }) => {
         const fecha = row.getValue('fechaCreacion');
         return fecha ? format(new Date(fecha as string), 'dd/MM/yyyy HH:mm') : 'N/A';
-      }
+      },
+      enableSorting: true
     },
-    { accessorKey: 'nombreUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" />, cell: ({ row }) => <div>{row.getValue('nombreUsuario')}</div> },
-    { accessorKey: 'cedulaUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" />, cell: ({ row }) => <div>{row.getValue('cedulaUsuario')}</div> },
-    { accessorKey: 'tipoActa', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo Acta" />, cell: ({ row }) => <div className="capitalize">{row.getValue('tipoActa')}</div> },
+    { accessorKey: 'nombreUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" />, cell: ({ row }) => <div>{row.getValue('nombreUsuario')}</div>, enableSorting: true },
+    { accessorKey: 'cedulaUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" />, cell: ({ row }) => <div>{row.getValue('cedulaUsuario')}</div>, enableSorting: true },
+    { accessorKey: 'tipoActa', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo Acta" />, cell: ({ row }) => <div className="capitalize">{row.getValue('tipoActa')}</div>, enableSorting: true },
     {
       id: 'actions',
       enableHiding: false,
@@ -78,21 +112,13 @@ export default function ActasEntregaRetiroListPage() {
   ], []);
 
   const table = useReactTable({
-    data: actas,
+    data: sortedActas,
     columns,
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
-    onGlobalFilterChange: setGlobalFilter,
     state: {
       sorting,
-      columnFilters,
-      columnVisibility,
-      globalFilter,
     },
   });
 
@@ -133,90 +159,75 @@ export default function ActasEntregaRetiroListPage() {
 
       <Card>
         <CardHeader>
-             <div className="flex items-center justify-between">
+           <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     placeholder="Filtrar registros..."
-                    value={globalFilter ?? ''}
-                    onChange={(event) => setGlobalFilter(String(event.target.value))}
-                    className="max-w-sm"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    className="pl-8 max-w-sm"
                 />
-                <DataTableViewOptions table={table} />
             </div>
         </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={columns.length} className="h-24 text-center">
-                      <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                    </TableCell>
-                  </TableRow>
-                ) : table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() && "selected"}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
-                        </TableCell>
+        <CardContent className="p-0">
+          <ScrollArea className="w-full whitespace-nowrap">
+            <div className="max-h-[60vh] overflow-y-auto">
+              <Table className="min-w-full table-fixed">
+                <TableHeader className="sticky top-0 bg-card z-10">
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header, index) => (
+                        <TableHead key={header.id} className={cn(index === columns.length -1 && "sticky right-0 bg-card z-20")}>
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                                header.column.columnDef.header,
+                                header.getContext()
+                              )}
+                        </TableHead>
                       ))}
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      No se encontraron resultados.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                  ))}
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={columns.length} className="h-24 text-center">
+                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                      </TableCell>
+                    </TableRow>
+                  ) : table.getRowModel().rows?.length ? (
+                    table.getRowModel().rows.map((row) => (
+                      <TableRow
+                        key={row.id}
+                        data-state={row.getIsSelected() && "selected"}
+                      >
+                        {row.getVisibleCells().map((cell, index) => (
+                          <TableCell key={cell.id} className={cn(index === columns.length -1 && "sticky right-0 bg-card z-10")}>
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext()
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={columns.length}
+                        className="h-24 text-center"
+                      >
+                        No se encontraron resultados.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+             <ScrollBar orientation="horizontal" />
+          </ScrollArea>
         </CardContent>
-         <CardFooter className="flex items-center justify-end space-x-2 py-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-            >
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-            >
-              Siguiente
-            </Button>
-        </CardFooter>
       </Card>
     </div>
   );
