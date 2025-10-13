@@ -8,11 +8,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Eye, Pencil, Search } from 'lucide-react';
+import { Eye, Pencil, Search, Info } from 'lucide-react';
 import Link from 'next/link';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
 
 interface ActasListProps {
   actas: (ActaData & { id: string })[];
@@ -79,7 +89,7 @@ export function ActasList({ actas }: ActasListProps) {
             No se encontraron actas que coincidan con la búsqueda.
           </div>
         ) : (
-          <ScrollArea className="w-full">
+          <ScrollArea className="w-full whitespace-nowrap">
             <div className="max-h-[60vh] overflow-y-auto">
               <Table className="min-w-full">
                 <TableHeader className="sticky top-0 bg-card z-10">
@@ -90,7 +100,7 @@ export function ActasList({ actas }: ActasListProps) {
                     <TableHead className="w-[200px]">Usuario</TableHead>
                     <TableHead className="w-[120px]">Cédula</TableHead>
                     <TableHead className="w-[150px]">Sede</TableHead>
-                    <TableHead className="sticky right-0 bg-card z-10 text-right w-[200px]">Acciones</TableHead>
+                    <TableHead className="sticky right-0 bg-card z-20 text-right w-[200px]">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
