@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
 import { getEntregaRetiroActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { Eye, PackageOpenIcon, Pencil, Loader2, Info } from 'lucide-react';
@@ -19,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
+  DialogFooter as DialogModalFooter,
   DialogClose,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -56,7 +57,7 @@ export default function ActasEntregaRetiroListPage() {
     },
     { accessorKey: 'nombreUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" />, cell: ({ row }) => <div>{row.getValue('nombreUsuario')}</div> },
     { accessorKey: 'cedulaUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" />, cell: ({ row }) => <div>{row.getValue('cedulaUsuario')}</div> },
-    { accessorKey: 'tipoActa', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo Acta" />, cell: ({ row }) => <div>{row.getValue('tipoActa')}</div> },
+    { accessorKey: 'tipoActa', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo Acta" />, cell: ({ row }) => <div className="capitalize">{row.getValue('tipoActa')}</div> },
     {
       id: 'actions',
       enableHiding: false,
@@ -116,11 +117,11 @@ export default function ActasEntregaRetiroListPage() {
                         Consulta el registro de todos los movimientos de equipos.
                     </DialogDescription>
                 </DialogHeader>
-                 <DialogFooter>
+                 <DialogModalFooter>
                     <DialogClose asChild>
                         <Button type="button">Cerrar</Button>
                     </DialogClose>
-                </DialogFooter>
+                </DialogModalFooter>
             </DialogContent>
           </Dialog>
         </div>
@@ -140,15 +141,7 @@ export default function ActasEntregaRetiroListPage() {
                     onChange={(event) => setGlobalFilter(String(event.target.value))}
                     className="max-w-sm"
                 />
-                <DataTableViewOptions 
-                  columns={Object.fromEntries(columns.filter(c => c.id !== 'actions').map(c => {
-                    const key = c.id || (c as any).accessorKey;
-                    const header = (c.header as any)?.title || key;
-                    return [key, { label: header }];
-                  }))} 
-                  columnVisibility={columnVisibility}
-                  setColumnVisibility={setColumnVisibility}
-                />
+                <DataTableViewOptions table={table} />
             </div>
         </CardHeader>
         <CardContent>
@@ -206,30 +199,30 @@ export default function ActasEntregaRetiroListPage() {
               </TableBody>
             </Table>
           </div>
-           <div className="flex items-center justify-end space-x-2 py-4">
-            <div className="flex-1 text-sm text-muted-foreground">
-              {table.getFilteredRowModel().rows.length} de {actas.length} registro(s).
-            </div>
-            <div className="space-x-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-              >
-                Anterior
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-              >
-                Siguiente
-              </Button>
-            </div>
-          </div>
         </CardContent>
+        <CardFooter className="flex items-center justify-end space-x-2 py-4">
+          <div className="flex-1 text-sm text-muted-foreground">
+            {table.getFilteredRowModel().rows.length} de {actas.length} registro(s).
+          </div>
+          <div className="space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+            >
+              Siguiente
+            </Button>
+          </div>
+        </CardFooter>
       </Card>
     </div>
   );

@@ -3,6 +3,7 @@
 
 import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu"
 import { ListFilter } from "lucide-react"
+import { type Table } from "@tanstack/react-table"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -13,25 +14,13 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 
-interface DataTableViewOptionsProps {
-  columns: Record<string, { label: string }>;
-  columnVisibility: Record<string, boolean>;
-  setColumnVisibility: (updater: (old: Record<string, boolean>) => Record<string, boolean>) => void;
+interface DataTableViewOptionsProps<TData> {
+  table: Table<TData>
 }
 
-export function DataTableViewOptions({
-  columns,
-  columnVisibility,
-  setColumnVisibility
-}: DataTableViewOptionsProps) {
-
-  const toggleColumn = (columnId: string) => {
-    setColumnVisibility(old => ({
-        ...old,
-        [columnId]: !old[columnId]
-    }));
-  }
-
+export function DataTableViewOptions<TData>({
+  table,
+}: DataTableViewOptionsProps<TData>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -47,18 +36,24 @@ export function DataTableViewOptions({
       <DropdownMenuContent align="end" className="w-[150px]">
         <DropdownMenuLabel>Alternar columnas</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {Object.entries(columns).map(([key, { label }]) => {
-          return (
-            <DropdownMenuCheckboxItem
-              key={key}
-              className="capitalize"
-              checked={columnVisibility[key]}
-              onCheckedChange={() => toggleColumn(key)}
-            >
-              {label}
-            </DropdownMenuCheckboxItem>
+        {table
+          .getAllColumns()
+          .filter(
+            (column) =>
+              typeof column.accessorFn !== "undefined" && column.getCanHide()
           )
-        })}
+          .map((column) => {
+            return (
+              <DropdownMenuCheckboxItem
+                key={column.id}
+                className="capitalize"
+                checked={column.getIsVisible()}
+                onCheckedChange={(value) => column.toggleVisibility(!!value)}
+              >
+                {column.id}
+              </DropdownMenuCheckboxItem>
+            )
+          })}
       </DropdownMenuContent>
     </DropdownMenu>
   )
