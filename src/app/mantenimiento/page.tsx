@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Search, Wrench, PlusCircle, CheckCircle } from 'lucide-react';
+import { Loader2, Search, Wrench, PlusCircle, CheckCircle, Info } from 'lucide-react';
 import { findActas } from '@/lib/actions';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -14,6 +14,8 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
 
 type SearchResult = (ActaData & { id: string })[] | null;
 
@@ -138,14 +140,11 @@ export default function MantenimientoSearchPage() {
     return (
         <div className="w-full space-y-6">
             <header className="space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight">Portal de Mantenimiento</h1>
-                <p className="text-muted-foreground">
-                    Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.
-                </p>
+                <h1 className="text-2xl font-bold tracking-tight">Crear/Buscar Acta</h1>
             </header>
 
             <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-grow">
+                <div className="relative flex-grow flex items-center">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input 
                     placeholder="Buscar por serial, cédula o consecutivo..." 
@@ -154,6 +153,18 @@ export default function MantenimientoSearchPage() {
                     onKeyDown={handleKeyDown} 
                     className="pl-10 h-11"
                   />
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8">
+                          <Info className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </div>
                 <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto h-11">
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
