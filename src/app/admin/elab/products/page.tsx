@@ -1,11 +1,10 @@
-
 "use client";
 
 import { getProducts } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download, Tag } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download, Tag, Info } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { DeleteProductButton } from '@/components/delete-product-button';
@@ -20,6 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from '@/components/ui/badge';
@@ -163,9 +165,28 @@ export default function AdminProductsPage() {
   return (
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
+        <div className="flex items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Gestión de Productos</h1>
-          <p className="text-muted-foreground">Añade, edita o elimina productos del catálogo de e-lab.</p>
+          <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Info className="h-5 w-5 text-muted-foreground" />
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Gestión de Productos</DialogTitle>
+                    <DialogDescription>
+                        Añade, edita o elimina productos del catálogo de e-lab.
+                    </DialogDescription>
+                </DialogHeader>
+                 <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button">Cerrar</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
         <div className="flex items-center gap-2">
           <Button asChild>

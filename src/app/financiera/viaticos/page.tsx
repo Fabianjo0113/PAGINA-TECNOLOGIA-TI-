@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, Suspense } from 'react';
@@ -8,8 +7,18 @@ import { saveViatico } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Info } from 'lucide-react';
 import Link from 'next/link';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 function ViaticosPageContent() {
   const { toast } = useToast();
@@ -45,13 +54,28 @@ function ViaticosPageContent() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Nueva Solicitud de Viáticos
-        </h1>
-        <p className="text-muted-foreground">
-            Sigue los pasos para completar tu solicitud.
-        </p>
+      <header className="flex items-center gap-2">
+        <h1 className="text-2xl font-bold tracking-tight">Nueva Solicitud de Viáticos</h1>
+         <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Info className="h-5 w-5 text-muted-foreground" />
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Nueva Solicitud</DialogTitle>
+                    <DialogDescription>
+                        Sigue los pasos para completar tu solicitud.
+                    </DialogDescription>
+                </DialogHeader>
+                 <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button">Cerrar</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+          </Dialog>
       </header>
       <ViaticosForm 
         onSubmit={handleFinalSubmit} 

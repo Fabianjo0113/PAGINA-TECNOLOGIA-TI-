@@ -1,23 +1,32 @@
-
 "use client";
 
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Copy, Check, Wand2, Users, User, Server } from 'lucide-react';
+import { Copy, Check, Wand2, Users, User, Server, Info } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { nomenclatureData, regionalData } from '@/lib/nomenclatura-data';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const NomenclatureGenerator = () => {
-    const [atusState, setAtusState] = useState({ modulo: 'UNO', ciudad: '', regional: '' });
-    const [gerenciasState, setGerenciasState] = useState({ cargo: '', iniciales: '', regional: '' });
-    const [soporteState, setSoporteState] = useState({ tipo: 'SOP', consecutivo: '001', ciudad: '', regional: '' });
-    const [copied, setCopied] = useState<string | null>(null);
+    const [atusState, setAtusState = useState({ modulo: 'UNO', ciudad: '', regional: '' });
+    const [gerenciasState, setGerenciasState = useState({ cargo: '', iniciales: '', regional: '' });
+    const [soporteState, setSoporteState = useState({ tipo: 'SOP', consecutivo: '001', ciudad: '', regional: '' });
+    const [copied, setCopied = useState<string | null>(null);
 
     const atusName = useMemo(() => {
         const regionalInfo = regionalData.find(r => r.nom === atusState.regional);
@@ -48,11 +57,28 @@ const NomenclatureGenerator = () => {
 
     return (
         <div className="w-full space-y-6">
-            <header className="space-y-1">
+            <header className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight">Generador de Nomenclatura</h1>
-                <p className="text-muted-foreground">
-                    Crea nombres de equipo estandarizados de forma rápida y sencilla.
-                </p>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Info className="h-5 w-5 text-muted-foreground" />
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Generador de Nomenclatura</DialogTitle>
+                            <DialogDescription>
+                                Crea nombres de equipo estandarizados de forma rápida y sencilla.
+                            </DialogDescription>
+                        </DialogHeader>
+                         <DialogFooter>
+                            <DialogClose asChild>
+                                <Button type="button">Cerrar</Button>
+                            </DialogClose>
+                        </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
             </header>
 
             <Card className="shadow-lg">

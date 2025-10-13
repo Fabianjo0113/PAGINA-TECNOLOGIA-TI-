@@ -1,14 +1,24 @@
 import { getViaticos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, Pencil } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, Info } from 'lucide-react';
 import Link from 'next/link';
 import type { ViaticoItem, ViaticosData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 
 const statusColors: { [key in NonNullable<ViaticosData['status']>]: string } = {
@@ -46,9 +56,28 @@ export default async function ViaticosHistorialPage() {
   return (
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="space-y-1">
+        <div className="flex items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Historial de Viáticos</h1>
-          <p className="text-muted-foreground">Consulta y gestiona todas las solicitudes de viáticos.</p>
+          <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Info className="h-5 w-5 text-muted-foreground" />
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Historial de Viáticos</DialogTitle>
+                    <DialogDescription>
+                        Consulta y gestiona todas las solicitudes de viáticos.
+                    </DialogDescription>
+                </DialogHeader>
+                 <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button">Cerrar</Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
         <Button asChild>
           <Link href="/financiera">

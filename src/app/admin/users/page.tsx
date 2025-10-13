@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getUsers, getUserProfile, deleteUserProfile } from '@/lib/actions';
@@ -10,7 +9,7 @@ import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Users, Eye, PlusCircle, Loader2, Trash2, MoreHorizontal } from 'lucide-react';
+import { Users, Eye, PlusCircle, Loader2, Trash2, MoreHorizontal, Info } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -23,6 +22,11 @@ import {
   Dialog,
   DialogContent,
   DialogTrigger,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -100,9 +104,28 @@ export default function AdminUsersPage() {
     <>
       <div className="w-full space-y-6">
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="space-y-1">
+          <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Gestionar Usuarios</h1>
-            <p className="text-muted-foreground">Administra los usuarios registrados en el portal.</p>
+            <Dialog>
+              <DialogTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Info className="h-5 w-5 text-muted-foreground" />
+                  </Button>
+              </DialogTrigger>
+              <DialogContent>
+                  <DialogHeader>
+                      <DialogTitle>Gestionar Usuarios</DialogTitle>
+                      <DialogDescription>
+                          Administra los usuarios registrados en el portal.
+                      </DialogDescription>
+                  </DialogHeader>
+                   <DialogFooter>
+                      <DialogClose asChild>
+                          <Button type="button">Cerrar</Button>
+                      </DialogClose>
+                  </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </div>
           <Button asChild>
               <Link href="/signup">
