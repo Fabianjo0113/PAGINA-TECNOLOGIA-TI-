@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 
 type SearchResult = (ActaData & { id: string })[] | null;
@@ -153,18 +153,26 @@ export default function MantenimientoSearchPage() {
                     onKeyDown={handleKeyDown} 
                     className="pl-10 h-11"
                   />
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8">
+                  <Dialog>
+                    <DialogTrigger asChild>
+                       <Button variant="ghost" size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8">
                           <Info className="h-5 w-5 text-muted-foreground" />
                         </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Información de Búsqueda</DialogTitle>
+                            <DialogDescription>
+                                Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <DialogClose asChild>
+                                <Button type="button">Cerrar</Button>
+                            </DialogClose>
+                        </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
                 </div>
                 <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto h-11">
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
