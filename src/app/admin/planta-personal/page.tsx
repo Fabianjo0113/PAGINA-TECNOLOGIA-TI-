@@ -7,7 +7,6 @@ import type { PlantaPersonalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
@@ -28,12 +27,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { PersonalForm } from '@/components/personal-form';
-
+import { type ColumnDef, type SortingState, type ColumnFiltersState, type VisibilityState, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable, flexRender } from '@tanstack/react-table';
+import { DataTableColumnHeader } from '@/components/data-table-column-header';
+import { DataTableViewOptions } from '@/components/data-table-view-options';
 
 export default function PlantaPersonalPage() {
   const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
   const [itemToDelete, setItemToDelete] = useState<(PlantaPersonalData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -45,6 +45,10 @@ export default function PlantaPersonalPage() {
   const [isNewEmployeeModalOpen, setIsNewEmployeeModalOpen] = useState(false);
   const [isSavingNewEmployee, setIsSavingNewEmployee] = useState(false);
 
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [globalFilter, setGlobalFilter] = useState('');
 
   const fetchPersonal = async () => {
     setLoading(true);
@@ -56,17 +60,6 @@ export default function PlantaPersonalPage() {
   useEffect(() => {
     fetchPersonal();
   }, []);
-  
-  const filteredPersonal = useMemo(() => {
-    if (!searchTerm) return personal;
-    const lowercasedFilter = searchTerm.toLowerCase();
-    return personal.filter(p =>
-      p.nombres?.toLowerCase().includes(lowercasedFilter) ||
-      p.apellidos?.toLowerCase().includes(lowercasedFilter) ||
-      p.identificacion?.toLowerCase().includes(lowercasedFilter) ||
-      p.cargo?.toLowerCase().includes(lowercasedFilter)
-    );
-  }, [personal, searchTerm]);
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -207,6 +200,44 @@ export default function PlantaPersonalPage() {
     }
     setIsSavingNewEmployee(false);
   };
+  
+   const columns = useMemo<ColumnDef<PlantaPersonalData & { id: string }>[]>(() => [
+    { accessorKey: 'identificacion', header: ({ column }) => <DataTableColumnHeader column={column} title="Identificación" />, cell: ({ row }) => <div className="font-medium">{row.getValue('identificacion')}</div> },
+    { accessorKey: 'nombres', header: ({ column }) => <DataTableColumnHeader column={column} title="Nombres" />, cell: ({ row }) => <div>{row.getValue('nombres')}</div> },
+    { accessorKey: 'apellidos', header: ({ column }) => <DataTableColumnHeader column={column} title="Apellidos" />, cell: ({ row }) => <div>{row.getValue('apellidos')}</div> },
+    { accessorKey: 'cargo', header: ({ column }) => <DataTableColumnHeader column={column} title="Cargo" />, cell: ({ row }) => <div>{row.getValue('cargo')}</div> },
+    { accessorKey: 'tipoContrato', header: ({ column }) => <DataTableColumnHeader column={column} title="Tipo Contrato" />, cell: ({ row }) => <div>{row.getValue('tipoContrato')}</div> },
+    { accessorKey: 'fechaVencimiento', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Vencimiento" />, cell: ({ row }) => {
+        const fecha = row.getValue('fechaVencimiento');
+        return fecha ? format(new Date(fecha as string), "dd/MM/yyyy") : 'N/A';
+      }
+    },
+    { id: 'actions', enableHiding: false, cell: ({ row }) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem asChild><Link href={`/admin/planta-personal/${row.original.id}/edit`}><Pencil className="mr-2 h-4 w-4" /> Editar</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setItemToDelete(row.original)}><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ], []);
+
+  const table = useReactTable({
+    data: personal,
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
+    onGlobalFilterChange: setGlobalFilter,
+    state: { sorting, columnFilters, columnVisibility, globalFilter }
+  });
 
 
   return (
@@ -214,7 +245,7 @@ export default function PlantaPersonalPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight">Planta de Personal</h1>
+            <h1 className="text-2xl md:text-3xl font-bold">Planta de Personal</h1>
             <p className="text-muted-foreground">Gestiona la información de los empleados.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -250,71 +281,51 @@ export default function PlantaPersonalPage() {
         </div>
       </header>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-                <CardTitle>Listado de Personal ({filteredPersonal.length})</CardTitle>
-                <CardDescription>
-                    Aquí puedes ver y gestionar a todos los empleados registrados.
-                </CardDescription>
+        <CardHeader>
+           <div className="flex items-center justify-between">
+                <Input
+                    placeholder="Buscar en toda la tabla..."
+                    value={globalFilter ?? ''}
+                    onChange={(event) => setGlobalFilter(String(event.target.value))}
+                    className="max-w-sm"
+                />
+                <DataTableViewOptions 
+                  columns={Object.fromEntries(columns.filter(c => c.id !== 'actions').map(c => [c.accessorKey, { label: c.header.title }]))} 
+                  columnVisibility={columnVisibility}
+                  setColumnVisibility={setColumnVisibility}
+                />
             </div>
-           <Input
-            placeholder="Buscar por nombre, identificación o cargo..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="max-w-sm"
-          />
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Identificación</TableHead>
-                <TableHead>Nombre Completo</TableHead>
-                <TableHead>Cargo</TableHead>
-                <TableHead>Tipo Contrato</TableHead>
-                <TableHead>Fecha Vencimiento</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
+              {table.getHeaderGroups().map(headerGroup => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map(header => (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
             </TableHeader>
             <TableBody>
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}><TableCell colSpan={6}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                  <TableRow key={i}><TableCell colSpan={columns.length}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
                 ))
-              ) : filteredPersonal.length > 0 ? (
-                filteredPersonal.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="font-medium">{p.identificacion}</TableCell>
-                    <TableCell>{p.nombres} {p.apellidos}</TableCell>
-                    <TableCell>{p.cargo}</TableCell>
-                    <TableCell>{p.tipoContrato}</TableCell>
-                    <TableCell>{p.fechaVencimiento ? format(new Date(p.fechaVencimiento), "dd/MM/yyyy") : 'N/A'}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                             <Link href={`/admin/planta-personal/${p.id}/edit`}>
-                                <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setItemToDelete(p)}>
-                             <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+              ) : table.getRowModel().rows.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                    {row.getVisibleCells().map(cell => (
+                      <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
+                    ))}
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
-                    No hay personal registrado.
+                  <TableCell colSpan={columns.length} className="text-center h-24 text-muted-foreground">
+                    No se encontraron resultados.
                   </TableCell>
                 </TableRow>
               )}
