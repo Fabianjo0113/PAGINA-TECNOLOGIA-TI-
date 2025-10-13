@@ -1,11 +1,15 @@
 "use client";
 
+import { useEffect, useState, useRef } from 'react';
+import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowLeft, Target, Puzzle, Paintbrush, TrendingUp, Cpu, Milestone, MessagesSquare, type LucideIcon, BarChart, CheckCircle } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 interface FeatureCardProps {
     icon: LucideIcon;
@@ -39,14 +43,18 @@ const nextSteps = ["Validación de la propuesta por parte del equipo directivo",
 export default function PrestamoEquipoPage() {
     return (
         <div className="w-full space-y-6">
-            <div className="flex justify-between items-center">
-                <h1 className="text-3xl font-bold">Informe: Módulo de Préstamo de Equipos</h1>
-                <Button asChild variant="outline">
-                    <Link href="/presentacion">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Presentaciones
-                    </Link>
+            <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="space-y-1">
+                  <h1 className="text-2xl font-bold tracking-tight">Presentación: Módulo de Préstamo de Equipos</h1>
+                  <p className="text-muted-foreground">Propuesta para la gestión de solicitudes, aprobaciones y seguimiento de equipos.</p>
+              </div>
+              <Button asChild variant="outline">
+                  <Link href="/presentacion">
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Volver a Presentaciones
+                  </Link>
                 </Button>
-            </div>
+            </header>
+
 
             <Card>
                 <CardHeader className="flex flex-row items-center gap-4">
