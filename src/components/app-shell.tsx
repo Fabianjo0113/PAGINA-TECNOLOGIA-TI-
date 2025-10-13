@@ -291,7 +291,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             </SidebarFooter>
         </Sidebar>
         <div className="flex flex-1 flex-col min-w-0">
-            <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-sidebar-accent px-6 text-sidebar-foreground">
+            <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-background px-6">
                 <div className="flex items-center gap-4">
                     <SidebarTrigger className="md:hidden" />
                     <div className="hidden md:block">
@@ -302,9 +302,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 </div>
 
                 <div className="flex items-center gap-4 flex-wrap justify-end">
-                    <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-sidebar-foreground/80">
+                    <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-foreground/80">
                         
-                        <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 hover:text-white">
+                        <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 hover:text-foreground">
                             <ShoppingCart className="h-5 w-5" />
                             <span>Carrito</span>
                             {cartCount > 0 && (
@@ -314,7 +314,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                         
                         <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none hover:text-white">
+                            <button className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 outline-none hover:text-foreground">
                             <Bell className="h-5 w-5" />
                             <span>Notificaciones</span>
                             {totalNotifications > 0 && !isNotifLoading && (
@@ -351,7 +351,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                          <ThemeToggleButton />
 
-                        <Button onClick={handleLogout} variant="ghost" className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-sidebar-foreground/80 hover:text-white hover:bg-transparent transition-transform hover:-translate-y-0.5">
+                        <Button onClick={handleLogout} variant="ghost" className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-foreground/80 hover:text-foreground hover:bg-transparent transition-transform hover:-translate-y-0.5">
                             <LogOut className="h-5 w-5" />
                             <span>Salir</span>
                         </Button>
