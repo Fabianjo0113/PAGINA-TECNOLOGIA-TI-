@@ -141,7 +141,11 @@ export default function ActasEntregaRetiroListPage() {
                     className="max-w-sm"
                 />
                 <DataTableViewOptions 
-                  columns={Object.fromEntries(columns.filter(c => c.id !== 'actions').map(c => [c.id || c.accessorKey, { label: (c.header as any).title }]))} 
+                  columns={Object.fromEntries(columns.filter(c => c.id !== 'actions').map(c => {
+                    const key = c.id || (c as any).accessorKey;
+                    const header = (c.header as any)?.title || key;
+                    return [key, { label: header }];
+                  }))} 
                   columnVisibility={columnVisibility}
                   setColumnVisibility={setColumnVisibility}
                 />
