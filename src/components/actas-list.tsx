@@ -227,7 +227,6 @@ export function ActasList({ actas }: ActasListProps) {
             </TableBody>
           </Table>
         </ScrollArea>
-        <ScrollBar orientation="horizontal" />
       </CardContent>
     </Card>
   );
