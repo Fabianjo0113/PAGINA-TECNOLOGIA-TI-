@@ -55,7 +55,7 @@ export function ActasList({ actas }: ActasListProps) {
         acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
         acta.cedula?.toLowerCase().includes(lowercasedTerm) ||
         acta.sede?.toLowerCase().includes(lowercasedTerm) ||
-        (acta.equipos && acta.equipos.some(eq => eq.serial?.toLowerCase().includes(lowercasedTerm)))
+        (Array.isArray(acta.equipos) && acta.equipos.some(eq => eq.serial?.toLowerCase().includes(lowercasedTerm)))
       );
     }
     if (sortConfig !== null) {
