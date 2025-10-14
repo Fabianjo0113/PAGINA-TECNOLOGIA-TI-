@@ -175,8 +175,14 @@ export default function MantenimientoSearchPage() {
                   </Dialog>
                 </div>
                 <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto h-11">
-                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Buscar en Actas
+                    {isLoading ? (
+                        <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <span>Buscando...</span>
+                        </>
+                    ) : (
+                        "Buscar en Actas"
+                    )}
                 </Button>
                 <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto h-11">Limpiar</Button>
             </div>
