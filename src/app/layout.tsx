@@ -40,9 +40,13 @@ export default function RootLayout({
         >
             <FirebaseClientProvider>
               <CartProvider>
-                <ConditionalAuthGuardWrapper>
-                    {children}
-                </ConditionalAuthGuardWrapper>
+                <InventoryProvider>
+                  <AppShell>
+                    <ConditionalAuthGuardWrapper>
+                      {children}
+                    </ConditionalAuthGuardWrapper>
+                  </AppShell>
+                </InventoryProvider>
                 <Toaster />
               </CartProvider>
             </FirebaseClientProvider>
@@ -63,11 +67,7 @@ function ConditionalAuthGuardWrapper({ children }: { children: React.ReactNode }
 
     return (
         <AuthGuard>
-            <InventoryProvider>
-                <AppShell>
-                    {children}
-                </AppShell>
-            </InventoryProvider>
+            {children}
         </AuthGuard>
     );
 }
