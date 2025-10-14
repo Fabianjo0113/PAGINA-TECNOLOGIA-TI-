@@ -278,17 +278,6 @@ export function ActaForm2({ initialData, readOnly = false, onSubmit, isLoading =
     if (!readOnly && userNameForSignature) {
       form.setValue('firmaEntregaNombre', userNameForSignature, { shouldValidate: true });
     }
-
-    const timer = setTimeout(() => {
-        const novedadTextarea = document.getElementById('novedadEncontradaTextarea') as HTMLTextAreaElement;
-        autoGrowTextarea(novedadTextarea);
-      
-        const observacionesTextarea = document.getElementById('observacionesTextarea') as HTMLTextAreaElement;
-        autoGrowTextarea(observacionesTextarea);
-    }, 0); 
-
-    return () => clearTimeout(timer);
-
   }, [initialData, form, readOnly, userNameForSignature]);
 
   const handleRecibiClear = () => {
