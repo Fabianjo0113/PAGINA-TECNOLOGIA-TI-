@@ -9,7 +9,7 @@ import { format } from 'date-fns';
 import { Eye, PackageOpenIcon, Pencil, Loader2, Info, Search } from 'lucide-react';
 import Link from 'next/link';
 import type { EntregaRetiroActaData } from '@/lib/schema';
-import { type ColumnDef, type SortingState, getCoreRowModel, getSortedRowModel, useReactTable, flexRender } from '@tanstack/react-table';
+import { type ColumnDef, type SortingState, getCoreRowModel, getSortedRowModel, getPaginationRowModel, useReactTable, flexRender } from '@tanstack/react-table';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { Input } from '@/components/ui/input';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -42,41 +42,7 @@ export default function ActasEntregaRetiroListPage() {
   useEffect(() => {
     fetchActas();
   }, []);
-
-  const filteredActas = useMemo(() => {
-    if (!searchTerm) return actas;
-    const lowercasedTerm = searchTerm.toLowerCase();
-    return actas.filter(acta =>
-      acta.consecutivo?.toLowerCase().includes(lowercasedTerm) ||
-      acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
-      acta.cedulaUsuario?.includes(lowercasedTerm) ||
-      acta.tipoActa?.toLowerCase().includes(lowercasedTerm)
-    );
-  }, [actas, searchTerm]);
-
-  const sortedActas = useMemo(() => {
-    const sortableItems = [...filteredActas];
-    if (sorting.length > 0) {
-      const sortConfig = sorting[0];
-      sortableItems.sort((a, b) => {
-        const aValue = (a as any)[sortConfig.id];
-        const bValue = (b as any)[sortConfig.id];
-        if (aValue === null || aValue === undefined) return 1;
-        if (bValue === null || bValue === undefined) return -1;
-        
-        let comparison = 0;
-        if (typeof aValue === 'string' && typeof bValue === 'string') {
-            comparison = aValue.localeCompare(bValue);
-        } else if (aValue instanceof Date && bValue instanceof Date) {
-            comparison = aValue.getTime() - bValue.getTime();
-        }
-
-        return sortConfig.desc ? -comparison : comparison;
-      });
-    }
-    return sortableItems;
-  }, [filteredActas, sorting]);
-
+  
   const columns = useMemo<ColumnDef<EntregaRetiroActaData & { id: string }>[]>(() => [
     { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" />, cell: ({ row }) => <div>{row.getValue('consecutivo')}</div>, enableSorting: true },
     { 
@@ -110,13 +76,25 @@ export default function ActasEntregaRetiroListPage() {
       ),
     },
   ], []);
+  
+  const filteredActas = useMemo(() => {
+    if (!searchTerm) return actas;
+    const lowercasedTerm = searchTerm.toLowerCase();
+    return actas.filter(acta =>
+      acta.consecutivo?.toLowerCase().includes(lowercasedTerm) ||
+      acta.nombreUsuario?.toLowerCase().includes(lowercasedTerm) ||
+      acta.cedulaUsuario?.includes(lowercasedTerm) ||
+      acta.tipoActa?.toLowerCase().includes(lowercasedTerm)
+    );
+  }, [actas, searchTerm]);
 
   const table = useReactTable({
-    data: sortedActas,
+    data: filteredActas,
     columns,
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     state: {
       sorting,
     },
@@ -158,7 +136,7 @@ export default function ActasEntregaRetiroListPage() {
       </header>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
            <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -170,22 +148,23 @@ export default function ActasEntregaRetiroListPage() {
             </div>
         </CardHeader>
         <CardContent className="p-0">
-          <ScrollArea className="w-full whitespace-nowrap">
-            <div className="max-h-[60vh] overflow-y-auto">
-              <Table className="min-w-full table-fixed">
-                <TableHeader className="sticky top-0 bg-card z-10">
+          <div className="rounded-md border">
+            <Table>
+                <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (
                     <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header, index) => (
-                        <TableHead key={header.id} className={cn(index === columns.length -1 && "sticky right-0 bg-card z-20")}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
-                              )}
-                        </TableHead>
-                      ))}
+                      {headerGroup.headers.map((header) => {
+                        return (
+                          <TableHead key={header.id}>
+                            {header.isPlaceholder
+                              ? null
+                              : flexRender(
+                                  header.column.columnDef.header,
+                                  header.getContext()
+                                )}
+                          </TableHead>
+                        )
+                      })}
                     </TableRow>
                   ))}
                 </TableHeader>
@@ -202,8 +181,8 @@ export default function ActasEntregaRetiroListPage() {
                         key={row.id}
                         data-state={row.getIsSelected() && "selected"}
                       >
-                        {row.getVisibleCells().map((cell, index) => (
-                          <TableCell key={cell.id} className={cn(index === columns.length -1 && "sticky right-0 bg-card z-10")}>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id}>
                             {flexRender(
                               cell.column.columnDef.cell,
                               cell.getContext()
@@ -223,11 +202,33 @@ export default function ActasEntregaRetiroListPage() {
                     </TableRow>
                   )}
                 </TableBody>
-              </Table>
-            </div>
-             <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+            </Table>
+          </div>
         </CardContent>
+         <CardFooter className="flex items-center justify-end space-x-2 py-4">
+            <div className="flex-1 text-sm text-muted-foreground">
+                {table.getFilteredSelectedRowModel().rows.length} de{" "}
+                {table.getFilteredRowModel().rows.length} fila(s) seleccionadas.
+            </div>
+            <div className="space-x-2">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => table.previousPage()}
+                    disabled={!table.getCanPreviousPage()}
+                >
+                    Anterior
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => table.nextPage()}
+                    disabled={!table.getCanNextPage()}
+                >
+                    Siguiente
+                </Button>
+            </div>
+        </CardFooter>
       </Card>
     </div>
   );
