@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -30,7 +31,7 @@ import { MantenimientoProgramadoSchema } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-
+import { Skeleton } from '@/components/ui/skeleton';
 
 const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 
@@ -41,6 +42,59 @@ const statusColors: Record<MantenimientoProgramadoData['status'], string> = {
   Cancelado: 'bg-red-100 text-red-800',
   Reprogramado: 'bg-blue-100 text-blue-800',
 };
+
+// Componente aislado para el diagrama
+const CronogramaDiagrama = () => {
+    const [loadingDiagram, setLoadingDiagram] = useState(true);
+    const diagramRef = useRef<HTMLDivElement>(null);
+    const flowchartDefinition = `
+    graph TD
+        A[Inicio] --> B(Crear Tarea);
+        B --> C{Seleccionar Regional y Municipio};
+        C --> D[Establecer Rango de Fechas];
+        D --> E[Agregar al Cronograma];
+        E --> F[Visualizar en Calendario Mensual];
+        F --> G{Marcar como Realizado};
+        G --> H(Acta Generada);
+    `;
+
+    useEffect(() => {
+        mermaid.initialize({ startOnLoad: false, theme: 'base' });
+        let isMounted = true;
+        
+        async function renderDiagram() {
+            if (diagramRef.current && isMounted) {
+                try {
+                    const { svg } = await mermaid.render('cronograma-svg', flowchartDefinition);
+                    if (isMounted && diagramRef.current) {
+                        diagramRef.current.innerHTML = svg;
+                    }
+                } catch (error) {
+                    console.error("Error rendering mermaid:", error);
+                } finally {
+                    if(isMounted) setLoadingDiagram(false);
+                }
+            }
+        }
+        
+        // Give the DOM a moment to be ready
+        setTimeout(renderDiagram, 100);
+
+        return () => { isMounted = false; };
+    }, [flowchartDefinition]);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Flujo de Programación</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {loadingDiagram ? <Skeleton className="h-[250px] w-full" /> : <div ref={diagramRef} className="flex justify-center" />}
+            </CardContent>
+        </Card>
+    );
+};
+
 
 export default function MantenimientoCronogramaPage() {
   const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
@@ -68,8 +122,6 @@ export default function MantenimientoCronogramaPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    // This is a placeholder for where you would fetch your full inventory list
-    // For now, we'll derive municipios from existing tasks or a static list.
     const scheduled = await getMantenimientosProgramados();
     const uniqueMunicipios = [...new Set(scheduled.map(item => item.municipio).filter(Boolean) as string[])];
     setAllMunicipios(uniqueMunicipios.sort());
@@ -146,7 +198,7 @@ export default function MantenimientoCronogramaPage() {
             title: "Tareas Guardadas",
             description: `${result.count} tarea(s) para ${selectedMunicipio} han sido guardadas exitosamente.`,
         });
-        await fetchData(); // Refresh data from database
+        await fetchData();
     } else {
         toast({
             title: "Error al Guardar",
@@ -172,7 +224,6 @@ export default function MantenimientoCronogramaPage() {
       
       const regionMatch = regionalInfo.name.toUpperCase().includes(selectedRegional.toUpperCase());
       
-      // Special check for Bolivar subregions
       if (selectedRegional.toUpperCase() === 'BOLÍVAR' && regionalInfo.name.toUpperCase().startsWith('BOLÍVAR')) {
           return !tasksInActiveMonth.has(municipio);
       }
@@ -182,7 +233,6 @@ export default function MantenimientoCronogramaPage() {
   }, [selectedRegional, allMunicipios, activeMonth, tasksForActiveMonth]);
   
   useEffect(() => {
-    // Reset municipio when regional changes
     setSelectedMunicipio('');
   }, [selectedRegional]);
 
@@ -235,49 +285,54 @@ export default function MantenimientoCronogramaPage() {
                 </Button>
             </CardContent>
         </Card>
-
-        <Card>
-            <CardHeader>
-                 <CardTitle>Vista de Cronograma Mensual</CardTitle>
-                 <CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                 <Tabs defaultValue={currentMonthName} onValueChange={setActiveMonth} className="w-full">
-                    <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">
-                        {meses.map(mes => (
-                            <TabsTrigger key={mes} value={mes} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{mes.substring(0,3)}</TabsTrigger>
-                        ))}
-                    </TabsList>
-                    <TabsContent value={activeMonth} className="mt-4">
-                        <div className="space-y-3">
-                            {tasksForActiveMonth.length > 0 ? tasksForActiveMonth.map(task => {
-                                const regionalInfo = getRegionalInfoByMunicipio(task.municipio);
-                                return (
-                                <div key={task.id} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => handleOpenEditModal(task)}>
-                                    <div className="flex items-center gap-3">
-                                        <div className={cn("p-2 rounded-md text-center text-white", regionalInfo.color)}>
-                                            <p className="text-lg font-bold">{format(new Date(task.date), 'dd')}</p>
-                                            <p className="text-xs uppercase">{format(new Date(task.date), 'MMM', {locale: es})}</p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="md:col-span-2">
+                <CardHeader>
+                    <CardTitle>Vista de Cronograma Mensual</CardTitle>
+                    <CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Tabs defaultValue={currentMonthName} onValueChange={setActiveMonth} className="w-full">
+                        <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">
+                            {meses.map(mes => (
+                                <TabsTrigger key={mes} value={mes} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{mes.substring(0,3)}</TabsTrigger>
+                            ))}
+                        </TabsList>
+                        <TabsContent value={activeMonth} className="mt-4">
+                            <div className="space-y-3">
+                                {tasksForActiveMonth.length > 0 ? tasksForActiveMonth.map(task => {
+                                    const regionalInfo = getRegionalInfoByMunicipio(task.municipio);
+                                    return (
+                                    <div key={task.id} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => handleOpenEditModal(task)}>
+                                        <div className="flex items-center gap-3">
+                                            <div className={cn("p-2 rounded-md text-center text-white", regionalInfo.color)}>
+                                                <p className="text-lg font-bold">{format(new Date(task.date), 'dd')}</p>
+                                                <p className="text-xs uppercase">{format(new Date(task.date), 'MMM', {locale: es})}</p>
+                                            </div>
                                         </div>
+                                        <div className="flex-1">
+                                            <p className="font-semibold">{task.title}</p>
+                                            <p className="text-sm text-muted-foreground">{task.municipio} - {regionalInfo.name}</p>
+                                            {task.observaciones && <p className="text-xs italic mt-1">"{task.observaciones}"</p>}
+                                        </div>
+                                        <Badge variant="outline" className={cn(statusColors[task.status])}>{task.status}</Badge>
                                     </div>
-                                    <div className="flex-1">
-                                        <p className="font-semibold">{task.title}</p>
-                                        <p className="text-sm text-muted-foreground">{task.municipio} - {regionalInfo.name}</p>
-                                        {task.observaciones && <p className="text-xs italic mt-1">"{task.observaciones}"</p>}
+                                    )
+                                }) : (
+                                    <div className="text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                                        No hay mantenimientos programados para {activeMonth}.
                                     </div>
-                                    <Badge variant="outline" className={cn(statusColors[task.status])}>{task.status}</Badge>
-                                </div>
-                                )
-                            }) : (
-                                <div className="text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                                    No hay mantenimientos programados para {activeMonth}.
-                                </div>
-                            )}
-                        </div>
-                    </TabsContent>
-                </Tabs>
-            </CardContent>
-        </Card>
+                                )}
+                            </div>
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+            </Card>
+            <div className="space-y-6">
+                <CronogramaDiagrama />
+            </div>
+        </div>
     </div>
 
     <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
