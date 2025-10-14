@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioEquipo, updateInventarioEquipo } from '@/lib/actions';
-import { Loader2, Save, PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, Save, PlusCircle, Trash2, QrCode } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from './ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
@@ -138,8 +138,26 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
                              <FormField control={form.control} name="marca" render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField control={form.control} name="modelo" render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )}/>
-                            <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )}/>
+                            <FormField control={form.control} name="modelo" render={({ field }) => ( 
+                                <FormItem>
+                                    <FormLabel>Modelo</FormLabel>
+                                    <div className="flex items-center gap-2">
+                                        <FormControl><Input {...field} /></FormControl>
+                                        <Button type="button" variant="outline" size="icon"><QrCode className="h-4 w-4"/></Button>
+                                    </div>
+                                    <FormMessage />
+                                </FormItem> 
+                            )}/>
+                            <FormField control={form.control} name="serial" render={({ field }) => ( 
+                                <FormItem>
+                                    <FormLabel>Serial</FormLabel>
+                                     <div className="flex items-center gap-2">
+                                        <FormControl><Input {...field} /></FormControl>
+                                        <Button type="button" variant="outline" size="icon"><QrCode className="h-4 w-4"/></Button>
+                                    </div>
+                                    <FormMessage />
+                                </FormItem> 
+                            )}/>
                         </div>
                         <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem> )} />
@@ -193,10 +211,26 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{["Monitor", "Impresora", "Escaner", "Teléfono IP", "Otro"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><FormControl><Input {...field}/></FormControl></FormItem> )}/>
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field}/></FormControl></FormItem> )}/>
+                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field }) => ( 
+                                        <FormItem>
+                                            <FormLabel>Modelo</FormLabel>
+                                            <div className="flex items-center gap-2">
+                                                <FormControl><Input {...field}/></FormControl>
+                                                <Button type="button" variant="outline" size="icon"><QrCode className="h-4 w-4"/></Button>
+                                            </div>
+                                        </FormItem> 
+                                     )}/>
                                 </div>
                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field}/></FormControl></FormItem> )}/>
+                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( 
+                                        <FormItem>
+                                            <FormLabel>Serial</FormLabel>
+                                            <div className="flex items-center gap-2">
+                                                <FormControl><Input {...field}/></FormControl>
+                                                <Button type="button" variant="outline" size="icon"><QrCode className="h-4 w-4"/></Button>
+                                            </div>
+                                        </FormItem> 
+                                     )}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field}/></FormControl></FormItem> )}/>
                                 </div>
                             </div>
