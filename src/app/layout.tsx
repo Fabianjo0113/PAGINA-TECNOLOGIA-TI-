@@ -9,15 +9,37 @@ import { AuthGuard } from '@/components/auth-guard';
 import { usePathname } from 'next/navigation';
 import { InventoryProvider } from '@/contexts/inventory-context';
 import { CartProvider } from '@/context/cart-context';
+import { useAuth } from '@/hooks/use-auth';
+import { Loader2 } from 'lucide-react';
+import React, { useMemo } from 'react';
 
-// Metadata object cannot be exported from a client component.
-// For now, we will comment it out, but a better approach would be to move it
-// to a server component or handle it differently if needed.
-// export const metadata: Metadata = {
-//   title: 'StockFlow',
-//   description: 'Inventory control application',
-// };
+function AppLayout({ children }: { children: React.ReactNode }) {
+    const pathname = usePathname();
+    const { loading } = useAuth();
+    
+    const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
+    const isPublicRoute = publicRoutes.includes(pathname);
 
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen bg-background">
+                <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            </div>
+        );
+    }
+    
+    if (isPublicRoute) {
+        return <>{children}</>;
+    }
+
+    return (
+        <AuthGuard>
+            <AppShell>
+                {children}
+            </AppShell>
+        </AuthGuard>
+    );
+}
 
 export default function RootLayout({
   children,
@@ -41,11 +63,9 @@ export default function RootLayout({
             <FirebaseClientProvider>
               <CartProvider>
                 <InventoryProvider>
-                  <AppShell>
-                    <ConditionalAuthGuardWrapper>
-                      {children}
-                    </ConditionalAuthGuardWrapper>
-                  </AppShell>
+                  <AppLayout>
+                    {children}
+                  </AppLayout>
                 </InventoryProvider>
                 <Toaster />
               </CartProvider>
@@ -54,20 +74,4 @@ export default function RootLayout({
       </body>
     </html>
   );
-}
-
-// Wrapper component to use usePathname
-function ConditionalAuthGuardWrapper({ children }: { children: React.ReactNode }) {
-    const pathname = usePathname();
-    const publicRoutes = ['/login', '/signup', '/forgot-password'];
-
-    if (publicRoutes.includes(pathname)) {
-        return <>{children}</>;
-    }
-
-    return (
-        <AuthGuard>
-            {children}
-        </AuthGuard>
-    );
 }

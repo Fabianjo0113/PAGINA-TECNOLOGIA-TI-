@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -21,7 +20,7 @@ import { Input } from './ui/input';
 import { Search } from 'lucide-react';
 import { navConfig } from '@/lib/nav-config';
 import { useTheme } from 'next-themes';
-
+import { useAuth } from '@/hooks/use-auth';
 
 const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
 const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
@@ -92,9 +91,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuth();
   const [userRole, setUserRole] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   
   const [openMenus, setOpenMenus] = useState<string[]>([]);
   
@@ -110,20 +108,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (currentUser) {
-        setUser(currentUser);
-        setUserDisplayName(currentUser.displayName || currentUser.email || 'Usuario');
-        const profile = await getUserProfile(currentUser.uid);
-        setUserRole(profile?.cargo || 'Unknown');
-      } else {
-        setUser(null);
-        setUserRole(null);
-      }
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, []);
+    async function fetchUserData() {
+        if (user) {
+            setUserDisplayName(user.displayName || user.email || 'Usuario');
+            const profile = await getUserProfile(user.uid);
+            setUserRole(profile?.cargo || 'Unknown');
+        }
+    }
+    fetchUserData();
+  }, [user]);
 
   const getFilteredSubItems = (subItems: any[]) => {
       if (!searchTerm) return subItems;
@@ -160,8 +153,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   }, [user]);
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
-  
-  const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
 
   const getIsActive = (href: string, exact = false) => {
     if (exact) {
@@ -179,33 +170,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     );
   };
 
-  useEffect(() => {
-    if (!loading && !user && !publicRoutes.includes(pathname)) {
-      router.push('/login');
-    }
-  }, [loading, user, pathname, router, publicRoutes]);
-  
-  if (loading || userRole === null) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (publicRoutes.includes(pathname)) {
-    return <>{children}</>;
-  }
-
-  if (!user) {
-    return null; // Should be redirected by useEffect
-  }
-
   const handleLogout = async () => {
     await signOut(auth);
     toast({ title: "Sesión Cerrada", description: "Has cerrado sesión exitosamente." });
     router.push('/login');
   };
+  
+  if (!user) {
+      return null;
+  }
   
   return (
      <div className="relative flex min-h-svh w-full">
@@ -406,7 +379,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </div>
             </header>
-            <main className="flex-1 p-4 sm:p-6 md:p-8 bg-background overflow-y-auto">
+            <main className="flex-1 p-4 sm:p-6 md:p-8 bg-muted/40 overflow-y-auto">
                 {children}
             </main>
         </div>
