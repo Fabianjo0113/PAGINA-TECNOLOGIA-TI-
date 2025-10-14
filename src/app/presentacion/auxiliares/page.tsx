@@ -61,36 +61,46 @@ export default function AuxiliaresPresentationPage() {
 
     useEffect(() => {
         let isMounted = true;
+        const diagramId = 'flowchart-svg-presentation-aux';
+
         async function renderDiagram() {
-          if (diagramRef.current) {
-            try {
-              if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
-                  setLoadingDiagram(false);
-                  return;
-              }
-              const { svg } = await mermaid.render('flowchart-svg-presentation-aux', flowchartDefinition);
-              if (isMounted && diagramRef.current) {
-                diagramRef.current.innerHTML = svg;
-                diagramRef.current.setAttribute('data-mermaid-rendered', 'true');
-              }
-            } catch (error) {
-              console.error("Error rendering mermaid diagram:", error);
-            } finally {
-              if (isMounted) {
-                setLoadingDiagram(false);
-              }
+            if (diagramRef.current && isMounted) {
+                // Clear previous content to avoid conflicts
+                diagramRef.current.innerHTML = '';
+                setLoadingDiagram(true);
+                try {
+                    const { svg } = await mermaid.render(diagramId, flowchartDefinition);
+                    if (diagramRef.current && isMounted) {
+                        diagramRef.current.innerHTML = svg;
+                    }
+                } catch (error) {
+                    console.error("Error rendering mermaid diagram:", error);
+                    if(diagramRef.current) {
+                        diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
+                    }
+                } finally {
+                    if (isMounted) {
+                        setLoadingDiagram(false);
+                    }
+                }
             }
-          }
         }
-        renderDiagram();
+
+        // Delay rendering slightly to ensure DOM is ready
+        const timer = setTimeout(() => {
+            renderDiagram();
+        }, 100);
+
         return () => {
             isMounted = false;
+            clearTimeout(timer);
+            // Clean up the rendered SVG to prevent React's removeChild error on unmount
             if (diagramRef.current) {
                 diagramRef.current.innerHTML = '';
-                diagramRef.current.removeAttribute('data-mermaid-rendered');
             }
         };
     }, []);
+
 
     return (
         <div className="w-full space-y-6">
