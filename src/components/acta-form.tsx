@@ -54,7 +54,7 @@ const TaskTableComponent = ({
 
         return (
           <div key={task} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-2 border rounded-md hover:bg-muted/50">
-            <p className="flex-1 text-sm text-gray-900 mb-2 sm:mb-0">{task}</p>
+            <p className="flex-1 text-sm text-foreground mb-2 sm:mb-0">{task}</p>
             <div className="flex gap-4 sm:gap-6 shrink-0">
               <FormField
                 control={form.control}
