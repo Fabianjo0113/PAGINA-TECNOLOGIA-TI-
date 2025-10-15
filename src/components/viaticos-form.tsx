@@ -527,5 +527,3 @@ const handleCalculateTotals = useCallback(() => {
         </FormProvider>
     );
 }
-
-    
