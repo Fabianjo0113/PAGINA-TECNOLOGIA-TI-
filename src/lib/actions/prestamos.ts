@@ -1,0 +1,182 @@
+'use server';
+
+import { db } from '@/lib/firebase';
+import { PrestamoEquipoDataSchema, type PrestamoEquipoData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { ZodIssue } from 'zod';
+
+const toISOorNull = (date: any): string | null => {
+    if (date instanceof Timestamp) {
+        return date.toDate().toISOString();
+    }
+    if (date instanceof Date) {
+        return date.toISOString();
+    }
+    return null;
+};
+
+export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
+    const validation = PrestamoEquipoDataSchema.safeParse(data);
+    if (!validation.success) {
+      return { error: "Validation failed", issues: validation.error.issues };
+    }
+  
+    const counterRef = doc(db, 'counters', 'prestamosConsecutivo');
+    let consecutivoFormattedForToast = 'N/A';
+  
+    try {
+      const newPrestamoId = await runTransaction(db, async (transaction) => {
+        const counterSnap = await transaction.get(counterRef);
+        let nextValue = 1;
+        if (counterSnap.exists()) {
+          nextValue = (counterSnap.data().currentValue || 0) + 1;
+        }
+  
+        const consecutivo = `PREST-${String(nextValue).padStart(5, '0')}`;
+        consecutivoFormattedForToast = consecutivo;
+        
+        const payload = {
+          ...validation.data,
+          consecutivo: consecutivo,
+          fechaSolicitud: Timestamp.now(),
+          fechaPrestamo: validation.data.fechaPrestamo ? Timestamp.fromDate(new Date(validation.data.fechaPrestamo)) : null,
+          fechaDevolucion: validation.data.fechaDevolucion ? Timestamp.fromDate(new Date(validation.data.fechaDevolucion)) : null,
+          fechaInicio: validation.data.fechaInicio ? Timestamp.fromDate(new Date(validation.data.fechaInicio)) : null,
+          fechaFin: validation.data.fechaFin ? Timestamp.fromDate(new Date(validation.data.fechaFin)) : null,
+        };
+  
+        const newPrestamoRef = doc(collection(db, 'prestamosEquipos'));
+        transaction.set(newPrestamoRef, payload);
+  
+        if (counterSnap.exists()) {
+          transaction.update(counterRef, { currentValue: nextValue });
+        } else {
+          transaction.set(counterRef, { currentValue: nextValue });
+        }
+  
+        return newPrestamoRef.id;
+      });
+  
+      revalidatePath('/prestamos/historial');
+      revalidatePath(`/prestamos/${newPrestamoId}`);
+      revalidatePath('/prestamos/entregas');
+      return { id: newPrestamoId, consecutivoPlaceholder: consecutivoFormattedForToast };
+  
+    } catch (error: any) {
+      console.error("Error saving prestamo:", error);
+      return { error: `Failed to save prestamo. Details: ${error.message}` };
+    }
+}
+
+
+export async function getPrestamosEquipos(): Promise<(PrestamoEquipoData & { id: string })[]> {
+    try {
+        const prestamosCollection = collection(db, 'prestamosEquipos');
+        const q = query(prestamosCollection, orderBy('fechaSolicitud', 'desc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fechaSolicitud: toISOorNull(data.fechaSolicitud),
+                fechaPrestamo: toISOorNull(data.fechaPrestamo),
+                fechaInicio: toISOorNull(data.fechaInicio),
+                fechaFin: toISOorNull(data.fechaFin),
+                fechaAprobacion: toISOorNull(data.fechaAprobacion),
+                fechaDevolucion: toISOorNull(data.fechaDevolucion),
+            } as unknown as PrestamoEquipoData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching prestamos: ", error);
+        return [];
+    }
+}
+
+export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { id: string })[]> {
+  try {
+      const prestamosCollection = collection(db, 'prestamosEquipos');
+      const q = query(prestamosCollection, where('status', 'in', ['Pendiente', 'Aprobado', 'Entregado']));
+      const querySnapshot = await getDocs(q);
+      
+      const prestamos = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          return {
+              id: doc.id,
+              ...data,
+              fechaSolicitud: toISOorNull(data.fechaSolicitud),
+              fechaPrestamo: toISOorNull(data.fechaPrestamo),
+              fechaInicio: toISOorNull(data.fechaInicio),
+              fechaFin: toISOorNull(data.fechaFin),
+              fechaAprobacion: toISOorNull(data.fechaAprobacion),
+              fechaDevolucion: toISOorNull(data.fechaDevolucion),
+          } as unknown as PrestamoEquipoData & { id: string };
+      });
+      
+      return prestamos.sort((a, b) => new Date(b.fechaSolicitud!).getTime() - new Date(a.fechaSolicitud!).getTime());
+
+  } catch (error) {
+    console.error("Error fetching active loans: ", error);
+    return [];
+  }
+}
+
+export async function getPrestamoEquipo(id: string): Promise<(PrestamoEquipoData & { id: string }) | null> {
+    try {
+        const docRef = doc(db, 'prestamosEquipos', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                fechaSolicitud: toISOorNull(data.fechaSolicitud),
+                fechaPrestamo: toISOorNull(data.fechaPrestamo),
+                fechaInicio: toISOorNull(data.fechaInicio),
+                fechaFin: toISOorNull(data.fechaFin),
+                fechaAprobacion: toISOorNull(data.fechaAprobacion),
+                fechaDevolucion: toISOorNull(data.fechaDevolucion),
+                fechaCreacion: toISOorNull(data.fechaCreacion),
+            } as unknown as PrestamoEquipoData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching prestamo:", error);
+        return null;
+    }
+}
+
+export async function updatePrestamoStatus(
+  id: string,
+  status: NonNullable<PrestamoEquipoData['status']>,
+  details?: Partial<PrestamoEquipoData>
+): Promise<{ success: boolean; error?: string }> {
+  const docRef = doc(db, 'prestamosEquipos', id);
+  try {
+    const updatePayload: any = { status };
+
+    if (details) {
+      for (const [key, value] of Object.entries(details)) {
+        if (value !== undefined) {
+          if (['fechaAprobacion', 'fechaDevolucion'].includes(key) && value instanceof Date) {
+            updatePayload[key] = Timestamp.fromDate(value);
+          } else {
+            updatePayload[key] = value;
+          }
+        }
+      }
+    }
+    
+    await updateDoc(docRef, updatePayload);
+
+    revalidatePath('/prestamos/historial');
+    revalidatePath(`/prestamos/${id}`);
+    revalidatePath('/prestamos/entregas');
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating prestamo status:", error);
+    return { error: `Failed to update status. Details: ${error.message}` };
+  }
+}

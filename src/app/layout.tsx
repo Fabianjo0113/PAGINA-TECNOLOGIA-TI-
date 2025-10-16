@@ -4,7 +4,6 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import AppShell from '@/components/app-shell';
 import { ThemeProvider } from '@/components/theme-provider';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { AuthGuard } from '@/components/auth-guard';
 import { usePathname } from 'next/navigation';
 import { InventoryProvider } from '@/contexts/inventory-context';
@@ -12,6 +11,7 @@ import { CartProvider } from '@/context/cart-context';
 import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import React, { useMemo } from 'react';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 function AppLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
