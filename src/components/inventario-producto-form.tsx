@@ -10,10 +10,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Save } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface InventarioProductoFormProps {
     onSubmit: (data: InventarioProductoData) => Promise<void>;
     isLoading?: boolean;
+    className?: string;
 }
 
 const categories = [
@@ -25,7 +27,7 @@ const categories = [
     "Otro"
 ];
 
-export function InventarioProductoForm({ onSubmit, isLoading = false }: InventarioProductoFormProps) {
+export function InventarioProductoForm({ onSubmit, isLoading = false, className }: InventarioProductoFormProps) {
     const form = useForm<InventarioProductoData>({
         resolver: zodResolver(InventarioProductoSchema),
         defaultValues: {
@@ -39,7 +41,7 @@ export function InventarioProductoForm({ onSubmit, isLoading = false }: Inventar
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className={cn("space-y-4", className)}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
@@ -114,5 +116,3 @@ export function InventarioProductoForm({ onSubmit, isLoading = false }: Inventar
         </Form>
     );
 }
-
-    

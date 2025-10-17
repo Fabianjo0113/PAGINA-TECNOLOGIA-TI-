@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -6,18 +7,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign } from "lucide-react";
+import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign, X } from "lucide-react";
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import type { InventarioProductoData } from "@/lib/schema";
 import { saveInventarioProducto } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface StockInData {
     quantity: number;
@@ -32,6 +34,7 @@ function StockInComponent() {
     const [stockInData, setStockInData] = useState<{ [key: string]: StockInData }>({});
     const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
+    const [isNewPurchaseModalOpen, setIsNewPurchaseModalOpen] = useState(false);
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
 
@@ -56,19 +59,9 @@ function StockInComponent() {
         const precioCompra = Number(data.precioCompra) || 0;
         const numeroFactura = data.numeroFactura || '';
 
-
-        if (quantity <= 0) {
-            toast({ variant: "destructive", title: "Cantidad Inválida" });
-            return;
-        }
-        if (!supplier.trim()) {
-            toast({ variant: "destructive", title: "Proveedor Requerido" });
-            return;
-        }
-        if (!date) {
-            toast({ variant: "destructive", title: "Fecha Requerida" });
-            return;
-        }
+        if (quantity <= 0) { toast({ variant: "destructive", title: "Cantidad Inválida" }); return; }
+        if (!supplier.trim()) { toast({ variant: "destructive", title: "Proveedor Requerido" }); return; }
+        if (!date) { toast({ variant: "destructive", title: "Fecha Requerida" }); return; }
 
         addStockMovement({
             productId: product.id,
@@ -80,15 +73,14 @@ function StockInComponent() {
             numeroFactura,
         });
         
-        toast({
-            title: "Compra Registrada",
-            description: `${quantity} unidad(es) de "${product.nombre}" añadida(s) al inventario.`,
-        });
+        toast({ title: "Compra Registrada", description: `${quantity} unidad(es) de "${product.nombre}" añadida(s) al inventario.` });
 
-        setStockInData(prev => ({
-            ...prev,
-            [productId]: { quantity: 0, supplier: '', date: undefined, precioCompra: 0, numeroFactura: '' },
-        }));
+        setStockInData(prev => {
+            const { [productId]: _, ...rest } = prev;
+            return rest;
+        });
+        // Do not close the main purchase modal
+        // setIsNewPurchaseModalOpen(false); 
     };
 
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
@@ -107,15 +99,10 @@ function StockInComponent() {
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in')
-            .map(m => {
-                const product = productsWithQuantity.find(p => p.id === m.productId);
-                return {
-                    ...m,
-                    productName: product?.nombre || 'Producto no encontrado'
-                }
-            })
-            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    , [movements, productsWithQuantity]);
+            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
+        [movements, productsWithQuantity]
+    );
     
     const filteredProducts = useMemo(() => {
         if (!productsWithQuantity) return [];
@@ -125,19 +112,32 @@ function StockInComponent() {
         );
     }, [productsWithQuantity, searchTerm]);
 
-
     return (
         <div className="space-y-8">
-            <Card>
-                <CardHeader>
-                    <div className="flex justify-between items-center">
-                        <div>
-                            <CardTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary"/>Registrar Compra</CardTitle>
-                            <CardDescription>Añade nuevas unidades de productos comprados al inventario.</CardDescription>
+             <Dialog open={isNewPurchaseModalOpen} onOpenChange={setIsNewPurchaseModalOpen}>
+                <DialogTrigger asChild>
+                     <Button size="lg"><PlusCircle className="mr-2 h-5 w-5"/> Registrar Nueva Compra</Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary"/>Registrar Compra de Repuestos</DialogTitle>
+                        <DialogDescription>Añade nuevas unidades de productos comprados al inventario.</DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="flex justify-between items-center gap-2 pt-2">
+                        <div className="relative flex-grow">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                type="text"
+                                placeholder="Buscar por código o nombre de producto..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-8"
+                            />
                         </div>
                         <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
                             <DialogTrigger asChild>
-                                <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4"/>Añadir Producto</Button>
+                                <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4"/>Añadir Producto Nuevo</Button>
                             </DialogTrigger>
                              <DialogContent className="max-w-2xl">
                                 <DialogHeader>
@@ -146,80 +146,49 @@ function StockInComponent() {
                                     Crea un nuevo producto que no existe en el inventario.
                                 </DialogDescription>
                                 </DialogHeader>
-                                <div className="max-h-[70vh] overflow-y-auto p-1">
-                                    <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} />
-                                </div>
+                                <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
                             </DialogContent>
                         </Dialog>
                     </div>
-                     <div className="relative pt-2">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            type="text"
-                            placeholder="Buscar por código o nombre de producto..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-8 w-full"
-                        />
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[15%]">Producto</TableHead>
-                                <TableHead className="w-[100px]">Cantidad</TableHead>
-                                <TableHead>Proveedor</TableHead>
-                                <TableHead className="w-[120px]">Precio Compra</TableHead>
-                                <TableHead>Nº Factura</TableHead>
-                                <TableHead className="w-[180px]">Fecha</TableHead>
-                                <TableHead className="w-[120px]"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filteredProducts.map(product => (
-                                <TableRow key={product.id}>
-                                    <TableCell className="font-medium">{product.nombre}<br/><span className="text-xs text-muted-foreground">{product.codigo}</span></TableCell>
-                                    <TableCell>
-                                        <Input type="number" min="0" value={stockInData[product.id]?.quantity || ""} onChange={(e) => handleDataChange(product.id, 'quantity', e.target.value)} placeholder="0"/>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Input type="text" value={stockInData[product.id]?.supplier || ""} onChange={(e) => handleDataChange(product.id, 'supplier', e.target.value)} placeholder="Proveedor"/>
-                                    </TableCell>
-                                    <TableCell>
-                                        <div className="relative">
-                                            <DollarSign className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                            <Input type="number" value={stockInData[product.id]?.precioCompra || ""} onChange={(e) => handleDataChange(product.id, 'precioCompra', e.target.value)} placeholder="0" className="pl-8"/>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Input type="text" value={stockInData[product.id]?.numeroFactura || ""} onChange={(e) => handleDataChange(product.id, 'numeroFactura', e.target.value)} placeholder="Factura Nº"/>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !stockInData[product.id]?.date && "text-muted-foreground")}>
-                                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                                    {stockInData[product.id]?.date ? (format(stockInData[product.id]!.date!, "PPP", { locale: es })) : (<span>Elige una fecha</span>)}
-                                                </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={stockInData[product.id]?.date} onSelect={(d) => handleDataChange(product.id, 'date', d)} initialFocus/></PopoverContent>
-                                        </Popover>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Button size="sm" onClick={() => handleAddStock(product.id)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir</Button>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                             {filteredProducts.length === 0 && (
+
+                    <ScrollArea className="flex-grow">
+                        <Table>
+                            <TableHeader className="sticky top-0 bg-background z-10">
                                 <TableRow>
-                                    <TableCell colSpan={7} className="h-24 text-center">No se encontraron productos.</TableCell>
+                                    <TableHead className="w-[15%]">Producto</TableHead>
+                                    <TableHead className="w-[100px]">Cantidad</TableHead>
+                                    <TableHead>Proveedor</TableHead>
+                                    <TableHead className="w-[120px]">Precio Compra</TableHead>
+                                    <TableHead>Nº Factura</TableHead>
+                                    <TableHead className="w-[180px]">Fecha</TableHead>
+                                    <TableHead className="w-[120px] sticky right-0 bg-background">Acción</TableHead>
                                 </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredProducts.map(product => (
+                                    <TableRow key={product.id}>
+                                        <TableCell className="font-medium">{product.nombre}<br/><span className="text-xs text-muted-foreground">{product.codigo}</span></TableCell>
+                                        <TableCell><Input type="number" min="0" value={stockInData[product.id]?.quantity || ""} onChange={(e) => handleDataChange(product.id, 'quantity', e.target.value)} placeholder="0"/></TableCell>
+                                        <TableCell><Input type="text" value={stockInData[product.id]?.supplier || ""} onChange={(e) => handleDataChange(product.id, 'supplier', e.target.value)} placeholder="Proveedor"/></TableCell>
+                                        <TableCell><div className="relative"><DollarSign className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input type="number" value={stockInData[product.id]?.precioCompra || ""} onChange={(e) => handleDataChange(product.id, 'precioCompra', e.target.value)} placeholder="0" className="pl-8"/></div></TableCell>
+                                        <TableCell><Input type="text" value={stockInData[product.id]?.numeroFactura || ""} onChange={(e) => handleDataChange(product.id, 'numeroFactura', e.target.value)} placeholder="Factura Nº"/></TableCell>
+                                        <TableCell>
+                                            <Popover><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !stockInData[product.id]?.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{stockInData[product.id]?.date ? (format(stockInData[product.id]!.date!, "PPP", { locale: es })) : (<span>Elige fecha</span>)}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={stockInData[product.id]?.date} onSelect={(d) => handleDataChange(product.id, 'date', d)} initialFocus/></PopoverContent></Popover>
+                                        </TableCell>
+                                        <TableCell className="sticky right-0 bg-background"><Button size="sm" onClick={() => handleAddStock(product.id)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir</Button></TableCell>
+                                    </TableRow>
+                                ))}
+                                {filteredProducts.length === 0 && ( <TableRow><TableCell colSpan={7} className="h-24 text-center">No se encontraron productos.</TableCell></TableRow> )}
+                            </TableBody>
+                        </Table>
+                    </ScrollArea>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="outline"><X className="mr-2 h-4 w-4" />Cerrar</Button>
+                      </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <Card>
                  <CardHeader>
@@ -247,16 +216,10 @@ function StockInComponent() {
                                     <TableCell>{mov.supplier}</TableCell>
                                     <TableCell>{mov.numeroFactura}</TableCell>
                                     <TableCell className="text-right">{formatCurrency(mov.precioCompra || 0)}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Badge variant="secondary" className="text-emerald-600 bg-emerald-100">+{mov.quantity}</Badge>
-                                    </TableCell>
+                                    <TableCell className="text-right"><Badge variant="secondary" className="text-emerald-600 bg-emerald-100">+{mov.quantity}</Badge></TableCell>
                                 </TableRow>
                                 ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={6} className="h-24 text-center">No hay compras registradas.</TableCell>
-                                </TableRow>
-                            )}
+                            ) : ( <TableRow><TableCell colSpan={6} className="h-24 text-center">No hay compras registradas.</TableCell></TableRow> )}
                         </TableBody>
                     </Table>
                 </CardContent>
