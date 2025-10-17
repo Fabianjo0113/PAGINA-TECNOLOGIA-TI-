@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -99,10 +100,11 @@ export default function ProductosPage() {
                                             <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
                                                 <FormControl><SelectTrigger className="bg-[#333] border-none"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                                 <SelectContent>
-                                                    <SelectItem value="Oficina">Oficina</SelectItem>
-                                                    <SelectItem value="Limpieza">Limpieza</SelectItem>
-                                                    <SelectItem value="Alimentos">Alimentos</SelectItem>
-                                                    <SelectItem value="Tecnologia">Tecnología</SelectItem>
+                                                    <SelectItem value="Componentes Internos">Componentes Internos (RAM, HDD, etc.)</SelectItem>
+                                                    <SelectItem value="Perifericos">Periféricos (Teclado, Mouse, etc.)</SelectItem>
+                                                    <SelectItem value="Dispositivos de Red">Dispositivos de Red (Router, Switch, etc.)</SelectItem>
+                                                    <SelectItem value="Partes de Carcasa">Partes de Carcasa y Estructura</SelectItem>
+                                                    <SelectItem value="Cables y Adaptadores">Cables y Adaptadores</SelectItem>
                                                     <SelectItem value="otra">Otra...</SelectItem>
                                                 </SelectContent>
                                             </Select>
@@ -129,7 +131,7 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Unidad de Medida</FormLabel>
-                                            <FormControl><Input placeholder="Ej. Caja, Litro, Unidad" {...field} className="bg-[#333] border-none" /></FormControl>
+                                            <FormControl><Input placeholder="Ej: Caja, Litro, Unidad" {...field} className="bg-[#333] border-none" /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
