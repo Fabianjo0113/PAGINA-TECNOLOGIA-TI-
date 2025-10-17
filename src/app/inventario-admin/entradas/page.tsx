@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -7,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus } from "lucide-react";
+import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign } from "lucide-react";
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -18,11 +17,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import type { InventarioProductoData } from "@/lib/schema";
 import { saveInventarioProducto } from "@/lib/actions";
+import { formatCurrency } from "@/lib/utils";
 
 interface StockInData {
     quantity: number;
     supplier: string;
     date: Date | undefined;
+    precioCompra: number;
+    numeroFactura: string;
 }
 
 function StockInComponent() {
@@ -51,6 +53,9 @@ function StockInComponent() {
         const quantity = Number(data.quantity) || 0;
         const supplier = data.supplier || '';
         const date = data.date;
+        const precioCompra = Number(data.precioCompra) || 0;
+        const numeroFactura = data.numeroFactura || '';
+
 
         if (quantity <= 0) {
             toast({ variant: "destructive", title: "Cantidad Inválida" });
@@ -71,16 +76,18 @@ function StockInComponent() {
             quantity,
             supplier,
             date: date.toISOString(),
+            precioCompra,
+            numeroFactura,
         });
         
         toast({
-            title: "Stock Añadido",
-            description: `${quantity} unidad(es) de "${product.nombre}" añadida(s).`,
+            title: "Compra Registrada",
+            description: `${quantity} unidad(es) de "${product.nombre}" añadida(s) al inventario.`,
         });
 
         setStockInData(prev => ({
             ...prev,
-            [productId]: { quantity: 0, supplier: '', date: undefined },
+            [productId]: { quantity: 0, supplier: '', date: undefined, precioCompra: 0, numeroFactura: '' },
         }));
     };
 
@@ -125,8 +132,8 @@ function StockInComponent() {
                 <CardHeader>
                     <div className="flex justify-between items-center">
                         <div>
-                            <CardTitle>Registrar Entrada de Stock</CardTitle>
-                            <CardDescription>Añade nuevas unidades a tus productos.</CardDescription>
+                            <CardTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary"/>Registrar Compra</CardTitle>
+                            <CardDescription>Añade nuevas unidades de productos comprados al inventario.</CardDescription>
                         </div>
                         <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
                             <DialogTrigger asChild>
@@ -160,80 +167,53 @@ function StockInComponent() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-[15%]">Código</TableHead>
-                                <TableHead className="w-[20%]">Producto</TableHead>
-                                <TableHead>Categoría</TableHead>
-                                <TableHead className="w-[150px]">Cantidad</TableHead>
+                                <TableHead className="w-[15%]">Producto</TableHead>
+                                <TableHead className="w-[100px]">Cantidad</TableHead>
                                 <TableHead>Proveedor</TableHead>
-                                <TableHead>Fecha</TableHead>
+                                <TableHead className="w-[120px]">Precio Compra</TableHead>
+                                <TableHead>Nº Factura</TableHead>
+                                <TableHead className="w-[180px]">Fecha</TableHead>
                                 <TableHead className="w-[120px]"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {filteredProducts.map(product => (
                                 <TableRow key={product.id}>
-                                    <TableCell className="font-mono text-sm">{product.codigo}</TableCell>
-                                    <TableCell className="font-medium">{product.nombre}</TableCell>
+                                    <TableCell className="font-medium">{product.nombre}<br/><span className="text-xs text-muted-foreground">{product.codigo}</span></TableCell>
                                     <TableCell>
-                                        <Badge variant={product.categoria === 'oficina' ? 'default' : 'secondary'}>
-                                        {product.categoria}
-                                        </Badge>
+                                        <Input type="number" min="0" value={stockInData[product.id]?.quantity || ""} onChange={(e) => handleDataChange(product.id, 'quantity', e.target.value)} placeholder="0"/>
                                     </TableCell>
                                     <TableCell>
-                                        <Input
-                                            type="number"
-                                            min="0"
-                                            value={stockInData[product.id]?.quantity || ""}
-                                            onChange={(e) => handleDataChange(product.id, 'quantity', e.target.value)}
-                                            placeholder="0"
-                                        />
+                                        <Input type="text" value={stockInData[product.id]?.supplier || ""} onChange={(e) => handleDataChange(product.id, 'supplier', e.target.value)} placeholder="Proveedor"/>
                                     </TableCell>
                                     <TableCell>
-                                        <Input
-                                            type="text"
-                                            value={stockInData[product.id]?.supplier || ""}
-                                            onChange={(e) => handleDataChange(product.id, 'supplier', e.target.value)}
-                                            placeholder="Nombre del proveedor"
-                                        />
+                                        <div className="relative">
+                                            <DollarSign className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                            <Input type="number" value={stockInData[product.id]?.precioCompra || ""} onChange={(e) => handleDataChange(product.id, 'precioCompra', e.target.value)} placeholder="0" className="pl-8"/>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Input type="text" value={stockInData[product.id]?.numeroFactura || ""} onChange={(e) => handleDataChange(product.id, 'numeroFactura', e.target.value)} placeholder="Factura Nº"/>
                                     </TableCell>
                                     <TableCell>
                                         <Popover>
                                             <PopoverTrigger asChild>
-                                                <Button
-                                                    variant={"outline"}
-                                                    className={cn("w-full justify-start text-left font-normal", !stockInData[product.id]?.date && "text-muted-foreground")}
-                                                >
+                                                <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !stockInData[product.id]?.date && "text-muted-foreground")}>
                                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                                    {stockInData[product.id]?.date ? (
-                                                        format(stockInData[product.id]!.date!, "PPP")
-                                                    ) : (
-                                                        <span>Elige una fecha</span>
-                                                    )}
+                                                    {stockInData[product.id]?.date ? (format(stockInData[product.id]!.date!, "PPP", { locale: es })) : (<span>Elige una fecha</span>)}
                                                 </Button>
                                             </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-0">
-                                                <Calendar
-                                                    mode="single"
-                                                    selected={stockInData[product.id]?.date}
-                                                    onSelect={(d) => handleDataChange(product.id, 'date', d)}
-                                                    initialFocus
-                                                />
-                                            </PopoverContent>
+                                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={stockInData[product.id]?.date} onSelect={(d) => handleDataChange(product.id, 'date', d)} initialFocus/></PopoverContent>
                                         </Popover>
                                     </TableCell>
                                     <TableCell>
-                                        <Button size="sm" onClick={() => handleAddStock(product.id)}>
-                                            <PlusCircle className="mr-2 h-4 w-4" />
-                                            Añadir
-                                        </Button>
+                                        <Button size="sm" onClick={() => handleAddStock(product.id)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir</Button>
                                     </TableCell>
                                 </TableRow>
                             ))}
                              {filteredProducts.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="h-24 text-center">
-                                        No se encontraron productos.
-                                    </TableCell>
+                                    <TableCell colSpan={7} className="h-24 text-center">No se encontraron productos.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -243,7 +223,7 @@ function StockInComponent() {
 
             <Card>
                  <CardHeader>
-                    <CardTitle>Historial de Entradas</CardTitle>
+                    <CardTitle>Historial de Compras</CardTitle>
                     <CardDescription>Lista de todos los movimientos de entrada de stock.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -253,6 +233,8 @@ function StockInComponent() {
                                 <TableHead>Fecha</TableHead>
                                 <TableHead>Producto</TableHead>
                                 <TableHead>Proveedor</TableHead>
+                                <TableHead>Factura Nº</TableHead>
+                                <TableHead className="text-right">Precio Unit.</TableHead>
                                 <TableHead className="text-right">Cantidad</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -263,16 +245,16 @@ function StockInComponent() {
                                     <TableCell>{format(new Date(mov.date), "dd/MM/yyyy")}</TableCell>
                                     <TableCell className="font-medium">{mov.productName}</TableCell>
                                     <TableCell>{mov.supplier}</TableCell>
+                                    <TableCell>{mov.numeroFactura}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(mov.precioCompra || 0)}</TableCell>
                                     <TableCell className="text-right">
-                                        <Badge variant="secondary" className="text-emerald-500">+{mov.quantity}</Badge>
+                                        <Badge variant="secondary" className="text-emerald-600 bg-emerald-100">+{mov.quantity}</Badge>
                                     </TableCell>
                                 </TableRow>
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="h-24 text-center">
-                                        No hay movimientos de entrada registrados.
-                                    </TableCell>
+                                    <TableCell colSpan={6} className="h-24 text-center">No hay compras registradas.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -288,5 +270,3 @@ export default function StockInPage() {
         <StockInComponent />
     )
 }
-
-    

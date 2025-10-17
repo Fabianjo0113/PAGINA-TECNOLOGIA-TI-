@@ -45,6 +45,8 @@ export const StockMovementSchema = z.object({
   supplier: z.string().optional(),
   destination: DestinationEnum.optional(),
   area: SantaMartaAreaEnum.optional(),
+  precioCompra: z.number().optional(),
+  numeroFactura: z.string().optional(),
 });
 
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
@@ -633,6 +635,7 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
     
 
     
+
 
 
 

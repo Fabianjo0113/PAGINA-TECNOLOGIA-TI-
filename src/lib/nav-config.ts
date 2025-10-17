@@ -1,4 +1,3 @@
-
 import {
     Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot
 } from 'lucide-react';
@@ -72,7 +71,7 @@ export const navConfig = [
                 icon: LandPlot,
                 subItems: [
                     { href: '/inventario-admin/productos', label: 'Productos', icon: Package },
-                    { href: '/inventario-admin/entradas', label: 'Entrada', icon: ArrowRight },
+                    { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart },
                     { href: '/inventario-admin/salidas', label: 'Salida', icon: ArrowLeft },
                     { href: '/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
                     { href: '/inventario-admin/informes', label: 'Informes', icon: FileBarChart },
