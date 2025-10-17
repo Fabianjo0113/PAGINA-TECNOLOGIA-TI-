@@ -1,3 +1,4 @@
+'use server';
 
 // This file serves as a central barrel file for all server actions.
 
@@ -15,7 +16,6 @@ export * from './telepresencia';
 export * from './surveys';
 export * from './maintenance-schedule';
 export * from './informes-tecnicos';
-export * from './viaticos';
-export * from './admin-inventory';
+export *from './viaticos';
 export * from './planta-personal';
 export * from './notifications';

@@ -2,17 +2,17 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import { getInventarioEquipos, saveInventarioProducto } from '@/lib/actions';
-import type { InventarioProductoData, StockMovementData } from '@/lib/schema';
+import { getProducts, saveProduct } from '@/lib/actions';
+import type { ProductData, StockMovementData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 
-interface ProductWithQuantity extends InventarioProductoData {
+interface ProductWithQuantity extends ProductData {
     id: string;
     quantity: number;
 }
 
 interface InventoryContextType {
-  products: (InventarioProductoData & { id: string })[];
+  products: ProductWithQuantity[];
   productsWithQuantity: ProductWithQuantity[];
   movements: StockMovementData[];
   loading: boolean;
@@ -23,7 +23,7 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
+  const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
   const [movements, setMovements] = useState<StockMovementData[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -31,7 +31,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const fetchedProducts = await getInventarioEquipos();
+      const fetchedProducts = await getProducts();
       setProducts(fetchedProducts);
     } catch (error) {
       console.error("Failed to fetch inventory products:", error);
@@ -42,20 +42,28 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     fetchProducts();
-    const storedMovements = localStorage.getItem('stockMovements');
-    if (storedMovements) {
+    try {
+      const storedMovements = localStorage.getItem('stockMovements');
+      if (storedMovements) {
         setMovements(JSON.parse(storedMovements));
+      }
+    } catch (e) {
+      console.error("Could not parse stock movements from local storage", e);
     }
   }, [fetchProducts]);
 
   useEffect(() => {
-    localStorage.setItem('stockMovements', JSON.stringify(movements));
+    try {
+      localStorage.setItem('stockMovements', JSON.stringify(movements));
+    } catch (e) {
+        console.error("Could not save stock movements to local storage", e);
+    }
   }, [movements]);
   
   const addStockMovement = (movement: Omit<StockMovementData, 'id'>) => {
     const newMovement: StockMovementData = {
         ...movement,
-        id: new Date().toISOString(),
+        id: new Date().toISOString() + Math.random(),
     };
     setMovements(prev => [...prev, newMovement]);
   };
@@ -63,12 +71,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const productsWithQuantity = useMemo((): ProductWithQuantity[] => {
     const stockMap = new Map<string, number>();
 
-    // Initialize with base stock
     products.forEach(p => {
         stockMap.set(p.id, p.stock || 0);
     });
-
-    // Adjust with movements from local storage
+    
     movements.forEach(m => {
         const currentStock = stockMap.get(m.productId) || 0;
         if (m.type === 'in') {
@@ -80,12 +86,13 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
     return products.map(p => ({
         ...p,
-        quantity: stockMap.get(p.id) || p.stock || 0
+        quantity: stockMap.get(p.id) ?? p.stock ?? 0
     }));
   }, [products, movements]);
 
+
   const value = {
-    products,
+    products: productsWithQuantity, // Keep original `products` as `productsWithQuantity`
     productsWithQuantity,
     movements,
     loading,

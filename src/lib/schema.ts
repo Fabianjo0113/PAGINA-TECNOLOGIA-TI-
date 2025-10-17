@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -18,17 +17,6 @@ export const PlantaPersonalSchema = z.object({
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type PlantaPersonalData = z.infer<typeof PlantaPersonalSchema>;
-
-// Schema para Productos de Inventario Administrativo
-export const InventarioProductoSchema = z.object({
-  id: z.string().optional(),
-  nombre: z.string().min(1, 'El nombre es requerido.'),
-  categoria: z.string().min(1, 'La categoría es requerida.'),
-  codigo: z.string().optional(),
-  stock: z.coerce.number().min(0, 'El stock no puede ser negativo.'),
-  createdAt: z.union([z.date(), z.string()]).optional(),
-});
-export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
 
 export const DestinationEnum = z.enum(["pivijay", "cienaga", "el banco", "plato", "tenerife", "santa marta"]);
 export type Destination = z.infer<typeof DestinationEnum>;
@@ -333,6 +321,7 @@ export const ProductSchema = z.object({
   category: z.string().optional().default(''),
   condition: z.enum(['Nuevo', 'Reacondicionado']).default('Nuevo'),
   imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." })).optional().default([]),
+  codigo: z.string().optional(),
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type ProductData = z.infer<typeof ProductSchema>;
@@ -636,17 +625,138 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
 
     
 
+```
+  </change>
+  <change>
+    <file>src/lib/nav-config.ts</file>
+    <content><![CDATA[import {
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot
+} from 'lucide-react';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+export const navConfig = [
+    {
+        href: '/',
+        label: 'Inicio',
+        icon: Home,
+    },
+    {
+        label: 'Gestión y Soporte',
+        icon: Wrench,
+        subItems: [
+            {
+                label: 'Actas',
+                icon: FileText,
+                subItems: [
+                    { href: '/actas', label: 'Mantenimientos', icon: List },
+                    { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen },
+                    { href: '/actas-entrega-retiro/historial', label: 'Historial Entregas', icon: List },
+                    { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus },
+                    { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List },
+                ]
+            },
+            {
+                label: 'Remisiones',
+                icon: Truck,
+                subItems: [
+                    { href: '/remisiones', label: 'Crear Remisión', icon: FilePlus },
+                    { href: '/remisiones/historial', label: 'Consultar Historial', icon: List },
+                    { href: '/remisiones/gestion', label: 'Gestión de Remisiones', icon: Wrench },
+                ]
+            },
+            {
+                label: 'Viáticos',
+                icon: Plane,
+                subItems: [
+                    { href: '/financiera', label: 'Nuevo Viático', icon: FilePlus },
+                    { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
+                    { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
+                    { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck },
+                ]
+            },
+            {
+                label: 'Préstamo de Equipos',
+                icon: Package,
+                subItems: [
+                    { href: '/solicitud-prestamo', label: 'Nueva Solicitud', icon: FilePlus },
+                    { href: '/prestamos/calendario', label: 'Calendario de Préstamos', icon: Calendar },
+                    { href: '/prestamos/historial', label: 'Historial de Préstamos', icon: List },
+                    { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
+                ]
+            },
+        ]
+    },
+    {
+        label: 'Activos y Adquisiciones',
+        icon: Archive,
+        subItems: [
+            {
+                label: 'Inventario TI',
+                icon: Briefcase,
+                subItems: [
+                    { href: '/inventario', label: 'Inventario General', icon: List },
+                    { href: '/mantenimiento/cronograma', label: 'Programación Mant.', icon: Calendar },
+                ]
+            },
+            {
+                label: 'e-lab Tienda',
+                icon: ShoppingCart,
+                subItems: [
+                    { href: '/elab', label: 'Tienda Virtual', icon: Store },
+                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
+                    { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List },
+                    { href: '/admin/elab/reports', label: 'Informes de Ventas', icon: BarChart },
+                    { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart },
+                    { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
+                    { href: '/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
+                    { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
+                ]
+            },
+        ]
+    },
+     {
+        label: 'Capacitación y Conocimiento',
+        icon: BookOpen,
+        subItems: [
+            { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen },
+            { href: '/tutoriales', label: 'Tutoriales', icon: Video },
+            { href: '/knowledge-base', label: 'Soporte con IA', icon: Bot },
+            { href: '/documentacion', label: 'Documentación Técnica', icon: FileText },
+            { href: '/presentacion', label: 'Presentaciones', icon: Presentation },
+        ]
+    },
+    {
+        label: 'Administración',
+        icon: Settings,
+        subItems: [
+            { href: '/dashboard', label: 'Dashboard y Reportes', icon: LayoutDashboard },
+            {
+                label: 'Encuestas',
+                icon: ClipboardCheck,
+                subItems: [
+                    { href: '/satisfaccion', label: 'Encuesta', icon: FilePlus },
+                    { href: '/admin/reportes/encuestas-satisfaccion', label: 'Resultados', icon: BarChart },
+                    { href: '/satisfaccion/administracion', label: 'Admin. Encuestas', icon: Settings },
+                ]
+            },
+            {
+                label: 'Gestión de Personal',
+                icon: Users,
+                subItems: [
+                    { href: '/admin/users', label: 'Usuarios del Portal', icon: Users },
+                    { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase },
+                    { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: UserIcon },
+                ]
+            },
+            {
+                label: 'Utilidades',
+                icon: Wand2,
+                subItems: [
+                    { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
+                    { href: '/directorio-interno', label: 'Directorio Interno', icon: Phone },
+                    { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
+                    { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
+                ]
+            },
+        ]
+    }
+];
