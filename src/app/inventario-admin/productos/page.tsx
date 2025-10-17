@@ -97,7 +97,7 @@ export default function ProductosPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Categoría</FormLabel>
-                                            <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
+                                            <Select onValueChange={handleCategoryChange}>
                                                 <FormControl><SelectTrigger className="bg-[#333] border-none"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                                 <SelectContent>
                                                     <SelectItem value="Componentes Internos">Componentes Internos (RAM, HDD, etc.)</SelectItem>
@@ -118,8 +118,8 @@ export default function ProductosPage() {
                                         name="categoria"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Nueva Categoría</FormLabel>
-                                                <FormControl><Input {...field} placeholder="Escribe la nueva categoría" className="bg-[#333] border-none" /></FormControl>
+                                                <FormLabel>Especifique la categoría</FormLabel>
+                                                <FormControl><Input {...field} placeholder="Escribe la nueva categoría" className="bg-[#333] border-none" autoFocus /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
