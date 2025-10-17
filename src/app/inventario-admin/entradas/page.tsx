@@ -7,13 +7,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, CalendarIcon, ArrowDown, Search } from "lucide-react";
+import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus } from "lucide-react";
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { InventarioProductoForm } from "@/components/inventario-producto-form";
+import type { InventarioProductoData } from "@/lib/schema";
+import { saveInventarioProducto } from "@/lib/actions";
 
 interface StockInData {
     quantity: number;
@@ -22,10 +26,12 @@ interface StockInData {
 }
 
 function StockInComponent() {
-    const { productsWithQuantity, addStockMovement, movements } = useInventory();
+    const { productsWithQuantity, addStockMovement, movements, refreshProducts } = useInventory();
     const [stockInData, setStockInData] = useState<{ [key: string]: StockInData }>({});
     const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
+    const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
+    const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
 
     const handleDataChange = (productId: string, field: keyof StockInData, value: any) => {
         setStockInData(prev => ({
@@ -78,6 +84,19 @@ function StockInComponent() {
         }));
     };
 
+    const handleSaveNewProduct = async (data: InventarioProductoData) => {
+        setIsSavingNewProduct(true);
+        const result = await saveInventarioProducto(data);
+        if (result.id) {
+            toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
+            setIsNewProductModalOpen(false);
+            refreshProducts(); // Refresh the product list
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
+        }
+        setIsSavingNewProduct(false);
+    };
+
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in')
@@ -104,8 +123,28 @@ function StockInComponent() {
         <div className="space-y-8">
             <Card>
                 <CardHeader>
-                    <CardTitle>Registrar Entrada de Stock</CardTitle>
-                    <CardDescription>Añade nuevas unidades a tus productos.</CardDescription>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>Registrar Entrada de Stock</CardTitle>
+                            <CardDescription>Añade nuevas unidades a tus productos.</CardDescription>
+                        </div>
+                        <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
+                            <DialogTrigger asChild>
+                                <Button variant="outline"><PackagePlus className="mr-2 h-4 w-4"/>Añadir Producto</Button>
+                            </DialogTrigger>
+                             <DialogContent className="max-w-2xl">
+                                <DialogHeader>
+                                <DialogTitle>Registrar Nuevo Producto</DialogTitle>
+                                <DialogDescription>
+                                    Crea un nuevo producto que no existe en el inventario.
+                                </DialogDescription>
+                                </DialogHeader>
+                                <div className="max-h-[70vh] overflow-y-auto p-1">
+                                    <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} />
+                                </div>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
                      <div className="relative pt-2">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -249,3 +288,5 @@ export default function StockInPage() {
         <StockInComponent />
     )
 }
+
+    

@@ -1,0 +1,118 @@
+
+"use client";
+
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { InventarioProductoSchema, type InventarioProductoData } from '@/lib/schema';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Loader2, Save } from 'lucide-react';
+
+interface InventarioProductoFormProps {
+    onSubmit: (data: InventarioProductoData) => Promise<void>;
+    isLoading?: boolean;
+}
+
+const categories = [
+    "Componentes Internos",
+    "Periféricos",
+    "Dispositivos de Red",
+    "Partes de Carcasa",
+    "Cables y Adaptadores",
+    "Otro"
+];
+
+export function InventarioProductoForm({ onSubmit, isLoading = false }: InventarioProductoFormProps) {
+    const form = useForm<InventarioProductoData>({
+        resolver: zodResolver(InventarioProductoSchema),
+        defaultValues: {
+            nombre: '',
+            categoria: '',
+            unidad: '',
+            codigo: '',
+            stock: 0,
+        },
+    });
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="nombre"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nombre del Producto</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="categoria"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Categoría</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="unidad"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Unidad de Medida</FormLabel>
+                                <FormControl><Input placeholder="Ej: Caja, Unidad" {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="codigo"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Código (Opcional)</FormLabel>
+                                <FormControl><Input {...field} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="stock"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Stock Inicial</FormLabel>
+                                <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+                <div className="flex justify-end pt-4">
+                    <Button type="submit" disabled={isLoading}>
+                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        Guardar Producto
+                    </Button>
+                </div>
+            </form>
+        </Form>
+    );
+}
+
+    
