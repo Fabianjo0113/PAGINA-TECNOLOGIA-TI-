@@ -21,7 +21,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { findLatestActaBySerial } from '@/app/actions';
+import { findLatestActaBySerial } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 
@@ -362,6 +362,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                      <SignatureField
                         label="Recibí a conformidad:"
                         nameField={form.register('firmaRecibiNombre')}
+                        ccField={null}
                         signatureField={form.control.getFieldState('firmaRecibiFirma')}
                         setSignatureValue={(value) => form.setValue('firmaRecibiFirma', value)}
                         isReadOnly={readOnly}
@@ -370,6 +371,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                     <SignatureField
                         label="Entregué a conformidad:"
                         nameField={form.register('firmaEntregaNombre')}
+                        ccField={null}
                         signatureField={form.control.getFieldState('firmaEntregaFirma')}
                         setSignatureValue={(value) => form.setValue('firmaEntregaFirma', value)}
                         isReadOnly={readOnly}
@@ -400,3 +402,5 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
+
+    

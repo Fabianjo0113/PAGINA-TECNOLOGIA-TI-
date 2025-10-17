@@ -3,7 +3,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { getActa, saveActa } from '@/lib/actions';
-import { ActaForm } from '@/components/acta-form';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, notFound, useParams } from 'next/navigation';

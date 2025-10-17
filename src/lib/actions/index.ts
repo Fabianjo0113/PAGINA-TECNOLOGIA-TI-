@@ -17,3 +17,4 @@ export * from './notifications';
 export * from './informes-tecnicos';
 export * from './viaticos';
 export * from './maintenance-schedule';
+export * from './admin-inventory';
