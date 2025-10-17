@@ -12,8 +12,9 @@ export * from './course-progress';
 export * from './prestamos';
 export * from './telepresencia';
 export * from './surveys';
-export * from './maintenance-schedule';
-export * from './informes-tecnicos';
-export * from './viaticos';
 export * from './planta-personal';
 export * from './notifications';
+export * from './informes-tecnicos';
+export * from './viaticos';
+// Mantenimiento actions are now in the main actions.ts, so this is no longer needed.
+// export * from './maintenance-schedule';
