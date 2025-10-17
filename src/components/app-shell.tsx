@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from 'react';
@@ -86,6 +87,77 @@ const MobileThemeToggleButton = () => {
      )
 }
 
+// Define the recursive menu rendering component
+const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm }: { items: any[], pathname: string, openMenus: string[], toggleMenu: (label: string) => void, searchTerm: string }) => {
+  
+  const getIsActive = (href: string, exact = false) => {
+    if (exact) return pathname === href;
+    if (href === '/') return pathname === href;
+    return pathname.startsWith(href);
+  };
+  
+  const getFilteredSubItems = (subItems: any[]) => {
+      if (!searchTerm) return subItems;
+      const lowercasedFilter = searchTerm.toLowerCase();
+      const filtered = subItems.reduce((acc: any[], sub) => {
+          if (sub.label.toLowerCase().includes(lowercasedFilter)) {
+              acc.push(sub);
+              return acc;
+          }
+          if (sub.subItems) {
+              const nestedFiltered = getFilteredSubItems(sub.subItems);
+              if (nestedFiltered.length > 0) {
+                  acc.push({ ...sub, subItems: nestedFiltered });
+              }
+          }
+          return acc;
+      }, []);
+      return filtered;
+  };
+  
+  return (
+    <>
+      {items.map((item, index) => {
+          const filteredSubItems = item.subItems ? getFilteredSubItems(item.subItems) : [];
+          const hasVisibleSubItems = item.subItems && filteredSubItems.length > 0;
+          const shouldShowParent = !searchTerm || item.label.toLowerCase().includes(searchTerm.toLowerCase()) || hasVisibleSubItems;
+
+          if (!shouldShowParent) return null;
+
+          if (item.href) {
+            return (
+              <SidebarMenuItem key={`${item.label}-${index}`}>
+                <Link href={item.href} passHref>
+                  <SidebarMenuButton isActive={getIsActive(item.href, true)}>
+                    {item.icon && <item.icon />}
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </Link>
+              </SidebarMenuItem>
+            );
+          }
+
+          if (hasVisibleSubItems) {
+              return (
+                  <SidebarMenuSub key={`${item.label}-${index}`} open={openMenus.includes(item.label) || !!searchTerm}>
+                      <SidebarMenuSubButton onClick={() => toggleMenu(item.label)} className={cn("w-full", item.subItems?.some((sub: any) => getIsActive(sub.href)) && "bg-sidebar-accent")}>
+                          {item.icon && <item.icon />}
+                          <span>{item.label}</span>
+                          <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus.includes(item.label) && "rotate-180")} />
+                      </SidebarMenuSubButton>
+                      <SidebarMenuSubItem>
+                        <NavMenu items={filteredSubItems} pathname={pathname} openMenus={openMenus} toggleMenu={toggleMenu} searchTerm={searchTerm} />
+                      </SidebarMenuSubItem>
+                  </SidebarMenuSub>
+              );
+          }
+          
+          return null;
+      })}
+    </>
+  );
+};
+
 
 const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
@@ -118,13 +190,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     fetchUserData();
   }, [user]);
 
-  const getFilteredSubItems = (subItems: any[]) => {
-      if (!searchTerm) return subItems;
-      const lowercasedFilter = searchTerm.toLowerCase();
-      return subItems.filter(sub => sub.label.toLowerCase().includes(lowercasedFilter));
-  };
-
-
   useEffect(() => {
     if (user) {
       const fetchCounts = async () => {
@@ -154,14 +219,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
 
-  const getIsActive = (href: string, exact = false) => {
-    if (exact) {
-        return pathname === href;
-    }
-    if (href === '/') return pathname === href;
-    return pathname.startsWith(href);
-  };
-  
   const toggleMenu = (label: string) => {
     setOpenMenus(prev => 
       prev.includes(label) 
@@ -211,53 +268,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             </SidebarHeader>
 
             <SidebarContent>
-            <SidebarMenu>
-              {navConfig.map((item, index) => {
-                const filteredSubItems = item.subItems ? getFilteredSubItems(item.subItems) : [];
-                
-                const hasVisibleSubItems = item.subItems && filteredSubItems.length > 0;
-                const shouldShowParent = !searchTerm || (item.label.toLowerCase().includes(searchTerm.toLowerCase())) || hasVisibleSubItems;
-
-                if (!shouldShowParent) return null;
-
-                if (item.subItems) {
-                    return (
-                        <SidebarMenuSub key={index} open={openMenus.includes(item.label) || !!searchTerm}>
-                          <SidebarMenuSubButton onClick={() => toggleMenu(item.label)} className={cn("w-full", item.subItems?.some(sub => getIsActive(sub.href)) && "bg-sidebar-accent")}>
-                                {item.icon && <item.icon />}
-                                <span>{item.label}</span>
-                                <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 transition-transform duration-200", openMenus.includes(item.label) && "rotate-180")} />
-                            </SidebarMenuSubButton>
-                            <SidebarMenuSubItem>
-                                {filteredSubItems.map((sub, subIndex) => (
-                                    <Link href={sub.href} key={subIndex}>
-                                        <SidebarMenuSubButton isActive={pathname === sub.href}>
-                                        {sub.icon && <sub.icon />}
-                                        <span>{sub.label}</span>
-                                        </SidebarMenuSubButton>
-                                    </Link>
-                                ))}
-                            </SidebarMenuSubItem>
-                        </SidebarMenuSub>
-                    );
-                }
-                
-                if (item.href) {
-                  return (
-                    <SidebarMenuItem key={index}>
-                       <Link href={item.href} passHref>
-                          <SidebarMenuButton isActive={pathname === item.href}>
-                              {item.icon && <item.icon />}
-                              <span>{item.label}</span>
-                          </SidebarMenuButton>
-                      </Link>
-                    </SidebarMenuItem>
-                  );
-                }
-                
-                return null;
-              })}
-            </SidebarMenu>
+              <SidebarMenu>
+                 <NavMenu items={navConfig} pathname={pathname} openMenus={openMenus} toggleMenu={toggleMenu} searchTerm={searchTerm} />
+              </SidebarMenu>
             </SidebarContent>
              <SidebarFooter className="p-4 border-t border-sidebar-border">
                 <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={150} height={40} className="object-contain mx-auto" />
@@ -389,3 +402,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
