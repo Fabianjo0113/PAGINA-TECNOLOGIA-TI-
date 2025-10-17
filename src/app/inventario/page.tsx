@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -249,7 +250,7 @@ function CronogramaComponent() {
                  <div className="grid w-full sm:w-auto flex-1 gap-1.5">
                     <label className="text-sm font-medium">Municipio</label>
                     <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional || availableMunicipiosForRegional.length === 0}>
-                        <SelectTrigger><SelectValue placeholder={!selectedRegional ? "Seleccione regional" : "Seleccionar municipio"} /></SelectTrigger>
+                        <SelectTrigger><SelectValue placeholder={!selectedRegional ? "Seleccione regional primero" : "Seleccionar municipio"} /></SelectTrigger>
                         <SelectContent>{availableMunicipiosForRegional.map(municipio => (<SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
                     </Select>
                  </div>
@@ -601,3 +602,5 @@ function InventarioPageComponent() {
 }
 
 export default InventarioPageComponent;
+
+    

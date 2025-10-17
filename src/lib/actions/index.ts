@@ -16,5 +16,4 @@ export * from './planta-personal';
 export * from './notifications';
 export * from './informes-tecnicos';
 export * from './viaticos';
-// Mantenimiento actions are now in the main actions.ts, so this is no longer needed.
-// export * from './maintenance-schedule';
+export * from './maintenance-schedule';
