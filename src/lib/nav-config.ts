@@ -63,7 +63,7 @@ export const navConfig = [
                 icon: Briefcase,
                 subItems: [
                     { href: '/inventario', label: 'Inventario General', icon: List },
-                    { href: '/mantenimiento/cronograma', label: 'Programación Mant.', icon: Calendar },
+                    { href: '/inventario', label: 'Programación Mant.', icon: Calendar },
                 ]
             },
             {

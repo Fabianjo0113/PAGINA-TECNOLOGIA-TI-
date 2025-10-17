@@ -1,17 +1,18 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos } from '@/lib/actions';
-import type { InventarioEquipoData } from '@/lib/schema';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch } from '@/lib/actions';
+import type { InventarioEquipoData, MantenimientoProgramadoData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
-import { format } from 'date-fns';
+import { format, eachDayOfInterval } from 'date-fns';
+import { es } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,16 +25,23 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import Papa from 'papaparse';
 import { saveAs } from 'file-saver';
 import { InventarioForm } from '@/components/inventario-form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { regions } from '@/lib/regional-data';
+import { regions, getRegionalInfoByMunicipio } from '@/lib/regional-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DatePicker } from '@/components/ui/date-picker';
+import { useForm } from "react-hook-form";
+import { zodResolver } from '@hookform/resolvers/zod';
+import { MantenimientoProgramadoSchema } from '@/lib/schema';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from '@/components/ui/textarea';
+import mermaid from 'mermaid';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -41,6 +49,266 @@ const statusColors: Record<string, string> = {
   'En bodega': 'bg-blue-100 text-blue-800',
   'Baja': 'bg-red-100 text-red-800',
 };
+
+const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+const mantStatusOptions: MantenimientoProgramadoData['status'][] = ["Pendiente", "Realizado", "Cancelado", "Reprogramado"];
+const mantStatusColors: Record<MantenimientoProgramadoData['status'], string> = {
+  Pendiente: 'bg-yellow-100 text-yellow-800',
+  Realizado: 'bg-green-100 text-green-800',
+  Cancelado: 'bg-red-100 text-red-800',
+  Reprogramado: 'bg-blue-100 text-blue-800',
+};
+
+
+const CronogramaDiagrama = () => {
+    const [loadingDiagram, setLoadingDiagram] = useState(true);
+    const diagramRef = useRef<HTMLDivElement>(null);
+    const flowchartDefinition = `
+    graph TD
+        A[Inicio] --> B(Crear Tarea);
+        B --> C{Seleccionar Regional y Municipio};
+        C --> D[Establecer Rango de Fechas];
+        D --> E[Agregar al Cronograma];
+        E --> F[Visualizar en Calendario Mensual];
+        F --> G{Marcar como Realizado};
+        G --> H(Acta Generada);
+    `;
+
+    useEffect(() => {
+        mermaid.initialize({ startOnLoad: false, theme: 'base' });
+        let isMounted = true;
+        
+        async function renderDiagram() {
+            if (diagramRef.current && isMounted) {
+                try {
+                    const { svg } = await mermaid.render('cronograma-svg', flowchartDefinition);
+                    if (isMounted && diagramRef.current) {
+                        diagramRef.current.innerHTML = svg;
+                    }
+                } catch (error) {
+                    console.error("Error rendering mermaid:", error);
+                } finally {
+                    if(isMounted) setLoadingDiagram(false);
+                }
+            }
+        }
+        
+        setTimeout(renderDiagram, 100);
+
+        return () => { isMounted = false; };
+    }, [flowchartDefinition]);
+
+    return (
+        <Card>
+            <CardHeader><CardTitle>Flujo de Programación</CardTitle></CardHeader>
+            <CardContent>
+                {loadingDiagram ? <div className="h-[250px] w-full bg-muted animate-pulse rounded-md" /> : <div ref={diagramRef} className="flex justify-center" />}
+            </CardContent>
+        </Card>
+    );
+};
+
+
+function CronogramaComponent() {
+  const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
+  const [allScheduledTasks, setAllScheduledTasks] = useState<(MantenimientoProgramadoData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<(MantenimientoProgramadoData & { id: string }) | null>(null);
+
+  const [selectedRegional, setSelectedRegional] = useState<string>('');
+  const [selectedMunicipio, setSelectedMunicipio] = useState<string>('');
+  const [startDate, setStartDate] = useState<Date | undefined>(new Date());
+  const [endDate, setEndDate] = useState<Date | undefined>(new Date());
+  const [activeMonth, setActiveMonth] = useState(meses[new Date().getMonth()]);
+  
+  const { toast } = useToast();
+  
+  const form = useForm<MantenimientoProgramadoData>({
+    resolver: zodResolver(MantenimientoProgramadoSchema),
+  });
+
+  const { reset } = form;
+
+  const currentMonthName = useMemo(() => meses[new Date().getMonth()], []);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const scheduled = await getMantenimientosProgramados();
+    const uniqueMunicipios = [...new Set(scheduled.map(item => item.municipio).filter(Boolean) as string[])];
+    setAllMunicipios(uniqueMunicipios.sort());
+    setAllScheduledTasks(scheduled);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+  
+  const handleOpenEditModal = (task: MantenimientoProgramadoData & { id: string }) => {
+    setEditingTask(task);
+    reset({ ...task, date: new Date(task.date) });
+    setIsModalOpen(true);
+  };
+
+  const handleUpdateTask = async (data: MantenimientoProgramadoData) => {
+    if (!editingTask) return;
+    setIsSaving(true);
+    const result = await updateMantenimientoProgramado(editingTask.id, data);
+    setIsSaving(false);
+    
+    if (result.success) {
+      toast({ title: "Tarea Actualizada", description: "El mantenimiento ha sido actualizado." });
+      setIsModalOpen(false);
+      setEditingTask(null);
+      await fetchData();
+    } else {
+      toast({ title: "Error", description: result.error || "No se pudo actualizar la tarea.", variant: "destructive" });
+    }
+  };
+
+  const handleAddTask = async () => {
+    if (!selectedMunicipio || !startDate) {
+        toast({ title: "Datos incompletos", description: "Por favor, selecciona una regional, un municipio y una fecha de inicio.", variant: "destructive" });
+        return;
+    }
+    
+    const finalEndDate = endDate || startDate;
+
+    if (finalEndDate < startDate) {
+      toast({ title: "Rango de fechas inválido", description: "La fecha final no puede ser anterior a la fecha de inicio.", variant: "destructive" });
+      return;
+    }
+
+    const dateRange = eachDayOfInterval({ start: startDate, end: finalEndDate });
+
+    const newTasks = dateRange.map(date => ({
+        title: `Mantenimiento en ${selectedMunicipio}`, date, municipio: selectedMunicipio, status: 'Pendiente' as const, observaciones: '',
+    }));
+    
+    setIsSaving(true);
+    const result = await saveMantenimientosBatch(newTasks);
+    setIsSaving(false);
+
+    if (result.success) {
+        toast({ title: "Tareas Guardadas", description: `${result.count} tarea(s) para ${selectedMunicipio} han sido guardadas exitosamente.` });
+        await fetchData();
+    } else {
+        toast({ title: "Error al Guardar", description: result.error || "No se pudo guardar el cronograma.", variant: "destructive" });
+    }
+  };
+  
+  const tasksForActiveMonth = useMemo(() => {
+    return allScheduledTasks
+      .filter(task => format(new Date(task.date), 'MMMM', { locale: es }).toUpperCase() === activeMonth)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [allScheduledTasks, activeMonth]);
+  
+  const availableMunicipiosForRegional = useMemo(() => {
+    if (!selectedRegional) return [];
+    const tasksInActiveMonth = new Set(tasksForActiveMonth.map(t => t.municipio));
+
+    return allMunicipios.filter(municipio => {
+      const regionalInfo = getRegionalInfoByMunicipio(municipio);
+      const regionMatch = regionalInfo.name.toUpperCase().includes(selectedRegional.toUpperCase());
+      if (selectedRegional.toUpperCase() === 'BOLÍVAR' && regionalInfo.name.toUpperCase().startsWith('BOLÍVAR')) {
+          return !tasksInActiveMonth.has(municipio);
+      }
+      return regionMatch && !tasksInActiveMonth.has(municipio);
+    });
+  }, [selectedRegional, allMunicipios, activeMonth, tasksForActiveMonth]);
+  
+  useEffect(() => { setSelectedMunicipio(''); }, [selectedRegional]);
+  
+  if (loading) {
+    return (
+        <div className="space-y-4">
+            <div className="h-48 w-full bg-muted animate-pulse rounded-md" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="h-96 md:col-span-2 bg-muted animate-pulse rounded-md" />
+                <div className="h-64 bg-muted animate-pulse rounded-md" />
+            </div>
+        </div>
+    );
+  }
+
+  return (
+    <>
+    <div className="w-full space-y-4">
+        <Card>
+            <CardHeader><CardTitle>Programar Mantenimientos</CardTitle><CardDescription>Selecciona regional, municipio y fechas para agregar tareas.</CardDescription></CardHeader>
+            <CardContent className="flex flex-col sm:flex-row flex-wrap items-end gap-4">
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
+                    <label className="text-sm font-medium">Regional</label>
+                    <Select value={selectedRegional} onValueChange={setSelectedRegional} disabled={loading}>
+                        <SelectTrigger><SelectValue placeholder={loading ? "Cargando..." : "Seleccionar regional"} /></SelectTrigger>
+                        <SelectContent>{regions.filter(r => r.slug !== 'general').map(region => (<SelectItem key={region.slug} value={region.name}>{region.name}</SelectItem>))}</SelectContent>
+                    </Select>
+                 </div>
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5">
+                    <label className="text-sm font-medium">Municipio</label>
+                    <Select value={selectedMunicipio} onValueChange={setSelectedMunicipio} disabled={!selectedRegional || availableMunicipiosForRegional.length === 0}>
+                        <SelectTrigger><SelectValue placeholder={!selectedRegional ? "Seleccione regional" : "Seleccionar municipio"} /></SelectTrigger>
+                        <SelectContent>{availableMunicipiosForRegional.map(municipio => (<SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
+                    </Select>
+                 </div>
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Inicio</label><DatePicker date={startDate} setDate={setStartDate} /></div>
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Salida</label><DatePicker date={endDate} setDate={setEndDate} /></div>
+                <Button onClick={handleAddTask} className="w-full sm:w-auto" disabled={isSaving}>{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}{isSaving ? 'Agregando...' : 'Agregar Tarea'}</Button>
+            </CardContent>
+        </Card>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="md:col-span-2">
+                <CardHeader><CardTitle>Vista de Cronograma Mensual</CardTitle><CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription></CardHeader>
+                <CardContent>
+                    <Tabs defaultValue={currentMonthName} onValueChange={setActiveMonth} className="w-full">
+                        <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">{meses.map(mes => (<TabsTrigger key={mes} value={mes} className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">{mes.substring(0,3)}</TabsTrigger>))}</TabsList>
+                        <TabsContent value={activeMonth} className="mt-4">
+                            <div className="space-y-3">
+                                {tasksForActiveMonth.length > 0 ? tasksForActiveMonth.map(task => {
+                                    const regionalInfo = getRegionalInfoByMunicipio(task.municipio);
+                                    return (
+                                    <div key={task.id} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => handleOpenEditModal(task)}>
+                                        <div className={cn("p-2 rounded-md text-center text-white", regionalInfo.color)}><p className="text-lg font-bold">{format(new Date(task.date), 'dd')}</p><p className="text-xs uppercase">{format(new Date(task.date), 'MMM', {locale: es})}</p></div>
+                                        <div className="flex-1"><p className="font-semibold">{task.title}</p><p className="text-sm text-muted-foreground">{task.municipio} - {regionalInfo.name}</p>{task.observaciones && <p className="text-xs italic mt-1">"{task.observaciones}"</p>}</div>
+                                        <Badge variant="outline" className={cn(mantStatusColors[task.status])}>{task.status}</Badge>
+                                    </div>
+                                    )
+                                }) : (<div className="text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">No hay mantenimientos programados para {activeMonth}.</div>)}
+                            </div>
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+            </Card>
+            <div className="space-y-6"><CronogramaDiagrama /></div>
+        </div>
+    </div>
+    <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogContent>
+            <DialogHeader><DialogTitle>Editar Mantenimiento Programado</DialogTitle><DialogDescription>Realiza cambios en la tarea seleccionada.</DialogDescription></DialogHeader>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleUpdateTask)} className="space-y-4 py-4">
+                    <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField control={form.control} name="municipio" render={({ field }) => (<FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField control={form.control} name="date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="status" render={({ field }) => (
+                       <FormItem><FormLabel>Estado</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{mantStatusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+                       <FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="observaciones" render={({ field }) => (<FormItem><FormLabel>Observaciones</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <DialogFooter><Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button><Button type="submit" disabled={isSaving}>{isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Guardar Cambios</Button></DialogFooter>
+                </form>
+            </Form>
+        </DialogContent>
+    </Dialog>
+    </>
+  );
+}
+
+
 
 function InventarioPageComponent() {
   const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string })[]>([]);
@@ -59,16 +327,16 @@ function InventarioPageComponent() {
 
   const { toast } = useToast();
 
-  const fetchInventario = async () => {
+  const fetchInventario = useCallback(async () => {
     setLoading(true);
     const data = await getInventarioEquipos();
     setInventario(data);
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
     fetchInventario();
-  }, []);
+  }, [fetchInventario]);
 
   const filteredInventario = useMemo(() => {
     return inventario.filter(item => {
@@ -176,7 +444,6 @@ function InventarioPageComponent() {
                     totalCreated += result.createdCount || 0;
                     totalUpdated += result.updatedCount || 0;
 
-                    // Update progress: 50% for parsing, remaining 50% for uploading
                     const uploadProgress = ((i + batch.length) / allData.length) * 50;
                     setImportProgress(50 + uploadProgress);
                 }
@@ -233,140 +500,101 @@ function InventarioPageComponent() {
           </div>
         </header>
 
-        <Card>
-          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
-              <CardDescription>Equipos registrados en el sistema.</CardDescription>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-              <div className="relative flex-grow">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Buscar por usuario, serial o equip..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
-              </div>
-              <Select value={selectedRegional} onValueChange={setSelectedRegional}>
-                <SelectTrigger className="w-full sm:w-[200px]">
-                  <SelectValue placeholder="Filtrar por regional..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Todos">Todas las Regionales</SelectItem>
-                  {regions.filter(r => r.slug !== 'general').map(r => (
-                    <SelectItem key={r.slug} value={r.name}>{r.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Usuario Asignado</TableHead>
-                  <TableHead>Nombre del Equipo</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Serial</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead>Regional</TableHead>
-                  <TableHead className="text-right">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}><TableCell colSpan={7}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
-                  ))
-                ) : filteredInventario.length > 0 ? (
-                  filteredInventario.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
-                      <TableCell>{item.nombreEquipo}</TableCell>
-                      <TableCell>{item.tipo}</TableCell>
-                      <TableCell className="font-mono text-xs">{item.serial}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>
-                          {item.estado}
-                        </Badge>
-                      </TableCell>
-                       <TableCell>{item.regional}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <span className="sr-only">Abrir menú</span>
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleOpenModal(item)}>
-                              <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive">
-                              <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center h-24 text-muted-foreground">
-                      No hay equipos que coincidan con los filtros.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <Tabs defaultValue="inventario">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="inventario">Inventario de Equipos</TabsTrigger>
+                <TabsTrigger value="cronograma">Cronograma de Mantenimiento</TabsTrigger>
+            </TabsList>
+            <TabsContent value="inventario" className="mt-4">
+                <Card>
+                  <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                      <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
+                      <CardDescription>Equipos registrados en el sistema.</CardDescription>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                      <div className="relative flex-grow">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Buscar por usuario, serial o equip..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
+                      </div>
+                      <Select value={selectedRegional} onValueChange={setSelectedRegional}>
+                        <SelectTrigger className="w-full sm:w-[200px]">
+                          <SelectValue placeholder="Filtrar por regional..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Todos">Todas las Regionales</SelectItem>
+                          {regions.filter(r => r.slug !== 'general').map(r => (
+                            <SelectItem key={r.slug} value={r.name}>{r.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Usuario Asignado</TableHead>
+                          <TableHead>Nombre del Equipo</TableHead>
+                          <TableHead>Tipo</TableHead>
+                          <TableHead>Serial</TableHead>
+                          <TableHead>Estado</TableHead>
+                          <TableHead>Regional</TableHead>
+                          <TableHead className="text-right">Acciones</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {loading ? (
+                          Array.from({ length: 5 }).map((_, i) => (
+                            <TableRow key={i}><TableCell colSpan={7}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                          ))
+                        ) : filteredInventario.length > 0 ? (
+                          filteredInventario.map((item) => (
+                            <TableRow key={item.id}>
+                              <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
+                              <TableCell>{item.nombreEquipo}</TableCell>
+                              <TableCell>{item.tipo}</TableCell>
+                              <TableCell className="font-mono text-xs">{item.serial}</TableCell>
+                              <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
+                               <TableCell>{item.regional}</TableCell>
+                              <TableCell className="text-right">
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handleOpenModal(item)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow><TableCell colSpan={7} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+            </TabsContent>
+            <TabsContent value="cronograma" className="mt-4">
+                <CronogramaComponent />
+            </TabsContent>
+        </Tabs>
       </div>
 
       <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás seguro de eliminar este registro?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta acción no se puede deshacer. Se eliminará permanentemente el equipo <strong>{itemToDelete?.nombreEquipo} ({itemToDelete?.serial})</strong>.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">
-              {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
+          <AlertDialogHeader><AlertDialogTitle>¿Estás seguro de eliminar este registro?</AlertDialogTitle><AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el equipo <strong>{itemToDelete?.nombreEquipo} ({itemToDelete?.serial})</strong>.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">{isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Eliminar</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>{editingItem ? 'Editar Equipo' : 'Agregar Nuevo Equipo'}</DialogTitle>
-            <DialogDescription>Completa la información del activo tecnológico.</DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[80vh] overflow-y-auto p-1 pr-4">
-            <InventarioForm
-              initialData={editingItem || undefined}
-              onSuccess={handleFormSuccess}
-            />
-          </div>
-        </DialogContent>
+        <DialogContent className="max-w-4xl"><DialogHeader><DialogTitle>{editingItem ? 'Editar Equipo' : 'Agregar Nuevo Equipo'}</DialogTitle><DialogDescription>Completa la información del activo tecnológico.</DialogDescription></DialogHeader><div className="max-h-[80vh] overflow-y-auto p-1 pr-4"><InventarioForm initialData={editingItem || undefined} onSuccess={handleFormSuccess} /></div></DialogContent>
       </Dialog>
       
        <Dialog open={isImporting} onOpenChange={setIsImporting}>
-          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
-              <DialogHeader>
-                  <DialogTitle>Importando Equipos</DialogTitle>
-                  <DialogDescription>
-                      Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
-                  </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-2 py-4">
-                  <Progress value={importProgress} className="w-full" />
-                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
-              </div>
-          </DialogContent>
+          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}><DialogHeader><DialogTitle>Importando Equipos</DialogTitle><DialogDescription>Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.</DialogDescription></DialogHeader><div className="space-y-2 py-4"><Progress value={importProgress} className="w-full" /><p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p></div></DialogContent>
       </Dialog>
     </>
   );
