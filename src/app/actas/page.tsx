@@ -3,7 +3,7 @@
 
 import { getActas, findActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader } from '@/components/ui/card';
+import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/components/ui/card';
 import { PlusCircle, Info, Search, Loader2, Wrench, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useCallback, useMemo } from 'react';
