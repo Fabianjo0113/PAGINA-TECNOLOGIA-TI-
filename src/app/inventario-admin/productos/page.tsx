@@ -11,18 +11,79 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Loader2, PackagePlus, Package } from 'lucide-react';
+import { Loader2, PackagePlus, Package, Settings, Edit, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import { saveInventarioProducto, getInventarioProductos } from '@/lib/actions';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
+import { initialCategories, setCategories } from '@/lib/inventory-categories';
 
 type ProductFormValues = InventarioProductoData;
 
+function CategoryManager({ categories, onSave, onClose }: { categories: string[], onSave: (newCategories: string[]) => void, onClose: () => void }) {
+    const [localCategories, setLocalCategories] = useState(categories.map(c => ({ id: c, value: c })));
+    const [isSaving, setIsSaving] = useState(false);
+
+    const handleCategoryChange = (index: number, value: string) => {
+        const updated = [...localCategories];
+        updated[index].value = value;
+        setLocalCategories(updated);
+    };
+    
+    const handleRemoveCategory = (index: number) => {
+        const updated = localCategories.filter((_, i) => i !== index);
+        setLocalCategories(updated);
+    };
+
+    const handleSaveChanges = () => {
+        setIsSaving(true);
+        const newCategoryList = localCategories.map(c => c.value).filter(Boolean);
+        // Here you would typically call a server action to save the categories
+        // For this demo, we'll update it in the mock file.
+        console.log("Saving categories:", newCategoryList);
+        onSave(newCategoryList);
+        setTimeout(() => {
+            setIsSaving(false);
+            onClose();
+        }, 500);
+    };
+
+    return (
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Administrar Categorías</DialogTitle>
+                <DialogDescription>Edita, elimina o reorganiza tus categorías de productos.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 max-h-80 overflow-y-auto p-1">
+                {localCategories.map((cat, index) => (
+                    <div key={cat.id} className="flex items-center gap-2">
+                        <Input
+                            value={cat.value}
+                            onChange={(e) => handleCategoryChange(index, e.target.value)}
+                        />
+                        <Button variant="destructive" size="icon" onClick={() => handleRemoveCategory(index)}>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                ))}
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={onClose}>Cancelar</Button>
+                <Button onClick={handleSaveChanges} disabled={isSaving}>
+                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Guardar Cambios
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
+
 export default function ProductosPage() {
     const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
+    const [categories, setCategories] = useState<string[]>(initialCategories);
     const { toast } = useToast();
     const [loadingProducts, setLoadingProducts] = useState(true);
     const [showOtherCategoryInput, setShowOtherCategoryInput] = useState(false);
-
+    const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(InventarioProductoSchema),
@@ -55,6 +116,12 @@ export default function ProductosPage() {
             form.setValue('categoria', value);
         }
     };
+    
+    const handleSaveCategories = (newCategories: string[]) => {
+        setCategories(newCategories);
+        setCategories(newCategories); // This is a mock save
+        toast({ title: "Categorías Actualizadas", description: "La lista de categorías ha sido guardada." });
+    };
 
     const onSubmit = async (data: ProductFormValues) => {
         const result = await saveInventarioProducto(data);
@@ -62,6 +129,11 @@ export default function ProductosPage() {
             toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido al inventario.` });
             form.reset();
             setShowOtherCategoryInput(false);
+            if (showOtherCategoryInput && !categories.includes(data.categoria)) {
+                const newCategories = [...categories, data.categoria].sort();
+                setCategories(newCategories);
+                setCategories(newCategories); // Mock save
+            }
             await fetchProducts(); // Refresh the list
         } else {
             toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
@@ -72,9 +144,23 @@ export default function ProductosPage() {
         <div className="w-full space-y-6">
             <Card className="bg-[#2a2a2a] border-none text-white">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-[#00cccc]">
-                        <PackagePlus /> Registro de Producto
-                    </CardTitle>
+                    <div className="flex justify-between items-center">
+                        <CardTitle className="flex items-center gap-2 text-[#00cccc]">
+                            <PackagePlus /> Registro de Producto
+                        </CardTitle>
+                        <Dialog open={isCategoryManagerOpen} onOpenChange={setIsCategoryManagerOpen}>
+                            <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" className="text-black">
+                                    <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
+                                </Button>
+                            </DialogTrigger>
+                             <CategoryManager 
+                                categories={categories} 
+                                onSave={handleSaveCategories} 
+                                onClose={() => setIsCategoryManagerOpen(false)}
+                            />
+                        </Dialog>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <Form {...form}>
@@ -100,11 +186,7 @@ export default function ProductosPage() {
                                             <Select onValueChange={handleCategoryChange}>
                                                 <FormControl><SelectTrigger className="bg-[#333] border-none"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                                 <SelectContent>
-                                                    <SelectItem value="Componentes Internos">Componentes Internos (RAM, HDD, etc.)</SelectItem>
-                                                    <SelectItem value="Perifericos">Periféricos (Teclado, Mouse, etc.)</SelectItem>
-                                                    <SelectItem value="Dispositivos de Red">Dispositivos de Red (Router, Switch, etc.)</SelectItem>
-                                                    <SelectItem value="Partes de Carcasa">Partes de Carcasa y Estructura</SelectItem>
-                                                    <SelectItem value="Cables y Adaptadores">Cables y Adaptadores</SelectItem>
+                                                    {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                                                     <SelectItem value="otra">Otra...</SelectItem>
                                                 </SelectContent>
                                             </Select>
@@ -204,3 +286,4 @@ export default function ProductosPage() {
         </div>
     );
 }
+
