@@ -13,8 +13,7 @@ export const navConfig = [
         label: 'Gestión de Actas TI',
         icon: FileText,
         subItems: [
-            { href: '/mantenimiento', label: 'Crear/Buscar Acta', icon: FilePlus },
-            { href: '/actas', label: 'Historial Mantenimientos', icon: List },
+            { href: '/actas', label: 'Mantenimientos', icon: List },
             { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen },
             { href: '/actas-entrega-retiro/historial', label: 'Historial Entregas', icon: List },
             { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus },

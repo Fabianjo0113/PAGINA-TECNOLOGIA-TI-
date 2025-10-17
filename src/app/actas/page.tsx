@@ -1,10 +1,10 @@
 
 "use client";
 
-import { getActas } from '@/lib/actions';
+import { getActas, findActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
-import { PlusCircle, Info } from 'lucide-react';
+import { PlusCircle, Info, Search, Loader2, Wrench, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
@@ -20,10 +20,25 @@ import {
   DialogClose,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { useRouter } from 'next/navigation';
+
+
+type SearchResult = (ActaData & { id: string })[] | null;
 
 export default function ActasListPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchResult, setSearchResult] = useState<SearchResult | undefined>(undefined);
+  const { toast } = useToast();
+  const router = useRouter();
+
 
   const fetchAllActas = useCallback(async () => {
     setLoading(true);
@@ -36,46 +51,165 @@ export default function ActasListPage() {
     fetchAllActas();
   }, [fetchAllActas]);
 
+  const handleSearch = async () => {
+      setIsSearching(true);
+      setSearchResult(undefined);
+      try {
+          if (!searchTerm.trim()) {
+              toast({ title: "Campo vacío", description: "Ingrese un serial, cédula o consecutivo.", variant: "destructive" });
+              setIsSearching(false);
+              return;
+          }
+          const results = await findActas(searchTerm);
+          setSearchResult(results);
+          if (!results || results.length === 0) {
+              toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
+          }
+      } catch (error) {
+          console.error("Search error:", error);
+          toast({ title: "Error", description: "Ocurrió un error durante la búsqueda.", variant: "destructive" });
+      } finally {
+          setIsSearching(false);
+      }
+  };
+  
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === 'Enter') {
+          handleSearch();
+      }
+  };
+
+  const handleCreateActaFromActa = (actaId: string) => {
+      router.push(`/actas/${actaId}/edit`);
+  };
+  
+  const handleClear = () => {
+    setSearchTerm('');
+    setSearchResult(undefined);
+  };
+  
+  const renderResult = () => {
+      if (isSearching) {
+          return (
+              <div className="text-center p-8">
+                  <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+                  <p className="mt-2 text-muted-foreground">Buscando...</p>
+              </div>
+          );
+      }
+      
+      if (searchResult === undefined) {
+           return <ActasList actas={allActas} />;
+      }
+
+      if (searchResult === null || searchResult.length === 0) {
+          return (
+              <Card className="animate-in fade-in-50 mt-6">
+                   <CardContent className="text-center py-10">
+                      <p className="text-muted-foreground mb-4">No se encontraron resultados para su búsqueda.</p>
+                      <Button asChild>
+                          <Link href={`/crear-acta?cedula=${searchTerm}`}>
+                              <PlusCircle className="mr-2 h-4 w-4" />
+                              Crear Nueva Acta en Blanco
+                          </Link>
+                      </Button>
+                  </CardContent>
+              </Card>
+          );
+      }
+
+      return (
+          <Card className="animate-in fade-in-50 mt-6">
+              <CardHeader>
+                  <CardTitle>Resultados de la Búsqueda ({searchResult.length})</CardTitle>
+                  <CardDescription>Selecciona una para crear un nuevo mantenimiento a partir de sus datos.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Consecutivo</TableHead>
+                            <TableHead>Fecha</TableHead>
+                            <TableHead>Serial Principal</TableHead>
+                            <TableHead>Usuario</TableHead>
+                            <TableHead>Sede</TableHead>
+                            <TableHead className="text-right">Acción</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {searchResult.map(item => {
+                            const mainEquipment = Array.isArray(item.equipos)
+                              ? item.equipos.find(e => e.tipo === 'ESCRITORIO' || e.tipo === 'PORTATIL')
+                              : null;
+                            return (
+                                <TableRow key={item.consecutivo || item.id} className="hover:bg-muted/50">
+                                    <TableCell className="font-medium">{item.consecutivo}</TableCell>
+                                    <TableCell>{item.fechaMantenimiento ? format(new Date(item.fechaMantenimiento), "PPP", { locale: es }) : 'N/A'}</TableCell>
+                                    <TableCell>{mainEquipment?.serial || 'N/A'}</TableCell>
+                                    <TableCell>{item.nombreUsuario}</TableCell>
+                                    <TableCell>{item.sede}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button size="sm" onClick={() => handleCreateActaFromActa(item.id)}>
+                                            <Wrench className="mr-2 h-4 w-4"/> Crear desde esta Acta
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            )
+                        })}
+                    </TableBody>
+                 </Table>
+              </CardContent>
+          </Card>
+      );
+  }
+
+
   return (
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight">
-            Historial de Mantenimientos
+            Gestión de Actas de Mantenimiento
           </h1>
-          <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Info className="h-5 w-5 text-muted-foreground" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Historial de Mantenimientos</DialogTitle>
-                    <DialogDescription>
-                        Consulta, edita o crea nuevas actas de mantenimiento.
-                    </DialogDescription>
-                </DialogHeader>
-                 <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button">Cerrar</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
-          </Dialog>
         </div>
-        <Button asChild>
-          <Link href="/crear-acta">
-            <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <Link href="/crear-acta" passHref>
+             <Button className="w-full">
+                <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta en Blanco
+             </Button>
           </Link>
-        </Button>
+        </div>
       </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Búsqueda y Filtros</CardTitle>
+          <CardDescription>Busca un acta por serial, cédula o consecutivo para reutilizar la información, o explora el historial completo a continuación.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-grow">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input 
+                placeholder="Buscar por serial, cédula o consecutivo..." 
+                value={searchTerm} 
+                onChange={(e) => setSearchTerm(e.target.value)} 
+                onKeyDown={handleKeyDown} 
+                className="pl-10 h-11"
+              />
+            </div>
+            <Button onClick={handleSearch} disabled={isSearching} className="w-full sm:w-auto h-11">
+                {isSearching && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Buscar en Actas
+            </Button>
+            <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto h-11">Limpiar Búsqueda</Button>
+          </div>
+        </CardContent>
+      </Card>
       
       {loading ? (
         <ActasListLoading />
-      ) : (
-        <ActasList actas={allActas} />
-      )}
+      ) : renderResult()}
     </div>
   );
 }
