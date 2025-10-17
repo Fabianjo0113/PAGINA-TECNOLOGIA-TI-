@@ -166,25 +166,27 @@ export default function ActasListPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Gestión de Actas de Mantenimiento
-          </h1>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-          <Link href="/crear-acta" passHref>
-             <Button className="w-full">
-                <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta en Blanco
-             </Button>
-          </Link>
+      <header
+        className="relative w-full h-52 bg-gray-100 dark:bg-gray-800/50 rounded-lg overflow-hidden flex flex-col justify-center items-center text-center p-4"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-white/30 to-transparent dark:from-black/30"></div>
+        <Wrench className="h-16 w-16 text-primary/70 mb-4 z-10" />
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground z-10">
+          Gestión de Actas de Mantenimiento
+        </h1>
+        <p className="text-muted-foreground max-w-2xl z-10">Busca un acta por serial, cédula o consecutivo para reutilizar la información, o explora el historial completo a continuación.</p>
+        <div className="absolute bottom-4 right-4 z-10">
+            <Button asChild>
+                <Link href="/crear-acta" passHref>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta en Blanco
+                </Link>
+            </Button>
         </div>
       </header>
 
       <Card>
         <CardHeader>
           <CardTitle>Búsqueda y Filtros</CardTitle>
-          <CardDescription>Busca un acta por serial, cédula o consecutivo para reutilizar la información, o explora el historial completo a continuación.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -208,7 +210,10 @@ export default function ActasListPage() {
       </Card>
       
       {loading ? (
-        <ActasListLoading />
+        <div className="p-8 text-center text-muted-foreground flex items-center justify-center h-64">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            Cargando actas...
+        </div>
       ) : renderResult()}
     </div>
   );
