@@ -392,7 +392,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </div>
             </header>
-            <main className="flex-1 p-4 sm:p-6 md:p-8 bg-muted/40 overflow-y-auto">
+            <main className="flex-1 p-4 sm:p-6 bg-muted/40 overflow-y-auto">
                 {children}
             </main>
         </div>
@@ -402,5 +402,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
