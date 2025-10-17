@@ -90,7 +90,6 @@ export default function ProductosPage() {
         defaultValues: {
             nombre: '',
             categoria: '',
-            unidad: '',
             codigo: '',
             stock: 0,
         },
@@ -207,17 +206,7 @@ export default function ProductosPage() {
                                         )}
                                     />
                                 )}
-                                <FormField
-                                    control={form.control}
-                                    name="unidad"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Unidad de Medida</FormLabel>
-                                            <FormControl><Input placeholder="Ej: Caja, Litro, Unidad" {...field} className="bg-[#333] border-none" /></FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}
-                                />
+                                
                                 <FormField
                                     control={form.control}
                                     name="codigo"
@@ -262,19 +251,17 @@ export default function ProductosPage() {
                             <TableRow className="border-b border-gray-600 hover:bg-transparent">
                                 <TableHead className="text-white">Nombre</TableHead>
                                 <TableHead className="text-white">Categoría</TableHead>
-                                <TableHead className="text-white">Unidad</TableHead>
                                 <TableHead className="text-white">Código</TableHead>
                                 <TableHead className="text-right text-white">Stock</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {loadingProducts ? (
-                                <TableRow><TableCell colSpan={5} className="text-center p-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
+                                <TableRow><TableCell colSpan={4} className="text-center p-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
                             ) : products.map(product => (
                                 <TableRow key={product.id} className="border-b border-gray-700 hover:bg-transparent">
                                     <TableCell className="font-medium">{product.nombre}</TableCell>
                                     <TableCell>{product.categoria}</TableCell>
-                                    <TableCell>{product.unidad}</TableCell>
                                     <TableCell>{product.codigo}</TableCell>
                                     <TableCell className="text-right">{product.stock}</TableCell>
                                 </TableRow>
@@ -286,4 +273,3 @@ export default function ProductosPage() {
         </div>
     );
 }
-

@@ -33,7 +33,6 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
         defaultValues: {
             nombre: '',
             categoria: '',
-            unidad: '',
             codigo: '',
             stock: 0,
         },
@@ -71,18 +70,7 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                         )}
                     />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="unidad"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Unidad de Medida</FormLabel>
-                                <FormControl><Input placeholder="Ej: Caja, Unidad" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
                         name="codigo"
