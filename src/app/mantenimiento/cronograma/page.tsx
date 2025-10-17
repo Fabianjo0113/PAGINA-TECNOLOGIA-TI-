@@ -119,18 +119,18 @@ export default function MantenimientoCronogramaPage() {
 
   const currentMonthName = useMemo(() => meses[new Date().getMonth()], []);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     const scheduled = await getMantenimientosProgramados();
     const uniqueMunicipios = [...new Set(scheduled.map(item => item.municipio).filter(Boolean) as string[])];
     setAllMunicipios(uniqueMunicipios.sort());
     setAllScheduledTasks(scheduled);
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
   
   const handleOpenEditModal = (task: MantenimientoProgramadoData & { id: string }) => {
     setEditingTask(task);
@@ -234,6 +234,18 @@ export default function MantenimientoCronogramaPage() {
   useEffect(() => {
     setSelectedMunicipio('');
   }, [selectedRegional]);
+  
+  if (loading) {
+    return (
+        <div className="space-y-4">
+            <Skeleton className="h-48 w-full" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Skeleton className="h-96 md:col-span-2" />
+                <Skeleton className="h-64" />
+            </div>
+        </div>
+    );
+  }
 
   return (
     <>
