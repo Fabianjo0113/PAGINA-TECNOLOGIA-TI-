@@ -6,6 +6,10 @@ import { collection, getDocs, doc, getDoc, Timestamp, orderBy, query, setDoc, up
 import { revalidatePath } from 'next/cache';
 import { sendPasswordResetEmail } from 'firebase/auth';
 
+/**
+ * Retrieves a list of all user profiles from Firestore.
+ * @returns {Promise<UserProfileData[]>} A promise that resolves to an array of user profiles.
+ */
 export async function getUsers(): Promise<UserProfileData[]> {
     try {
         const usersCollection = collection(db, 'users');
@@ -25,6 +29,11 @@ export async function getUsers(): Promise<UserProfileData[]> {
     }
 }
 
+/**
+ * Retrieves a single user profile from Firestore by their UID.
+ * @param {string} uid - The user's unique ID.
+ * @returns {Promise<UserProfileData | null>} A promise that resolves to the user's profile data or null if not found.
+ */
 export async function getUserProfile(uid: string): Promise<UserProfileData | null> {
     if (!uid) return null;
     try {
@@ -45,6 +54,12 @@ export async function getUserProfile(uid: string): Promise<UserProfileData | nul
     }
 }
 
+/**
+ * Updates a user's profile information by an administrator.
+ * @param {string} uid - The UID of the user to update.
+ * @param {Partial<UserProfileData>} data - The partial data to update in the user's profile.
+ * @returns {Promise<{ success: boolean; error?: string }>} An object indicating success or failure.
+ */
 export async function updateUserProfileByAdmin(uid: string, data: Partial<UserProfileData>): Promise<{ success: boolean; error?: string }> {
     if (!uid) return { success: false, error: 'User ID is required.' };
     const userDocRef = doc(db, 'users', uid);
@@ -60,6 +75,11 @@ export async function updateUserProfileByAdmin(uid: string, data: Partial<UserPr
     }
 }
 
+/**
+ * Finds a user by their national ID card number (cédula).
+ * @param {string} cedula - The ID card number to search for.
+ * @returns {Promise<(UserProfileData & { id: string }) | null>} A promise that resolves to the user profile or null if not found.
+ */
 export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
     if (!cedula || cedula.trim() === '') return null;
     try {
@@ -79,6 +99,15 @@ export async function findUserByCedula(cedula: string): Promise<(UserProfileData
     }
 }
 
+/**
+ * Ensures a user profile document exists in Firestore. If not, it creates one with basic information.
+ * @param {object} user - The Firebase Auth user object.
+ * @param {string} user.uid - User's unique ID.
+ * @param {string | null} user.email - User's email.
+ * @param {string | null} user.displayName - User's display name.
+ * @param {string | null} user.photoURL - User's photo URL.
+ * @returns {Promise<void>}
+ */
 export async function ensureUserProfileExists(user: { uid: string; email: string | null; displayName: string | null; photoURL: string | null; }) {
     if (!user.uid) return;
     const userDocRef = doc(db, 'users', user.uid);
@@ -103,6 +132,11 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
     }
 }
 
+/**
+ * Sends a password reset link to the specified email address.
+ * @param {string} email - The user's email address.
+ * @returns {Promise<{ success: boolean; message: string }>} An object indicating the result of the operation.
+ */
 export async function sendPasswordResetLink(email: string): Promise<{ success: boolean; message: string }> {
   try {
     await sendPasswordResetEmail(auth, email);
@@ -113,6 +147,11 @@ export async function sendPasswordResetLink(email: string): Promise<{ success: b
   }
 }
 
+/**
+ * Deletes a user profile from Firestore.
+ * @param {string} uid - The UID of the user to delete.
+ * @returns {Promise<{ success: boolean; error?: string }>} An object indicating success or failure.
+ */
 export async function deleteUserProfile(uid: string): Promise<{ success: boolean; error?: string }> {
     try {
         const docRef = doc(db, 'users', uid);

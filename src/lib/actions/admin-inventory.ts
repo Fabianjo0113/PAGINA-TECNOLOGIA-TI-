@@ -6,6 +6,11 @@ import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query } from 'fir
 import { revalidatePath } from 'next/cache';
 import type { z } from 'zod';
 
+/**
+ * Saves a new administrative inventory product to Firestore.
+ * @param {InventarioProductoData} data - The product data to save.
+ * @returns {Promise<{ id?: string, error?: string, issues?: z.ZodIssue[] }>} An object with the new product's ID, or an error.
+ */
 export async function saveInventarioProducto(data: InventarioProductoData): Promise<{ id?: string, error?: string, issues?: z.ZodIssue[] }> {
   const validation = InventarioProductoSchema.safeParse(data);
   if (!validation.success) {
@@ -26,6 +31,10 @@ export async function saveInventarioProducto(data: InventarioProductoData): Prom
   }
 }
 
+/**
+ * Retrieves all administrative inventory products from Firestore.
+ * @returns {Promise<(InventarioProductoData & { id: string })[]>} A promise that resolves to an array of products.
+ */
 export async function getInventarioProductos(): Promise<(InventarioProductoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'inventarioProductos');

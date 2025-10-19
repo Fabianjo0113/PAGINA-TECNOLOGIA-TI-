@@ -6,6 +6,12 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
+/**
+ * Saves a new technical report to Firestore.
+ * This includes generating a unique consecutive number for the report.
+ * @param {InformeTecnicoData} data - The technical report data.
+ * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object with the new report's ID and consecutive number, or an error.
+ */
 export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = InformeTecnicoDataSchema.safeParse(data);
     if (!validation.success) {
@@ -53,6 +59,10 @@ export async function saveInformeTecnico(data: InformeTecnicoData): Promise<{ id
     }
 }
 
+/**
+ * Retrieves all technical reports from Firestore, sorted by creation date.
+ * @returns {Promise<(InformeTecnicoData & { id: string })[]>} A promise that resolves to an array of technical reports.
+ */
 export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id: string })[]> {
   try {
     const collectionRef = collection(db, 'informesTecnicos');
@@ -75,6 +85,11 @@ export async function getInformesTecnicos(): Promise<(InformeTecnicoData & { id:
   }
 }
 
+/**
+ * Retrieves a single technical report from Firestore by its ID.
+ * @param {string} id - The ID of the report to retrieve.
+ * @returns {Promise<(InformeTecnicoData & { id: string }) | null>} A promise that resolves to the report data or null if not found.
+ */
 export async function getInformeTecnico(id: string): Promise<(InformeTecnicoData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'informesTecnicos', id);

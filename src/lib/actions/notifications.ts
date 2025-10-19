@@ -5,6 +5,10 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { getActas } from './actas';
 
+/**
+ * Gets the count of orders with a 'pending' status.
+ * @returns {Promise<number>} The number of pending orders.
+ */
 export async function getPendingOrdersCount(): Promise<number> {
   try {
     const q = query(collection(db, 'orders'), where('status', '==', 'pending'));
@@ -16,6 +20,11 @@ export async function getPendingOrdersCount(): Promise<number> {
   }
 }
 
+/**
+ * Gets the count of maintenance acts that are due soon or overdue.
+ * Due soon is defined as within 30 days.
+ * @returns {Promise<number>} The number of upcoming or overdue maintenances.
+ */
 export async function getUpcomingMaintenanceCount(): Promise<number> {
   try {
     const actas = await getActas();
@@ -31,6 +40,10 @@ export async function getUpcomingMaintenanceCount(): Promise<number> {
   }
 }
 
+/**
+ * Gets the count of remissions with a 'Pendiente' status.
+ * @returns {Promise<number>} The number of pending remissions.
+ */
 export async function getPendingRemisionesCount(): Promise<number> {
   try {
     const q = query(collection(db, 'remisiones'), where('estado', '==', 'Pendiente'));
@@ -42,6 +55,10 @@ export async function getPendingRemisionesCount(): Promise<number> {
   }
 }
 
+/**
+ * Gets the count of equipment loan requests with a 'Pendiente' status.
+ * @returns {Promise<number>} The number of pending loan requests.
+ */
 export async function getPendingPrestamosCount(): Promise<number> {
   try {
     const q = query(collection(db, 'prestamosEquipos'), where('status', '==', 'Pendiente'));
@@ -53,6 +70,10 @@ export async function getPendingPrestamosCount(): Promise<number> {
   }
 }
 
+/**
+ * Gets the count of viaticos (travel expense reports) with a 'Pendiente' status.
+ * @returns {Promise<number>} The number of pending viaticos.
+ */
 export async function getPendingViaticosCount(): Promise<number> {
   try {
     const q = query(collection(db, 'viaticos'), where('status', '==', 'Pendiente'));

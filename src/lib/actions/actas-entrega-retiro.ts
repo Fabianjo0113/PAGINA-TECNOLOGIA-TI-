@@ -6,6 +6,12 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
+/**
+ * Saves a new delivery/pickup act to Firestore.
+ * Generates a unique consecutive number for the act within a transaction to ensure atomicity.
+ * @param {EntregaRetiroActaData} data - The delivery/pickup act data to save.
+ * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object with the new act's ID and consecutive number, or an error.
+ */
 export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = EntregaRetiroActaDataSchema.safeParse(data);
   if (!validation.success) {
@@ -58,6 +64,10 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
   }
 }
 
+/**
+ * Retrieves all delivery/pickup acts from Firestore, sorted by creation date.
+ * @returns {Promise<(EntregaRetiroActaData & { id: string })[]>} A promise that resolves to an array of delivery/pickup acts.
+ */
 export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actasEntregaRetiro');
@@ -77,6 +87,11 @@ export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & 
   }
 }
 
+/**
+ * Retrieves a single delivery/pickup act from Firestore by its ID.
+ * @param {string} id - The ID of the act to retrieve.
+ * @returns {Promise<(EntregaRetiroActaData & { id: string }) | null>} A promise that resolves to the act data or null if not found.
+ */
 export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroActaData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'actasEntregaRetiro', id);
@@ -98,6 +113,12 @@ export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroAc
   }
 }
 
+/**
+ * Updates an existing delivery/pickup act in Firestore.
+ * @param {string} id - The ID of the act to update.
+ * @param {EntregaRetiroActaData} data - The new data for the act.
+ * @returns {Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }>} An object indicating success or failure.
+ */
 export async function updateEntregaRetiroActa(id: string, data: EntregaRetiroActaData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
   const validation = EntregaRetiroActaDataSchema.safeParse(data);
   if (!validation.success) {

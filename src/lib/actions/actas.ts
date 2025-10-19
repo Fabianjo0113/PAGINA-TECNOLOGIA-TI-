@@ -6,6 +6,13 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
+/**
+ * Saves a new maintenance act to Firestore.
+ * This function handles the creation of a new maintenance record, including generating a unique consecutive number
+ * in a transaction to ensure atomicity and prevent race conditions.
+ * @param {ActaData} data - The maintenance act data to be saved. Must conform to ActaDataSchema.
+ * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object containing the ID and consecutive number of the new act, or an error message.
+ */
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
   if (!validation.success) {
@@ -59,6 +66,10 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
   }
 }
 
+/**
+ * Retrieves all maintenance acts from Firestore, sorted by creation date.
+ * @returns {Promise<(ActaData & { id: string })[]>} A promise that resolves to an array of maintenance acts.
+ */
 export async function getActas(): Promise<(ActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actas');
@@ -79,6 +90,11 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
   }
 }
 
+/**
+ * Retrieves a single maintenance act from Firestore by its ID.
+ * @param {string} id - The ID of the maintenance act to retrieve.
+ * @returns {Promise<(ActaData & { id: string }) | null>} A promise that resolves to the maintenance act data or null if not found.
+ */
 export async function getActa(id: string): Promise<(ActaData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'actas', id);
@@ -101,6 +117,11 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
   }
 }
 
+/**
+ * Finds the most recent maintenance act associated with a specific equipment serial number.
+ * @param {string} serial - The serial number to search for.
+ * @returns {Promise<(ActaData & { id: string }) | null>} A promise that resolves to the latest maintenance act for the given serial, or null if none is found.
+ */
 export async function findLatestActaBySerial(serial: string): Promise<(ActaData & { id: string }) | null> {
   if (!serial || serial.trim() === '') {
     return null;
@@ -137,6 +158,11 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
 }
 
+/**
+ * Finds maintenance acts by searching for a consecutive number, user ID card, or equipment serial number.
+ * @param {string} searchTerm - The term to search for.
+ * @returns {Promise<(ActaData & { id: string })[]>} A promise that resolves to an array of matching maintenance acts, sorted by creation date.
+ */
 export async function findActas(searchTerm: string): Promise<(ActaData & { id: string })[]> {
     if (!searchTerm || searchTerm.trim() === '') {
         return [];

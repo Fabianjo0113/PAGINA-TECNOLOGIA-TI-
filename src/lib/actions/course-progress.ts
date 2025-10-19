@@ -5,6 +5,12 @@ import { UserCourseProgressSchema, type UserCourseProgressData } from '@/lib/sch
 import { collection, doc, arrayUnion, getDoc, setDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
+/**
+ * Marks a specific lesson as completed for a user.
+ * @param {string} userId - The ID of the user.
+ * @param {string} lessonId - The ID of the lesson to mark as completed.
+ * @returns {Promise<{ success: boolean; error?: string }>} An object indicating success or failure.
+ */
 export async function markLessonAsCompleted(userId: string, lessonId: string): Promise<{ success: boolean; error?: string }> {
     if (!userId || !lessonId) {
         return { success: false, error: "User ID and Lesson ID are required." };
@@ -23,6 +29,11 @@ export async function markLessonAsCompleted(userId: string, lessonId: string): P
     }
 }
 
+/**
+ * Retrieves the course progress for a specific user.
+ * @param {string} userId - The ID of the user.
+ * @returns {Promise<string[]>} A promise that resolves to an array of completed lesson IDs.
+ */
 export async function getUserCourseProgress(userId: string): Promise<string[]> {
     if (!userId) return [];
     try {

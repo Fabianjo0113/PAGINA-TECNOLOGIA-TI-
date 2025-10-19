@@ -5,6 +5,11 @@ import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData } from 
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
+/**
+ * Saves a batch of scheduled maintenance tasks to Firestore.
+ * @param {Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]} tasks - An array of task objects to be saved.
+ * @returns {Promise<{ success: boolean; error?: string; count?: number }>} An object indicating success, the number of tasks saved, or an error.
+ */
 export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramadoData, 'id' | 'createdAt'>[]): Promise<{ success: boolean; error?: string; count?: number }> {
     const batch = writeBatch(db);
     let count = 0;
@@ -30,6 +35,10 @@ export async function saveMantenimientosBatch(tasks: Omit<MantenimientoProgramad
     }
 }
 
+/**
+ * Retrieves all scheduled maintenance tasks from Firestore, sorted by date.
+ * @returns {Promise<(MantenimientoProgramadoData & { id: string })[]>} A promise that resolves to an array of scheduled maintenance tasks.
+ */
 export async function getMantenimientosProgramados(): Promise<(MantenimientoProgramadoData & { id: string })[]> {
     try {
         const q = query(collection(db, 'mantenimientosProgramados'), orderBy('date', 'asc'));
@@ -49,6 +58,12 @@ export async function getMantenimientosProgramados(): Promise<(MantenimientoProg
     }
 }
 
+/**
+ * Updates a scheduled maintenance task in Firestore.
+ * @param {string} id - The ID of the task to update.
+ * @param {Partial<MantenimientoProgramadoData>} data - The partial data to update.
+ * @returns {Promise<{ success: boolean, error?: string }>} An object indicating success or failure.
+ */
 export async function updateMantenimientoProgramado(id: string, data: Partial<MantenimientoProgramadoData>): Promise<{ success: boolean, error?: string }> {
     try {
         const docRef = doc(db, 'mantenimientosProgramados', id);
@@ -67,6 +82,11 @@ export async function updateMantenimientoProgramado(id: string, data: Partial<Ma
     }
 }
 
+/**
+ * Deletes a scheduled maintenance task from Firestore.
+ * @param {string} id - The ID of the task to delete.
+ * @returns {Promise<{ success: boolean, error?: string }>} An object indicating success or failure.
+ */
 export async function deleteMantenimientoProgramado(id: string): Promise<{ success: boolean, error?: string }> {
     try {
         const docRef = doc(db, 'mantenimientosProgramados', id);

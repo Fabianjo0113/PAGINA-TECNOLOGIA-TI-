@@ -6,6 +6,11 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
+/**
+ * Saves a new remission guide to Firestore.
+ * @param {RemisionData} data - The remission data to save.
+ * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object with the new remission's ID, or an error.
+ */
 export async function saveRemision(data: RemisionData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = RemisionDataSchema.safeParse(data);
   if (!validation.success) {
@@ -56,6 +61,10 @@ export async function saveRemision(data: RemisionData): Promise<{ id?: string; c
   }
 }
 
+/**
+ * Retrieves all remission guides from Firestore, sorted by creation date.
+ * @returns {Promise<(RemisionData & { id: string })[]>} A promise that resolves to an array of remissions.
+ */
 export async function getRemisiones(): Promise<(RemisionData & { id: string })[]> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
@@ -76,6 +85,11 @@ export async function getRemisiones(): Promise<(RemisionData & { id: string })[]
   }
 }
 
+/**
+ * Retrieves a single remission guide by its ID.
+ * @param {string} id - The ID of the remission to retrieve.
+ * @returns {Promise<(RemisionData & { id: string }) | null>} A promise that resolves to the remission data or null if not found.
+ */
 export async function getRemision(id: string): Promise<(RemisionData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'remisiones', id);
@@ -98,6 +112,12 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
   }
 }
 
+/**
+ * Updates an existing remission guide in Firestore.
+ * @param {string} id - The ID of the remission to update.
+ * @param {Partial<RemisionData>} data - The partial data to update.
+ * @returns {Promise<{ success: boolean; error?: string }>} An object indicating success or failure.
+ */
 export async function updateRemision(id: string, data: Partial<RemisionData>): Promise<{ success: boolean; error?: string }> {
   const docRef = doc(db, 'remisiones', id);
   try {
