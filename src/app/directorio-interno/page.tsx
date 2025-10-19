@@ -64,7 +64,6 @@ export default function DirectorioInternoPage() {
   
   const handleRegionalChange = (value: string) => {
     setSelectedDepartment(value);
-    setSearchTerm('');
   };
 
   const regionalGroups: Regional[] = [
@@ -80,7 +79,7 @@ export default function DirectorioInternoPage() {
   ];
 
   const filteredExtensions = useMemo(() => {
-    let results = extensions;
+    let results = [...extensions];
 
     if (selectedDepartment !== 'Todos') {
       results = results.filter(ext => {
@@ -93,10 +92,10 @@ export default function DirectorioInternoPage() {
             'ATLANTICO': 'REGIONAL ATLANTICO',
             'MAGDALENA': 'REGIONAL MAGDALENA',
             'SUCRE': 'REGIONAL SUCRE',
-            'CENTRAL': 'CENTRAL' // Or whatever the data value is
+            'CENTRAL': 'CENTRAL'
         };
         const mappedRegional = regionalMap[selectedDepartment] || selectedDepartment;
-        // This logic might need adjustment depending on how sub-regions are stored in the data
+        
         if(selectedDepartment.includes('Bolívar') || selectedDepartment.includes('Córdoba')){
            return ext.regional === mappedRegional || ext.regional.includes(mappedRegional);
         }
@@ -115,13 +114,24 @@ export default function DirectorioInternoPage() {
           ext.location?.toLowerCase().includes(lowercasedTerm) ||
           ext.address?.toLowerCase().includes(lowercasedTerm)
       );
-    } else if (selectedDepartment === 'Todos') {
-      return [];
     }
-
-
+    
     return results;
   }, [searchTerm, extensions, selectedDepartment]);
+
+  const groupedExtensions = useMemo(() => {
+    if (searchTerm || selectedDepartment !== 'Todos') {
+      return null; // Don't group if filtering is active
+    }
+    return extensions.reduce((acc, ext) => {
+        const regional = ext.regional || 'Sin Regional';
+        if (!acc[regional]) {
+            acc[regional] = [];
+        }
+        acc[regional].push(ext);
+        return acc;
+    }, {} as Record<string, Extension[]>);
+  }, [extensions, searchTerm, selectedDepartment]);
   
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -184,6 +194,19 @@ export default function DirectorioInternoPage() {
              <div className="flex justify-center items-center py-16">
               <Loader className="h-8 w-8 animate-spin text-primary" />
              </div>
+          ) : groupedExtensions ? (
+            <div className="space-y-8">
+              {Object.entries(groupedExtensions).sort(([a], [b]) => a.localeCompare(b)).map(([regional, exts]) => (
+                <div key={regional}>
+                  <h2 className="text-xl font-bold mb-4 border-b pb-2">{regional}</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {exts.map((ext) => (
+                      <ExtensionCard key={ext.id} extension={ext} searchTerm={searchTerm} onEdit={isAdmin ? handleEdit : undefined} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : filteredExtensions.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredExtensions.map((ext) => (
@@ -191,7 +214,7 @@ export default function DirectorioInternoPage() {
               ))}
             </div>
           ) : (
-            (selectedDepartment !== 'Todos' || searchTerm) && <div className="text-center py-16 px-4 bg-card rounded-lg border">
+            <div className="text-center py-16 px-4 bg-card rounded-lg border">
               <h2 className="text-2xl font-semibold text-foreground">No se encontraron extensiones</h2>
               <p className="mt-2 text-muted-foreground">Intenta con una búsqueda o filtro diferente.</p>
             </div>
