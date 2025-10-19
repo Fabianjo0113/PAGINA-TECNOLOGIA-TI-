@@ -57,11 +57,11 @@ const chartConfig = {
 
 const StatCard = ({ title, value, description, icon: Icon }: { title: string; value: string | number; description: string; icon: LucideIcon }) => (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
         <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3 pt-0">
         <div className="text-2xl font-bold">{value}</div>
         <p className="text-xs text-muted-foreground">{description}</p>
       </CardContent>
@@ -90,20 +90,20 @@ export default function DashboardPage() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     const [
-        maintenanceData, deliveryData, prestamosData, viaticosData, ordersData, remisionesData,
+        maintenanceData, prestamosData, viaticosData, ordersData, remisionesData,
         pendingOrders, pendingMaintenance, pendingRemisiones, pendingPrestamos, pendingViaticos
     ] = await Promise.all([
         getActas(), getPrestamosEquipos(), getViaticos(), getOrders(), getRemisiones(),
         getPendingOrdersCount(), getUpcomingMaintenanceCount(), getPendingRemisionesCount(), getPendingPrestamosCount(), getPendingViaticosCount()
     ]);
     
-    setAllViaticosData(viaticosData);
-    setAllMaintenanceData(maintenanceData);
-    setAllPrestamosData(prestamosData);
+    setAllViaticosData(viaticosData || []);
+    setAllMaintenanceData(maintenanceData || []);
+    setAllPrestamosData(prestamosData || []);
     
     setStats({
-      totalMaintenance: maintenanceData.length, totalDelivery: 0, totalPrestamos: prestamosData.length,
-      totalViaticos: viaticosData.length, totalRemisiones: remisionesData.length, totalOrders: ordersData.length,
+      totalMaintenance: maintenanceData?.length || 0, totalDelivery: 0, totalPrestamos: prestamosData?.length || 0,
+      totalViaticos: viaticosData?.length || 0, totalRemisiones: remisionesData?.length || 0, totalOrders: ordersData?.length || 0,
       pendingMaintenance, pendingPrestamos, pendingViaticos, pendingRemisiones, pendingOrders,
     });
     
@@ -111,13 +111,13 @@ export default function DashboardPage() {
         const date = subDays(new Date(), i);
         return {
             date: format(date, 'dd MMM', { locale: es }),
-            Mantenimiento: maintenanceData.filter(a => a.fechaCreacion && isSameDay(new Date(a.fechaCreacion), date)).length,
+            Mantenimiento: (maintenanceData || []).filter(a => a.fechaCreacion && isSameDay(new Date(a.fechaCreacion), date)).length,
             "Entrega/Retiro": 0,
         };
     }).reverse();
 
     const maintenanceStatus = { ok: 0, proximo: 0, vencido: 0 };
-    maintenanceData.forEach(acta => {
+    (maintenanceData || []).forEach(acta => {
         if (!acta.fechaCreacion) return;
         const proximo = addMonths(new Date(acta.fechaCreacion), 6);
         if (isPast(proximo)) maintenanceStatus.vencido++;
@@ -125,11 +125,16 @@ export default function DashboardPage() {
         else maintenanceStatus.ok++;
     });
 
-    const processStatusCounts = (data: any[], statusField: string) => Object.entries(data.reduce((acc, item) => {
-        const status = item[statusField] || 'Indefinido';
-        acc[status] = (acc[status] || 0) + 1;
-        return acc;
-    }, {} as Record<string, number>)).map(([name, value], i) => ({ name, value, fill: COLORS[i % COLORS.length] }));
+    const processStatusCounts = (data: any[] | null, statusField: string) => {
+        if (!Array.isArray(data)) {
+            return [];
+        }
+        return Object.entries(data.reduce((acc, item) => {
+            const status = item[statusField] || 'Indefinido';
+            acc[status] = (acc[status] || 0) + 1;
+            return acc;
+        }, {} as Record<string, number>)).map(([name, value], i) => ({ name, value, fill: COLORS[i % COLORS.length] }));
+    };
     
     setChartData({
       activity,
