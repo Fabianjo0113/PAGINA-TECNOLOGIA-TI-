@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState } from 'react';
@@ -222,15 +223,15 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 font-sans">
-      <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 bg-card rounded-2xl shadow-2xl overflow-hidden my-8">
+      <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 bg-card rounded-2xl shadow-2xl overflow-hidden my-8">
         
         {/* Left Side: Form */}
-        <div className="p-8 sm:p-12 flex flex-col justify-center">
-            <div className="flex justify-center mb-6">
-                 <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={250} height={150} className="object-contain" />
+        <div className="p-8 sm:p-10 flex flex-col justify-center">
+            <div className="flex justify-center mb-4">
+                 <Image src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" alt="Gerencia TI Logo" width={200} height={120} className="object-contain" />
             </div>
-          <h1 className="text-2xl font-bold text-card-foreground mb-2">Bienvenido de Nuevo</h1>
-          <p className="text-muted-foreground mb-8">Ingresa a tu cuenta para continuar.</p>
+          <h1 className="text-2xl font-bold text-card-foreground mb-1">Bienvenido de Nuevo</h1>
+          <p className="text-muted-foreground mb-6">Ingresa a tu cuenta para continuar.</p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
@@ -242,7 +243,7 @@ export default function LoginPage() {
                     <div className="relative mt-1">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                       <FormControl>
-                         <Input placeholder="Usuario" {...field} className="pl-10 h-12" />
+                         <Input placeholder="Usuario" {...field} className="pl-10 h-11" />
                       </FormControl>
                     </div>
                     <FormMessage />
@@ -258,7 +259,7 @@ export default function LoginPage() {
                      <div className="relative mt-1">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                         <FormControl>
-                            <Input type={showPassword ? 'text' : 'password'} placeholder="Contraseña" {...field} className="pl-10 pr-10 h-12" />
+                            <Input type={showPassword ? 'text' : 'password'} placeholder="Contraseña" {...field} className="pl-10 pr-10 h-11" />
                         </FormControl>
                         <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                             {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -271,27 +272,27 @@ export default function LoginPage() {
                <div className="flex justify-end text-sm">
                 <ForgotPasswordDialog />
               </div>
-              <div className="pt-2">
-                <Button type="submit" className="w-full bg-primary hover:bg-primary/90 h-12 text-base font-bold" disabled={isLoading}>
+              <div className="pt-1">
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90 h-11 text-base font-bold" disabled={isLoading}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Ingresar"}
                 </Button>
               </div>
               
               <div className="flex items-center my-4">
                 <hr className="flex-grow border-border" />
-                <span className="mx-4 text-sm text-muted-foreground">O</span>
+                <span className="mx-4 text-xs text-muted-foreground">O</span>
                 <hr className="flex-grow border-border" />
               </div>
 
               <div className="flex justify-center">
-                <Button type="button" variant="outline" className="w-auto h-12 border-input" onClick={handleMicrosoftLogin} disabled={isLoading}>
+                <Button type="button" variant="outline" className="w-auto h-11 border-input" onClick={handleMicrosoftLogin} disabled={isLoading}>
                     <MicrosoftIcon />
                     Ingresar con Microsoft
                 </Button>
               </div>
             </form>
           </Form>
-           <div className="text-center mt-6">
+           <div className="text-center mt-4">
             <p className="text-sm text-muted-foreground">
               ¿No tienes cuenta?{' '}
               <Link href="/signup" className="font-medium text-primary hover:underline">
@@ -303,8 +304,8 @@ export default function LoginPage() {
 
         {/* Right Side: Image and Promo */}
         <div className="hidden lg:flex flex-col items-center justify-center relative p-12">
-            <div>
-                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={300} height={180} className="object-contain" data-ai-hint="logo company" />
+            <div className="mt-8">
+                <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={250} height={150} className="object-contain" data-ai-hint="logo company" />
             </div>
         </div>
       </div>
