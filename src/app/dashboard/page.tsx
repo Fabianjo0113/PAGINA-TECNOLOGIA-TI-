@@ -24,7 +24,7 @@ import {
 } from 'recharts';
 import { addMonths, isPast, differenceInDays, format, subDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import DashboardLoading from './loading';
+import DashboardLoading from '@/components/dashboard/loading';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const COLORS = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
