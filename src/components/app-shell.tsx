@@ -66,7 +66,7 @@ const ThemeToggleButton = () => {
                  <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                  <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
             </div>
-            <span>Tema</span>
+            <span className="text-xs">Tema</span>
             <span className="sr-only">Toggle theme</span>
         </Button>
     )
@@ -272,12 +272,12 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                  <NavMenu items={navConfig} pathname={pathname} openMenus={openMenus} toggleMenu={toggleMenu} searchTerm={searchTerm} />
               </SidebarMenu>
             </SidebarContent>
-             <SidebarFooter className="p-4 border-t border-sidebar-border">
+             <SidebarFooter className="p-2 border-t border-sidebar-border">
                 <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser Logo" width={150} height={40} className="object-contain mx-auto" />
             </SidebarFooter>
         </Sidebar>
         <div className="flex flex-1 flex-col min-w-0">
-            <header className="sticky top-0 z-20 flex h-auto min-h-20 flex-wrap items-center justify-between border-b bg-background px-6">
+            <header className="sticky top-0 z-20 flex h-auto min-h-16 flex-wrap items-center justify-between border-b bg-background px-4">
                 <div className="flex items-center gap-4">
                     <SidebarTrigger className="md:hidden" />
                     <div className="hidden md:block">
@@ -288,7 +288,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 </div>
 
                 <div className="flex items-center gap-4 flex-wrap justify-end">
-                    <div className="hidden md:flex items-center gap-5 text-xs font-semibold text-foreground/80">
+                    <div className="hidden md:flex items-center gap-4 text-xs font-semibold text-foreground/80">
                         
                         <Link href="/cart" className="relative flex flex-col items-center gap-1 transition-transform hover:-translate-y-0.5 hover:text-foreground">
                             <ShoppingCart className="h-5 w-5" />
@@ -339,7 +339,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
                         <Button onClick={handleLogout} variant="ghost" className="flex flex-col items-center gap-1 h-auto py-0 px-2 text-foreground/80 hover:text-foreground hover:bg-transparent transition-transform hover:-translate-y-0.5">
                             <LogOut className="h-5 w-5" />
-                            <span>Salir</span>
+                            <span className="text-xs">Salir</span>
                         </Button>
                         
                     </div>
@@ -392,7 +392,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </div>
             </header>
-            <main className="flex-1 p-4 sm:p-6 bg-muted/40 overflow-y-auto">
+            <main className="flex-1 p-3 sm:p-4 bg-muted/40 overflow-y-auto">
                 {children}
             </main>
         </div>
