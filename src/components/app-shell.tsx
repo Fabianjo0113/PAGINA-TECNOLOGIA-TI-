@@ -128,7 +128,7 @@ const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm }: { items
             return (
               <SidebarMenuItem key={`${item.label}-${index}`}>
                 <Link href={item.href} passHref>
-                  <SidebarMenuButton isActive={getIsActive(item.href, true)}>
+                  <SidebarMenuButton size="sm" isActive={getIsActive(item.href, true)}>
                     {item.icon && <item.icon />}
                     <span>{item.label}</span>
                   </SidebarMenuButton>

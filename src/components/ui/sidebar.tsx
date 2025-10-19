@@ -23,7 +23,7 @@ import { ScrollArea } from "./scroll-area"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "14rem"
+const SIDEBAR_WIDTH = "13rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
@@ -497,7 +497,7 @@ const SidebarMenu = React.forwardRef<
   <ul
     ref={ref}
     data-sidebar="menu"
-    className={cn("flex w-full min-w-0 flex-col gap-1 p-2", className)}
+    className={cn("flex w-full min-w-0 flex-col gap-0.5 p-1", className)}
     {...props}
   />
 ))
@@ -732,7 +732,7 @@ const SidebarMenuSubItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("my-1 ml-5 list-none rounded-r-md border-l-2 border-sidebar-accent bg-sidebar-accent/20", className)}
+    className={cn("my-0.5 ml-4 list-none rounded-r-md border-l-2 border-sidebar-accent bg-sidebar-accent/20", className)}
     {...props}
   />
 ));
