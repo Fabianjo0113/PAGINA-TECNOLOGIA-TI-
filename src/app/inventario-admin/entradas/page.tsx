@@ -107,7 +107,7 @@ function StockInComponent() {
     const filteredProducts = useMemo(() => {
         if (!productsWithQuantity) return [];
         return productsWithQuantity.filter(product =>
-            product.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (product.nombre || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [productsWithQuantity, searchTerm]);
@@ -173,7 +173,7 @@ function StockInComponent() {
                                         <TableCell><div className="relative"><DollarSign className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input type="number" value={stockInData[product.id]?.precioCompra || ""} onChange={(e) => handleDataChange(product.id, 'precioCompra', e.target.value)} placeholder="0" className="pl-8"/></div></TableCell>
                                         <TableCell><Input type="text" value={stockInData[product.id]?.numeroFactura || ""} onChange={(e) => handleDataChange(product.id, 'numeroFactura', e.target.value)} placeholder="Factura Nº"/></TableCell>
                                         <TableCell>
-                                            <Popover><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !stockInData[product.id]?.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{stockInData[product.id]?.date ? (format(stockInData[product.id]!.date!, "PPP", { locale: es })) : (<span>Elige fecha</span>)}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={stockInData[product.id]?.date} onSelect={(d) => handleDataChange(product.id, 'date', d)} initialFocus/></PopoverContent></Popover>
+                                            <Popover><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !stockInData[product.id]?.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{stockInData[product.id]?.date ? (format(stockInData[product.id]!.date!, "PPP")) : (<span>Elige fecha</span>)}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={stockInData[product.id]?.date} onSelect={(d) => handleDataChange(product.id, 'date', d)} initialFocus/></PopoverContent></Popover>
                                         </TableCell>
                                         <TableCell className="sticky right-0 bg-background"><Button size="sm" onClick={() => handleAddStock(product.id)}><PlusCircle className="mr-2 h-4 w-4" /> Añadir</Button></TableCell>
                                     </TableRow>
