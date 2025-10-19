@@ -118,7 +118,7 @@ function StockOutComponent() {
     const filteredProducts = useMemo(() => {
         if (!productsWithQuantity) return [];
         return productsWithQuantity.filter(product =>
-            product.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            (product.nombre || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [productsWithQuantity, searchTerm]);
@@ -286,3 +286,5 @@ function StockOutComponent() {
 export default function StockOutPage() {
     return <StockOutComponent />;
 }
+
+    
