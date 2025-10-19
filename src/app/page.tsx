@@ -320,13 +320,13 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Dashboard Principal</h1>
         <p className="text-muted-foreground">Vista general de la actividad del portal.</p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {[
           { view: 'maintenance', title: 'Mantenimientos', icon: FileText, total: stats.totalMaintenance, pending: stats.pendingMaintenance, pendingText: 'vencidos' },
           { view: 'delivery', title: 'Entregas/Retiros', icon: Handshake, total: stats.totalDelivery, pending: 0, pendingText: 'movimientos' },
@@ -335,14 +335,20 @@ export default function DashboardPage() {
           { view: 'remisiones', title: 'Remisiones', icon: Truck, total: stats.totalRemisiones, pending: stats.pendingRemisiones, pendingText: 'pendientes' },
           { view: 'orders', title: 'Pedidos e-lab', icon: ShoppingCart, total: stats.totalOrders, pending: stats.pendingOrders, pendingText: 'pendientes' },
         ].map(card => (
-          <Card key={card.view} onClick={() => setSelectedView(card.view as ViewType)} className={cn("cursor-pointer transition-all duration-300 hover:shadow-xl hover:-translate-y-1", selectedView === card.view && 'ring-2 ring-primary')}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{card.title}</CardTitle><card.icon className="h-5 w-5 text-muted-foreground" /></CardHeader>
-              <CardContent><div className="text-3xl font-bold">{card.total}</div><p className="text-xs text-muted-foreground">{card.pending > 0 ? `${card.pending} ${card.pendingText}` : `Todo al día`}</p></CardContent>
+          <Card key={card.view} onClick={() => setSelectedView(card.view as ViewType)} className={cn("cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-1", selectedView === card.view && 'ring-2 ring-primary')}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4">
+                <CardTitle className="text-xs font-medium">{card.title}</CardTitle>
+                <card.icon className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent className="p-4 pt-0">
+                <div className="text-2xl font-bold">{card.total}</div>
+                <p className="text-xs text-muted-foreground">{card.pending > 0 ? `${card.pending} ${card.pendingText}` : `Todo al día`}</p>
+              </CardContent>
           </Card>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <Card className="lg:col-span-2">
               <CardHeader>
                   <CardTitle>Actividad de Actas (Últimos 30 Días)</CardTitle>
@@ -364,23 +370,23 @@ export default function DashboardPage() {
               </CardContent>
           </Card>
           
-          <div className="space-y-6">
+          <div className="space-y-4">
               {renderDynamicChart()}
           </div>
       </div>
       
-       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
            <div className="lg:col-span-2">
             {renderDynamicBottomSection()}
            </div>
            
-           <div className="space-y-6">
+           <div className="space-y-4">
                  <Card>
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <CardHeader className="flex flex-row items-center justify-between pb-2 p-4">
                         <CardTitle className="text-base">Préstamos y Devoluciones Próximas</CardTitle>
                         <Link href="/prestamos/calendario"><Button variant="link" className="text-xs p-0 h-auto">Ver todo <ArrowRight className="h-3 w-3 ml-1"/></Button></Link>
                     </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-4">
                        {upcomingPrestamos.length > 0 ? (
                             <ul className="space-y-3">
                                 {upcomingPrestamos.map((p, index) => (
@@ -400,11 +406,11 @@ export default function DashboardPage() {
                   </CardContent>
               </Card>
                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2 p-4">
                         <CardTitle className="text-base">Mantenimientos Recientes</CardTitle>
                         <Link href="/actas"><Button variant="link" className="text-xs p-0 h-auto">Ver todo <ArrowRight className="h-3 w-3 ml-1"/></Button></Link>
                     </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-4">
                        {recentMaintenances.length > 0 ? (
                              <ul className="space-y-3">
                                 {recentMaintenances.map((m, index) => (
