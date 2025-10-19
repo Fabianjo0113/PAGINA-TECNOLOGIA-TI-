@@ -10,7 +10,7 @@ import {
   Bar, XAxis, YAxis, CartesianGrid, BarChart, AreaChart, 
   Area, PieChart, Pie, Cell, ResponsiveContainer, Legend
 } from 'recharts';
-import { addMonths, isPast, differenceInDays, format, subDays, isSameDay, differenceInCalendarDays } from 'date-fns';
+import { addMonths, isPast, differenceInDays, format, subDays, isSameDay, differenceInCalendarDays, getMonth, getYear, startOfToday, endOfToday, eachMonthOfInterval, startOfYear } from 'date-fns';
 import { es } from 'date-fns/locale';
 import DashboardLoading from '@/components/dashboard/loading';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
@@ -53,10 +53,11 @@ const chartConfig = {
   vencido: { label: "Vencido", color: "hsl(var(--chart-5))" },
   solicitantes: { label: "Solicitantes", color: "hsl(var(--chart-1))"},
   prestamos: { label: "Préstamos", color: "hsl(var(--chart-1))"},
+  mantenimientos: { label: "Mantenimientos", color: "hsl(var(--chart-1))"},
 } satisfies ChartConfig;
 
 const StatCard = ({ title, value, description, icon: Icon }: { title: string; value: string | number; description: string; icon: LucideIcon }) => (
-    <Card>
+    <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="flex flex-row items-center justify-between p-3 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
         <Icon className="h-4 w-4 text-muted-foreground" />
@@ -80,10 +81,10 @@ export default function DashboardPage() {
   const [allPrestamosData, setAllPrestamosData] = useState<(PrestamoEquipoData & { id: string })[]>([]);
   
   const [chartData, setChartData] = useState<{
-      activity: any[], maintenanceStatus: any[], prestamosStatus: any[],
+      activity: any[], maintenanceStatus: any[], maintenanceByMonth: any[], prestamosStatus: any[],
       viaticosStatus: any[], ordersStatus: any[], remisionesStatus: any[],
   }>({
-    activity: [], maintenanceStatus: [], prestamosStatus: [],
+    activity: [], maintenanceStatus: [], maintenanceByMonth: [], prestamosStatus: [],
     viaticosStatus: [], ordersStatus: [], remisionesStatus: [],
   });
 
@@ -125,10 +126,20 @@ export default function DashboardPage() {
         else maintenanceStatus.ok++;
     });
 
+    const maintenanceByMonth = eachMonthOfInterval({
+        start: startOfYear(new Date()),
+        end: endOfToday(),
+    }).map(monthStart => {
+        const monthName = format(monthStart, 'MMM', { locale: es });
+        const count = (maintenanceData || []).filter(acta => {
+            const actaDate = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
+            return actaDate && getYear(actaDate) === getYear(monthStart) && getMonth(actaDate) === getMonth(monthStart);
+        }).length;
+        return { name: monthName, mantenimientos: count };
+    });
+
     const processStatusCounts = (data: any[] | null, statusField: string) => {
-        if (!Array.isArray(data)) {
-            return [];
-        }
+        if (!Array.isArray(data)) return [];
         return Object.entries(data.reduce((acc, item) => {
             const status = item[statusField] || 'Indefinido';
             acc[status] = (acc[status] || 0) + 1;
@@ -143,6 +154,7 @@ export default function DashboardPage() {
         { name: 'Próximo', value: maintenanceStatus.proximo, fill: 'hsl(var(--chart-4))' },
         { name: 'Vencido', value: maintenanceStatus.vencido, fill: 'hsl(var(--chart-5))' },
       ],
+      maintenanceByMonth,
       prestamosStatus: processStatusCounts(prestamosData, 'status'),
       viaticosStatus: processStatusCounts(viaticosData, 'status'),
       ordersStatus: processStatusCounts(ordersData, 'status'),
@@ -225,9 +237,29 @@ export default function DashboardPage() {
         </TabsContent>
 
         <TabsContent value="mantenimiento" className="space-y-6">
-            <Card><CardHeader><CardTitle>Estado de Mantenimientos</CardTitle></CardHeader>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader><CardTitle>Estado de Mantenimientos</CardTitle><CardDescription>Clasificación del ciclo de vida de los equipos.</CardDescription></CardHeader>
                 <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData.maintenanceStatus} layout="vertical" margin={{ left: 20 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={80} /><ChartTooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} /><Bar dataKey="value" name="Total" radius={[0, 4, 4, 0]} barSize={20}>{chartData.maintenanceStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Bar></BarChart></ResponsiveContainer></ChartContainer></CardContent>
-            </Card>
+              </Card>
+              <Card>
+                  <CardHeader>
+                      <CardTitle>Mantenimientos por Mes (Año Actual)</CardTitle>
+                      <CardDescription>Volumen de mantenimientos realizados mensualmente.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                      <ChartContainer config={chartConfig} className="w-full h-[250px]">
+                          <BarChart data={chartData.maintenanceByMonth} margin={{ left: -10, right: 10 }}>
+                              <CartesianGrid vertical={false} />
+                              <XAxis dataKey="name" tickLine={false} tickMargin={10} axisLine={false} tickFormatter={(value) => value.slice(0, 3)} />
+                              <YAxis />
+                              <ChartTooltip content={<ChartTooltipContent indicator="dot" />} />
+                              <Bar dataKey="mantenimientos" fill="var(--color-mantenimientos)" radius={4} />
+                          </BarChart>
+                      </ChartContainer>
+                  </CardContent>
+              </Card>
+            </div>
         </TabsContent>
         <TabsContent value="prestamos" className="space-y-6">
             <Card><CardHeader><CardTitle>Estado de Préstamos</CardTitle></CardHeader>
