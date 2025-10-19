@@ -326,7 +326,7 @@ export default function DashboardPage() {
         <p className="text-muted-foreground">Vista general de la actividad del portal.</p>
       </header>
 
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {[
           { view: 'maintenance', title: 'Mantenimientos', icon: FileText, total: stats.totalMaintenance, pending: stats.pendingMaintenance, pendingText: 'vencidos' },
           { view: 'delivery', title: 'Entregas/Retiros', icon: Handshake, total: stats.totalDelivery, pending: 0, pendingText: 'movimientos' },
@@ -336,13 +336,15 @@ export default function DashboardPage() {
           { view: 'orders', title: 'Pedidos e-lab', icon: ShoppingCart, total: stats.totalOrders, pending: stats.pendingOrders, pendingText: 'pendientes' },
         ].map(card => (
           <Card key={card.view} onClick={() => setSelectedView(card.view as ViewType)} className={cn("cursor-pointer transition-all duration-300 hover:shadow-lg hover:-translate-y-1", selectedView === card.view && 'ring-2 ring-primary')}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4">
-                <CardTitle className="text-xs font-medium">{card.title}</CardTitle>
-                <card.icon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent className="p-4 pt-0">
-                <div className="text-2xl font-bold">{card.total}</div>
-                <p className="text-xs text-muted-foreground">{card.pending > 0 ? `${card.pending} ${card.pendingText}` : `Todo al día`}</p>
+              <CardContent className="p-3">
+                  <div className="flex flex-row items-center justify-between space-y-0 pb-1">
+                      <p className="text-xs font-medium">{card.title}</p>
+                      <card.icon className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <div>
+                      <div className="text-xl font-bold">{card.total}</div>
+                      <p className="text-xs text-muted-foreground">{card.pending > 0 ? `${card.pending} ${card.pendingText}` : `Todo al día`}</p>
+                  </div>
               </CardContent>
           </Card>
         ))}
