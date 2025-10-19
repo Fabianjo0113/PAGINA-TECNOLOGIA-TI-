@@ -1,11 +1,11 @@
 
 "use client";
 
-import { getActas, getEntregaRetiroActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount } from '@/lib/actions';
+import { getActas, getPrestamosEquipos, getViaticos, getOrders, getRemisiones, getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getPendingPrestamosCount, getPendingViaticosCount } from '@/lib/actions';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { FileText, Package, AlertTriangle, Handshake, Plane, Truck, ShoppingCart, X, User, ArrowRight, Wrench, Clock, Users as UsersIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import type { ActaData, EntregaRetiroActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData } from '@/lib/schema';
+import type { ActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData } from '@/lib/schema';
 import { 
   Bar, XAxis, YAxis, CartesianGrid, BarChart, AreaChart, 
   Area, PieChart, Pie, Cell, ResponsiveContainer, Legend
@@ -55,19 +55,13 @@ const chartConfig = {
   prestamos: { label: "Préstamos", color: "hsl(var(--chart-1))"},
 } satisfies ChartConfig;
 
-type ViewType = 'general' | 'mantenimiento' | 'prestamos' | 'viaticos' | 'remisiones' | 'elab';
-
 const StatCard = ({ title, value, description, icon: Icon }: { title: string; value: string | number; description: string; icon: LucideIcon }) => (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3">
-        <div className="flex items-center gap-2">
-           <div className="p-2 bg-primary/10 rounded-md">
-             <Icon className="h-5 w-5 text-primary" />
-           </div>
-           <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        </div>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
-      <CardContent className="p-3 pt-0">
+      <CardContent>
         <div className="text-2xl font-bold">{value}</div>
         <p className="text-xs text-muted-foreground">{description}</p>
       </CardContent>
@@ -99,7 +93,7 @@ export default function DashboardPage() {
         maintenanceData, deliveryData, prestamosData, viaticosData, ordersData, remisionesData,
         pendingOrders, pendingMaintenance, pendingRemisiones, pendingPrestamos, pendingViaticos
     ] = await Promise.all([
-        getActas(), getEntregaRetiroActas(), getPrestamosEquipos(), getViaticos(), getOrders(), getRemisiones(),
+        getActas(), getPrestamosEquipos(), getViaticos(), getOrders(), getRemisiones(),
         getPendingOrdersCount(), getUpcomingMaintenanceCount(), getPendingRemisionesCount(), getPendingPrestamosCount(), getPendingViaticosCount()
     ]);
     
@@ -108,7 +102,7 @@ export default function DashboardPage() {
     setAllPrestamosData(prestamosData);
     
     setStats({
-      totalMaintenance: maintenanceData.length, totalDelivery: deliveryData.length, totalPrestamos: prestamosData.length,
+      totalMaintenance: maintenanceData.length, totalDelivery: 0, totalPrestamos: prestamosData.length,
       totalViaticos: viaticosData.length, totalRemisiones: remisionesData.length, totalOrders: ordersData.length,
       pendingMaintenance, pendingPrestamos, pendingViaticos, pendingRemisiones, pendingOrders,
     });
@@ -118,7 +112,7 @@ export default function DashboardPage() {
         return {
             date: format(date, 'dd MMM', { locale: es }),
             Mantenimiento: maintenanceData.filter(a => a.fechaCreacion && isSameDay(new Date(a.fechaCreacion), date)).length,
-            "Entrega/Retiro": deliveryData.filter(a => a.fechaCreacion && isSameDay(new Date(a.fechaCreacion), date)).length,
+            "Entrega/Retiro": 0,
         };
     }).reverse();
 
