@@ -8,7 +8,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import type { ActaData, PrestamoEquipoData, ViaticosData, OrderData, RemisionData } from '@/lib/schema';
 import { 
   Bar, XAxis, YAxis, CartesianGrid, BarChart, AreaChart, 
-  Area, PieChart, Pie, Cell, ResponsiveContainer, Legend
+  Area, PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip
 } from 'recharts';
 import { addMonths, isPast, differenceInDays, format, subDays, isSameDay, differenceInCalendarDays, getMonth, getYear, startOfToday, endOfToday, eachMonthOfInterval, startOfYear } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -68,6 +68,20 @@ const StatCard = ({ title, value, description, icon: Icon }: { title: string; va
       </CardContent>
     </Card>
 );
+
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="p-2 bg-background/90 backdrop-blur-sm border rounded-lg shadow-lg">
+        <p className="label font-bold text-foreground">{`${label}`}</p>
+        {payload.map((pld: any, index: number) => (
+            <p key={index} style={{ color: pld.stroke || pld.fill }}>{`${pld.name}: ${pld.dataKey === 'Ingresos' ? '$' : ''}${pld.value.toLocaleString('es-CO')}`}</p>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
 
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -139,12 +153,12 @@ export default function DashboardPage() {
     });
 
     const processStatusCounts = (data: any[] | null, statusField: string) => {
-        if (!Array.isArray(data)) return [];
-        return Object.entries(data.reduce((acc, item) => {
-            const status = item[statusField] || 'Indefinido';
-            acc[status] = (acc[status] || 0) + 1;
-            return acc;
-        }, {} as Record<string, number>)).map(([name, value], i) => ({ name, value, fill: COLORS[i % COLORS.length] }));
+      if (!Array.isArray(data)) return [];
+      return Object.entries(data.reduce((acc, item) => {
+        const status = item[statusField] || 'Indefinido';
+        acc[status] = (acc[status] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>)).map(([name, value], i) => ({ name, value, fill: COLORS[i % COLORS.length] }));
     };
     
     setChartData({
@@ -193,9 +207,9 @@ export default function DashboardPage() {
   if (loading) { return <DashboardLoading />; }
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard Principal</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Dashboard Principal</h1>
         <p className="text-muted-foreground">Vista general de la actividad del portal.</p>
       </header>
       
@@ -209,17 +223,17 @@ export default function DashboardPage() {
           <TabsTrigger value="elab">e-lab</TabsTrigger>
         </TabsList>
         
-        <TabsContent value="general" className="space-y-6">
+        <TabsContent value="general" className="space-y-8">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard title="Mantenimientos" value={stats.totalMaintenance} description={`${stats.pendingMaintenance} vencidos o próximos`} icon={FileText}/>
                 <StatCard title="Préstamos Equipos" value={stats.totalPrestamos} description={`${stats.pendingPrestamos} pendientes`} icon={Package}/>
                 <StatCard title="Viáticos" value={stats.totalViaticos} description={`${stats.pendingViaticos} pendientes`} icon={Plane}/>
                 <StatCard title="Pedidos e-lab" value={stats.totalOrders} description={`${stats.pendingOrders} pendientes`} icon={ShoppingCart}/>
             </div>
-             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <Card className="lg:col-span-2">
+             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <Card className="lg:col-span-3">
                     <CardHeader><CardTitle>Actividad de Actas (Últimos 30 Días)</CardTitle></CardHeader>
-                    <CardContent><ChartContainer config={chartConfig} className="w-full h-[300px]"><AreaChart data={chartData.activity} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}><defs><linearGradient id="colorMantenimiento" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/></linearGradient><linearGradient id="colorEntrega" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" /><XAxis dataKey="date" tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} /><YAxis tick={{fontSize: 12}} allowDecimals={false} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} /><ChartTooltip content={<ChartTooltipContent />} /><Legend /><Area type="monotone" dataKey="Mantenimiento" stroke="hsl(var(--chart-1))" fill="url(#colorMantenimiento)" /><Area type="monotone" dataKey="Entrega/Retiro" stroke="hsl(var(--chart-2))" fill="url(#colorEntrega)" /></AreaChart></ChartContainer></CardContent>
+                    <CardContent><ChartContainer config={chartConfig} className="w-full h-[300px]"><AreaChart data={chartData.activity} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}><defs><linearGradient id="colorMantenimiento" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0}/></linearGradient><linearGradient id="colorEntrega" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.8}/><stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" /><XAxis dataKey="date" tick={{fontSize: 12}} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} /><YAxis tick={{fontSize: 12}} allowDecimals={false} stroke="hsl(var(--muted-foreground))" tickLine={false} axisLine={false} /><Tooltip content={<CustomTooltip />} /><Legend /><Area type="monotone" dataKey="Mantenimiento" stroke="hsl(var(--chart-1))" fill="url(#colorMantenimiento)" /><Area type="monotone" dataKey="Entrega/Retiro" stroke="hsl(var(--chart-2))" fill="url(#colorEntrega)" /></AreaChart></ChartContainer></CardContent>
                 </Card>
                 <div className="space-y-6">
                     <Card><CardHeader className="flex flex-row items-center justify-between p-4 pb-0"><CardTitle className="text-base">Próximas Devoluciones</CardTitle><Link href="/prestamos/calendario"><Button variant="link" className="text-xs p-0 h-auto">Ver todo <ArrowRight className="h-3 w-3 ml-1"/></Button></Link></CardHeader>
@@ -236,11 +250,11 @@ export default function DashboardPage() {
             </div>
         </TabsContent>
 
-        <TabsContent value="mantenimiento" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TabsContent value="mantenimiento" className="space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <Card>
                 <CardHeader><CardTitle>Estado de Mantenimientos</CardTitle><CardDescription>Clasificación del ciclo de vida de los equipos.</CardDescription></CardHeader>
-                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData.maintenanceStatus} layout="vertical" margin={{ left: 20 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={80} /><ChartTooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} /><Bar dataKey="value" name="Total" radius={[0, 4, 4, 0]} barSize={20}>{chartData.maintenanceStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Bar></BarChart></ResponsiveContainer></ChartContainer></CardContent>
+                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData.maintenanceStatus} layout="vertical" margin={{ left: 20 }}><CartesianGrid strokeDasharray="3 3" horizontal={false} /><XAxis type="number" hide /><YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} width={80} /><Tooltip content={<CustomTooltip />} /><Bar dataKey="value" name="Total" radius={[0, 4, 4, 0]} barSize={20}>{chartData.maintenanceStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Bar></BarChart></ResponsiveContainer></ChartContainer></CardContent>
               </Card>
               <Card>
                   <CardHeader>
@@ -253,7 +267,7 @@ export default function DashboardPage() {
                               <CartesianGrid vertical={false} />
                               <XAxis dataKey="name" tickLine={false} tickMargin={10} axisLine={false} tickFormatter={(value) => value.slice(0, 3)} />
                               <YAxis />
-                              <ChartTooltip content={<ChartTooltipContent indicator="dot" />} />
+                              <Tooltip content={<CustomTooltip />} />
                               <Bar dataKey="mantenimientos" fill="var(--color-mantenimientos)" radius={4} />
                           </BarChart>
                       </ChartContainer>
@@ -261,12 +275,12 @@ export default function DashboardPage() {
               </Card>
             </div>
         </TabsContent>
-        <TabsContent value="prestamos" className="space-y-6">
+        <TabsContent value="prestamos" className="space-y-8">
             <Card><CardHeader><CardTitle>Estado de Préstamos</CardTitle></CardHeader>
-                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.prestamosStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.prestamosStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
+                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><Tooltip content={<CustomTooltip />} /><Pie data={chartData.prestamosStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.prestamosStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
             </Card>
         </TabsContent>
-         <TabsContent value="viaticos" className="space-y-6">
+         <TabsContent value="viaticos" className="space-y-8">
             <Card><CardHeader><CardTitle>Top Solicitantes de Viáticos</CardTitle></CardHeader>
                 <CardContent>
                     <Table><TableHeader><TableRow><TableHead>Nombre</TableHead><TableHead>Solicitudes</TableHead><TableHead className="text-right">Monto Total</TableHead></TableRow></TableHeader>
@@ -275,14 +289,14 @@ export default function DashboardPage() {
                 </CardContent>
             </Card>
         </TabsContent>
-        <TabsContent value="remisiones" className="space-y-6">
+        <TabsContent value="remisiones" className="space-y-8">
             <Card><CardHeader><CardTitle>Estado de Remisiones</CardTitle></CardHeader>
-                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.remisionesStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.remisionesStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
+                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><Tooltip content={<CustomTooltip />} /><Pie data={chartData.remisionesStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.remisionesStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
             </Card>
         </TabsContent>
-         <TabsContent value="elab" className="space-y-6">
+         <TabsContent value="elab" className="space-y-8">
             <Card><CardHeader><CardTitle>Estado de Pedidos e-lab</CardTitle></CardHeader>
-                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} /><Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.ordersStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
+                <CardContent><ChartContainer config={chartConfig} className="w-full h-[250px]"><PieChart><Tooltip content={<CustomTooltip />} /><Pie data={chartData.ordersStatus} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} labelLine={false} label={renderCustomizedLabel}>{chartData.ordersStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.fill} />))}</Pie><Legend /></PieChart></ChartContainer></CardContent>
             </Card>
         </TabsContent>
       </Tabs>
