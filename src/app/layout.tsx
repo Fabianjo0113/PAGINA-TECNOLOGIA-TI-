@@ -16,7 +16,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 function AppLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
-    const { loading } = useAuth();
+    const { user, loading } = useAuth(); // useAuth now works because AuthProvider is a parent
     
     const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
     const isPublicRoute = publicRoutes.includes(pathname);
@@ -62,14 +62,14 @@ export default function RootLayout({
             disableTransitionOnChange
         >
             <FirebaseClientProvider>
-              <CartProvider>
-                <InventoryProvider>
-                  <AppLayout>
-                    {children}
-                  </AppLayout>
-                </InventoryProvider>
+                <CartProvider>
+                    <InventoryProvider>
+                        <AppLayout>
+                            {children}
+                        </AppLayout>
+                    </InventoryProvider>
+                </CartProvider>
                 <Toaster />
-              </CartProvider>
             </FirebaseClientProvider>
         </ThemeProvider>
       </body>
