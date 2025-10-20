@@ -3,8 +3,8 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
-import { type ActaData } from '@/lib/schema';
-import { saveActa, findInventarioByCedula } from '@/lib/actions';
+import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum } from '@/lib/schema';
+import { saveActa, findInventarioByCedula, getInventarioEquipos } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
@@ -32,27 +32,54 @@ function CreateActaPageContent() {
       if (cedulaParam) {
         data.cedula = cedulaParam;
         
-        // Fetch inventory item by cedula to pre-populate form
-        const inventoryItem = await findInventarioByCedula(cedulaParam);
+        const mainInventoryItem = await findInventarioByCedula(cedulaParam);
         
-        if (inventoryItem) {
+        if (mainInventoryItem) {
             toast({
                 title: "Equipo Encontrado",
-                description: `Cargando datos para el equipo de ${inventoryItem.usuarioAsignado}.`,
+                description: `Cargando datos para el equipo de ${mainInventoryItem.usuarioAsignado}.`,
             });
+            
+            const allPeripherals = mainInventoryItem.dispositivosAdicionales || [];
+            
+            const allEquipos = [
+                {
+                    tipo: mainInventoryItem.tipo as any,
+                    modelo: mainInventoryItem.modelo || '',
+                    serial: mainInventoryItem.serial || '',
+                    placa: mainInventoryItem.placa || '',
+                },
+                ...allPeripherals.map(p => ({
+                    tipo: p.tipo as any,
+                    modelo: p.modelo || '',
+                    serial: p.serial || '',
+                    placa: p.placa || '',
+                }))
+            ];
+
+            // Pre-fill all tasks and components
+            const prefilledHardwareTasks = Object.fromEntries(hardwareSoftwareTasksList.map(task => [task, { aplica: true, noAplica: false }]));
+            const prefilledConectividadTasks = Object.fromEntries(conectividadTasksList.map(task => [task, { aplica: true, noAplica: false }]));
+            const prefilledCapacitacionTasks = Object.fromEntries(capacitacionTasksList.map(task => [task, { aplica: true, noAplica: false }]));
+            const prefilledEvidenciasTasks = Object.fromEntries(evidenciasTasksList.map(task => [task, { aplica: true, noAplica: false }]));
+            const prefilledComponentes = Object.fromEntries(ComponentesEnum.map(comp => [comp, true]));
+
+
             data = {
                 ...data,
-                nombreUsuario: inventoryItem.usuarioAsignado,
-                cargo: inventoryItem.cargo,
-                sede: inventoryItem.ubicacion,
-                regional: inventoryItem.regional,
-                // Pre-populate the equipment details
-                equipos: [{
-                    tipo: inventoryItem.tipo as any,
-                    modelo: inventoryItem.modelo,
-                    serial: inventoryItem.serial,
-                    placa: inventoryItem.placa,
-                }],
+                nombreUsuario: mainInventoryItem.usuarioAsignado,
+                cargo: mainInventoryItem.cargo,
+                sede: mainInventoryItem.ubicacion,
+                regional: mainInventoryItem.regional,
+                tel: user?.phoneNumber || '',
+                equipos: allEquipos,
+                componentes: prefilledComponentes,
+                hardwareSoftwareTasks: prefilledHardwareTasks,
+                conectividadTasks: prefilledConectividadTasks,
+                capacitacionTasks: prefilledCapacitacionTasks,
+                evidenciasTasks: prefilledEvidenciasTasks,
+                firmaRecibiNombre: mainInventoryItem.usuarioAsignado,
+                firmaEntregaNombre: user?.displayName || '',
             };
         }
       }

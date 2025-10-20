@@ -154,7 +154,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
       return null;
   }
   try {
-      const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()), where('tipo', 'in', ['Portátil', 'Desktop']), orderBy('createdAt', 'desc'), limit(1));
+      const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()), where('tipo', 'in', ['Portátil', 'Desktop', 'Todo en uno']), orderBy('createdAt', 'desc'), limit(1));
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) return null;
       const docSnap = querySnapshot.docs[0];
