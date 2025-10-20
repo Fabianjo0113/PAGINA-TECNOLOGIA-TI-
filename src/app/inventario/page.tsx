@@ -259,8 +259,8 @@ function CronogramaComponent() {
                         <SelectContent>{availableMunicipiosForRegional.map(municipio => (<SelectItem key={municipio} value={municipio}>{municipio}</SelectItem>))}</SelectContent>
                     </Select>
                  </div>
-                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Inicio</label><DatePicker date={startDate} setDate={setStartDate} /></div>
-                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Salida</label><DatePicker date={endDate} setDate={setEndDate} /></div>
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Inicio</label><DatePicker date={startDate} setDate={setStartDate} isOpen={false} setIsOpen={()=>{}} /></div>
+                 <div className="grid w-full sm:w-auto flex-1 gap-1.5"><label className="text-sm font-medium">Fecha de Salida</label><DatePicker date={endDate} setDate={setEndDate} isOpen={false} setIsOpen={()=>{}} /></div>
                 <Button onClick={handleAddTask} className="w-full sm:w-auto" disabled={isSaving}>{isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}{isSaving ? 'Agregando...' : 'Agregar Tarea'}</Button>
             </CardContent>
         </Card>
@@ -312,7 +312,7 @@ function CronogramaComponent() {
                 <form onSubmit={form.handleSubmit(handleUpdateTask)} className="space-y-4 py-4">
                     <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                      <FormField control={form.control} name="municipio" render={({ field }) => (<FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                     <FormField control={form.control} name="date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>)} />
+                     <FormField control={form.control} name="date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={field.value} setDate={field.onChange} isOpen={false} setIsOpen={()=>{}} /><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="status" render={({ field }) => (
                        <FormItem><FormLabel>Estado</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{mantStatusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
@@ -331,7 +331,7 @@ function CronogramaComponent() {
 
 
 function InventarioPageComponent() {
-  const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] })[]>([]);
+  const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegional, setSelectedRegional] = useState('Todos');
@@ -339,7 +339,7 @@ function InventarioPageComponent() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'view' | 'edit' | 'add'>('add');
-  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] }) | null>(null);
+  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   
@@ -352,24 +352,7 @@ function InventarioPageComponent() {
   const fetchInventario = useCallback(async () => {
     setLoading(true);
     const data = await getInventarioEquipos();
-
-    const mainDevices = data.filter(d => d.tipo === 'Desktop' || d.tipo === 'Portátil');
-    const peripherals = data.filter(d => d.tipo !== 'Desktop' && d.tipo !== 'Portátil');
-
-    const groupedData = mainDevices.map(main => {
-        const userPeripherals = peripherals.filter(p => p.usuarioAsignado === main.usuarioAsignado && p.regional === main.regional);
-        return {
-            ...main,
-            peripherals: userPeripherals
-        };
-    });
-    
-    const assignedPeripherals = new Set(groupedData.flatMap(g => g.peripherals.map(p => p.id)));
-    const unassignedPeripherals = peripherals.filter(p => !assignedPeripherals.has(p.id));
-    
-    const finalData = [...groupedData, ...unassignedPeripherals.map(p => ({...p, peripherals: []}))];
-
-    setInventario(finalData);
+    setInventario(data);
     setLoading(false);
   }, []);
 
@@ -397,9 +380,9 @@ function InventarioPageComponent() {
             item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
             item.serial?.toLowerCase().includes(lowercasedTerm) ||
             item.nombreEquipo?.toLowerCase().includes(lowercasedTerm) ||
-            item.peripherals.some(p => 
+            item.dispositivosAdicionales?.some(p => 
                 p.serial?.toLowerCase().includes(lowercasedTerm) ||
-                p.nombreEquipo?.toLowerCase().includes(lowercasedTerm)
+                p.modelo?.toLowerCase().includes(lowercasedTerm)
             )
         );
     }
@@ -412,19 +395,19 @@ function InventarioPageComponent() {
   const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
-    // const result = await deleteInventarioEquipo(itemToDelete.id!);
-    // if (result.success) {
-    //   toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
-    //   await fetchInventario();
-    // } else {
-    //   toast({ title: "Error", description: result.error, variant: "destructive" });
-    // }
+    const result = await deleteInventarioEquipo(itemToDelete.id!);
+    if (result.success) {
+      toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
+      await fetchInventario();
+    } else {
+      toast({ title: "Error", description: result.error, variant: "destructive" });
+    }
     setIsDeleting(false);
     setItemToDelete(null);
   };
   
-  const handleOpenModal = (item: (InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] }) | null, mode: 'view' | 'edit' | 'add') => {
-    setEditingItem(item);
+  const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null, mode: 'view' | 'edit' | 'add') => {
+    setEditingItem(item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null);
     setModalMode(mode);
     setIsModalOpen(true);
   };
@@ -496,14 +479,14 @@ function InventarioPageComponent() {
 
                 for (let i = 0; i < allData.length; i += BATCH_SIZE) {
                     const batch = allData.slice(i, i + BATCH_SIZE);
-                    // const result = await importInventarioEquipos(batch);
+                    const result = await importInventarioEquipos(batch);
                     
-                    // if (!result.success) {
-                    //     throw new Error(result.error || "Error desconocido durante la importación de un lote.");
-                    // }
+                    if (!result.success) {
+                        throw new Error(result.error || "Error desconocido durante la importación de un lote.");
+                    }
                     
-                    // totalCreated += result.createdCount || 0;
-                    // totalUpdated += result.updatedCount || 0;
+                    totalCreated += result.createdCount || 0;
+                    totalUpdated += result.updatedCount || 0;
 
                     const uploadProgress = ((i + batch.length) / allData.length) * 50;
                     setImportProgress(50 + uploadProgress);
@@ -615,7 +598,7 @@ function InventarioPageComponent() {
                            <React.Fragment key={item.id}>
                             <TableRow>
                               <TableCell>
-                                {item.peripherals.length > 0 && (
+                                {(item.dispositivosAdicionales?.length || 0) > 0 && (
                                   <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id)}>
                                     <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id) && "rotate-90")} />
                                   </Button>
@@ -650,23 +633,23 @@ function InventarioPageComponent() {
                                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                                     <TableCell colSpan={8} className="p-0">
                                         <div className="p-4 pl-14">
-                                            <h4 className="font-semibold text-sm mb-2">Periféricos Asociados</h4>
+                                            <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
                                             <Table>
                                                 <TableHeader>
                                                     <TableRow>
                                                         <TableHead>Tipo</TableHead>
-                                                        <TableHead>Nombre del Equipo</TableHead>
+                                                        <TableHead>Marca</TableHead>
+                                                        <TableHead>Modelo</TableHead>
                                                         <TableHead>Serial</TableHead>
-                                                        <TableHead>Estado</TableHead>
                                                     </TableRow>
                                                 </TableHeader>
                                                 <TableBody>
-                                                    {item.peripherals.map(p => (
-                                                        <TableRow key={p.id}>
+                                                    {item.dispositivosAdicionales?.map((p, i) => (
+                                                        <TableRow key={i}>
                                                             <TableCell>{p.tipo}</TableCell>
-                                                            <TableCell>{p.nombreEquipo}</TableCell>
+                                                            <TableCell>{p.marca}</TableCell>
+                                                            <TableCell>{p.modelo}</TableCell>
                                                             <TableCell className="font-mono text-xs">{p.serial}</TableCell>
-                                                            <TableCell><Badge variant="outline" className={cn(statusColors[p.estado || ''] || 'bg-gray-100')}>{p.estado}</Badge></TableCell>
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>
