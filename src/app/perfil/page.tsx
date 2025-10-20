@@ -31,8 +31,8 @@ const regionOptions = regions
   .filter(r => r.slug !== 'general')
   .flatMap(region =>
     region.subRegions
-      ? region.subRegions.map(sub => ({ value: sub.name.toUpperCase(), label: sub.name }))
-      : [{ value: region.name.toUpperCase(), label: region.name }]
+      ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name }))
+      : [{ value: region.name, label: region.name }]
   );
 
 const cargoOptions = nomenclatureData.map(item => ({ value: item.cargo, label: item.cargo }));
@@ -338,21 +338,17 @@ export default function PerfilPage() {
                </div>
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <Label htmlFor="cargo">Cargo</Label>
-                        {isAdmin ? (
-                            <Select value={cargo} onValueChange={setCargo} disabled={!isEditing}>
-                                <SelectTrigger id="cargo">
-                                    <SelectValue placeholder="Seleccionar cargo..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {cargoOptions.map(option => (
-                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        ) : (
-                            <Input id="cargo" value={cargo} readOnly disabled className="bg-muted"/>
-                        )}
+                      <Label htmlFor="cargo">Cargo</Label>
+                      {isAdmin ? (
+                        <Select value={cargo} onValueChange={setCargo} disabled={!isEditing}>
+                            <SelectTrigger id="cargo">
+                                <SelectValue placeholder="Seleccionar cargo..." />
+                            </SelectTrigger>
+                            <SelectContent>{cargoOptions.map(option => (
+                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                            ))}</SelectContent>
+                        </Select>
+                       ) : ( <Input id="cargo" value={cargo} readOnly disabled className="bg-muted"/> )}
                     </div>
                     <div className="space-y-2">
                        <Label htmlFor="dependencia">Gerencia / Dependencia</Label>
@@ -373,10 +369,7 @@ export default function PerfilPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                     <div className="space-y-2">
-                       <Label htmlFor="cargoSuperior">Cargo Superior</Label>
-                       <Input id="cargoSuperior" value={cargoSuperior} readOnly disabled className="bg-muted" />
-                    </div>
+                     <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly disabled className="bg-muted" /></div>
                 </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -436,4 +429,3 @@ export default function PerfilPage() {
     </div>
   );
 }
-

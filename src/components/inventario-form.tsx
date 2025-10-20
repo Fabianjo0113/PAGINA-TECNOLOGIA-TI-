@@ -125,7 +125,13 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
         setIsLoading(false);
     };
     
-    const regionOptions = useMemo(() => regions.filter(r => r.slug !== 'general').map(r => ({ label: r.name, value: r.name })), []);
+    const regionOptions = useMemo(() => 
+        regions.filter(r => r.slug !== 'general').flatMap(region => 
+            region.subRegions 
+                ? region.subRegions.map(sub => ({ label: sub.name, value: sub.name }))
+                : { label: region.name, value: region.name }
+        ), 
+    []);
 
     return (
         <Form {...form}>
