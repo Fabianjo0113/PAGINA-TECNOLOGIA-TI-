@@ -3,16 +3,18 @@
 
 import { db, auth } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { getInventarioEquipos } from './inventory';
 
 /**
  * Saves a new maintenance act to Firestore.
  * This function handles the creation of a new maintenance record, including generating a unique consecutive number
  * in a transaction to ensure atomicity and prevent race conditions.
+ * It also checks if the equipment exists in the inventory and adds it if it doesn't.
  * @param {ActaData} data - The maintenance act data to be saved. Must conform to ActaDataSchema.
- * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object containing the ID and consecutive number of the new act, or an error message.
+ * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object containing the ID and a placeholder for the new act's consecutive number, or an error message.
  */
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
@@ -56,6 +58,40 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
 
       return newActaRef.id;
     });
+
+    // After saving the acta, check and add equipment to inventory if needed.
+    // This is done outside the main transaction to avoid contention and because it's a secondary, non-critical operation.
+    if (validation.data.equipos && validation.data.equipos.length > 0) {
+      const allInventory = await getInventarioEquipos();
+      const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
+      const batch = writeBatch(db);
+
+      validation.data.equipos.forEach(equipo => {
+        const serial = equipo.serial?.trim().toLowerCase();
+        if (serial && !inventorySerials.has(serial)) {
+          console.log(`Equipment with serial ${serial} not found in inventory. Adding it.`);
+          const newInventoryItemRef = doc(collection(db, 'inventario'));
+          const newItemPayload = {
+              tipo: equipo.tipo,
+              marca: 'Desconocido', // Default value
+              modelo: equipo.modelo || 'Desconocido',
+              serial: equipo.serial,
+              placa: equipo.placa || '',
+              nombreEquipo: `${equipo.tipo} - ${equipo.serial}`,
+              usuarioAsignado: validation.data.nombreUsuario || 'No asignado',
+              cedula: validation.data.cedula || '',
+              regional: validation.data.sede || 'No especificada',
+              ubicacion: validation.data.sede || 'No especificada',
+              area: validation.data.cargo || '',
+              estado: 'Activo', // Default status
+              createdAt: Timestamp.now(),
+          };
+          batch.set(newInventoryItemRef, newItemPayload);
+        }
+      });
+      await batch.commit();
+      revalidatePath('/inventario');
+    }
 
     revalidatePath('/actas');
     revalidatePath(`/actas/${newActaId}`);
