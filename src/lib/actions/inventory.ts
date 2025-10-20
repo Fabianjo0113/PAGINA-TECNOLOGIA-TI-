@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -24,7 +23,6 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
     
     const docRef = await addDoc(collection(db, 'inventario'), payload);
 
-    // Schedule next maintenance 6 months from creation/purchase date
     const maintenanceDate = payload.fechaCompra ? (payload.fechaCompra as Timestamp).toDate() : new Date();
     await scheduleNextMaintenance(
         `Mantenimiento para ${payload.nombreEquipo}`,
@@ -149,11 +147,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     }
 }
 
-/**
- * Finds a main inventory item (Desktop or Laptop) by the assigned user's ID card number (cedula).
- * @param {string} cedula - The ID card number of the user.
- * @returns {Promise<(InventarioEquipoData & { id: string }) | null>} The main inventory item or null if not found.
- */
 export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
   if (!cedula || cedula.trim() === '') {
       return null;

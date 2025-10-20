@@ -1,22 +1,13 @@
-
 'use server';
 
-import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData, type InventarioEquipoData } from '@/lib/schema';
+import { db } from '@/lib/firebase';
+import { ActaDataSchema, type ActaData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getInventarioEquipos } from './inventory';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 
-/**
- * Saves a new maintenance act to Firestore.
- * This function handles the creation of a new maintenance record, including generating a unique consecutive number
- * in a transaction to ensure atomicity and prevent race conditions.
- * It also checks if the equipment exists in the inventory and adds it if it doesn't.
- * @param {ActaData} data - The maintenance act data to be saved. Must conform to ActaDataSchema.
- * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object containing the ID and a placeholder for the new act's consecutive number, or an error message.
- */
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
   if (!validation.success) {
@@ -60,8 +51,6 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       return newActaRef.id;
     });
 
-    // After saving the acta, check and add equipment to inventory if needed.
-    // This is done outside the main transaction to avoid contention and because it's a secondary, non-critical operation.
     if (validation.data.equipos && validation.data.equipos.length > 0) {
       const allInventory = await getInventarioEquipos();
       const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
@@ -69,14 +58,12 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
 
       for (const equipo of validation.data.equipos) {
         const serial = equipo.serial?.trim().toLowerCase();
-        let isNew = false;
         if (serial && !inventorySerials.has(serial)) {
-          isNew = true;
           console.log(`Equipment with serial ${serial} not found in inventory. Adding it.`);
           const newInventoryItemRef = doc(collection(db, 'inventario'));
           const newItemPayload = {
               tipo: equipo.tipo,
-              marca: 'Desconocido', // Default value
+              marca: 'Desconocido',
               modelo: equipo.modelo || 'Desconocido',
               serial: equipo.serial,
               placa: equipo.placa || '',
@@ -86,14 +73,13 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
               regional: validation.data.sede || 'No especificada',
               ubicacion: validation.data.sede || 'No especificada',
               area: validation.data.cargo || '',
-              estado: 'Activo', // Default status
+              estado: 'Activo',
               createdAt: Timestamp.now(),
-              fechaCompra: new Date(), // Set purchase date to today for scheduling
+              fechaCompra: new Date(),
           };
           batch.set(newInventoryItemRef, newItemPayload);
         }
 
-        // Schedule next maintenance
         const maintenanceDate = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento as string) : new Date();
         await scheduleNextMaintenance(
             `Mantenimiento para ${equipo.tipo} - ${equipo.serial}`,
@@ -115,10 +101,6 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
   }
 }
 
-/**
- * Retrieves all maintenance acts from Firestore, sorted by creation date.
- * @returns {Promise<(ActaData & { id: string })[]>} A promise that resolves to an array of maintenance acts.
- */
 export async function getActas(): Promise<(ActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actas');
@@ -139,11 +121,6 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
   }
 }
 
-/**
- * Retrieves a single maintenance act from Firestore by its ID.
- * @param {string} id - The ID of the maintenance act to retrieve.
- * @returns {Promise<(ActaData & { id: string }) | null>} A promise that resolves to the maintenance act data or null if not found.
- */
 export async function getActa(id: string): Promise<(ActaData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'actas', id);
@@ -166,11 +143,6 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
   }
 }
 
-/**
- * Finds the most recent maintenance act associated with a specific equipment serial number.
- * @param {string} serial - The serial number to search for.
- * @returns {Promise<(ActaData & { id: string }) | null>} A promise that resolves to the latest maintenance act for the given serial, or null if none is found.
- */
 export async function findLatestActaBySerial(serial: string): Promise<(ActaData & { id: string }) | null> {
   if (!serial || serial.trim() === '') {
     return null;
@@ -207,11 +179,6 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
   }
 }
 
-/**
- * Finds maintenance acts by searching for a consecutive number, user ID card, or equipment serial number.
- * @param {string} searchTerm - The term to search for.
- * @returns {Promise<(ActaData & { id: string })[]>} A promise that resolves to an array of matching maintenance acts.
- */
 export async function findActas(searchTerm: string): Promise<(ActaData & { id: string })[]> {
     if (!searchTerm || searchTerm.trim() === '') {
         return [];
@@ -219,7 +186,7 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     
     const trimmedSearchTerm = searchTerm.trim();
     const lowercasedSearchTerm = trimmedSearchTerm.toLowerCase();
-    
+
     const resultsMap = new Map<string, ActaData & { id: string }>();
 
     try {
@@ -234,7 +201,7 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             getDocs(serialQuery),
         ]);
 
-        const processActaSnapshot = (snapshot: any) => {
+        const processSnapshot = (snapshot: any) => {
             snapshot.docs.forEach((doc: any) => {
                 if (!resultsMap.has(doc.id)) {
                     const data = doc.data();
@@ -248,14 +215,14 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             });
         };
 
-        processActaSnapshot(consecutivoSnapshot);
-        processActaSnapshot(cedulaSnapshot);
-        processActaSnapshot(serialSnapshot);
+        processSnapshot(consecutivoSnapshot);
+        processSnapshot(cedulaSnapshot);
+        processSnapshot(serialSnapshot);
 
     } catch (error) {
         console.error("Error finding in actas:", error);
     }
-
+    
     const allResults = Array.from(resultsMap.values());
     allResults.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
     

@@ -1,15 +1,15 @@
-
 "use client";
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
-import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum } from '@/lib/schema';
+import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 import { saveActa, findInventarioByCedula } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import CreateActaLoading from './loading';
+import type { InventarioEquipoData } from '@/lib/schema';
 
 function CreateActaPageContent() {
   const { toast } = useToast();
@@ -32,16 +32,14 @@ function CreateActaPageContent() {
       if (cedulaParam) {
         dataForForm.cedula = cedulaParam;
         
-        // Find the main device (Desktop/Laptop) in inventory using the cedula
         const mainInventoryItem = await findInventarioByCedula(cedulaParam);
         
         if (mainInventoryItem) {
             toast({
-                title: "Equipo Encontrado",
+                title: "Equipo Encontrado en Inventario",
                 description: `Cargando datos para el equipo de ${mainInventoryItem.usuarioAsignado}.`,
             });
             
-            // Start with the main device
             const allEquipos = [{
                 tipo: mainInventoryItem.tipo as any,
                 modelo: mainInventoryItem.modelo || '',
@@ -49,11 +47,10 @@ function CreateActaPageContent() {
                 placa: mainInventoryItem.placa || '',
             }];
 
-            // Add all associated peripherals
             if (mainInventoryItem.dispositivosAdicionales && mainInventoryItem.dispositivosAdicionales.length > 0) {
                 mainInventoryItem.dispositivosAdicionales.forEach(p => {
                     allEquipos.push({
-                        tipo: p.tipo as any, // Cast to any if type is a string
+                        tipo: p.tipo as any,
                         modelo: p.modelo || '',
                         serial: p.serial || '',
                         placa: p.placa || '',
@@ -61,7 +58,6 @@ function CreateActaPageContent() {
                 });
             }
 
-            // Pre-fill all tasks and components to be checked by default
             const prefilledHardwareTasks = Object.fromEntries(hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
             const prefilledConectividadTasks = Object.fromEntries(conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
             const prefilledCapacitacionTasks = Object.fromEntries(capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
@@ -75,7 +71,7 @@ function CreateActaPageContent() {
                 cargo: mainInventoryItem.cargo,
                 sede: mainInventoryItem.ubicacion,
                 regional: mainInventoryItem.regional,
-                tel: user?.phoneNumber || '', // Or from a different source if available
+                tel: user?.phoneNumber || '',
                 equipos: allEquipos,
                 componentes: prefilledComponentes,
                 hardwareSoftwareTasks: prefilledHardwareTasks,
@@ -87,8 +83,8 @@ function CreateActaPageContent() {
             };
         } else {
              toast({
-                title: "Equipo no encontrado en inventario",
-                description: "No se encontró un equipo principal (Desktop/Portátil) para esta cédula. Se cargará un formulario vacío.",
+                title: "Equipo no encontrado",
+                description: "No se encontró un equipo principal para esta cédula en el inventario. Cargando formulario vacío.",
                 variant: "default"
             });
         }
@@ -99,8 +95,7 @@ function CreateActaPageContent() {
     });
 
     return () => unsubscribe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, [searchParams, toast]);
 
   const handleSubmit = async (data: ActaData) => {
     if (!auth.currentUser) {

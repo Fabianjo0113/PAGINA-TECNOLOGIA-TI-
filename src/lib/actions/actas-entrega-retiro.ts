@@ -56,7 +56,6 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
       return newActaRef.id;
     });
 
-    // After saving, check and add equipment to inventory if it's a delivery.
     if (validation.data.tipoActa === 'ENTREGA') {
         const allInventory = await getInventarioEquipos();
         const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
@@ -86,8 +85,8 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
                     cedula: validation.data.cedulaUsuario || '',
                     regional: validation.data.sede || 'No especificada',
                     ubicacion: validation.data.ubicacion || 'No especificada',
-                    area: '', // Area is not in this form, can be filled later
-                    estado: 'Activo', // Assumed active upon delivery
+                    area: '',
+                    estado: 'Activo',
                     createdAt: Timestamp.now(),
                 };
                 batch.set(newInventoryItemRef, newItemPayload);
@@ -108,10 +107,6 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
   }
 }
 
-/**
- * Retrieves all delivery/pickup acts from Firestore, sorted by creation date.
- * @returns {Promise<(EntregaRetiroActaData & { id: string })[]>} A promise that resolves to an array of delivery/pickup acts.
- */
 export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & { id: string })[]> {
   try {
     const actasCollection = collection(db, 'actasEntregaRetiro');
@@ -131,11 +126,6 @@ export async function getEntregaRetiroActas(): Promise<(EntregaRetiroActaData & 
   }
 }
 
-/**
- * Retrieves a single delivery/pickup act from Firestore by its ID.
- * @param {string} id - The ID of the act to retrieve.
- * @returns {Promise<(EntregaRetiroActaData & { id: string }) | null>} A promise that resolves to the act data or null if not found.
- */
 export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroActaData & { id: string }) | null> {
   try {
     const docRef = doc(db, 'actasEntregaRetiro', id);
@@ -157,12 +147,6 @@ export async function getEntregaRetiroActa(id: string): Promise<(EntregaRetiroAc
   }
 }
 
-/**
- * Updates an existing delivery/pickup act in Firestore.
- * @param {string} id - The ID of the act to update.
- * @param {EntregaRetiroActaData} data - The new data for the act.
- * @returns {Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }>} An object indicating success or failure.
- */
 export async function updateEntregaRetiroActa(id: string, data: EntregaRetiroActaData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
   const validation = EntregaRetiroActaDataSchema.safeParse(data);
   if (!validation.success) {

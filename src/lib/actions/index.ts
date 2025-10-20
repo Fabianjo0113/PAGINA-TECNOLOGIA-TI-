@@ -1,21 +1,227 @@
+'use server';
 
-// This file serves as a central barrel file for all server actions.
+import {
+    saveActa,
+    getActas,
+    getActa,
+    findLatestActaBySerial,
+    findActas
+} from './actas';
 
-export * from './actas';
-export * from './actas-entrega-retiro';
-export * from './remisiones';
-export * from './elab-products';
-export * from './elab-orders';
-export * from './inventory';
-export * from './users';
-export * from './common';
-export * from './course-progress';
-export * from './prestamos';
-export * from './telepresencia';
-export * from './surveys';
-export * from './planta-personal';
-export * from './notifications';
-export * from './informes-tecnicos';
-export * from './viaticos';
-export * from './maintenance-schedule';
-export * from './admin-inventory';
+import {
+    saveEntregaRetiroActa,
+    getEntregaRetiroActas,
+    getEntregaRetiroActa,
+    updateEntregaRetiroActa
+} from './actas-entrega-retiro';
+
+import {
+    saveInventarioEquipo,
+    getInventarioEquipos,
+    updateInventarioEquipo,
+    deleteInventarioEquipo,
+    importInventarioEquipos,
+    findInventarioByCedula
+} from './inventory';
+
+import {
+    saveMantenimientosBatch,
+    getMantenimientosProgramados,
+    updateMantenimientoProgramado,
+    deleteMantenimientoProgramado,
+    scheduleNextMaintenance
+} from './maintenance-schedule';
+
+import {
+    getPendingOrdersCount,
+    getUpcomingMaintenanceCount,
+    getPendingRemisionesCount,
+    getPendingPrestamosCount,
+    getPendingViaticosCount
+} from './notifications';
+
+import {
+    savePlantaPersonal,
+    getPlantaPersonal,
+    getPlantaPersonalById,
+    updatePlantaPersonal,
+    deletePlantaPersonal,
+    importPlantaPersonal,
+    findPersonalByEmail
+} from './planta-personal';
+
+import {
+    savePrestamoEquipo,
+    getPrestamosEquipos,
+    getPrestamosEntregados,
+    getPrestamoEquipo,
+    updatePrestamoStatus
+} from './prestamos';
+
+import {
+    saveRemision,
+    getRemisiones,
+    getRemision,
+    updateRemision,
+    deleteRemision
+} from './remisiones';
+
+import {
+    saveSatisfaccionMantenimiento,
+    getSatisfaccionSurveys,
+    getSatisfaccionMantenimiento,
+    getEncuestaPreguntas,
+    saveEncuestaPregunta,
+    updateEncuestaPregunta,
+    deleteEncuestaPregunta
+} from './surveys';
+
+import {
+    saveTelepresenciaEvent,
+    getTelepresenciaEvents,
+    updateTelepresenciaEvent,
+    deleteTelepresenciaEvent,
+    generateIcsFile
+} from './telepresencia';
+
+import {
+    getUsers,
+    getUserProfile,
+    updateUserProfileByAdmin,
+    findUserByCedula,
+    ensureUserProfileExists,
+    sendPasswordResetLink,
+    deleteUserProfile
+} from './users';
+
+import {
+    saveViatico,
+    getViaticos,
+    getPendingViaticos,
+    getViatico,
+    updateViaticoStatus,
+    updateViatico
+} from './viaticos';
+
+import {
+    uploadPdfAndGetUrl
+} from './common';
+
+import {
+  saveOrder,
+  getOrders,
+  getOrder,
+  updateOrderStatus,
+} from './elab-orders';
+
+import {
+  getProducts,
+  getProduct,
+  saveProduct,
+  updateProduct,
+  deleteProduct,
+} from './elab-products';
+
+import {
+    saveInformeTecnico,
+    getInformesTecnicos,
+    getInformeTecnico
+} from './informes-tecnicos';
+
+import {
+    markLessonAsCompleted,
+    getUserCourseProgress
+} from './course-progress';
+
+import { 
+    saveInventarioProducto, 
+    getInventarioProductos 
+} from './admin-inventory';
+
+// Export all functions
+export {
+    saveActa,
+    getActas,
+    getActa,
+    findLatestActaBySerial,
+    findActas,
+    saveEntregaRetiroActa,
+    getEntregaRetiroActas,
+    getEntregaRetiroActa,
+    updateEntregaRetiroActa,
+    saveInventarioEquipo,
+    getInventarioEquipos,
+    updateInventarioEquipo,
+    deleteInventarioEquipo,
+    importInventarioEquipos,
+    findInventarioByCedula,
+    saveMantenimientosBatch,
+    getMantenimientosProgramados,
+    updateMantenimientoProgramado,
+    deleteMantenimientoProgramado,
+    scheduleNextMaintenance,
+    getPendingOrdersCount,
+    getUpcomingMaintenanceCount,
+    getPendingRemisionesCount,
+    getPendingPrestamosCount,
+    getPendingViaticosCount,
+    savePlantaPersonal,
+    getPlantaPersonal,
+    getPlantaPersonalById,
+    updatePlantaPersonal,
+    deletePlantaPersonal,
+    importPlantaPersonal,
+    findPersonalByEmail,
+    savePrestamoEquipo,
+    getPrestamosEquipos,
+    getPrestamosEntregados,
+    getPrestamoEquipo,
+    updatePrestamoStatus,
+    saveRemision,
+    getRemisiones,
+    getRemision,
+    updateRemision,
+    deleteRemision,
+    saveSatisfaccionMantenimiento,
+    getSatisfaccionSurveys,
+    getSatisfaccionMantenimiento,
+    getEncuestaPreguntas,
+    saveEncuestaPregunta,
+    updateEncuestaPregunta,
+    deleteEncuestaPregunta,
+    saveTelepresenciaEvent,
+    getTelepresenciaEvents,
+    updateTelepresenciaEvent,
+    deleteTelepresenciaEvent,
+    generateIcsFile,
+    getUsers,
+    getUserProfile,
+    updateUserProfileByAdmin,
+    findUserByCedula,
+    ensureUserProfileExists,
+    sendPasswordResetLink,
+    deleteUserProfile,
+    saveViatico,
+    getViaticos,
+    getPendingViaticos,
+    getViatico,
+    updateViaticoStatus,
+    updateViatico,
+    uploadPdfAndGetUrl,
+    saveOrder,
+    getOrders,
+    getOrder,
+    updateOrderStatus,
+    getProducts,
+    getProduct,
+    saveProduct,
+    updateProduct,
+    deleteProduct,
+    saveInformeTecnico,
+    getInformesTecnicos,
+    getInformeTecnico,
+    markLessonAsCompleted,
+    getUserCourseProgress,
+    saveInventarioProducto, 
+    getInventarioProductos
+};
