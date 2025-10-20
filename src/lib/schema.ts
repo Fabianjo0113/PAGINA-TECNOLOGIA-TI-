@@ -55,8 +55,6 @@ export const DispositivoAdicionalSchema = z.object({
 });
 export type DispositivoAdicionalData = z.infer<typeof DispositivoAdicionalSchema>;
 
-
-// Este es el esquema principal para el inventario, antes estaba incorrectamente definido en el InformeTecnico
 export const InventarioEquipoSchema = z.object({
   id: z.string().optional(),
   tipo: z.string().min(1, "El tipo de equipo es requerido."),
@@ -85,7 +83,7 @@ export const InventarioEquipoSchema = z.object({
   notas: z.string().optional().default(''),
   ip: z.string().optional().default(''),
   createdAt: z.union([z.date(), z.string()]).optional(),
-  responsable: z.string().optional(), // Added from another schema
+  responsable: z.string().optional(),
   cargo: z.string().optional(),
 });
 export type InventarioEquipoData = z.infer<typeof InventarioEquipoSchema>;
@@ -193,6 +191,7 @@ export const ActaDataSchema = z.object({
   firmaEntregaFirma: z.string().optional().default(""),
   
   encuestaCompletada: z.boolean().optional().default(false),
+  regional: z.string().optional().default(''),
 });
 
 export type ActaData = z.infer<typeof ActaDataSchema>;
