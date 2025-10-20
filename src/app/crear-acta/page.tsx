@@ -4,7 +4,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
 import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum } from '@/lib/schema';
-import { saveActa, findInventarioByCedula, getInventarioEquipos } from '@/lib/actions';
+import { saveActa, findInventarioByCedula } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
@@ -27,11 +27,12 @@ function CreateActaPageContent() {
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       setCurrentUser(user);
 
-      let data: Partial<ActaData> = {};
+      let dataForForm: Partial<ActaData> = {};
 
       if (cedulaParam) {
-        data.cedula = cedulaParam;
+        dataForForm.cedula = cedulaParam;
         
+        // Find the main device (Desktop/Laptop) in inventory using the cedula
         const mainInventoryItem = await findInventarioByCedula(cedulaParam);
         
         if (mainInventoryItem) {
@@ -40,38 +41,41 @@ function CreateActaPageContent() {
                 description: `Cargando datos para el equipo de ${mainInventoryItem.usuarioAsignado}.`,
             });
             
-            const allPeripherals = mainInventoryItem.dispositivosAdicionales || [];
-            
-            const allEquipos = [
-                {
-                    tipo: mainInventoryItem.tipo as any,
-                    modelo: mainInventoryItem.modelo || '',
-                    serial: mainInventoryItem.serial || '',
-                    placa: mainInventoryItem.placa || '',
-                },
-                ...allPeripherals.map(p => ({
-                    tipo: p.tipo as any,
-                    modelo: p.modelo || '',
-                    serial: p.serial || '',
-                    placa: p.placa || '',
-                }))
-            ];
+            // Start with the main device
+            const allEquipos = [{
+                tipo: mainInventoryItem.tipo as any,
+                modelo: mainInventoryItem.modelo || '',
+                serial: mainInventoryItem.serial || '',
+                placa: mainInventoryItem.placa || '',
+            }];
 
-            // Pre-fill all tasks and components
-            const prefilledHardwareTasks = Object.fromEntries(hardwareSoftwareTasksList.map(task => [task, { aplica: true, noAplica: false }]));
-            const prefilledConectividadTasks = Object.fromEntries(conectividadTasksList.map(task => [task, { aplica: true, noAplica: false }]));
-            const prefilledCapacitacionTasks = Object.fromEntries(capacitacionTasksList.map(task => [task, { aplica: true, noAplica: false }]));
-            const prefilledEvidenciasTasks = Object.fromEntries(evidenciasTasksList.map(task => [task, { aplica: true, noAplica: false }]));
+            // Add all associated peripherals
+            if (mainInventoryItem.dispositivosAdicionales && mainInventoryItem.dispositivosAdicionales.length > 0) {
+                mainInventoryItem.dispositivosAdicionales.forEach(p => {
+                    allEquipos.push({
+                        tipo: p.tipo as any, // Cast to any if type is a string
+                        modelo: p.modelo || '',
+                        serial: p.serial || '',
+                        placa: p.placa || '',
+                    });
+                });
+            }
+
+            // Pre-fill all tasks and components to be checked by default
+            const prefilledHardwareTasks = Object.fromEntries(hardwareSoftwareTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
+            const prefilledConectividadTasks = Object.fromEntries(conectividadTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
+            const prefilledCapacitacionTasks = Object.fromEntries(capacitacionTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
+            const prefilledEvidenciasTasks = Object.fromEntries(evidenciasTasksList.map(task => [sanitizeTaskKey(task), { aplica: true, noAplica: false }]));
             const prefilledComponentes = Object.fromEntries(ComponentesEnum.map(comp => [comp, true]));
 
 
-            data = {
-                ...data,
+            dataForForm = {
+                ...dataForForm,
                 nombreUsuario: mainInventoryItem.usuarioAsignado,
                 cargo: mainInventoryItem.cargo,
                 sede: mainInventoryItem.ubicacion,
                 regional: mainInventoryItem.regional,
-                tel: user?.phoneNumber || '',
+                tel: user?.phoneNumber || '', // Or from a different source if available
                 equipos: allEquipos,
                 componentes: prefilledComponentes,
                 hardwareSoftwareTasks: prefilledHardwareTasks,
@@ -81,27 +85,30 @@ function CreateActaPageContent() {
                 firmaRecibiNombre: mainInventoryItem.usuarioAsignado,
                 firmaEntregaNombre: user?.displayName || '',
             };
+        } else {
+             toast({
+                title: "Equipo no encontrado en inventario",
+                description: "No se encontró un equipo principal (Desktop/Portátil) para esta cédula. Se cargará un formulario vacío.",
+                variant: "default"
+            });
         }
       }
       
-      setInitialData(data);
+      setInitialData(dataForForm);
       setIsDataLoading(false);
     });
 
     return () => unsubscribe();
-  }, [searchParams, toast]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   const handleSubmit = async (data: ActaData) => {
-    console.log("Attempting to save Acta. Data:", data);
-
     if (!auth.currentUser) {
-      console.error("User is not authenticated. Aborting saveActa call.");
       toast({
         title: "Error de Autenticación",
-        description: "No estás autenticado o tu sesión ha expirado. Por favor, inicia sesión de nuevo e inténtalo otra vez.",
+        description: "No estás autenticado o tu sesión ha expirado.",
         variant: "destructive",
       });
-      setIsLoading(false);
       return;
     }
     
@@ -112,7 +119,7 @@ function CreateActaPageContent() {
     if (result.id) {
       toast({
         title: "Acta Guardada",
-        description: `El acta ha sido guardada con ID: ${result.id}. Consecutivo: ${result.consecutivoPlaceholder || 'N/A'}`,
+        description: `El acta ha sido guardada con consecutivo: ${result.consecutivoPlaceholder || 'N/A'}`,
       });
       router.push(`/actas/${result.id}`);
     } else {

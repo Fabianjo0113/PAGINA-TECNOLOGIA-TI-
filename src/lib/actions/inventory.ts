@@ -149,16 +149,30 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     }
 }
 
+/**
+ * Finds a main inventory item (Desktop or Laptop) by the assigned user's ID card number (cedula).
+ * @param {string} cedula - The ID card number of the user.
+ * @returns {Promise<(InventarioEquipoData & { id: string }) | null>} The main inventory item or null if not found.
+ */
 export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
   if (!cedula || cedula.trim() === '') {
       return null;
   }
   try {
-      const q = query(collection(db, 'inventario'), where('cedula', '==', cedula.trim()), where('tipo', 'in', ['Portátil', 'Desktop', 'Todo en uno']), orderBy('createdAt', 'desc'), limit(1));
+      const q = query(
+        collection(db, 'inventario'), 
+        where('cedula', '==', cedula.trim()), 
+        where('tipo', 'in', ['Portátil', 'Desktop', 'Todo en uno']), 
+        orderBy('createdAt', 'desc'), 
+        limit(1)
+      );
       const querySnapshot = await getDocs(q);
+      
       if (querySnapshot.empty) return null;
+
       const docSnap = querySnapshot.docs[0];
       const data = docSnap.data();
+      
       return {
           id: docSnap.id,
           ...data,
