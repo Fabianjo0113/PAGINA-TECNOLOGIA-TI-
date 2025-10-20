@@ -338,6 +338,7 @@ function InventarioPageComponent() {
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<'view' | 'edit' | 'add'>('add');
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -363,7 +364,6 @@ function InventarioPageComponent() {
         };
     });
     
-    // Add peripherals that don't have a matching main device as top-level items
     const assignedPeripherals = new Set(groupedData.flatMap(g => g.peripherals.map(p => p.id)));
     const unassignedPeripherals = peripherals.filter(p => !assignedPeripherals.has(p.id));
     
@@ -423,8 +423,9 @@ function InventarioPageComponent() {
     setItemToDelete(null);
   };
   
-  const handleOpenModal = (item: (InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] }) | null = null) => {
+  const handleOpenModal = (item: (InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] }) | null, mode: 'view' | 'edit' | 'add') => {
     setEditingItem(item);
+    setModalMode(mode);
     setIsModalOpen(true);
   };
 
@@ -547,7 +548,7 @@ function InventarioPageComponent() {
             <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button onClick={() => handleOpenModal(null)}>
+            <Button onClick={() => handleOpenModal(null, 'add')}>
               <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
             </Button>
              <Button variant="outline" onClick={handleImportClick}>
@@ -621,7 +622,11 @@ function InventarioPageComponent() {
                                 )}
                               </TableCell>
                               <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
-                              <TableCell>{item.nombreEquipo}</TableCell>
+                              <TableCell>
+                                <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
+                                    {item.nombreEquipo}
+                                </button>
+                              </TableCell>
                               <TableCell>{item.tipo}</TableCell>
                               <TableCell className="font-mono text-xs">{item.serial}</TableCell>
                               <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
@@ -630,7 +635,7 @@ function InventarioPageComponent() {
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => handleOpenModal(item)}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
                                     <DropdownMenuItem asChild>
                                         <Link href={`/crear-acta?cedula=${item.cedula}`}>
                                             <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
@@ -694,7 +699,34 @@ function InventarioPageComponent() {
       </AlertDialog>
 
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-4xl"><DialogHeader><DialogTitle>{editingItem ? 'Editar Equipo' : 'Agregar Nuevo Equipo'}</DialogTitle><DialogDescription>Completa la información del activo tecnológico.</DialogDescription></DialogHeader><div className="max-h-[80vh] overflow-y-auto p-1 pr-4"><InventarioForm initialData={editingItem || undefined} onSuccess={handleFormSuccess} /></div></DialogContent>
+        <DialogContent className="max-w-4xl">
+            <DialogHeader>
+                <DialogTitle>
+                    {modalMode === 'add' && 'Agregar Nuevo Equipo'}
+                    {modalMode === 'edit' && 'Editar Equipo'}
+                    {modalMode === 'view' && 'Detalles del Equipo'}
+                </DialogTitle>
+                <DialogDescription>
+                    {modalMode === 'add' && 'Completa la información del activo tecnológico.'}
+                    {modalMode === 'edit' && 'Modifica la información del activo tecnológico.'}
+                    {modalMode === 'view' && 'Visualiza la información del activo.'}
+                </DialogDescription>
+            </DialogHeader>
+            <div className="max-h-[80vh] overflow-y-auto p-1 pr-4">
+                <InventarioForm 
+                  initialData={editingItem || undefined} 
+                  onSuccess={handleFormSuccess} 
+                  readOnly={modalMode === 'view'}
+                />
+            </div>
+            {modalMode === 'view' && (
+                <DialogFooter>
+                    <Button onClick={() => setModalMode('edit')}>
+                        <Pencil className="mr-2 h-4 w-4" /> Editar
+                    </Button>
+                </DialogFooter>
+            )}
+        </DialogContent>
       </Dialog>
       
        <Dialog open={isImporting} onOpenChange={setIsImporting}>
