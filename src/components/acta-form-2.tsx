@@ -5,7 +5,7 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useForm, Controller, UseFormReturn, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ActaData2Schema, type ActaData2, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, EquiposEnum, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -25,15 +25,15 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { findLatestActaBySerial } from '@/app/actions';
+import { findLatestActaBySerial } from '@/lib/actions';
 import type { SignatureCanvasRef } from '@/components/signature-canvas';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 interface ActaForm2Props {
-  initialData?: Partial<ActaData2>;
+  initialData?: Partial<ActaData>;
   readOnly?: boolean;
-  onSubmit?: (data: ActaData2) => Promise<void>;
+  onSubmit?: (data: ActaData) => Promise<void>;
   isLoading?: boolean;
   userNameForSignature?: string;
 }
@@ -48,8 +48,8 @@ const TaskTableComponent = ({
 }: { 
   title: string, 
   tasks: string[], 
-  form: UseFormReturn<ActaData2>, 
-  fieldNamePrefix: keyof ActaData2,
+  form: UseFormReturn<ActaData>, 
+  fieldNamePrefix: keyof ActaData,
   readOnly?: boolean,
   className?: string
 }) => {
@@ -136,11 +136,11 @@ const TaskTableComponent = ({
   );
 };
 
-const defaultFormValues = ActaData2Schema.parse({});
+const defaultFormValues = ActaDataSchema.parse({});
 
 export function ActaForm2({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaForm2Props) {
-  const form = useForm<ActaData2>({
-    resolver: zodResolver(ActaData2Schema),
+  const form = useForm<ActaData>({
+    resolver: zodResolver(ActaDataSchema),
     defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
   });
   const router = useRouter();
@@ -241,7 +241,7 @@ export function ActaForm2({ initialData, readOnly = false, onSubmit, isLoading =
     }
   };
 
-  const handleFormSubmit = async (formDataFromHook: ActaData2) => {
+  const handleFormSubmit = async (formDataFromHook: ActaData) => {
     const fullFormData = { ...formDataFromHook };
 
     if (!readOnly) {
@@ -327,9 +327,9 @@ export function ActaForm2({ initialData, readOnly = false, onSubmit, isLoading =
                             <div className="grid grid-cols-3 min-h-[28px] border-t border-black">
                                 {readOnly ? (
                                     <>
-                                        <div className="border-r border-black text-center p-1 flex justify-center items-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "yyyy") : ''}</div>
-                                        <div className="border-r border-black text-center p-1 flex justify-center items-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "MM") : ''}</div>
-                                        <div className="text-center p-1 flex justify-center items-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento')), "dd") : ''}</div>
+                                        <div className="border-r border-black text-center p-1 flex justify-center items-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento') as string), "yyyy") : ''}</div>
+                                        <div className="border-r border-black text-center p-1 flex justify-center items-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento') as string), "MM") : ''}</div>
+                                        <div className="text-center p-1 flex justify-center items-center">{form.getValues('fechaMantenimiento') ? format(new Date(form.getValues('fechaMantenimiento') as string), "dd") : ''}</div>
                                     </>
                                 ) : (
                                     <div className="col-span-3">
@@ -337,11 +337,11 @@ export function ActaForm2({ initialData, readOnly = false, onSubmit, isLoading =
                                             <PopoverTrigger asChild>
                                                 <Button variant={"outline"} className="w-full h-full justify-start text-left font-normal border-0 rounded-none bg-transparent hover:bg-transparent p-1">
                                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                                    {form.watch('fechaMantenimiento') ? format(new Date(form.watch('fechaMantenimiento')), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
+                                                    {form.watch('fechaMantenimiento') ? format(new Date(form.watch('fechaMantenimiento') as string), "PPP", { locale: es }) : <span>Seleccionar fecha</span>}
                                                 </Button>
                                             </PopoverTrigger>
                                             <PopoverContent className="w-auto p-0">
-                                                <Calendar mode="single" selected={form.watch('fechaMantenimiento')} onSelect={(date) => form.setValue('fechaMantenimiento', date as Date)} initialFocus />
+                                                <Calendar mode="single" selected={form.watch('fechaMantenimiento') as Date} onSelect={(date) => form.setValue('fechaMantenimiento', date as Date)} initialFocus />
                                             </PopoverContent>
                                         </Popover>
                                     </div>
