@@ -1,8 +1,9 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import { RemisionDataSchema, type RemisionData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
@@ -129,4 +130,19 @@ export async function updateRemision(id: string, data: Partial<RemisionData>): P
       console.error("Error updating remision:", error);
       return { success: false, error: error.message };
   }
+}
+
+export async function deleteRemision(id: string): Promise<{ success: boolean, error?: string }> {
+    if (!id) {
+        return { success: false, error: "ID de remisión no proporcionado." };
+    }
+    try {
+        await deleteDoc(doc(db, "remisiones", id));
+        revalidatePath('/remisiones/historial');
+        revalidatePath('/remisiones/gestion');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error deleting remision:", error);
+        return { success: false, error: error.message };
+    }
 }
