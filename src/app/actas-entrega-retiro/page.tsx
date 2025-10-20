@@ -37,7 +37,7 @@ export default function MantenimientoSearchPage() {
             setSearchResult(results); // Always set results, even if empty
             
             if (!results || results.length === 0) {
-                toast({ title: "No encontrado", description: "No se encontraron actas con ese criterio de búsqueda.", variant: "default" });
+                toast({ title: "No encontrado", description: "No se encontraron actas o equipos con ese criterio de búsqueda.", variant: "default" });
             }
         } catch (error) {
             console.error("Search error:", error);
@@ -68,7 +68,7 @@ export default function MantenimientoSearchPage() {
                 <div className="text-center text-muted-foreground py-12 border-2 border-dashed rounded-lg mt-6">
                     <Wrench className="h-12 w-12 mx-auto mb-4 text-primary/30" />
                     <p className="font-semibold">Realiza una búsqueda para empezar</p>
-                    <p className="text-sm">Encuentra un acta para reutilizar sus datos y agilizar tu trabajo.</p>
+                    <p className="text-sm">Encuentra un acta o equipo para agilizar tu trabajo.</p>
                 </div>
             );
         }
@@ -94,13 +94,14 @@ export default function MantenimientoSearchPage() {
             <Card className="animate-in fade-in-50 mt-6">
                 <CardHeader>
                     <CardTitle>Resultados de la Búsqueda</CardTitle>
-                    <CardDescription>Selecciona una para crear un nuevo mantenimiento a partir de sus datos.</CardDescription>
+                    <CardDescription>Selecciona un registro para crear un nuevo mantenimiento a partir de sus datos.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                    <Table>
                       <TableHeader>
                           <TableRow>
-                              <TableHead>Consecutivo</TableHead>
+                              <TableHead>Fuente</TableHead>
+                              <TableHead>ID/Consecutivo</TableHead>
                               <TableHead>Fecha</TableHead>
                               <TableHead>Serial Principal</TableHead>
                               <TableHead>Usuario</TableHead>
@@ -113,16 +114,22 @@ export default function MantenimientoSearchPage() {
                               const mainEquipment = Array.isArray(item.equipos)
                                 ? item.equipos.find(e => e.tipo === 'ESCRITORIO' || e.tipo === 'PORTATIL')
                                 : null;
+                              const isFromInventory = !item.consecutivo;
                               return (
-                                  <TableRow key={item.consecutivo || item.id} className="hover:bg-muted/50">
-                                      <TableCell className="font-medium">{item.consecutivo}</TableCell>
+                                  <TableRow key={item.id} className="hover:bg-muted/50">
+                                      <TableCell>
+                                          <span className={`text-xs font-semibold px-2 py-1 rounded-full ${isFromInventory ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}`}>
+                                              {isFromInventory ? 'Inventario' : 'Acta'}
+                                          </span>
+                                      </TableCell>
+                                      <TableCell className="font-medium">{isFromInventory ? item.id.substring(0, 8) + '...' : item.consecutivo}</TableCell>
                                       <TableCell>{item.fechaMantenimiento ? format(new Date(item.fechaMantenimiento), "PPP", { locale: es }) : 'N/A'}</TableCell>
                                       <TableCell>{mainEquipment?.serial || 'N/A'}</TableCell>
                                       <TableCell>{item.nombreUsuario}</TableCell>
                                       <TableCell>{item.sede}</TableCell>
                                       <TableCell className="text-right">
                                           <Button size="sm" onClick={() => handleCreateActaFromActa(item.id)}>
-                                              <Wrench className="mr-2 h-4 w-4"/> Crear desde esta Acta
+                                              <Wrench className="mr-2 h-4 w-4"/> Crear desde aquí
                                           </Button>
                                       </TableCell>
                                   </TableRow>
@@ -140,7 +147,7 @@ export default function MantenimientoSearchPage() {
             <header className="space-y-1">
                 <h1 className="text-2xl font-bold tracking-tight">Consultar Equipo o Acta</h1>
                 <p className="text-muted-foreground">
-                    Busca un acta por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.
+                    Busca por número de serial, cédula o consecutivo para reutilizar la información en un nuevo mantenimiento.
                 </p>
             </header>
             
@@ -157,7 +164,7 @@ export default function MantenimientoSearchPage() {
                 </div>
                 <Button onClick={handleSearch} disabled={isLoading} className="w-full sm:w-auto h-11">
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Buscar en Actas
+                    Buscar
                 </Button>
                 <Button variant="outline" onClick={handleClear} className="w-full sm:w-auto h-11">Limpiar</Button>
             </div>
@@ -165,7 +172,7 @@ export default function MantenimientoSearchPage() {
             {searchResult !== undefined && !isLoading && (
                 <div className="text-sm font-medium text-muted-foreground animate-in fade-in-50 flex items-center gap-2">
                     <CheckCircle className="h-5 w-5 text-green-500" />
-                    <span>Se encontraron {searchResult?.length || 0} actas.</span>
+                    <span>Se encontraron {searchResult?.length || 0} resultados.</span>
                 </div>
             )}
             

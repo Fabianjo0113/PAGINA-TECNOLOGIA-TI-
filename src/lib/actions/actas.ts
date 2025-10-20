@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { ActaDataSchema, type ActaData } from '@/lib/schema';
+import { ActaDataSchema, type ActaData, type InventarioEquipoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
@@ -197,8 +197,9 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
 
 /**
  * Finds maintenance acts by searching for a consecutive number, user ID card, or equipment serial number.
+ * It also searches the inventory for matching equipment or users.
  * @param {string} searchTerm - The term to search for.
- * @returns {Promise<(ActaData & { id: string })[]>} A promise that resolves to an array of matching maintenance acts, sorted by creation date.
+ * @returns {Promise<(ActaData & { id: string })[]>} A promise that resolves to an array of matching maintenance acts or inventory data formatted as acts.
  */
 export async function findActas(searchTerm: string): Promise<(ActaData & { id: string })[]> {
     if (!searchTerm || searchTerm.trim() === '') {
@@ -207,10 +208,12 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     
     const trimmedSearchTerm = searchTerm.trim();
     const lowercasedSearchTerm = trimmedSearchTerm.toLowerCase();
+    
+    const resultsMap = new Map<string, ActaData & { id: string }>();
 
+    // 1. Search in Actas
     try {
         const actasCollection = collection(db, 'actas');
-
         const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
         const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
         const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
@@ -221,9 +224,7 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             getDocs(serialQuery),
         ]);
 
-        const resultsMap = new Map<string, ActaData & { id: string }>();
-
-        const processSnapshot = (snapshot: any) => {
+        const processActaSnapshot = (snapshot: any) => {
             snapshot.docs.forEach((doc: any) => {
                 if (!resultsMap.has(doc.id)) {
                     const data = doc.data();
@@ -237,18 +238,67 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             });
         };
 
-        processSnapshot(consecutivoSnapshot);
-        processSnapshot(cedulaSnapshot);
-        processSnapshot(serialSnapshot);
-
-        const allActas = Array.from(resultsMap.values());
-        
-        allActas.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
-        
-        return allActas;
+        processActaSnapshot(consecutivoSnapshot);
+        processActaSnapshot(cedulaSnapshot);
+        processActaSnapshot(serialSnapshot);
 
     } catch (error) {
-        console.error("Error finding actas:", error);
-        return [];
+        console.error("Error finding in actas:", error);
     }
+    
+    // 2. Search in Inventory
+    try {
+        const inventoryCollection = collection(db, 'inventario');
+        const invSerialQuery = query(inventoryCollection, where('serial', '==', trimmedSearchTerm));
+        const invCedulaQuery = query(inventoryCollection, where('cedula', '==', trimmedSearchTerm));
+
+        const [invSerialSnapshot, invCedulaSnapshot] = await Promise.all([
+            getDocs(invSerialQuery),
+            getDocs(invCedulaQuery),
+        ]);
+        
+        const processInventorySnapshot = (snapshot: any) => {
+            snapshot.docs.forEach((doc: any) => {
+                const data = doc.data() as InventarioEquipoData;
+                // Use inventory ID as Acta ID to make it selectable
+                const actaLikeData: ActaData & { id: string } = {
+                    id: doc.id,
+                    nombreUsuario: data.usuarioAsignado,
+                    cedula: data.cedula,
+                    cargo: data.area, // Mapping 'area' from inventory to 'cargo' in acta
+                    sede: data.ubicacion,
+                    equipos: [{
+                        tipo: data.tipo as any,
+                        modelo: data.modelo || '',
+                        serial: data.serial || '',
+                        placa: data.placa || '',
+                    }],
+                    // Default other acta fields
+                    semestre: '',
+                    nivel: '',
+                    piso: '',
+                    tel: '',
+                    componentes: {},
+                    hardwareSoftwareTasks: {},
+                    conectividadTasks: {},
+                    capacitacionTasks: {},
+                    evidenciasTasks: {},
+                };
+                if (!resultsMap.has(actaLikeData.id)) {
+                    resultsMap.set(actaLikeData.id, actaLikeData);
+                }
+            });
+        };
+
+        processInventorySnapshot(invSerialSnapshot);
+        processInventorySnapshot(invCedulaSnapshot);
+
+    } catch (error) {
+        console.error("Error finding in inventory:", error);
+    }
+
+    const allResults = Array.from(resultsMap.values());
+    allResults.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
+    
+    return allResults;
 }
