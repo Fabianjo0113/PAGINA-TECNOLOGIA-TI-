@@ -402,5 +402,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
-
-    

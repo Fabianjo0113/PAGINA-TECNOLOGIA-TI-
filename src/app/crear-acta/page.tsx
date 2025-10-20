@@ -10,9 +10,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import CreateActaLoading from './loading';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
 
 function CreateActaPageContent() {
   const { toast } = useToast();
@@ -87,9 +84,9 @@ function CreateActaPageContent() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Crear Nueva Acta de Mantenimiento</h1>
-        <p className="text-muted-foreground">Rellena la información para generar un nuevo registro de mantenimiento.</p>
+      <header className="bg-[#003366] text-white p-4 rounded-lg shadow-md -mt-4">
+        <h1 className="text-2xl font-bold">Nueva Acta de Mantenimiento</h1>
+        <p className="text-sm text-gray-300">Dirección Tecnología de la Información</p>
       </header>
       <ActaForm 
         onSubmit={handleSubmit} 
