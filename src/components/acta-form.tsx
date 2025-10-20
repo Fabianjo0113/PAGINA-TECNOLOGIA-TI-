@@ -123,7 +123,7 @@ const defaultFormValues: Partial<ActaData> = {
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
-    defaultValues: defaultFormValues,
+    defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
   });
   const { toast } = useToast();
   
@@ -523,7 +523,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         {!readOnly && (
           <div className="flex justify-end mt-6 print-hide">
               <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
-                   <Button type="button" variant="outline" size="lg" onClick={() => router.back()}>
+                   <Button type="button" variant="outline" size="lg" onClick={() => form.reset(defaultFormValues)}>
                       <X className="mr-2 h-4 w-4" /> Cancelar
                   </Button>
                   <Button type="submit" disabled={isLoading} size="lg">
