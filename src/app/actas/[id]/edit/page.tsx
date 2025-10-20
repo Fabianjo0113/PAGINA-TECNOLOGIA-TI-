@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
+import { ActaForm } from '@/components/acta-form';
 
 export default function EditActaPage() {
   const { toast } = useToast();
