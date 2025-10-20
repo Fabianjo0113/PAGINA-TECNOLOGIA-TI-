@@ -3,13 +3,15 @@
 
 import { db } from '@/lib/firebase';
 import { EntregaRetiroActaDataSchema, type EntregaRetiroActaData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { getInventarioEquipos } from './inventory';
 
 /**
  * Saves a new delivery/pickup act to Firestore.
  * Generates a unique consecutive number for the act within a transaction to ensure atomicity.
+ * It also checks if the equipment exists in the inventory and adds it if it doesn't.
  * @param {EntregaRetiroActaData} data - The delivery/pickup act data to save.
  * @returns {Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }>} An object with the new act's ID and consecutive number, or an error.
  */
@@ -53,6 +55,47 @@ export async function saveEntregaRetiroActa(data: EntregaRetiroActaData): Promis
 
       return newActaRef.id;
     });
+
+    // After saving, check and add equipment to inventory if it's a delivery.
+    if (validation.data.tipoActa === 'ENTREGA') {
+        const allInventory = await getInventarioEquipos();
+        const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
+        const batch = writeBatch(db);
+
+        const equiposEnActa = [
+            { tipo: 'CPU', ...validation.data.cpu },
+            { tipo: 'PORTATIL', ...validation.data.portatil },
+            { tipo: 'MONITOR', ...validation.data.monitor },
+            { tipo: 'IMPRESORA', ...validation.data.impresora },
+            { tipo: 'OTRO', ...validation.data.otroDispositivo },
+        ];
+
+        equiposEnActa.forEach(equipo => {
+            const serial = equipo.sn?.trim().toLowerCase();
+            if (serial && !inventorySerials.has(serial)) {
+                console.log(`Equipment with serial ${serial} not found in inventory. Adding it from delivery act.`);
+                const newInventoryItemRef = doc(collection(db, 'inventario'));
+                const newItemPayload = {
+                    tipo: equipo.tipo,
+                    marca: equipo.marca || 'Desconocido',
+                    modelo: equipo.modelo || 'Desconocido',
+                    serial: equipo.sn,
+                    placa: equipo.placa || '',
+                    nombreEquipo: validation.data.nombreEquipo || `${equipo.tipo} - ${equipo.sn}`,
+                    usuarioAsignado: validation.data.responsable || validation.data.nombreUsuario || 'No asignado',
+                    cedula: validation.data.cedulaUsuario || '',
+                    regional: validation.data.sede || 'No especificada',
+                    ubicacion: validation.data.ubicacion || 'No especificada',
+                    area: '', // Area is not in this form, can be filled later
+                    estado: 'Activo', // Assumed active upon delivery
+                    createdAt: Timestamp.now(),
+                };
+                batch.set(newInventoryItemRef, newItemPayload);
+            }
+        });
+        await batch.commit();
+        revalidatePath('/inventario');
+    }
 
     revalidatePath('/'); 
     revalidatePath('/actas-entrega-retiro');
