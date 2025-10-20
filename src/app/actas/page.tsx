@@ -192,10 +192,10 @@ export default function ActasListPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {displayedActas.length > 0 ? displayedActas.map(acta => {
+                        {displayedActas.length > 0 ? displayedActas.map((acta, index) => {
                             const status = getStatus(acta.fechaCreacion);
                             return (
-                            <TableRow key={acta.id}>
+                            <TableRow key={acta.id || index}>
                                 <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                 <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}</TableCell>
                                 <TableCell>
