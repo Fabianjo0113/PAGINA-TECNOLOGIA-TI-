@@ -18,7 +18,7 @@ import { DatePicker } from './ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 
 interface InventarioFormProps {
-    initialData?: Partial<InventarioEquipoData> & { id?: string };
+    initialData?: Partial<InventarioEquipoData> & { id?: string; peripherals?: any[] };
     onSuccess: () => void;
 }
 
@@ -59,6 +59,7 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
             notas: '',
             ip: '',
             ...initialData,
+            dispositivosAdicionales: initialData?.peripherals || initialData?.dispositivosAdicionales || [],
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
         },
@@ -97,6 +98,7 @@ export function InventarioForm({ initialData, onSuccess }: InventarioFormProps) 
             notas: '',
             ip: '',
             ...initialData,
+            dispositivosAdicionales: initialData?.peripherals || initialData?.dispositivosAdicionales || [],
             fechaCompra: initialData?.fechaCompra ? new Date(initialData.fechaCompra) : undefined,
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
         });

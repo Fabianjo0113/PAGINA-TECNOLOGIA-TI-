@@ -318,7 +318,7 @@ function InventarioPageComponent() {
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
+  const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   
@@ -403,7 +403,7 @@ function InventarioPageComponent() {
     setItemToDelete(null);
   };
   
-  const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null = null) => {
+  const handleOpenModal = (item: (InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] }) | null = null) => {
     setEditingItem(item);
     setIsModalOpen(true);
   };
@@ -681,4 +681,3 @@ function InventarioPageComponent() {
 
 export default InventarioPageComponent;
 
-    
