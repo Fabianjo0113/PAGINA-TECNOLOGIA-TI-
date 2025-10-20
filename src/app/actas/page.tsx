@@ -124,7 +124,6 @@ export default function ActasListPage() {
     <div className="w-full space-y-6">
       <header className="bg-[#003366] text-white p-4 rounded-lg shadow-md flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Image src="https://picsum.photos/seed/mutual/50/50" alt="Logo USCO" width={50} height={50} className="rounded-md" data-ai-hint="logo" />
           <div>
             <h1 className="text-xl font-bold">Gestión de Actas de Mantenimiento</h1>
             <p className="text-sm text-gray-300">Sede Salud / Simulación</p>
