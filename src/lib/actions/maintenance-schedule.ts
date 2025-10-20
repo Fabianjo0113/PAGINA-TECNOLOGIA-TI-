@@ -5,6 +5,43 @@ import { db } from '@/lib/firebase';
 import { MantenimientoProgramadoSchema, type MantenimientoProgramadoData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
+import { getColombianHolidays } from '../holidays';
+import { addMonths, getDay, addDays } from 'date-fns';
+
+/**
+ * Schedules the next maintenance for a given equipment.
+ * It calculates a date 6 months from the provided base date and adjusts it to the next business day if it falls on a weekend or holiday.
+ * @param {string} title - The title of the maintenance task.
+ * @param {Date} baseDate - The date from which to calculate the next maintenance (e.g., current maintenance date or purchase date).
+ * @param {string} municipio - The municipality where the maintenance should occur.
+ * @returns {Promise<void>}
+ */
+export async function scheduleNextMaintenance(title: string, baseDate: Date, municipio: string) {
+    let nextMaintenanceDate = addMonths(baseDate, 6);
+    const year = nextMaintenanceDate.getFullYear();
+    const holidays = getColombianHolidays(year);
+
+    let isBusinessDay = false;
+    while (!isBusinessDay) {
+        const dayOfWeek = getDay(nextMaintenanceDate); // Sunday = 0, Saturday = 6
+        const isHoliday = holidays.some(h => h.date.toDateString() === nextMaintenanceDate.toDateString());
+
+        if (dayOfWeek === 0 || dayOfWeek === 6 || isHoliday) {
+            nextMaintenanceDate = addDays(nextMaintenanceDate, 1);
+        } else {
+            isBusinessDay = true;
+        }
+    }
+    
+    await saveMantenimientosBatch([{
+        title: title,
+        date: nextMaintenanceDate,
+        municipio: municipio,
+        status: 'Pendiente',
+        observaciones: 'Programado automáticamente por el sistema.'
+    }]);
+}
+
 
 /**
  * Saves a batch of scheduled maintenance tasks to Firestore.

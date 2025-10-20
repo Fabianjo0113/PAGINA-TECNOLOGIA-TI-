@@ -7,6 +7,7 @@ import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, ru
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getInventarioEquipos } from './inventory';
+import { scheduleNextMaintenance } from './maintenance-schedule';
 
 /**
  * Saves a new maintenance act to Firestore.
@@ -66,9 +67,11 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
       const batch = writeBatch(db);
 
-      validation.data.equipos.forEach(equipo => {
+      for (const equipo of validation.data.equipos) {
         const serial = equipo.serial?.trim().toLowerCase();
+        let isNew = false;
         if (serial && !inventorySerials.has(serial)) {
+          isNew = true;
           console.log(`Equipment with serial ${serial} not found in inventory. Adding it.`);
           const newInventoryItemRef = doc(collection(db, 'inventario'));
           const newItemPayload = {
@@ -85,10 +88,19 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
               area: validation.data.cargo || '',
               estado: 'Activo', // Default status
               createdAt: Timestamp.now(),
+              fechaCompra: new Date(), // Set purchase date to today for scheduling
           };
           batch.set(newInventoryItemRef, newItemPayload);
         }
-      });
+
+        // Schedule next maintenance
+        const maintenanceDate = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento as string) : new Date();
+        await scheduleNextMaintenance(
+            `Mantenimiento para ${equipo.tipo} - ${equipo.serial}`,
+            maintenanceDate,
+            validation.data.sede || 'No especificado'
+        );
+      }
       await batch.commit();
       revalidatePath('/inventario');
     }

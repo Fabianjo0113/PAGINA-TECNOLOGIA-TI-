@@ -6,6 +6,7 @@ import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema'
 import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where, limit } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { scheduleNextMaintenance } from './maintenance-schedule';
 
 export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = InventarioEquipoSchema.safeParse(data);
@@ -22,6 +23,15 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
     };
     
     const docRef = await addDoc(collection(db, 'inventario'), payload);
+
+    // Schedule next maintenance 6 months from creation/purchase date
+    const maintenanceDate = payload.fechaCompra ? (payload.fechaCompra as Timestamp).toDate() : new Date();
+    await scheduleNextMaintenance(
+        `Mantenimiento para ${payload.nombreEquipo}`,
+        maintenanceDate,
+        payload.ubicacion || 'No especificado'
+    );
+    
     revalidatePath('/inventario');
     return { success: true, id: docRef.id };
   } catch (error: any) {

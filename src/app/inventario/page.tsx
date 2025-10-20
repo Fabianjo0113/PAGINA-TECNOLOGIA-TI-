@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
-import { format, eachDayOfInterval } from 'date-fns';
+import { format, eachDayOfInterval, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
   AlertDialog,
@@ -42,6 +42,7 @@ import { MantenimientoProgramadoSchema } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import mermaid from 'mermaid';
+import { getColombianHolidays } from '@/lib/holidays';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -221,6 +222,11 @@ function CronogramaComponent() {
   
   useEffect(() => { setSelectedMunicipio(''); }, [selectedRegional]);
   
+    const holidays = useMemo(() => {
+        const year = new Date().getFullYear();
+        return getColombianHolidays(year);
+    }, []);
+
   if (loading) {
     return (
         <div className="space-y-4">
@@ -269,10 +275,24 @@ function CronogramaComponent() {
                             <div className="space-y-3">
                                 {tasksForActiveMonth.length > 0 ? tasksForActiveMonth.map(task => {
                                     const regionalInfo = getRegionalInfoByMunicipio(task.municipio);
+                                    const taskDate = new Date(task.date);
+                                    const isWeekend = taskDate.getDay() === 0 || taskDate.getDay() === 6;
+                                    const isHoliday = holidays.some(h => isSameDay(h.date, taskDate));
+                                    
                                     return (
                                     <div key={task.id} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => handleOpenEditModal(task)}>
-                                        <div className={cn("p-2 rounded-md text-center text-white", regionalInfo.color)}><p className="text-lg font-bold">{format(new Date(task.date), 'dd')}</p><p className="text-xs uppercase">{format(new Date(task.date), 'MMM', {locale: es})}</p></div>
-                                        <div className="flex-1"><p className="font-semibold">{task.title}</p><p className="text-sm text-muted-foreground">{task.municipio} - {regionalInfo.name}</p>{task.observaciones && <p className="text-xs italic mt-1">"{task.observaciones}"</p>}</div>
+                                        <div className={cn("p-2 rounded-md text-center text-white", regionalInfo.color)}>
+                                            <p className="text-lg font-bold">{format(taskDate, 'dd')}</p>
+                                            <p className="text-xs uppercase">{format(taskDate, 'MMM', {locale: es})}</p>
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="font-semibold">{task.title}</p>
+                                            <p className="text-sm text-muted-foreground">{task.municipio} - {regionalInfo.name}</p>
+                                            {(isWeekend || isHoliday) && <p className="text-xs text-red-500 font-semibold mt-1">
+                                                ¡Atención! Fecha en día no hábil ({isHoliday ? 'Festivo' : 'Fin de semana'}).
+                                            </p>}
+                                            {task.observaciones && <p className="text-xs italic mt-1">"{task.observaciones}"</p>}
+                                        </div>
                                         <Badge variant="outline" className={cn(mantStatusColors[task.status])}>{task.status}</Badge>
                                     </div>
                                     )
@@ -685,5 +705,3 @@ function InventarioPageComponent() {
 }
 
 export default InventarioPageComponent;
-
-
