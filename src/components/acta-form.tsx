@@ -21,7 +21,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { findLatestActaBySerial } from '@/lib/actions';
+import { findLatestActaBySerial, findInventarioByCedula } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 
@@ -130,7 +130,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     name: "equipos",
   });
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
-  const [isSearchingSerial, setIsSearchingSerial] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
 
   const { watch, setValue, getValues } = form;
   const nombreUsuario = watch('nombreUsuario');
@@ -145,6 +145,51 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     }
   }, [nombreUsuario, userNameForSignature, setValue, readOnly]);
 
+  const handleSearchByCedula = async () => {
+    const cedula = getValues('cedula');
+    if (!cedula || cedula.trim() === '') {
+        toast({
+            title: "Cédula Vacía",
+            description: "Por favor, ingrese un número de cédula para buscar.",
+            variant: "destructive",
+        });
+        return;
+    }
+
+    setIsSearching(true);
+    try {
+        const inventarioItem = await findInventarioByCedula(cedula);
+        if (inventarioItem) {
+            form.setValue('nombreUsuario', inventarioItem.usuarioAsignado || '', { shouldValidate: true });
+            form.setValue('cedula', inventarioItem.cedula || '', { shouldValidate: true });
+            form.setValue('cargo', inventarioItem.cargo || '', { shouldValidate: true });
+            form.setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
+            
+            const equiposACargar = [
+              { tipo: inventarioItem.tipo, modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
+              ...(inventarioItem.dispositivosAdicionales || []).map(p => ({
+                  tipo: p.tipo,
+                  modelo: p.modelo,
+                  serial: p.serial,
+                  placa: p.placa
+              }))
+            ].filter(e => e.tipo);
+
+            replace(equiposACargar as any);
+
+            toast({ title: "Datos Encontrados", description: `Se cargaron los datos del inventario para ${inventarioItem.usuarioAsignado}.` });
+        } else {
+            toast({ title: "No se encontraron datos", description: "No se encontró ningún equipo principal en el inventario con esa cédula.", variant: "default" });
+        }
+    } catch (error) {
+        console.error("Error searching by cedula:", error);
+        toast({ title: "Error de Búsqueda", description: "Ocurrió un error al buscar.", variant: "destructive" });
+    } finally {
+        setIsSearching(false);
+    }
+  };
+
+
   const handleSearchBySerial = async (index: number) => {
     const serial = form.getValues(`equipos.${index}.serial`);
     if (!serial || serial.trim() === '') {
@@ -156,7 +201,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         return;
     }
 
-    setIsSearchingSerial(true);
+    setIsSearching(true);
     try {
         const acta = await findLatestActaBySerial(serial);
         if (acta) {
@@ -180,7 +225,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         console.error("Error searching by serial:", error);
         toast({ title: "Error de Búsqueda", description: "Ocurrió un error al buscar el serial.", variant: "destructive" });
     } finally {
-        setIsSearchingSerial(false);
+        setIsSearching(false);
     }
   };
 
@@ -234,7 +279,16 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                   <FormItem><FormLabel>Nombre del Usuario</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
                 )} />
                  <FormField control={form.control} name="cedula" render={({ field }) => (
-                  <FormItem><FormLabel>Cédula</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}<FormMessage /></FormItem>
+                  <FormItem><FormLabel>Cédula</FormLabel>
+                     {readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : 
+                      <div className="flex items-center gap-2">
+                        <FormControl><Input {...field} value={field.value || ''} /></FormControl>
+                        <Button type="button" variant="outline" size="icon" onClick={handleSearchByCedula} disabled={isSearching}>
+                          {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                        </Button>
+                      </div>
+                      }
+                  <FormMessage /></FormItem>
                 )} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:col-span-2">
@@ -283,8 +337,8 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                                 <FormItem><FormLabel>Serial</FormLabel>
                                   {readOnly ? <p className="text-sm pt-2">{formField.value || 'N/A'}</p> : (
                                     <div className="flex items-center gap-2">
-                                        <FormControl><Input {...formField} value={formField.value || ''} disabled={isSearchingSerial} /></FormControl>
-                                        <Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearchingSerial}>{isSearchingSerial ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
+                                        <FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} /></FormControl>
+                                        <Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
                                     </div>
                                   )}
                                 </FormItem>
@@ -402,3 +456,5 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </Form>
   );
 }
+
+    
