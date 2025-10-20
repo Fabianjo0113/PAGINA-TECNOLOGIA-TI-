@@ -164,12 +164,6 @@ export default function ActasListPage() {
       <Card>
         <CardHeader>
             <CardTitle>Historial Completo</CardTitle>
-            <Input 
-                placeholder="Filtrar resultados mostrados por consecutivo, usuario, etc..."
-                value={tableFilter}
-                onChange={(e) => setTableFilter(e.target.value)}
-                className="max-w-sm"
-            />
         </CardHeader>
         <CardContent>
             {loading ? (
