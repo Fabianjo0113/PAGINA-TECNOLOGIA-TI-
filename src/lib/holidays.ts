@@ -1,6 +1,3 @@
-
-'use client';
-
 // Function to get Easter date for a given year (using the "Anonymous Gregorian" algorithm)
 const getEaster = (year: number): Date => {
     const a = year % 19;
