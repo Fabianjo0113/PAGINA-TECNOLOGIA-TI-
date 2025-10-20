@@ -3,8 +3,8 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
-import { type ActaData, EquiposEnum } from '@/lib/schema';
-import { saveActa } from '@/lib/actions';
+import { type ActaData } from '@/lib/schema';
+import { saveActa, findInventarioByCedula } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
@@ -30,10 +30,31 @@ function CreateActaPageContent() {
       let data: Partial<ActaData> = {};
 
       if (cedulaParam) {
-        data = {
-          ...data,
-          cedula: cedulaParam,
-        };
+        data.cedula = cedulaParam;
+        
+        // Fetch inventory item by cedula to pre-populate form
+        const inventoryItem = await findInventarioByCedula(cedulaParam);
+        
+        if (inventoryItem) {
+            toast({
+                title: "Equipo Encontrado",
+                description: `Cargando datos para el equipo de ${inventoryItem.usuarioAsignado}.`,
+            });
+            data = {
+                ...data,
+                nombreUsuario: inventoryItem.usuarioAsignado,
+                cargo: inventoryItem.cargo,
+                sede: inventoryItem.ubicacion,
+                regional: inventoryItem.regional,
+                // Pre-populate the equipment details
+                equipos: [{
+                    tipo: inventoryItem.tipo as any,
+                    modelo: inventoryItem.modelo,
+                    serial: inventoryItem.serial,
+                    placa: inventoryItem.placa,
+                }],
+            };
+        }
       }
       
       setInitialData(data);
@@ -41,7 +62,7 @@ function CreateActaPageContent() {
     });
 
     return () => unsubscribe();
-  }, [searchParams]);
+  }, [searchParams, toast]);
 
   const handleSubmit = async (data: ActaData) => {
     console.log("Attempting to save Acta. Data:", data);
@@ -64,7 +85,7 @@ function CreateActaPageContent() {
     if (result.id) {
       toast({
         title: "Acta Guardada",
-        description: `El acta ha sido guardada con ID: ${result.id}. Consecutivo: ${data.consecutivo || result.consecutivoPlaceholder || 'N/A'}`,
+        description: `El acta ha sido guardada con ID: ${result.id}. Consecutivo: ${result.consecutivoPlaceholder || 'N/A'}`,
       });
       router.push(`/actas/${result.id}`);
     } else {
