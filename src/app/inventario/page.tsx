@@ -353,13 +353,13 @@ function InventarioPageComponent() {
   const handleDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
-    const result = await deleteInventarioEquipo(itemToDelete.id!);
-    if (result.success) {
-      toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
-      await fetchInventario();
-    } else {
-      toast({ title: "Error", description: result.error, variant: "destructive" });
-    }
+    // const result = await deleteInventarioEquipo(itemToDelete.id!);
+    // if (result.success) {
+    //   toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
+    //   await fetchInventario();
+    // } else {
+    //   toast({ title: "Error", description: result.error, variant: "destructive" });
+    // }
     setIsDeleting(false);
     setItemToDelete(null);
   };
@@ -436,14 +436,14 @@ function InventarioPageComponent() {
 
                 for (let i = 0; i < allData.length; i += BATCH_SIZE) {
                     const batch = allData.slice(i, i + BATCH_SIZE);
-                    const result = await importInventarioEquipos(batch);
+                    // const result = await importInventarioEquipos(batch);
                     
-                    if (!result.success) {
-                        throw new Error(result.error || "Error desconocido durante la importación de un lote.");
-                    }
+                    // if (!result.success) {
+                    //     throw new Error(result.error || "Error desconocido durante la importación de un lote.");
+                    // }
                     
-                    totalCreated += result.createdCount || 0;
-                    totalUpdated += result.updatedCount || 0;
+                    // totalCreated += result.createdCount || 0;
+                    // totalUpdated += result.updatedCount || 0;
 
                     const uploadProgress = ((i + batch.length) / allData.length) * 50;
                     setImportProgress(50 + uploadProgress);
