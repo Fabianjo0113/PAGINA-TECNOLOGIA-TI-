@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -9,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2, Calendar, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from "@/hooks/use-toast";
 import { format, eachDayOfInterval } from 'date-fns';
@@ -312,7 +311,7 @@ function CronogramaComponent() {
 
 
 function InventarioPageComponent() {
-  const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string })[]>([]);
+  const [inventario, setInventario] = useState<(InventarioEquipoData & { id: string; peripherals: InventarioEquipoData[] })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegional, setSelectedRegional] = useState('Todos');
@@ -321,6 +320,7 @@ function InventarioPageComponent() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -331,7 +331,25 @@ function InventarioPageComponent() {
   const fetchInventario = useCallback(async () => {
     setLoading(true);
     const data = await getInventarioEquipos();
-    setInventario(data);
+
+    const mainDevices = data.filter(d => d.tipo === 'Desktop' || d.tipo === 'Portátil');
+    const peripherals = data.filter(d => d.tipo !== 'Desktop' && d.tipo !== 'Portátil');
+
+    const groupedData = mainDevices.map(main => {
+        const userPeripherals = peripherals.filter(p => p.usuarioAsignado === main.usuarioAsignado && p.regional === main.regional);
+        return {
+            ...main,
+            peripherals: userPeripherals
+        };
+    });
+    
+    // Add peripherals that don't have a matching main device as top-level items
+    const assignedPeripherals = new Set(groupedData.flatMap(g => g.peripherals.map(p => p.id)));
+    const unassignedPeripherals = peripherals.filter(p => !assignedPeripherals.has(p.id));
+    
+    const finalData = [...groupedData, ...unassignedPeripherals.map(p => ({...p, peripherals: []}))];
+
+    setInventario(finalData);
     setLoading(false);
   }, []);
 
@@ -339,15 +357,36 @@ function InventarioPageComponent() {
     fetchInventario();
   }, [fetchInventario]);
 
-  const filteredInventario = useMemo(() => {
-    return inventario.filter(item => {
-        const regionalMatch = selectedRegional === 'Todos' || item.regional === selectedRegional;
-        const searchMatch = searchTerm === '' ||
-            item.usuarioAsignado?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.serial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            item.nombreEquipo?.toLowerCase().includes(searchTerm.toLowerCase());
-        return regionalMatch && searchMatch;
+  const toggleRow = (id: string) => {
+    setExpandedRows(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(id)) {
+            newSet.delete(id);
+        } else {
+            newSet.add(id);
+        }
+        return newSet;
     });
+  };
+
+  const filteredInventario = useMemo(() => {
+    let baseData = inventario;
+    if (searchTerm.trim() !== '') {
+        const lowercasedTerm = searchTerm.toLowerCase();
+        baseData = baseData.filter(item =>
+            item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
+            item.serial?.toLowerCase().includes(lowercasedTerm) ||
+            item.nombreEquipo?.toLowerCase().includes(lowercasedTerm) ||
+            item.peripherals.some(p => 
+                p.serial?.toLowerCase().includes(lowercasedTerm) ||
+                p.nombreEquipo?.toLowerCase().includes(lowercasedTerm)
+            )
+        );
+    }
+     if (selectedRegional !== 'Todos') {
+        baseData = baseData.filter(item => item.regional === selectedRegional);
+    }
+    return baseData;
   }, [inventario, searchTerm, selectedRegional]);
 
   const handleDelete = async () => {
@@ -535,6 +574,7 @@ function InventarioPageComponent() {
                     <Table>
                       <TableHeader>
                         <TableRow>
+                          <TableHead className="w-8"></TableHead>
                           <TableHead>Usuario Asignado</TableHead>
                           <TableHead>Nombre del Equipo</TableHead>
                           <TableHead>Tipo</TableHead>
@@ -547,11 +587,19 @@ function InventarioPageComponent() {
                       <TableBody>
                         {loading ? (
                           Array.from({ length: 5 }).map((_, i) => (
-                            <TableRow key={i}><TableCell colSpan={7}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                            <TableRow key={i}><TableCell colSpan={8}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
                           ))
                         ) : filteredInventario.length > 0 ? (
                           filteredInventario.map((item) => (
-                            <TableRow key={item.id}>
+                           <React.Fragment key={item.id}>
+                            <TableRow>
+                              <TableCell>
+                                {item.peripherals.length > 0 && (
+                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id)}>
+                                    <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id) && "rotate-90")} />
+                                  </Button>
+                                )}
+                              </TableCell>
                               <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
                               <TableCell>{item.nombreEquipo}</TableCell>
                               <TableCell>{item.tipo}</TableCell>
@@ -568,9 +616,39 @@ function InventarioPageComponent() {
                                 </DropdownMenu>
                               </TableCell>
                             </TableRow>
+                            {expandedRows.has(item.id) && (
+                                <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                    <TableCell colSpan={8} className="p-0">
+                                        <div className="p-4 pl-14">
+                                            <h4 className="font-semibold text-sm mb-2">Periféricos Asociados</h4>
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>Tipo</TableHead>
+                                                        <TableHead>Nombre del Equipo</TableHead>
+                                                        <TableHead>Serial</TableHead>
+                                                        <TableHead>Estado</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {item.peripherals.map(p => (
+                                                        <TableRow key={p.id}>
+                                                            <TableCell>{p.tipo}</TableCell>
+                                                            <TableCell>{p.nombreEquipo}</TableCell>
+                                                            <TableCell className="font-mono text-xs">{p.serial}</TableCell>
+                                                            <TableCell><Badge variant="outline" className={cn(statusColors[p.estado || ''] || 'bg-gray-100')}>{p.estado}</Badge></TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                           </React.Fragment>
                           ))
                         ) : (
-                          <TableRow><TableCell colSpan={7} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
+                          <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
                         )}
                       </TableBody>
                     </Table>
