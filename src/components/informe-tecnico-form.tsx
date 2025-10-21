@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
@@ -12,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera, Image as ImageIcon } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/app/actions";
+import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/lib/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -340,7 +339,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                     <FormField name="fechaEntregaEquipo" control={control} render={({ field }) => (
                         <FormItem><FormLabel>Fecha de Entrega de Equipo</FormLabel>
-                        <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEntregaOpen} setIsOpen={setIsFechaEntregaOpen} disabled={readOnly}/>
+                            <DatePicker date={field.value} setDate={field.onChange} isOpen={isFechaEntregaOpen} setIsOpen={setIsFechaEntregaOpen} disabled={readOnly}/>
                         </FormItem>
                     )}/>
                     <FormField name="tieneActa" control={control} render={({ field }) => (
@@ -478,3 +477,5 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
+
+    
