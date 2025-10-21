@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getUsers, getUserProfile, deleteUserProfile } from '@/lib/actions';

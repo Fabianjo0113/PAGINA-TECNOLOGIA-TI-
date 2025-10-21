@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getInformesTecnicos } from '@/lib/actions';

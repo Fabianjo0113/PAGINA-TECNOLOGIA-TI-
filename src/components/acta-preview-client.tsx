@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { ActaData } from '@/lib/schema';
@@ -6,11 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { ActaPreview } from './acta-preview';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { ActaPreview } from './acta-preview';
+
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -20,26 +20,12 @@ interface ActaPreviewClientProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // If it's already a data URL or a blob URL, fetch it directly
-        if (url.startsWith('data:image') || url.startsWith('blob:')) {
-            const response = await fetch(url);
-            const blob = await response.blob();
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    if (typeof reader.result === 'string') {
-                        resolve(reader.result);
-                    } else {
-                        reject(new Error("Failed to read file as Base64."));
-                    }
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
+        if (url.startsWith('data:image')) {
+             return url;
         }
-        
-        // For external URLs, fetch them directly without a proxy
-        const response = await fetch(url);
+       
+        // For external URLs, attempt to fetch them directly.
+        const response = await fetch(url, { cache: 'force-cache' });
         
         if (!response.ok) {
             console.error(`Failed to fetch image from ${url}. Status: ${response.status} ${response.statusText}`);

@@ -9,6 +9,7 @@ import { storage } from '@/lib/firebase';
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { addMonths, isPast, differenceInDays } from 'date-fns';
 import { sendPasswordResetEmail } from 'firebase/auth';
+import { saveRemision } from '@/lib/actions/index';
 
 
 export async function uploadPdfAndGetUrl(pdfDataUri: string, fileName: string): Promise<{ url?: string; error?: string }> {
@@ -339,61 +340,6 @@ export async function updateEntregaRetiroActa(id: string, data: EntregaRetiroAct
 }
 
 
-export async function saveRemision(data: RemisionData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
-  const validation = RemisionDataSchema.safeParse(data);
-  if (!validation.success) {
-    console.error("Validation failed for Remision:", validation.error.issues);
-    return { error: "Validation failed", issues: validation.error.issues };
-  }
-
-  const counterRef = doc(db, 'counters', 'remisionesConsecutivo');
-  let consecutivoFormattedForToast = 'N/A';
-
-  try {
-    const newRemisionId = await runTransaction(db, async (transaction) => {
-      const counterSnap = await transaction.get(counterRef);
-      let nextConsecutivoValue = 1;
-      if (counterSnap.exists()) {
-        nextConsecutivoValue = (counterSnap.data().currentValue || 0) + 1;
-      }
-
-      const consecutivoFormatted = `REM-${String(nextConsecutivoValue).padStart(5, '0')}`;
-      consecutivoFormattedForToast = consecutivoFormatted;
-
-      const remisionPayload = {
-        ...validation.data,
-        consecutivo: consecutivoFormatted,
-        fechaCreacion: Timestamp.now(),
-        fechaSolicitud: validation.data.fechaSolicitud ? Timestamp.fromDate(validation.data.fechaSolicitud) : Timestamp.now(),
-      };
-
-      const newRemisionRef = doc(collection(db, 'remisiones'));
-      transaction.set(newRemisionRef, remisionPayload);
-
-      if (counterSnap.exists()) {
-        transaction.update(counterRef, { currentValue: nextConsecutivoValue });
-      } else {
-        transaction.set(counterRef, { currentValue: nextConsecutivoValue });
-      }
-
-      return newRemisionRef.id;
-    });
-
-    revalidatePath('/remisiones/historial');
-    revalidatePath(`/remisiones/${newRemisionId}`);
-    return { id: newRemisionId, consecutivoPlaceholder: consecutivoFormattedForToast };
-
-  } catch (error: any) {
-    console.error("Error saving remision with transaction: ", error);
-    let detailedErrorMessage = 'An unknown error occurred during the transaction for remision.';
-     if (error instanceof Error) {
-        detailedErrorMessage = error.message;
-    }
-    return { error: `Failed to save remision. Details: ${detailedErrorMessage}` };
-  }
-}
-
-
 export async function getRemisiones(): Promise<(RemisionData & { id: string })[]> {
   try {
     const remisionesCollection = collection(db, 'remisiones');
@@ -660,7 +606,7 @@ export async function getOrder(id: string): Promise<(OrderData & { id: string })
   }
 }
 
-export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success?: boolean; error?: string }> {
+export async function updateOrderStatus(id: string, status: OrderData['status'], reason?: string): Promise<{ success?: boolean; error?: string, remisionId?: string }> {
   const validation = OrderSchema.shape.status.safeParse(status);
   if (!validation.success) {
     return { error: `Invalid status: ${status}` };
@@ -668,21 +614,53 @@ export async function updateOrderStatus(id: string, status: OrderData['status'],
 
   const docRef = doc(db, 'orders', id);
   try {
-    const updatePayload: { status: OrderData['status'], cancellationReason?: string } = { status };
+      const orderSnap = await getDoc(docRef);
+      if (!orderSnap.exists()) {
+          return { error: "Pedido no encontrado." };
+      }
+      const orderData = orderSnap.data() as OrderData;
 
-    if (status === 'cancelled') {
-        updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
-    }
+      const updatePayload: { status: OrderData['status'], cancellationReason?: string } = { status };
+      let newRemisionId: string | undefined = undefined;
 
-    await updateDoc(docRef, updatePayload as any);
+      if (status === 'cancelled') {
+          updatePayload.cancellationReason = reason || 'No se especificó un motivo.';
+      }
 
-    revalidatePath('/admin/elab/orders');
-    revalidatePath(`/admin/elab/orders/${id}`);
-    
-    return { success: true };
+      await updateDoc(docRef, updatePayload as any);
+
+      if (status === 'shipped') {
+          // Create a Remision when order is shipped
+          const remisionData: RemisionData = {
+              origen: 'Bodega Principal',
+              destino: `${orderData.shippingAddress.address}, ${orderData.shippingAddress.city}`,
+              fechaSolicitud: new Date(),
+              tiposItems: { equipos: true, facturas: false, otros: false },
+              elementos: orderData.items.map(item => ({
+                  serial: item.id, // Or a more specific serial if available
+                  cantidad: item.quantity,
+                  descripcion: item.name
+              })),
+              observaciones: `Remisión para pedido #${orderData.orderNumber}`,
+              entregaNombre: 'Sistema Automático', // Or get current admin user
+              entregaCC: 'N/A',
+              estado: 'Pendiente',
+          };
+          const remisionResult = await saveRemision(remisionData);
+          if (remisionResult.id) {
+            newRemisionId = remisionResult.id;
+          } else {
+            console.error("Failed to create remision for shipped order:", remisionResult.error);
+          }
+      }
+
+      revalidatePath('/admin/elab/orders');
+      revalidatePath(`/admin/elab/orders/${id}`);
+      
+      return { success: true, remisionId: newRemisionId };
   } catch (error: any) {
-    console.error("Error updating order status: ", error);
-    return { error: `Failed to update order status. Details: ${error.message}` };
+      console.error("Error updating order status: ", error);
+      return { error: `Failed to update order status. Details: ${error.message}` };
   }
 }
 

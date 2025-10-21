@@ -1,5 +1,3 @@
-
-
 import { getOrder } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';

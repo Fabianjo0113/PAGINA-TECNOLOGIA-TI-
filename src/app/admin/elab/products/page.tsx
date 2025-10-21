@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getProducts } from '@/lib/actions';

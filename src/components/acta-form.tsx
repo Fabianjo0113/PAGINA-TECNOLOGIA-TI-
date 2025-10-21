@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { findLatestActaBySerial, findInventarioByCedula } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
+import { MantenimientoPreview } from './acta/mantenimiento-preview';
 
 
 interface ActaFormProps {
@@ -250,79 +251,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   
   // Readonly View
   if (readOnly) {
-    const data = initialData || {};
-    const equipos = Array.isArray(data.equipos) ? data.equipos : [];
-    return (
-        <FormProvider {...form}>
-            <Card className="border-0 shadow-none">
-                <CardHeader className="bg-blue-800 text-white rounded-t-lg p-4">
-                    <div className="flex justify-between items-center">
-                        <div>
-                            <CardTitle className="text-2xl">{data.nombreUsuario || 'N/A'}</CardTitle>
-                            <CardDescription className="text-blue-200">C.C: {data.cedula || 'N/A'}</CardDescription>
-                        </div>
-                        <div className="text-right">
-                            <p className="text-lg font-bold">{data.consecutivo}</p>
-                            <p className="text-xs text-blue-200">{data.fechaMantenimiento ? format(new Date(data.fechaMantenimiento), "PPP", { locale: es }) : 'N/A'}</p>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="p-4 space-y-4">
-                    {/* Datos del Usuario y Ubicación */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm border-b pb-4">
-                        <div><p className="font-semibold text-gray-500">Cargo</p><p>{data.cargo || 'N/A'}</p></div>
-                        <div><p className="font-semibold text-gray-500">Nivel</p><p>{data.nivel || 'N/A'}</p></div>
-                        <div><p className="font-semibold text-gray-500">Sede</p><p>{data.sede || 'N/A'}</p></div>
-                        <div><p className="font-semibold text-gray-500">Piso</p><p>{data.piso || 'N/A'}</p></div>
-                    </div>
-                    
-                    {/* Información de Equipos y Componentes */}
-                    <div>
-                        <h3 className="text-lg font-semibold border-b pb-2 mb-4">Información de Equipos y Componentes</h3>
-                        <div className="space-y-2">
-                            {equipos.map((equipo, index) => (
-                                <div key={index} className="p-2 border rounded-md text-xs">
-                                    <p className="font-bold">{equipo.tipo}</p>
-                                    <p><span className="text-muted-foreground">Modelo:</span> {equipo.modelo || 'N/A'}, <span className="text-muted-foreground">Serial:</span> {equipo.serial || 'N/A'}, <span className="text-muted-foreground">Placa:</span> {equipo.placa || 'N/A'}</p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Checklist */}
-                    <div>
-                        <h3 className="text-lg font-semibold border-b pb-2 mb-4">Checklist de Tareas</h3>
-                        <Tabs defaultValue="hardware" className="w-full">
-                            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
-                                <TabsTrigger value="hardware">Hardware/Software</TabsTrigger>
-                                <TabsTrigger value="conectividad">Conectividad</TabsTrigger>
-                                <TabsTrigger value="capacitacion">Capacitación</TabsTrigger>
-                                <TabsTrigger value="evidencias">Evidencias</TabsTrigger>
-                            </TabsList>
-                            <TabsContent value="hardware"><TaskTableComponent tasks={hardwareSoftwareTasksList} form={form} fieldNamePrefix="hardwareSoftwareTasks" readOnly={true}/></TabsContent>
-                            <TabsContent value="conectividad"><TaskTableComponent tasks={conectividadTasksList} form={form} fieldNamePrefix="conectividadTasks" readOnly={true}/></TabsContent>
-                            <TabsContent value="capacitacion"><TaskTableComponent tasks={capacitacionTasksList} form={form} fieldNamePrefix="capacitacionTasks" readOnly={true}/></TabsContent>
-                            <TabsContent value="evidencias"><TaskTableComponent tasks={evidenciasTasksList} form={form} fieldNamePrefix="evidenciasTasks" readOnly={true}/></TabsContent>
-                        </Tabs>
-                    </div>
-                    {/* Firmas y Observaciones */}
-                    <div>
-                        <h3 className="text-lg font-semibold border-b pb-2 mb-4">Observaciones y Firmas</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-4">
-                                <p className="text-sm"><span className="font-semibold text-gray-500">Observaciones:</span><br/>{data.observaciones || 'Sin observaciones.'}</p>
-                                <p className="text-sm"><span className="font-semibold text-gray-500">Novedad Encontrada:</span><br/>{data.novedadEncontrada || 'Sin novedades.'}</p>
-                            </div>
-                            <div className="space-y-4">
-                                <SignatureField label="Recibí a conformidad:" nameField={null} signatureField={null} setSignatureValue={()=>{}} isReadOnly={true} initialSignature={data?.firmaRecibiFirma} />
-                                <SignatureField label="Entregué a conformidad:" nameField={null} signatureField={null} setSignatureValue={()=>{}} isReadOnly={true} initialSignature={data?.firmaEntregaFirma} />
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-        </FormProvider>
-    );
+    return <MantenimientoPreview />;
   }
 
   
