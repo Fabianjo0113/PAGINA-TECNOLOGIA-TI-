@@ -1,4 +1,9 @@
+
 'use server';
+
+// This file is the single source of truth for all server actions.
+// It imports functions from the modular action files in /lib/actions
+// and re-exports them for consistent use throughout the application.
 
 import {
     saveActa,
@@ -7,14 +12,14 @@ import {
     findLatestActaBySerial,
     findActas,
     deleteAllActas
-} from './actas';
+} from '@/lib/actions/actas';
 
 import {
     saveEntregaRetiroActa,
     getEntregaRetiroActas,
     getEntregaRetiroActa,
     updateEntregaRetiroActa
-} from './actas-entrega-retiro';
+} from '@/lib/actions/actas-entrega-retiro';
 
 import {
     saveInventarioEquipo,
@@ -23,7 +28,7 @@ import {
     deleteInventarioEquipo,
     importInventarioEquipos,
     findInventarioByCedula
-} from './inventory';
+} from '@/lib/actions/inventory';
 
 import {
     saveMantenimientosBatch,
@@ -31,7 +36,7 @@ import {
     updateMantenimientoProgramado,
     deleteMantenimientoProgramado,
     scheduleNextMaintenance
-} from './maintenance-schedule';
+} from '@/lib/actions/maintenance-schedule';
 
 import {
     getPendingOrdersCount,
@@ -39,7 +44,7 @@ import {
     getPendingRemisionesCount,
     getPendingPrestamosCount,
     getPendingViaticosCount
-} from './notifications';
+} from '@/lib/actions/notifications';
 
 import {
     savePlantaPersonal,
@@ -49,7 +54,7 @@ import {
     deletePlantaPersonal,
     importPlantaPersonal,
     findPersonalByEmail
-} from './planta-personal';
+} from '@/lib/actions/planta-personal';
 
 import {
     savePrestamoEquipo,
@@ -57,7 +62,7 @@ import {
     getPrestamosEntregados,
     getPrestamoEquipo,
     updatePrestamoStatus
-} from './prestamos';
+} from '@/lib/actions/prestamos';
 
 import {
     saveRemision,
@@ -65,7 +70,7 @@ import {
     getRemision,
     updateRemision,
     deleteRemision
-} from './remisiones';
+} from '@/lib/actions/remisiones';
 
 import {
     saveSatisfaccionMantenimiento,
@@ -75,7 +80,7 @@ import {
     saveEncuestaPregunta,
     updateEncuestaPregunta,
     deleteEncuestaPregunta
-} from './surveys';
+} from '@/lib/actions/surveys';
 
 import {
     saveTelepresenciaEvent,
@@ -83,7 +88,7 @@ import {
     updateTelepresenciaEvent,
     deleteTelepresenciaEvent,
     generateIcsFile
-} from './telepresencia';
+} from '@/lib/actions/telepresencia';
 
 import {
     getUsers,
@@ -93,7 +98,7 @@ import {
     ensureUserProfileExists,
     sendPasswordResetLink,
     deleteUserProfile
-} from './users';
+} from '@/lib/actions/users';
 
 import {
     saveViatico,
@@ -102,18 +107,18 @@ import {
     getViatico,
     updateViaticoStatus,
     updateViatico
-} from './viaticos';
+} from '@/lib/actions/viaticos';
 
 import {
     uploadPdfAndGetUrl
-} from './common';
+} from '@/lib/actions/common';
 
 import {
   saveOrder,
   getOrders,
   getOrder,
   updateOrderStatus,
-} from './elab-orders';
+} from '@/lib/actions/elab-orders';
 
 import {
   getProducts,
@@ -121,23 +126,23 @@ import {
   saveProduct,
   updateProduct,
   deleteProduct,
-} from './elab-products';
+} from '@/lib/actions/elab-products';
 
 import {
     saveInformeTecnico,
     getInformesTecnicos,
     getInformeTecnico
-} from './informes-tecnicos';
+} from '@/lib/actions/informes-tecnicos';
 
 import {
     markLessonAsCompleted,
     getUserCourseProgress
-} from './course-progress';
+} from '@/lib/actions/course-progress';
 
 import { 
     saveInventarioProducto, 
     getInventarioProductos 
-} from './admin-inventory';
+} from '@/lib/actions/admin-inventory';
 
 // Export all functions
 export {

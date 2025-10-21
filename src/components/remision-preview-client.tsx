@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
@@ -12,7 +11,7 @@ import { saveAs } from 'file-saver';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { uploadPdfAndGetUrl } from '@/lib/actions';
+import { uploadPdfAndGetUrl } from '@/app/actions';
 import { RemisionStatusActions } from '@/components/remision-status-actions';
 import { RemisionPreview } from './remision-preview';
 import jsPDF from 'jspdf';
@@ -65,6 +64,10 @@ export default function RemisionPreviewClient({ remision, onActionSuccess }: Rem
           fetchImageAsBuffer(remisionData.recibeFirma || '')
         ]);
         
+        if (!headerImageBuffer) {
+          throw new Error("Could not load header image.");
+        }
+
         const selectedTypes = Object.entries(remisionData.tiposItems)
             .filter(([, value]) => value)
             .map(([key]) => {
@@ -392,10 +395,10 @@ export default function RemisionPreviewClient({ remision, onActionSuccess }: Rem
                     </Button>
                 </div>
                 <DialogFooter className="sm:justify-between pt-4">
-                    <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cerrar</Button>
-                    <Button asChild>
-                        <a href={mailtoLink} target="_blank" rel="noopener noreferrer">Abrir en Correo</a>
-                    </Button>
+                       <Button variant="outline" onClick={() => setIsEmailDialogOpen(false)}>Cerrar</Button>
+                       <Button asChild>
+                          <a href={mailtoLink} target="_blank" rel="noopener noreferrer">Abrir en Correo</a>
+                       </Button>
                 </DialogFooter>
                 </>
             )}

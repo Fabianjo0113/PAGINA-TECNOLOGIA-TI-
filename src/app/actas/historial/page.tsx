@@ -1,7 +1,6 @@
-
 "use client";
 
-import { getActas } from '@/lib/actions';
+import { getActas } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen } from 'lucide-react';

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import { getProducts, saveProduct } from '@/lib/actions';
+import { getProducts, saveProduct } from '@/app/actions';
 import type { ProductData, StockMovementData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 
