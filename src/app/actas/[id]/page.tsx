@@ -1,7 +1,7 @@
 
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
-import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import { ActaPreview } from '@/components/acta-preview';
 import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -22,14 +22,13 @@ interface ActaPreviewPageProps {
 }
 
 export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) {
-  const acta = await getActa(params.id);
+  const actaResult = await getActa(params.id);
 
-  if (!acta) {
+  if (!actaResult) {
     notFound();
   }
   
-  // The data is already serialized by the server action
-  const serializableActa = acta as unknown as ActaData & { id: string };
+  const serializableActa = actaResult as unknown as ActaData & { id: string };
 
   return (
     <div className="space-y-6">
@@ -54,7 +53,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
         </CardContent>
       </Card>
 
-      <DynamicActaPreviewLoader acta={serializableActa} />
+      <ActaPreview acta={serializableActa} />
     </div>
   );
 }

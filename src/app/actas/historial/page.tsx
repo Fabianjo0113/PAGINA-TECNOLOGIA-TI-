@@ -1,159 +1,150 @@
-
 "use client";
 
 import { getActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Eye, Loader2, Search } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { type ColumnDef, getCoreRowModel, useReactTable, flexRender } from '@tanstack/react-table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { format, addMonths, isPast, differenceInDays } from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { DataTableColumnHeader } from '@/components/data-table-column-header';
+import { useRouter } from 'next/navigation';
 
 export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
-  const [globalFilter, setGlobalFilter] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const router = useRouter();
 
   useEffect(() => {
     async function fetchAllActas() {
       setLoading(true);
-      const actas = await getActas();
-      setAllActas(actas);
-      setLoading(false);
+      try {
+        const actas = await getActas();
+        setAllActas(actas);
+      } catch (error) {
+        console.error("Error fetching actas:", error);
+      } finally {
+        setLoading(false);
+      }
     }
     fetchAllActas();
   }, []);
 
-  const getStatus = (fechaCreacion?: Date | string) => {
-    if (!fechaCreacion) return { text: 'N/A', variant: 'default' as const, date: 'N/A' };
-    const fecha = new Date(fechaCreacion);
-    const proximoMantenimiento = addMonths(fecha, 6);
-    const hoy = new Date();
-    const diasParaVencer = differenceInDays(proximoMantenimiento, hoy);
-    const proximoMantenimientoStr = format(proximoMantenimiento, 'dd/MM/yyyy');
-
-    if (isPast(proximoMantenimiento)) {
-      return { text: 'VENCIDA', variant: 'destructive' as const, date: proximoMantenimientoStr };
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchTerm.trim()) {
+      router.push(`/crear-acta?cedula=${searchTerm.trim()}`);
     }
-    if (diasParaVencer <= 30) {
-      return { text: 'PRÓXIMA', variant: 'secondary' as const, date: proximoMantenimientoStr };
-    }
-    return { text: 'OK', variant: 'outline' as const, date: proximoMantenimientoStr };
-  };
-
-  const statusClassMap: Record<'destructive' | 'secondary' | 'outline' | 'default', string> = {
-    destructive: 'bg-red-100 text-red-700',
-    secondary: 'bg-yellow-100 text-yellow-700',
-    outline: 'bg-green-100 text-green-700',
-    default: '',
-  };
-
-  const columns = useMemo<ColumnDef<ActaData & { id: string }>[]>(() => [
-    { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" /> },
-    { accessorKey: 'fechaCreacion', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Creación" />, cell: ({ row }) => row.original.fechaCreacion ? format(new Date(row.original.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A' },
-    { id: 'proximoMant', header: 'Próximo Mant.', cell: ({ row }) => {
-        const status = getStatus(row.original.fechaCreacion);
-        return <Badge className={cn("font-bold", statusClassMap[status.variant])}>{status.date} {status.text}</Badge>
-    }},
-    { accessorKey: 'nombreUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
-    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
-    { accessorKey: 'sede', header: ({ column }) => <DataTableColumnHeader column={column} title="Sede" /> },
-    { id: 'actions', cell: ({ row }) => (
-        <Button size="sm" variant="outline" asChild>
-            <Link href={`/actas/${row.original.id}`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
-        </Button>
-    )},
-  ], []);
+  }
 
   const filteredData = useMemo(() => {
-    if (!globalFilter) return allActas;
-    const lowercasedFilter = globalFilter.toLowerCase();
-    return allActas.filter(acta => 
-        Object.values(acta).some(value => 
-            String(value).toLowerCase().includes(lowercasedFilter)
-        )
+    if (!searchTerm) return allActas;
+    const lowercasedFilter = searchTerm.toLowerCase();
+    return allActas.filter(acta =>
+      (acta.consecutivo || '').toLowerCase().includes(lowercasedFilter) ||
+      (acta.nombreUsuario || '').toLowerCase().includes(lowercasedFilter) ||
+      (acta.cedula || '').toLowerCase().includes(lowercasedFilter) ||
+      (acta.sede || '').toLowerCase().includes(lowercasedFilter)
     );
-  }, [allActas, globalFilter]);
-
-  const table = useReactTable({
-    data: filteredData,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
+  }, [allActas, searchTerm]);
 
   return (
     <div className="w-full space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">Gestión de Actas y Mantenimiento</h1>
+        <p className="text-muted-foreground">
+          Consulta el historial de mantenimientos o busca un equipo para iniciar una nueva acta.
+        </p>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Búsqueda Rápida</CardTitle>
+          <CardDescription>Ingresa la cédula del usuario o el serial del equipo para cargar sus datos en un nuevo formato de acta de mantenimiento.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-grow">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por cédula de usuario o serial de equipo..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 h-11"
+              />
+            </div>
+            <Button type="submit" className="w-full sm:w-auto h-11">
+              <Wrench className="mr-2 h-4 w-4" /> Crear Acta desde Búsqueda
+            </Button>
+          </form>
+        </CardContent>
+        <CardFooter className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/crear-acta">
+              <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta en Blanco
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/entrega-retiro-equipos">
+              <PackageOpen className="mr-2 h-4 w-4" /> Acta Entrega/Retiro
+            </Link>
+          </Button>
+        </CardFooter>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Historial de Actas de Mantenimiento</CardTitle>
           <CardDescription>Consulta todas las actas generadas.</CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="flex justify-end mb-4">
-                <div className="relative w-full max-w-sm">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                    <Input 
-                      placeholder="Filtrar registros..." 
-                      value={globalFilter} 
-                      onChange={(e) => setGlobalFilter(e.target.value)} 
-                      className="pl-10 h-10"
-                    />
-                </div>
+          {loading ? (
+            <div className="text-center p-8 text-muted-foreground flex items-center justify-center h-64">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Cargando actas...
             </div>
-            {loading ? (
-                 <div className="text-center p-8 text-muted-foreground flex items-center justify-center h-64">
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Cargando actas...
-                </div>
-            ) : (
-              <div className="rounded-md border">
-                <Table>
-                    <TableHeader>
-                      {table.getHeaderGroups().map((headerGroup) => (
-                        <TableRow key={headerGroup.id}>
-                          {headerGroup.headers.map((header) => (
-                            <TableHead key={header.id} className="text-center">
-                              {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                            </TableHead>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableHeader>
-                    <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                          table.getRowModel().rows.map((row) => (
-                            <TableRow key={row.id}>
-                              {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id} className="text-center">
-                                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                </TableCell>
-                              ))}
-                            </TableRow>
-                          ))
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron actas.</TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-              </div>
-            )}
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Consecutivo</TableHead>
+                    <TableHead>Fecha Creación</TableHead>
+                    <TableHead>Usuario</TableHead>
+                    <TableHead>Cédula</TableHead>
+                    <TableHead>Sede</TableHead>
+                    <TableHead className="text-right">Acciones</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredData.length > 0 ? (
+                    filteredData.map((acta) => (
+                      <TableRow key={acta.id}>
+                        <TableCell className="font-medium">{acta.consecutivo}</TableCell>
+                        <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
+                        <TableCell>{acta.nombreUsuario}</TableCell>
+                        <TableCell>{acta.cedula}</TableCell>
+                        <TableCell>{acta.sede}</TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="outline" asChild>
+                            <Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-24 text-center">No se encontraron actas que coincidan con la búsqueda.</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
