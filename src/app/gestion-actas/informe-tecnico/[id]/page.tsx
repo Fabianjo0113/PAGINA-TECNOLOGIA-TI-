@@ -1,7 +1,9 @@
 
 import { getInformeTecnico } from '@/lib/actions';
 import { notFound } from 'next/navigation';
-import { InformeTecnicoView } from '@/components/informe-tecnico-view';
+import DynamicInformeTecnicoLoader from '@/components/dynamic-informe-tecnico-loader';
+import type { InformeTecnicoData } from '@/lib/schema';
+
 
 interface InformeTecnicoPageProps {
   params: {
@@ -24,5 +26,5 @@ export default async function InformeTecnicoPage({ params }: InformeTecnicoPageP
       fechaCreacion: informe.fechaCreacion ? new Date(informe.fechaCreacion).toISOString() : undefined,
   };
 
-  return <InformeTecnicoView informe={serializableInforme} />;
+  return <DynamicInformeTecnicoLoader informe={serializableInforme as InformeTecnicoData} />;
 }
