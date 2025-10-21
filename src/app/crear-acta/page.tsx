@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
-import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey } from '@/lib/schema';
+import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey, EquiposEnum } from '@/lib/schema';
 import { saveActa, findInventarioByCedula } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -41,8 +41,8 @@ function CreateActaPageContent() {
                 description: `Cargando datos para el equipo de ${mainInventoryItem.usuarioAsignado}.`,
             });
             
-            const allEquipos = [{
-                tipo: mainInventoryItem.tipo as any,
+             const allEquipos = [{
+                tipo: (mainInventoryItem.tipo?.toUpperCase() || ''),
                 modelo: mainInventoryItem.modelo || '',
                 serial: mainInventoryItem.serial || '',
                 placa: mainInventoryItem.placa || '',
@@ -51,7 +51,7 @@ function CreateActaPageContent() {
             if (mainInventoryItem.dispositivosAdicionales && mainInventoryItem.dispositivosAdicionales.length > 0) {
                 mainInventoryItem.dispositivosAdicionales.forEach(p => {
                     allEquipos.push({
-                        tipo: p.tipo as any,
+                        tipo: p.tipo?.toUpperCase() || '',
                         modelo: p.modelo || '',
                         serial: p.serial || '',
                         placa: p.placa || '',
@@ -73,7 +73,7 @@ function CreateActaPageContent() {
                 sede: mainInventoryItem.ubicacion,
                 regional: mainInventoryItem.regional,
                 tel: user?.phoneNumber || '',
-                equipos: allEquipos,
+                equipos: allEquipos as any,
                 componentes: prefilledComponentes,
                 hardwareSoftwareTasks: prefilledHardwareTasks,
                 conectividadTasks: prefilledConectividadTasks,
