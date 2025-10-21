@@ -1,10 +1,10 @@
 
 "use client";
 
-import { getActas, findActas } from '@/lib/actions';
+import { getActas, findActas, deleteAllActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/components/ui/card';
-import { PlusCircle, Search, Loader2, Wrench, Eye } from 'lucide-react';
+import { PlusCircle, Search, Loader2, Wrench, Eye, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
@@ -17,6 +17,17 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
@@ -49,6 +60,7 @@ export default function ActasListPage() {
   const [tableFilter, setTableFilter] = useState('');
   const { toast } = useToast();
   const router = useRouter();
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   const fetchAllActas = useCallback(async () => {
     setLoading(true);
@@ -80,12 +92,6 @@ export default function ActasListPage() {
           toast({ title: "Error", description: "Ocurrió un error durante la búsqueda.", variant: "destructive" });
       } finally {
           setIsSearching(false);
-      }
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter') {
-          handleSearch();
       }
   };
 
@@ -130,6 +136,25 @@ export default function ActasListPage() {
     default: '',
   };
 
+  const handleDeleteAll = async () => {
+    setIsDeletingAll(true);
+    const result = await deleteAllActas();
+    setIsDeletingAll(false);
+    if (result.success) {
+      toast({
+        title: "Historial Limpiado",
+        description: `Se han eliminado ${result.deletedCount} actas.`,
+      });
+      fetchAllActas(); // Refresh the list
+    } else {
+      toast({
+        title: "Error",
+        description: result.error || "No se pudo limpiar el historial.",
+        variant: "destructive"
+      });
+    }
+  };
+
 
   return (
     <div className="w-full space-y-6">
@@ -159,7 +184,7 @@ export default function ActasListPage() {
                 placeholder="Buscar por serial, cédula o consecutivo para reutilizar datos..." 
                 value={searchTerm} 
                 onChange={(e) => setSearchTerm(e.target.value)} 
-                onKeyDown={handleKeyDown} 
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()} 
                 className="pl-10 h-10"
               />
             </div>
@@ -173,8 +198,32 @@ export default function ActasListPage() {
       </Card>
       
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row justify-between items-center">
             <CardTitle>Historial Completo</CardTitle>
+            {process.env.NODE_ENV === 'development' && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm">
+                    <Trash2 className="mr-2 h-4 w-4"/> Limpiar Historial
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Esta acción no se puede deshacer. Se eliminarán permanentemente todas las actas de mantenimiento de la base de datos.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteAll} disabled={isDeletingAll} className="bg-destructive hover:bg-destructive/90">
+                      {isDeletingAll ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      Sí, eliminar todo
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
         </CardHeader>
         <CardContent>
             {loading ? (
@@ -228,5 +277,4 @@ export default function ActasListPage() {
       </Card>
     </div>
   );
-
-    
+}

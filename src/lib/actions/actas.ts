@@ -1,8 +1,9 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getInventarioEquipos } from './inventory';
@@ -131,9 +132,9 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : null,
-        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
-      } as ActaData & { id: string };
+        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate().toISOString() : null,
+        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento).toISOString() : null,
+      } as unknown as ActaData & { id: string };
     } else {
       return null;
     }
@@ -227,4 +228,21 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     allResults.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
     
     return allResults;
+}
+
+export async function deleteAllActas(): Promise<{ success: boolean; deletedCount?: number; error?: string }> {
+  try {
+    const actasCollection = collection(db, 'actas');
+    const querySnapshot = await getDocs(actasCollection);
+    const batch = writeBatch(db);
+    querySnapshot.docs.forEach(doc => {
+      batch.delete(doc.ref);
+    });
+    await batch.commit();
+    revalidatePath('/actas');
+    return { success: true, deletedCount: querySnapshot.size };
+  } catch (error: any) {
+    console.error("Error deleting all actas:", error);
+    return { success: false, error: "Failed to delete all maintenance acts." };
+  }
 }

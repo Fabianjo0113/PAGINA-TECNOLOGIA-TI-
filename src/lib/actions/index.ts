@@ -1,3 +1,4 @@
+
 'use server';
 
 import {
@@ -5,7 +6,8 @@ import {
     getActas,
     getActa,
     findLatestActaBySerial,
-    findActas
+    findActas,
+    deleteAllActas
 } from './actas';
 
 import {
@@ -145,6 +147,7 @@ export {
     getActa,
     findLatestActaBySerial,
     findActas,
+    deleteAllActas,
     saveEntregaRetiroActa,
     getEntregaRetiroActas,
     getEntregaRetiroActa,
