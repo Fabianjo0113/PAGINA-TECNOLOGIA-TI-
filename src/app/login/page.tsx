@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState } from 'react';
@@ -16,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { User, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { ensureUserProfileExists, sendPasswordResetLink } from '@/lib/actions';
+import { ensureUserProfileExists, sendPasswordResetLink } from '@/app/actions';
 import {
   Dialog,
   DialogContent,

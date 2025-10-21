@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { InformeTecnicoDataSchema, type InformeTecnicoData } from "@/lib/schema";
@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera } from "lucide-react";
 import Image from 'next/image';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/lib/actions";
+import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -480,3 +480,5 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
     </Form>
   );
 }
+
+    
