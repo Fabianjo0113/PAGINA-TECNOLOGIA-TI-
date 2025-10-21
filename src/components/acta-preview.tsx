@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -20,7 +21,7 @@ export function ActaPreview({ acta }: ActaPreviewProps) {
     "Revisión y desinstalación de apps no homologadas",
     "Validación de accesos y funcionamiento de aplicaciones",
     "Verificación y actualización de antivirus",
-    "Actualización de inventario"
+    "Actualizar inventario"
   ];
 
   const capacitacionYConectividad = [
@@ -51,7 +52,7 @@ export function ActaPreview({ acta }: ActaPreviewProps) {
                 max-width: 960px;
                 margin: auto;
                 background: #ffffff;
-                padding: 20px sm:40px;
+                padding: 20px 40px;
                 border-radius: 12px;
                 box-shadow: 0 0 20px rgba(0,0,0,0.05);
             }

@@ -20,11 +20,29 @@ interface ActaPreviewClientProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
-        // Use a CORS proxy to bypass browser security restrictions
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        const response = await fetch(proxyUrl);
+        // If it's already a data URL or a blob URL, fetch it directly
+        if (url.startsWith('data:image') || url.startsWith('blob:')) {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    if (typeof reader.result === 'string') {
+                        resolve(reader.result);
+                    } else {
+                        reject(new Error("Failed to read file as Base64."));
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+        
+        // For external URLs, fetch them directly without a proxy
+        const response = await fetch(url);
+        
         if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
+            console.error(`Failed to fetch image from ${url}. Status: ${response.status} ${response.statusText}`);
             return null;
         }
         const blob = await response.blob();
