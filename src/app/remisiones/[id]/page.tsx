@@ -1,5 +1,5 @@
 
-import { getRemision } from '@/lib/actions';
+import { getRemision } from '@/app/actions';
 import { notFound } from 'next/navigation';
 import DynamicRemisionPreviewLoader from '@/components/dynamic-remision-preview-loader';
 import type { RemisionData } from '@/lib/schema';
