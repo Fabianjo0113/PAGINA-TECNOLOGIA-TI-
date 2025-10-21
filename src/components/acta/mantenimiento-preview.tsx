@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-export function ActaPreview() {
+export function MantenimientoPreview() {
   return (
     <div className="bg-[#f5f7fa] p-10 font-['Helvetica_Neue',_sans-serif] text-[#2c3e50]">
       <div className="container max-w-4xl mx-auto bg-white p-10 rounded-xl shadow-[0_0_20px_rgba(0,0,0,0.05)]">
