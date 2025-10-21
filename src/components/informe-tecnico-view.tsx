@@ -21,17 +21,25 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
         // If it's already a data URL, return it directly
-        if (url.startsWith('data:image')) {
-            return url;
-        }
-
-        let fetchUrl = url;
-        // Don't use a proxy for local blob URLs
-        if (!url.startsWith('blob:')) {
-            fetchUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        if (url.startsWith('data:image') || url.startsWith('blob:')) {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    if (typeof reader.result === 'string') {
+                        resolve(reader.result);
+                    } else {
+                        reject(new Error("Failed to read file as Base64."));
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
         }
         
-        const response = await fetch(fetchUrl);
+        // For external URLs, fetch them directly without a proxy
+        const response = await fetch(url);
         
         if (!response.ok) {
             console.error(`Failed to fetch image from ${url}. Status: ${response.status} ${response.statusText}`);
