@@ -1,8 +1,8 @@
 "use client";
 
-import { getActas, findActas } from '@/lib/actions';
+import { getActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Eye, Loader2, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useMemo } from 'react';
