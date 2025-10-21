@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera, Image as ImageIcon } from "lucide-react";
+import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera } from "lucide-react";
+import Image from 'next/image';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/lib/actions";
 import { useToast } from "@/hooks/use-toast";
@@ -434,7 +435,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     {(watch('fotos') || []).map((foto, index) => (
                         <div key={index} className="relative group aspect-square">
-                            <ImageIcon src={foto} alt={`Evidencia ${index + 1}`} fill className="object-cover rounded-md border" />
+                            <Image src={foto} alt={`Evidencia ${index + 1}`} fill className="object-cover rounded-md border" />
                             {!readOnly && <Button type="button" variant="destructive" size="icon" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => { const current = getValues('fotos') || []; setValue('fotos', current.filter((_, i) => i !== index)); }}><Trash2 className="h-4 w-4"/></Button>}
                         </div>
                     ))}
