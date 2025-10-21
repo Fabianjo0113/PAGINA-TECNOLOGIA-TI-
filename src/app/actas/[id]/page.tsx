@@ -5,7 +5,7 @@ import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Download, FileText, Pencil, FileQuestion } from 'lucide-react';
+import { Pencil, FileQuestion } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -35,19 +35,19 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     <div className="space-y-6">
       <Card className="print-hide">
         <CardHeader>
-          <CardTitle>Detalle del Acta: {acta.consecutivo}</CardTitle>
+          <CardTitle>Detalle del Acta: {serializableActa.consecutivo}</CardTitle>
           <CardDescription>
             Aquí puedes visualizar, descargar o editar la información del acta de mantenimiento.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col sm:flex-row gap-2">
             <Button asChild>
-                <Link href={`/actas/${acta.id}/edit`}>
+                <Link href={`/actas/${serializableActa.id}/edit`}>
                     <Pencil className="mr-2 h-4 w-4" /> Editar para Crear Nueva Acta
                 </Link>
             </Button>
              <Button asChild variant="outline">
-                <Link href={`/encuesta/mantenimiento/${acta.id}`}>
+                <Link href={`/encuesta/mantenimiento/${serializableActa.id}`}>
                     <FileQuestion className="mr-2 h-4 w-4" /> Llenar Encuesta de Satisfacción
                 </Link>
             </Button>
