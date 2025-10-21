@@ -153,27 +153,29 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
       return null;
   }
   try {
-      const q = query(
-        collection(db, 'inventario'), 
-        where('cedula', '==', cedula.trim()), 
-        where('tipo', 'in', ['Portátil', 'Desktop', 'Todo en uno']), 
-        orderBy('createdAt', 'desc'), 
-        limit(1)
-      );
-      const querySnapshot = await getDocs(q);
-      
-      if (querySnapshot.empty) return null;
+      const inventarioCollection = collection(db, 'inventario');
+      const querySnapshot = await getDocs(inventarioCollection);
 
-      const docSnap = querySnapshot.docs[0];
-      const data = docSnap.data();
+      // Manual filtering for case-insensitivity on `tipo`
+      const allItems = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as (InventarioEquipoData & { id: string })));
+      
+      const foundItem = allItems
+          .filter(item => item.cedula === cedula.trim())
+          .filter(item => {
+              const tipo = item.tipo?.toLowerCase();
+              return tipo === 'portátil' || tipo === 'desktop' || tipo === 'todo en uno';
+          })
+          .sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime())[0];
+
+
+      if (!foundItem) return null;
       
       return {
-          id: docSnap.id,
-          ...data,
-          createdAt: (data.createdAt as Timestamp)?.toDate(),
-          fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
-          fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
-      } as InventarioEquipoData & { id: string };
+          ...foundItem,
+          createdAt: (foundItem.createdAt as unknown as Timestamp)?.toDate(),
+          fechaCompra: (foundItem.fechaCompra as unknown as Timestamp)?.toDate(),
+          fechaGarantia: (foundItem.fechaGarantia as unknown as Timestamp)?.toDate(),
+      };
   } catch (error) {
       console.error("Error fetching inventory by cedula: ", error);
       return null;
