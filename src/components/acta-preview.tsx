@@ -41,182 +41,188 @@ export function ActaPreview({ acta }: ActaPreviewProps) {
   const allNovedades = acta.novedadEncontrada ? acta.novedadEncontrada.split('\n').filter(n => n.trim() !== '') : [];
 
   return (
-    <div className="bg-white p-4 sm:p-10 font-sans text-gray-800">
-        <style jsx global>{`
-            body {
-                font-family: 'Helvetica Neue', sans-serif;
-                background-color: #f5f7fa;
-                color: #2c3e50;
-            }
-            .container-preview {
-                max-width: 960px;
-                margin: auto;
-                background: #ffffff;
-                padding: 20px 40px;
-                border-radius: 12px;
-                box-shadow: 0 0 20px rgba(0,0,0,0.05);
-            }
-            .preview-h1 {
-                text-align: center;
-                font-size: 1.5em; /* Adjusted for better fit */
-                color: #005baa;
-                margin-bottom: 20px;
-                border-bottom: 2px solid #e0e0e0;
-                padding-bottom: 10px;
-            }
-            .section {
-                margin-bottom: 30px;
-            }
-            .section h2 {
-                font-size: 1.1em; /* Adjusted */
-                color: #005baa;
-                margin-bottom: 10px;
-                border-bottom: 1px solid #ccc;
-                padding-bottom: 5px;
-            }
-            .preview-table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-top: 10px;
-                font-size: 0.8rem; /* Adjusted */
-            }
-            .preview-table th, .preview-table td {
-                padding: 8px; /* Adjusted */
-                border: 1px solid #e0e0e0;
-                text-align: left;
-            }
-            .preview-table th {
-                background-color: #f0f4f8;
-                font-weight: 600;
-            }
-            .preview-ul {
-                margin: 0;
-                padding-left: 20px;
-                font-size: 0.8rem; /* Adjusted */
-            }
-            .preview-ul li {
-                margin-bottom: 4px; /* Adjusted */
-            }
-            .badge {
-                display: inline-block;
-                background-color: #005baa;
-                color: #fff;
-                padding: 3px 8px; /* Adjusted */
-                border-radius: 6px;
-                font-size: 0.75em; /* Adjusted */
-                margin-right: 6px;
-                margin-bottom: 4px; /* Added for wrap */
-            }
-            .conformidad {
-                display: flex;
-                flex-direction: column;
-                gap: 15px; /* Added gap */
-                sm:flex-direction: row;
-                justify-content: space-between;
-                margin-top: 20px;
-            }
-            .conformidad div {
-                width: 100%;
-                sm:width: 48%;
-                background-color: #f9f9f9;
-                padding: 10px; /* Adjusted */
-                border-radius: 8px;
-                border: 1px solid #ccc;
-                font-size: 0.85em; /* Adjusted */
-            }
-            .footer {
-                text-align: center;
-                font-size: 0.75em; /* Adjusted */
-                color: #777;
-                margin-top: 30px;
-            }
-        `}</style>
-        <div className="container-preview">
-            <h1 className="preview-h1">🛠️ Acta de Mantenimiento Preventivo – Sede {acta.sede}</h1>
+    <div className="bg-white p-4 sm:p-6 md:p-8 font-sans text-gray-900 shadow-lg rounded-lg border border-gray-200">
+      <style jsx global>{`
+        .preview-h1 {
+          font-size: 1.25rem;
+          color: #1a3a6e;
+          padding-bottom: 0.5rem;
+          border-bottom: 2px solid #e5e7eb;
+          text-align: center;
+          margin-bottom: 1rem;
+        }
+        .section h2 {
+          font-size: 1rem;
+          color: #1a3a6e;
+          margin-bottom: 0.75rem;
+          border-bottom: 1px solid #e5e7eb;
+          padding-bottom: 0.25rem;
+          font-weight: 600;
+        }
+        .preview-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.8rem;
+        }
+        .preview-table th, .preview-table td {
+          padding: 0.5rem;
+          border: 1px solid #e5e7eb;
+          text-align: left;
+        }
+        .preview-table th {
+          background-color: #f3f4f6;
+          font-weight: 600;
+        }
+        .preview-ul {
+          margin: 0;
+          padding-left: 1.25rem;
+          font-size: 0.8rem;
+        }
+        .preview-ul li {
+          margin-bottom: 0.25rem;
+        }
+        .badge-preview {
+          display: inline-block;
+          background-color: #e0e7ff;
+          color: #3730a3;
+          padding: 0.25rem 0.6rem;
+          border-radius: 9999px;
+          font-size: 0.7rem;
+          font-weight: 500;
+          margin-right: 0.4rem;
+          margin-bottom: 0.4rem;
+        }
+      `}</style>
+      <div className="container-preview">
+        <h1 className="preview-h1">Checklist de Mantenimiento Preventivo</h1>
+        
+        <div className="text-right mb-4">
+            <p className="font-bold text-red-600 text-lg">Acta: {acta.consecutivo}</p>
+        </div>
 
-            <div className="section">
-                <h2>📋 Información General</h2>
-                <table className="preview-table">
-                    <tbody>
-                        <tr><td><strong>Fecha:</strong></td><td>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'PPP', { locale: es }) : 'N/A'}</td></tr>
-                        <tr><td><strong>Usuario:</strong></td><td>{acta.nombreUsuario}</td></tr>
-                        <tr><td><strong>Cédula:</strong></td><td>{acta.cedula}</td></tr>
-                        <tr><td><strong>Cargo:</strong></td><td>{acta.cargo}</td></tr>
-                        <tr><td><strong>Sede:</strong></td><td>{acta.sede} – Piso {acta.piso}</td></tr>
-                        <tr><td><strong>Teléfono:</strong></td><td>{acta.tel}</td></tr>
-                    </tbody>
-                </table>
-            </div>
+        <div className="section">
+          <h2>Información General</h2>
+          <table className="preview-table">
+            <tbody>
+              <tr>
+                <th>Fecha Mantenimiento</th>
+                <td>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento), 'PPP', { locale: es }) : 'N/A'}</td>
+                <th>Usuario</th>
+                <td>{acta.nombreUsuario}</td>
+              </tr>
+              <tr>
+                <th>Cédula</th>
+                <td>{acta.cedula}</td>
+                <th>Cargo</th>
+                <td>{acta.cargo}</td>
+              </tr>
+              <tr>
+                <th>Sede</th>
+                <td>{acta.sede}</td>
+                <th>Piso</th>
+                <td>{acta.piso}</td>
+              </tr>
+              <tr>
+                <th>Teléfono</th>
+                <td colSpan={3}>{acta.tel}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-            <div className="section">
-                <h2>💻 Equipos Intervenidos</h2>
-                <table className="preview-table">
-                    <thead>
-                        <tr><th>Tipo</th><th>Modelo</th><th>Serial</th><th>Placa</th></tr>
-                    </thead>
-                    <tbody>
-                        {equipos.map((equipo, index) => (
-                            <tr key={index}>
-                                <td>{equipo.tipo}</td>
-                                <td>{equipo.modelo || 'N/A'}</td>
-                                <td>{equipo.serial || 'N/A'}</td>
-                                <td>{equipo.placa || 'N/A'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+        <div className="section">
+          <h2>Equipos Intervenidos</h2>
+          <table className="preview-table">
+            <thead>
+              <tr><th>Tipo</th><th>Modelo</th><th>Serial</th><th>Placa</th></tr>
+            </thead>
+            <tbody>
+              {equipos.map((equipo, index) => (
+                <tr key={index}>
+                  <td>{equipo.tipo}</td>
+                  <td>{equipo.modelo || 'N/A'}</td>
+                  <td>{equipo.serial || 'N/A'}</td>
+                  <td>{equipo.placa || 'N/A'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-            <div className="section">
-                <h2>🔧 Componentes Revisados y Novedades</h2>
-                <p>
-                    {acta.componentes && Object.entries(acta.componentes).filter(([, value]) => value).map(([key]) => (
-                        <span key={key} className="badge">✔ {key}</span>
-                    ))}
-                </p>
-                {allNovedades.length > 0 && (
-                    <>
-                        <h3 className="font-semibold mt-4">Novedades Detectadas:</h3>
-                        <ul className="preview-ul list-disc">
-                            {allNovedades.map((novedad, index) => <li key={index}>{novedad}</li>)}
-                        </ul>
-                    </>
-                )}
+        <div className="section">
+          <h2>Componentes Revisados y Novedades</h2>
+          <div className="p-2 border rounded-md bg-gray-50">
+            {acta.componentes && Object.entries(acta.componentes).filter(([, value]) => value).length > 0 ? (
+                Object.entries(acta.componentes).filter(([, value]) => value).map(([key]) => (
+                    <span key={key} className="badge-preview">{key}</span>
+                ))
+            ) : (
+                <p className="text-xs text-gray-500">No se seleccionaron componentes.</p>
+            )}
+          </div>
+          {allNovedades.length > 0 && (
+            <div className="mt-4">
+              <h3 className="font-semibold text-sm">Novedades Detectadas:</h3>
+              <ul className="preview-ul list-disc">
+                {allNovedades.map((novedad, index) => <li key={index}>{novedad}</li>)}
+              </ul>
             </div>
+          )}
+        </div>
 
-            <div className="section">
-                <h2>🛠️ Actividades Técnicas</h2>
-                <ul className="preview-ul">
-                    {actividadesTecnicas.map((actividad) => <li key={actividad}>✔ {actividad}</li>)}
-                </ul>
+        <div className="grid md:grid-cols-3 gap-6 section">
+            <div>
+              <h2>Actividades Técnicas</h2>
+              <ul className="preview-ul">
+                  {actividadesTecnicas.map((actividad) => <li key={actividad}>✔ {actividad}</li>)}
+              </ul>
             </div>
-            
-            <div className="section">
-                <h2>🌐 Capacitación y Conectividad</h2>
-                <ul className="preview-ul">
-                    {capacitacionYConectividad.map((item) => <li key={item}>✔ {item}</li>)}
-                </ul>
+             <div>
+              <h2>Capacitación y Conectividad</h2>
+              <ul className="preview-ul">
+                  {capacitacionYConectividad.map((item) => <li key={item}>✔ {item}</li>)}
+              </ul>
             </div>
-            
-            <div className="section">
-                <h2>📸 Evidencias y Seguimiento</h2>
-                <ul className="preview-ul">
-                    {evidenciasYSeguimiento.map((item) => <li key={item}>✔ {item}</li>)}
-                </ul>
-            </div>
-
-            <div className="section">
-                <h2>🗒️ Conformidad</h2>
-                <div className="conformidad">
-                    <div><strong>Recibí a conformidad:</strong><br/>{acta.firmaRecibiNombre}</div>
-                    <div><strong>Entregué a conformidad:</strong><br/>{acta.firmaEntregaNombre}</div>
-                </div>
-            </div>
-
-            <div className="footer">
-                FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva
+             <div>
+              <h2>Evidencias y Seguimiento</h2>
+              <ul className="preview-ul">
+                  {evidenciasYSeguimiento.map((item) => <li key={item}>✔ {item}</li>)}
+              </ul>
             </div>
         </div>
+
+        <div className="section">
+            <h2>Observaciones</h2>
+            <p className="text-sm p-3 border rounded-md bg-gray-50 min-h-[50px]">{acta.observaciones || 'No se registraron observaciones adicionales.'}</p>
+        </div>
+
+        <div className="section grid md:grid-cols-2 gap-6 items-start">
+            <div>
+              <h2 className="text-center">Firma de Entrega</h2>
+              <div className="flex flex-col items-center mt-2">
+                {acta.firmaEntregaFirma && <img src={acta.firmaEntregaFirma} alt="Firma Entrega" className="h-20 w-auto" />}
+                <div className="border-t border-gray-400 w-full max-w-xs mt-2 pt-1 text-center">
+                  <p>{acta.firmaEntregaNombre}</p>
+                  <p className="text-xs text-gray-500">Entregué a conformidad</p>
+                </div>
+              </div>
+            </div>
+             <div>
+              <h2 className="text-center">Firma de Recibido</h2>
+               <div className="flex flex-col items-center mt-2">
+                {acta.firmaRecibiFirma && <img src={acta.firmaRecibiFirma} alt="Firma Recibido" className="h-20 w-auto" />}
+                <div className="border-t border-gray-400 w-full max-w-xs mt-2 pt-1 text-center">
+                  <p>{acta.firmaRecibiNombre}</p>
+                  <p className="text-xs text-gray-500">Recibí a conformidad</p>
+                </div>
+              </div>
+            </div>
+        </div>
+
+        <div className="text-center text-xs text-gray-500 mt-6 pt-4 border-t">
+          FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva
+        </div>
+      </div>
     </div>
   );
 }
