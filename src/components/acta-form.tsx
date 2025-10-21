@@ -123,7 +123,7 @@ const defaultFormValues: Partial<ActaData> = {
 export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
-    defaultValues: initialData ? { ...defaultFormValues, ...initialData } : defaultFormValues,
+    defaultValues: defaultFormValues,
   });
   const { toast } = useToast();
   
@@ -168,14 +168,14 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
             form.setValue('sede', inventarioItem.ubicacion || '', { shouldValidate: true });
             
             const equiposACargar = [
-              { tipo: inventarioItem.tipo, modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
+              { tipo: inventarioItem.tipo?.toUpperCase(), modelo: inventarioItem.modelo, serial: inventarioItem.serial, placa: inventarioItem.placa },
               ...(inventarioItem.dispositivosAdicionales || []).map(p => ({
-                  tipo: p.tipo,
+                  tipo: p.tipo?.toUpperCase(),
                   modelo: p.modelo,
                   serial: p.serial,
                   placa: p.placa
               }))
-            ].filter(e => e.tipo);
+            ].filter(e => e.tipo && EquiposEnum.includes(e.tipo as any));
 
             replace(equiposACargar as any);
 
@@ -413,7 +413,24 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                 {fields.map((field, index) => (
                     <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (<FormItem><FormLabel>Tipo</FormLabel><Input {...field} value={field.value || ''} disabled /></FormItem>)}/>
+                            <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Tipo</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Seleccionar tipo..." />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            {EquiposEnum.map(tipo => (
+                                                <SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}/>
                             <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
                             <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
                                 <FormItem><FormLabel>Serial</FormLabel>
@@ -538,3 +555,5 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </FormProvider>
   );
 }
+
+    
