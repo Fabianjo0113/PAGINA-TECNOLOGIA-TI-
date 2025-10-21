@@ -161,7 +161,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         const equipos = Array.isArray(acta.equipos) ? acta.equipos : [];
         const equiposBody = equipos.map(eq => [
-            { content: eq.tipo.replace(/_/g, ' ') + ':', styles: { fontStyle: 'bold' } },
+            { content: (eq.tipo || '').replace(/_/g, ' ') + ':', styles: { fontStyle: 'bold' } },
             `Modelo: ${eq.modelo || ''}`,
             `Serial: ${eq.serial || ''}`,
             `Placa: ${eq.placa || ''}`,
@@ -321,3 +321,4 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
   );
 
     
+}
