@@ -159,7 +159,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         yPos = (pdf as any).lastAutoTable.finalY + 2;
         
-        const equiposBody = (acta.equipos || []).map(eq => [
+        const equipos = Array.isArray(acta.equipos) ? acta.equipos : [];
+        const equiposBody = equipos.map(eq => [
             { content: eq.tipo.replace(/_/g, ' ') + ':', styles: { fontStyle: 'bold' } },
             `Modelo: ${eq.modelo || ''}`,
             `Serial: ${eq.serial || ''}`,
@@ -318,4 +319,5 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
       </div>
     </div>
   );
-}
+
+    
