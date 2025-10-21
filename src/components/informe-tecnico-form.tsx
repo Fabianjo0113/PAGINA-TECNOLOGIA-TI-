@@ -451,6 +451,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                 nameField={form.register('entregaNombre')}
                 ccField={form.register('entregaCargo')}
                 signatureFieldName="entregaFirma"
+                setSignatureValue={(value) => setValue('entregaFirma', value)}
                 isReadOnly={readOnly}
                 initialSignature={initialData?.entregaFirma}
             />
@@ -459,6 +460,7 @@ export function InformeTecnicoForm({ initialData, readOnly = false, onSubmit, is
                 nameField={form.register('recibeNombre')}
                 ccField={form.register('recibeCargo')}
                 signatureFieldName="recibeFirma"
+                setSignatureValue={(value) => setValue('recibeFirma', value)}
                 isReadOnly={readOnly}
                 initialSignature={initialData?.recibeFirma}
             />
