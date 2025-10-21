@@ -42,7 +42,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                 }
             };
             reader.onerror = reject;
-            reader.readAsDataURL(blob);
+            reader.readAsDataURL(file);
         });
     } catch (error) {
         console.error("Error fetching or converting image:", error);
