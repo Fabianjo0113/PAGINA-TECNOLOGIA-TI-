@@ -174,12 +174,12 @@ export function ActasList({ actas }: ActasListProps) {
                                 <div className="flex items-center justify-end gap-2">
                                 <Button variant="outline" size="sm" asChild>
                                     <Link href={`/actas/${acta.id}`}>
-                                    <Eye className="mr-2 h-4 w-4" /> Ver
+                                        <Eye className="mr-2 h-4 w-4" /> Ver
                                     </Link>
                                 </Button>
                                 <Button variant="outline" size="sm" asChild>
                                     <Link href={`/actas/${acta.id}/edit`}>
-                                    <Pencil className="mr-2 h-4 w-4" /> Editar
+                                        <Pencil className="mr-2 h-4 w-4" /> Editar
                                     </Link>
                                 </Button>
                                 </div>
