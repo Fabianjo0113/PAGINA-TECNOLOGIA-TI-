@@ -39,18 +39,6 @@ import Image from 'next/image';
 
 type SearchResult = (ActaData & { id: string })[] | null;
 
-const ClickableTableRow = ({ children, actaId }: { children: React.ReactNode; actaId: string }) => {
-    const router = useRouter();
-    const handleClick = () => {
-        router.push(`/actas/${actaId}`);
-    };
-    return (
-        <TableRow onClick={handleClick} className="cursor-pointer">
-            {children}
-        </TableRow>
-    );
-};
-
 export default function ActasListPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
@@ -248,7 +236,7 @@ export default function ActasListPage() {
                         {displayedActas.length > 0 ? displayedActas.map((acta, index) => {
                             const status = getStatus(acta.fechaCreacion);
                             return (
-                            <ClickableTableRow key={acta.id || index} actaId={acta.id}>
+                            <TableRow key={acta.id || index}>
                                 <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                                 <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}</TableCell>
                                 <TableCell>
@@ -264,7 +252,7 @@ export default function ActasListPage() {
                                         <Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
                                     </Button>
                                 </TableCell>
-                            </ClickableTableRow>
+                            </TableRow>
                         )}) : (
                             <TableRow>
                                 <TableCell colSpan={7} className="h-24 text-center">No se encontraron actas que coincidan con el filtro.</TableCell>
