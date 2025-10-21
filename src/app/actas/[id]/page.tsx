@@ -1,5 +1,4 @@
 
-
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
@@ -29,7 +28,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
-  // No more manual serialization needed here as getActa now returns ISO strings
+  // The data is already serialized by the server action
   const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (

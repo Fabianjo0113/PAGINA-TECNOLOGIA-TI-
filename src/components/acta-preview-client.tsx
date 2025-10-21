@@ -6,10 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Download, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import jsPDF from 'jspdf';
-import 'jspdf-autotable';
 import { ActaPreview } from './acta-preview';
 import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -19,7 +18,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
-  // The dates are already ISO strings, so new Date() will parse them correctly.
+  // The dates are already ISO strings from the server action, so new Date() will parse them correctly.
   const acta: ActaData & { id: string } = {
     ...serializableActa,
     fechaCreacion: serializableActa.fechaCreacion ? new Date(serializableActa.fechaCreacion) : undefined,
@@ -36,7 +35,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             const canvas = await html2canvas(element, {
                 scale: 2, 
                 useCORS: true,
-                backgroundColor: null, 
+                backgroundColor: '#ffffff', // Explicitly set a white background
                 logging: true,
             });
             const imgData = canvas.toDataURL('image/png');
@@ -52,16 +51,16 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
-            let widthInPdf = pdfWidth - 20; // with margin
+            let widthInPdf = pdfWidth; 
             let heightInPdf = widthInPdf / ratio;
 
-            if (heightInPdf > pdfHeight - 20) {
-                heightInPdf = pdfHeight - 20;
+            if (heightInPdf > pdfHeight) {
+                heightInPdf = pdfHeight;
                 widthInPdf = heightInPdf * ratio;
             }
             
             const x = (pdfWidth - widthInPdf) / 2;
-            const y = 10;
+            const y = (pdfHeight - heightInPdf) / 2;
 
             pdf.addImage(imgData, 'PNG', x, y, widthInPdf, heightInPdf);
 
