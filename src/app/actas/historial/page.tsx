@@ -17,6 +17,7 @@ export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [quickSearchTerm, setQuickSearchTerm] = useState('');
   const router = useRouter();
 
   useEffect(() => {
@@ -34,10 +35,10 @@ export default function ActasHistorialPage() {
     fetchAllActas();
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleQuickSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchTerm.trim()) {
-      router.push(`/crear-acta?cedula=${searchTerm.trim()}`);
+    if (quickSearchTerm.trim()) {
+      router.push(`/crear-acta?cedula=${quickSearchTerm.trim()}`);
     }
   }
 
@@ -63,17 +64,17 @@ export default function ActasHistorialPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Búsqueda Rápida</CardTitle>
+          <CardTitle>Búsqueda Rápida para Nueva Acta</CardTitle>
           <CardDescription>Ingresa la cédula del usuario o el serial del equipo para cargar sus datos en un nuevo formato de acta de mantenimiento.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
+          <form onSubmit={handleQuickSearch} className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-grow">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 placeholder="Buscar por cédula de usuario o serial de equipo..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={quickSearchTerm}
+                onChange={(e) => setQuickSearchTerm(e.target.value)}
                 className="pl-10 h-11"
               />
             </div>
@@ -99,7 +100,15 @@ export default function ActasHistorialPage() {
       <Card>
         <CardHeader>
           <CardTitle>Historial de Actas de Mantenimiento</CardTitle>
-          <CardDescription>Consulta todas las actas generadas.</CardDescription>
+           <div className="relative pt-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Input
+                placeholder="Filtrar historial..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 h-10 w-full max-w-sm"
+              />
+            </div>
         </CardHeader>
         <CardContent>
           {loading ? (
