@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
@@ -35,7 +34,10 @@ export function SignatureField({
   initialSignature = null,
   isRequired = false,
 }: SignatureFieldProps) {
-  const { control, setValue, watch, formState: { errors } } = useFormContext();
+  // Conditionally call useFormContext
+  const formContext = !isReadOnly ? useFormContext() : null;
+  const { control, setValue, watch, formState: { errors } } = formContext || { control: null, setValue: () => {}, watch: () => {}, formState: { errors: {} } };
+
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -46,8 +48,8 @@ export function SignatureField({
   const nameFieldName = nameField?.name || '';
   const ccFieldName = ccField?.name || '';
   
-  const nameValue = watch(nameFieldName);
-  const ccValue = ccFieldName ? watch(ccFieldName) : undefined;
+  const nameValue = watch ? watch(nameFieldName) : '';
+  const ccValue = ccFieldName && watch ? watch(ccFieldName) : undefined;
 
 
   useEffect(() => {
@@ -64,14 +66,18 @@ export function SignatureField({
     }
 
     if (firmaFinal) {
-      setSignatureValue(firmaFinal);
+      if (setValue) {
+        setSignatureValue(firmaFinal);
+      }
       setCurrentSignature(firmaFinal);
     }
     setIsDialogOpen(false);
   };
 
   const handleClear = () => {
-    setSignatureValue('');
+    if (setValue) {
+      setSignatureValue('');
+    }
     setCurrentSignature(null);
     setUploadedSignature(null);
     signatureCanvasRef.current?.clear();
@@ -84,7 +90,9 @@ export function SignatureField({
       reader.onloadend = () => {
         const result = reader.result as string;
         setUploadedSignature(result);
-        setSignatureValue(result);
+        if (setValue) {
+          setSignatureValue(result);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -108,11 +116,11 @@ export function SignatureField({
   return (
     <div className="space-y-2">
       <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
-        {nameField && (
+        {nameField && control && (
             <div className="space-y-2">
-            <Label htmlFor={nameFieldName} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
-            <Input id={nameFieldName} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
-            {errors[nameFieldName] && <p className="text-xs text-red-500">{(errors[nameFieldName] as any).message}</p>}
+                <Label htmlFor={nameFieldName} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
+                <Input id={nameFieldName} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
+                {errors[nameFieldName] && <p className="text-xs text-red-500">{(errors[nameFieldName] as any).message}</p>}
             </div>
         )}
         {ccField && (
