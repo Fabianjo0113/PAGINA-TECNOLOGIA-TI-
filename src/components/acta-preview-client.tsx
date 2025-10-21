@@ -8,7 +8,8 @@ import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import { ActaPreview } from './acta-preview'; // Import the new component
+import { ActaPreview } from './acta-preview';
+import html2canvas from 'html2canvas';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -18,6 +19,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
+  // The dates are already ISO strings, so new Date() will parse them correctly.
   const acta: ActaData & { id: string } = {
     ...serializableActa,
     fechaCreacion: serializableActa.fechaCreacion ? new Date(serializableActa.fechaCreacion) : undefined,
@@ -28,13 +30,11 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
     setIsDownloadingPdf(true);
     toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
 
-    const { default: html2canvas } = await import('html2canvas');
-    
     const element = document.getElementById('acta-preview-content');
     if (element) {
         try {
             const canvas = await html2canvas(element, {
-                scale: 2, // Improve quality
+                scale: 2, 
                 useCORS: true,
                 backgroundColor: null, 
                 logging: true,
@@ -52,15 +52,18 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             const canvasWidth = canvas.width;
             const canvasHeight = canvas.height;
             const ratio = canvasWidth / canvasHeight;
-            const widthInPdf = pdfWidth - 20;
-            const heightInPdf = widthInPdf / ratio;
+            let widthInPdf = pdfWidth - 20; // with margin
+            let heightInPdf = widthInPdf / ratio;
 
-            let finalHeight = heightInPdf;
             if (heightInPdf > pdfHeight - 20) {
-              finalHeight = pdfHeight - 20;
+                heightInPdf = pdfHeight - 20;
+                widthInPdf = heightInPdf * ratio;
             }
+            
+            const x = (pdfWidth - widthInPdf) / 2;
+            const y = 10;
 
-            pdf.addImage(imgData, 'PNG', 10, 10, widthInPdf, finalHeight);
+            pdf.addImage(imgData, 'PNG', x, y, widthInPdf, heightInPdf);
 
             const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
             pdf.save(`acta-${safeConsecutivo}.pdf`);
@@ -88,7 +91,6 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 )}
             </Button>
         </div>
-      {/* Use the new ActaPreview component */}
       <div id="acta-preview-content">
         <ActaPreview acta={acta} />
       </div>
