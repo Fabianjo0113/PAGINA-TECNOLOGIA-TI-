@@ -18,11 +18,8 @@ export const navConfig = [
                 icon: FileText,
                 subItems: [
                     { href: '/actas/historial', label: 'Historial Mant.', icon: List },
-                    { href: '/actas', label: 'Consultar Equipo/Acta', icon: Search },
-                    { href: '/crear-acta', label: 'Nueva Acta en Blanco', icon: FilePlus },
-                    { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen },
+                    { href: '/crear-acta', label: 'Nueva Acta', icon: FilePlus },
                     { href: '/actas-entrega-retiro/historial', label: 'Historial Entregas', icon: List },
-                    { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus },
                     { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List },
                 ]
             },
@@ -66,7 +63,6 @@ export const navConfig = [
                 icon: Briefcase,
                 subItems: [
                     { href: '/inventario', label: 'Inventario General', icon: List },
-                    { href: '/inventario', label: 'Programación Mant.', icon: Calendar },
                 ]
             },
             {

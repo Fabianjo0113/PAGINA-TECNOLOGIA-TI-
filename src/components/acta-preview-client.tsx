@@ -35,7 +35,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             const canvas = await html2canvas(element, {
                 scale: 2, 
                 useCORS: true,
-                backgroundColor: '#ffffff', // Explicitly set a white background
+                backgroundColor: '#ffffff',
                 logging: true,
             });
             const imgData = canvas.toDataURL('image/png');
