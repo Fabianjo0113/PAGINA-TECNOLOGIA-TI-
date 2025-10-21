@@ -1,4 +1,3 @@
-
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -555,5 +554,3 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
     </FormProvider>
   );
 }
-
-    
