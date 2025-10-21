@@ -122,18 +122,17 @@ body {
 
 @media print {
   body, html {
-    margin: 0 !important;
-    padding: 0 !important;
     background-color: white !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  body > *:not(.acta-preview-container):not(.remision-preview-container):not(.informe-tecnico-container) {
+  body > *:not(.print-section) {
     display: none !important;
   }
-
-  .acta-preview-container, .remision-preview-container, .informe-tecnico-container {
+  
+  .print-section {
+    display: block !important;
     visibility: visible !important;
     position: absolute !important;
     left: 0 !important;
@@ -141,20 +140,6 @@ body {
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-  }
-
-  /* Apply a subset of the PDF styles for direct browser printing */
-  .acta-preview-container form .card,
-  .remision-preview-container form .card,
-  .informe-tecnico-container form .card {
-    box-shadow: none !important;
-    border: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    background-color: white !important;
-    border-radius: 0 !important;
   }
 
   .print-hide {
