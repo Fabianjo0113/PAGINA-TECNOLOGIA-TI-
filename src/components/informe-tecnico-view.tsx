@@ -20,15 +20,21 @@ interface InformeTecnicoViewProps {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
+        // If it's already a data URL, return it directly
         if (url.startsWith('data:image')) {
             return url;
         }
 
-        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
-        const response = await fetch(proxyUrl);
+        let fetchUrl = url;
+        // Don't use a proxy for local blob URLs
+        if (!url.startsWith('blob:')) {
+            fetchUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        }
+        
+        const response = await fetch(fetchUrl);
         
         if (!response.ok) {
-            console.error(`Failed to fetch image from ${url} via proxy: ${response.status} ${response.statusText}`);
+            console.error(`Failed to fetch image from ${url}. Status: ${response.status} ${response.statusText}`);
             return null;
         }
         const blob = await response.blob();
