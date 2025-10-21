@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import {
@@ -9,14 +7,14 @@ import {
     findLatestActaBySerial,
     findActas,
     deleteAllActas
-} from '@/lib/actions/actas';
+} from './actas';
 
 import {
     saveEntregaRetiroActa,
     getEntregaRetiroActas,
     getEntregaRetiroActa,
     updateEntregaRetiroActa
-} from '@/lib/actions/actas-entrega-retiro';
+} from './actas-entrega-retiro';
 
 import {
     saveInventarioEquipo,
@@ -25,7 +23,7 @@ import {
     deleteInventarioEquipo,
     importInventarioEquipos,
     findInventarioByCedula
-} from '@/lib/actions/inventory';
+} from './inventory';
 
 import {
     saveMantenimientosBatch,
@@ -33,7 +31,7 @@ import {
     updateMantenimientoProgramado,
     deleteMantenimientoProgramado,
     scheduleNextMaintenance
-} from '@/lib/actions/maintenance-schedule';
+} from './maintenance-schedule';
 
 import {
     getPendingOrdersCount,
@@ -41,7 +39,7 @@ import {
     getPendingRemisionesCount,
     getPendingPrestamosCount,
     getPendingViaticosCount
-} from '@/lib/actions/notifications';
+} from './notifications';
 
 import {
     savePlantaPersonal,
@@ -51,7 +49,7 @@ import {
     deletePlantaPersonal,
     importPlantaPersonal,
     findPersonalByEmail
-} from '@/lib/actions/planta-personal';
+} from './planta-personal';
 
 import {
     savePrestamoEquipo,
@@ -59,7 +57,7 @@ import {
     getPrestamosEntregados,
     getPrestamoEquipo,
     updatePrestamoStatus
-} from '@/lib/actions/prestamos';
+} from './prestamos';
 
 import {
     saveRemision,
@@ -67,7 +65,7 @@ import {
     getRemision,
     updateRemision,
     deleteRemision
-} from '@/lib/actions/remisiones';
+} from './remisiones';
 
 import {
     saveSatisfaccionMantenimiento,
@@ -77,7 +75,7 @@ import {
     saveEncuestaPregunta,
     updateEncuestaPregunta,
     deleteEncuestaPregunta
-} from '@/lib/actions/surveys';
+} from './surveys';
 
 import {
     saveTelepresenciaEvent,
@@ -85,7 +83,7 @@ import {
     updateTelepresenciaEvent,
     deleteTelepresenciaEvent,
     generateIcsFile
-} from '@/lib/actions/telepresencia';
+} from './telepresencia';
 
 import {
     getUsers,
@@ -95,7 +93,7 @@ import {
     ensureUserProfileExists,
     sendPasswordResetLink,
     deleteUserProfile
-} from '@/lib/actions/users';
+} from './users';
 
 import {
     saveViatico,
@@ -104,18 +102,18 @@ import {
     getViatico,
     updateViaticoStatus,
     updateViatico
-} from '@/lib/actions/viaticos';
+} from './viaticos';
 
 import {
     uploadPdfAndGetUrl
-} from '@/lib/actions/common';
+} from './common';
 
 import {
   saveOrder,
   getOrders,
   getOrder,
   updateOrderStatus,
-} from '@/lib/actions/elab-orders';
+} from './elab-orders';
 
 import {
   getProducts,
@@ -123,23 +121,23 @@ import {
   saveProduct,
   updateProduct,
   deleteProduct,
-} from '@/lib/actions/elab-products';
+} from './elab-products';
 
 import {
     saveInformeTecnico,
     getInformesTecnicos,
     getInformeTecnico
-} from '@/lib/actions/informes-tecnicos';
+} from './informes-tecnicos';
 
 import {
     markLessonAsCompleted,
     getUserCourseProgress
-} from '@/lib/actions/course-progress';
+} from './course-progress';
 
 import { 
     saveInventarioProducto, 
     getInventarioProductos 
-} from '@/lib/actions/admin-inventory';
+} from './admin-inventory';
 
 // Export all functions
 export {

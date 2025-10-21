@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { RemisionData } from '@/lib/schema';
@@ -315,7 +316,7 @@ export default function RemisionPreviewClient({ remision, onActionSuccess }: Rem
     <div className="remision-preview-container">
         <div className="container mx-auto py-6 px-4 print-hide">
              <div className="flex flex-col sm:flex-row gap-4 justify-between items-center mb-6">
-                <div className="flex gap-2 flex-wrap justify-center">
+                 <div className="flex gap-2 flex-wrap justify-center">
                     <Button onClick={handleDownloadDocx} disabled={isDownloadingDocx}>
                         {isDownloadingDocx ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                         DOCX
