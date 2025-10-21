@@ -1,3 +1,4 @@
+
 "use client";
 
 import { InformeTecnicoForm } from '@/components/informe-tecnico-form';
@@ -41,7 +42,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
                 }
             };
             reader.onerror = reject;
-            reader.readAsDataURL(file);
+            reader.readAsDataURL(blob);
         });
     } catch (error) {
         console.error("Error fetching or converting image:", error);
@@ -236,7 +237,7 @@ export function InformeTecnicoView({ informe }: InformeTecnicoViewProps) {
                  }
             }
             
-            const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : informe.id;
+            const safeConsecutivo = informe.consecutivo ? informe.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : 'informe_tecnico';
             pdf.save(`informe-tecnico-${safeConsecutivo}.pdf`);
             toast({ title: "PDF Generado", description: "El informe se ha descargado." });
 
