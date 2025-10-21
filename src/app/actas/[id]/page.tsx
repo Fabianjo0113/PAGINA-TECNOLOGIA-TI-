@@ -1,7 +1,6 @@
 
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
-import { ActaPreview } from '@/components/acta-preview';
 import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -13,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 
 
 interface ActaPreviewPageProps {
@@ -28,6 +28,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
+  // The data is now serializable because getActa converts Dates to ISO strings
   const serializableActa = actaResult as unknown as ActaData & { id: string };
 
   return (
@@ -53,7 +54,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
         </CardContent>
       </Card>
 
-      <ActaPreview acta={serializableActa} />
+      <DynamicActaPreviewLoader acta={serializableActa} />
     </div>
   );
 }
