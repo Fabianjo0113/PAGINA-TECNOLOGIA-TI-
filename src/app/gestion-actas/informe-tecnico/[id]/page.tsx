@@ -18,13 +18,7 @@ export default async function InformeTecnicoPage({ params }: InformeTecnicoPageP
     notFound();
   }
   
-  const serializableInforme = {
-      ...informe,
-      fechaInforme: informe.fechaInforme ? new Date(informe.fechaInforme).toISOString() : undefined,
-      fechaEntregaEquipo: informe.fechaEntregaEquipo ? new Date(informe.fechaEntregaEquipo).toISOString() : undefined,
-      fechaHoraEvento: informe.fechaHoraEvento ? new Date(informe.fechaHoraEvento).toISOString() : undefined,
-      fechaCreacion: informe.fechaCreacion ? new Date(informe.fechaCreacion).toISOString() : undefined,
-  };
-
-  return <DynamicInformeTecnicoLoader informe={serializableInforme as InformeTecnicoData} />;
+  // Directly pass the serializable data to the dynamic loader
+  // The client component will handle date string conversion
+  return <DynamicInformeTecnicoLoader informe={informe as InformeTecnicoData} />;
 }
