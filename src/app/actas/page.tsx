@@ -3,12 +3,11 @@
 
 import { getActas, findActas, deleteAllActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardContent, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { PlusCircle, Search, Loader2, Wrench, Eye, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
-import ActasListLoading from './loading';
 import {
   Table,
   TableBody,
@@ -17,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { type ColumnDef, type SortingState, getCoreRowModel, getSortedRowModel, getPaginationRowModel, useReactTable, flexRender } from '@tanstack/react-table';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,10 +32,9 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { format, addMonths, isPast, differenceInDays } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
+import { DataTableColumnHeader } from '@/components/data-table-column-header';
 
 type SearchResult = (ActaData & { id: string })[] | null;
 
@@ -45,10 +44,11 @@ export default function ActasListPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<SearchResult | undefined>(undefined);
-  const [tableFilter, setTableFilter] = useState('');
   const { toast } = useToast();
-  const router = useRouter();
   const [isDeletingAll, setIsDeletingAll] = useState(false);
+
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [globalFilter, setGlobalFilter] = useState('');
 
   const fetchAllActas = useCallback(async () => {
     setLoading(true);
@@ -90,7 +90,8 @@ export default function ActasListPage() {
   
   const getStatus = (fechaCreacion?: Date | string) => {
     if (!fechaCreacion) return { text: 'N/A', variant: 'default' as const, date: 'N/A' };
-    const proximoMantenimiento = addMonths(new Date(fechaCreacion), 6);
+    const fecha = new Date(fechaCreacion);
+    const proximoMantenimiento = addMonths(fecha, 6);
     const hoy = new Date();
     const diasParaVencer = differenceInDays(proximoMantenimiento, hoy);
     const proximoMantenimientoStr = format(proximoMantenimiento, 'dd/MM/yyyy');
@@ -104,20 +105,7 @@ export default function ActasListPage() {
     return { text: 'OK', variant: 'outline' as const, date: proximoMantenimientoStr };
   };
 
-  const displayedActas = useMemo(() => {
-      const source = searchResult === undefined ? allActas : (searchResult || []);
-      if (!tableFilter) {
-          return source;
-      }
-      const lowercasedFilter = tableFilter.toLowerCase();
-      return source.filter(acta =>
-        acta.consecutivo?.toLowerCase().includes(lowercasedFilter) ||
-        acta.nombreUsuario?.toLowerCase().includes(lowercasedFilter) ||
-        acta.cedula?.includes(tableFilter)
-      );
-  }, [allActas, searchResult, tableFilter]);
-  
-  const statusClassMap = {
+  const statusClassMap: Record<'destructive' | 'secondary' | 'outline' | 'default', string> = {
     destructive: 'bg-red-100 text-red-700',
     secondary: 'bg-yellow-100 text-yellow-700',
     outline: 'bg-green-100 text-green-700',
@@ -133,7 +121,7 @@ export default function ActasListPage() {
         title: "Historial Limpiado",
         description: `Se han eliminado ${result.deletedCount} actas.`,
       });
-      fetchAllActas(); // Refresh the list
+      fetchAllActas();
     } else {
       toast({
         title: "Error",
@@ -143,6 +131,40 @@ export default function ActasListPage() {
     }
   };
 
+  const displayedActas = useMemo(() => {
+      return searchResult === undefined ? allActas : (searchResult || []);
+  }, [allActas, searchResult]);
+
+  const columns = useMemo<ColumnDef<ActaData & { id: string }>[]>(() => [
+    { accessorKey: 'consecutivo', header: ({ column }) => <DataTableColumnHeader column={column} title="Consecutivo" /> },
+    { accessorKey: 'fechaCreacion', header: ({ column }) => <DataTableColumnHeader column={column} title="Fecha Creación" />, cell: ({ row }) => row.original.fechaCreacion ? format(new Date(row.original.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A' },
+    { id: 'proximoMant', header: 'Próximo Mant.', cell: ({ row }) => {
+        const status = getStatus(row.original.fechaCreacion);
+        return <Badge className={cn("font-bold", statusClassMap[status.variant])}>{status.date} {status.text}</Badge>
+    }},
+    { accessorKey: 'nombreUsuario', header: ({ column }) => <DataTableColumnHeader column={column} title="Usuario" /> },
+    { accessorKey: 'cedula', header: ({ column }) => <DataTableColumnHeader column={column} title="Cédula" /> },
+    { accessorKey: 'sede', header: ({ column }) => <DataTableColumnHeader column={column} title="Sede" /> },
+    { id: 'actions', cell: ({ row }) => (
+        <Button size="sm" variant="outline" asChild>
+            <Link href={`/actas/${row.original.id}`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
+        </Button>
+    )},
+  ], []);
+
+  const table = useReactTable({
+    data: displayedActas,
+    columns,
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    onGlobalFilterChange: setGlobalFilter,
+    state: {
+      sorting,
+      globalFilter
+    },
+  });
 
   return (
     <div className="w-full space-y-6">
@@ -220,49 +242,53 @@ export default function ActasListPage() {
                     Cargando actas...
                 </div>
             ) : (
+              <div className="rounded-md border">
                 <Table>
                     <TableHeader>
-                        <TableRow>
-                            <TableHead>Consecutivo</TableHead>
-                            <TableHead>Fecha Creación</TableHead>
-                            <TableHead>Próximo Mant.</TableHead>
-                            <TableHead>Usuario</TableHead>
-                            <TableHead>Cédula</TableHead>
-                            <TableHead>Sede</TableHead>
-                            <TableHead className="text-right">Acciones</TableHead>
+                      {table.getHeaderGroups().map((headerGroup) => (
+                        <TableRow key={headerGroup.id}>
+                          {headerGroup.headers.map((header) => {
+                            return (
+                              <TableHead key={header.id} className="text-center">
+                                {header.isPlaceholder
+                                  ? null
+                                  : flexRender(
+                                      header.column.columnDef.header,
+                                      header.getContext()
+                                    )}
+                              </TableHead>
+                            )
+                          })}
                         </TableRow>
+                      ))}
                     </TableHeader>
                     <TableBody>
-                        {displayedActas.length > 0 ? displayedActas.map((acta, index) => {
-                            const status = getStatus(acta.fechaCreacion);
-                            return (
-                            <TableRow key={acta.id || index}>
-                                <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                                <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm') : 'N/A'}</TableCell>
-                                <TableCell>
-                                    <Badge className={cn("font-bold", statusClassMap[status.variant])}>
-                                        {status.date} {status.text}
-                                    </Badge>
+                        {table.getRowModel().rows?.length ? (
+                          table.getRowModel().rows.map((row) => (
+                            <TableRow
+                              key={row.id}
+                              data-state={row.getIsSelected() && "selected"}
+                            >
+                              {row.getVisibleCells().map((cell) => (
+                                <TableCell key={cell.id} className="text-center">
+                                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </TableCell>
-                                <TableCell>{acta.nombreUsuario}</TableCell>
-                                <TableCell>{acta.cedula}</TableCell>
-                                <TableCell>{acta.sede}</TableCell>
-                                <TableCell className="text-right">
-                                    <Button size="sm" variant="outline" asChild>
-                                        <Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
-                                    </Button>
-                                </TableCell>
+                              ))}
                             </TableRow>
-                        )}) : (
+                          ))
+                        ) : (
                             <TableRow>
-                                <TableCell colSpan={7} className="h-24 text-center">No se encontraron actas que coincidan con el filtro.</TableCell>
+                                <TableCell colSpan={columns.length} className="h-24 text-center">No se encontraron actas que coincidan con el filtro.</TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
+              </div>
             )}
         </CardContent>
       </Card>
     </div>
   );
 }
+
+    
