@@ -56,7 +56,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   // The dates are received as ISO strings. We convert them to Date objects for consistent handling.
-  const acta: ActaData & { id: string } = {
+  const acta: ActaData = {
     ...serializableActa,
     fechaCreacion: serializableActa.fechaCreacion ? new Date(serializableActa.fechaCreacion) : undefined,
     fechaMantenimiento: serializableActa.fechaMantenimiento ? new Date(serializableActa.fechaMantenimiento) : undefined,

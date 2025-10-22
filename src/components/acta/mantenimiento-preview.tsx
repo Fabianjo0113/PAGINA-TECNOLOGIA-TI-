@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -15,7 +14,9 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     const formatDate = (date: any) => {
         if (!date) return 'N/A';
         try {
-            return format(new Date(date), 'dd/MM/yyyy', { locale: es });
+            // Handle both Date objects and ISO strings
+            const dateObj = typeof date === 'string' ? new Date(date) : date;
+            return format(dateObj, 'dd/MM/yyyy', { locale: es });
         } catch {
             return 'Fecha inválida';
         }

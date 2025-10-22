@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { getRemision, updateRemision } from '@/actions';
+import { getRemision, updateRemision } from '@/app/actions';
 import { RemisionForm } from '@/components/remision-form';
 import type { RemisionData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";

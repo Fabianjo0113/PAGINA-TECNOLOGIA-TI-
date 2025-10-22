@@ -1,11 +1,10 @@
-
 "use client";
 
 import type { ActaData } from '@/lib/schema';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
 
 interface ActaPreviewProps {
-  acta: ActaData & { id: string };
+  acta: ActaData;
 }
 
 export function ActaPreview({ acta }: ActaPreviewProps) {
