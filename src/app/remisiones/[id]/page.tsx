@@ -1,36 +1,83 @@
-import { getRemision } from '@/app/actions';
-import { notFound } from 'next/navigation';
-import DynamicRemisionPreviewLoader from '@/components/dynamic-remision-preview-loader';
+
+"use client";
+
+import React, { useState, useEffect } from 'react';
+import { getRemision, updateRemision } from '@/actions';
+import { RemisionForm } from '@/components/remision-form';
 import type { RemisionData } from '@/lib/schema';
+import { useToast } from "@/hooks/use-toast";
+import { useRouter, notFound, useParams } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
-interface RemisionPreviewPageProps {
-  params: {
-    id: string;
+export default function RemisionManagePage() {
+  const { toast } = useToast();
+  const router = useRouter();
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [initialData, setInitialData] = useState<(RemisionData & { id: string }) | null>(null);
+  const [loadingData, setLoadingData] = useState(true);
+
+  useEffect(() => {
+    async function fetchRemision() {
+      if (!id) return;
+      setLoadingData(true);
+      const remision = await getRemision(id);
+      if (!remision) {
+        notFound();
+      } else {
+        setInitialData(remision);
+      }
+      setLoadingData(false);
+    }
+    fetchRemision();
+  }, [id]);
+
+  const handleSubmit = async (data: RemisionData) => {
+    setIsLoading(true);
+    const result = await updateRemision(id, {
+      estado: 'Recibido',
+      recibeNombre: data.recibeNombre,
+      recibeCC: data.recibeCC,
+      recibeFirma: data.recibeFirma,
+      observaciones: data.observaciones,
+    });
+    setIsLoading(false);
+
+    if (result.success) {
+      toast({
+        title: "Recepción Confirmada",
+        description: `La remisión ${initialData?.consecutivo} ha sido marcada como 'Recibido'.`,
+      });
+      router.push(`/remisiones/historial`);
+    } else {
+      toast({
+        title: "Error al Confirmar",
+        description: result.error || "No se pudo confirmar la recepción.",
+        variant: "destructive",
+      });
+    }
   };
-}
 
-export default async function RemisionPreviewPage({ params }: RemisionPreviewPageProps) {
-  const remision = await getRemision(params.id);
-
-  if (!remision) {
-    notFound();
+  if (loadingData || !initialData) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
   }
 
-  // The `fechaCreacion` and `fechaSolicitud` fields are Date objects, which are not serializable.
-  // We must convert them to a primitive type (like an ISO string) before passing
-  // them to the client-side `DynamicRemisionPreviewLoader`.
-  const serializableRemision = {
-      ...remision,
-      fechaCreacion: remision.fechaCreacion ? new Date(remision.fechaCreacion).toISOString() : undefined,
-      fechaSolicitud: remision.fechaSolicitud ? new Date(remision.fechaSolicitud).toISOString() : undefined,
-  };
-
-  const remisionDataWithDefaults = {
-    ...serializableRemision,
-    elementos: remision.elementos && remision.elementos.length > 0 ? remision.elementos : [{ serial: '', cantidad: 1, descripcion: 'N/A' }],
-  };
-
+  // If the remission is already received, show a read-only form.
+  // Otherwise, show the form for the receiver to fill out.
+  const isReadOnly = initialData.estado === 'Recibido';
+  
   return (
-    <DynamicRemisionPreviewLoader remision={remisionDataWithDefaults as RemisionData & { id: string }} />
+    <RemisionForm
+      initialData={initialData}
+      onSubmit={handleSubmit}
+      isLoading={isLoading}
+      readOnly={isReadOnly}
+    />
   );
 }
