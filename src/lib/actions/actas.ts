@@ -112,9 +112,9 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate() : new Date(),
-        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento) : null,
-      } as ActaData & { id: string };
+        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate().toISOString() : new Date().toISOString(),
+        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento).toISOString() : null,
+      } as unknown as ActaData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching actas: ", error);
