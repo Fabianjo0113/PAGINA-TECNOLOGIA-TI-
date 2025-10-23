@@ -206,7 +206,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                             ccField={form.register('entregaCC')}
                             signatureField={form.control.getFieldState('entregaFirma')}
                             setSignatureValue={(value) => form.setValue('entregaFirma', value, { shouldValidate: true })}
-                            isReadOnly={readOnly}
+                            isReadOnly={readOnly || !!initialData?.entregaFirma}
                             initialSignature={initialData?.entregaFirma}
                             isRequired
                         />
@@ -216,7 +216,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                             ccField={form.register('recibeCC')}
                             signatureField={form.control.getFieldState('recibeFirma')}
                             setSignatureValue={(value) => form.setValue('recibeFirma', value, { shouldValidate: true })}
-                            isReadOnly={readOnly}
+                            isReadOnly={readOnly || !!initialData?.recibeFirma}
                              initialSignature={initialData?.recibeFirma}
                         />
                     </AccordionContent>
