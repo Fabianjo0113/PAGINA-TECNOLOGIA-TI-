@@ -231,7 +231,13 @@ function StockInComponent() {
                     <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden">
                          {/* Product Search & Add Column */}
                         <div className="flex flex-col gap-4">
-                            <h4 className="font-semibold text-[#00cccc]">1. Buscar y Añadir Productos</h4>
+                            <div className="flex justify-between items-center">
+                              <h4 className="font-semibold text-[#00cccc]">1. Buscar y Añadir Productos</h4>
+                              <Button variant="outline" size="sm" className="bg-gray-700 border-gray-600 hover:bg-gray-600 h-8" onClick={() => setIsNewProductModalOpen(true)}>
+                                  <PlusCircle className="mr-2 h-4 w-4" />
+                                  Nuevo Producto
+                              </Button>
+                            </div>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8 bg-[#2a2a2a] border-gray-700"/>
@@ -246,11 +252,7 @@ function StockInComponent() {
                                     ))
                                 ) : (
                                     <div className="p-4 text-center text-sm text-gray-400">
-                                        No se encontraron productos.
-                                        <Button variant="outline" size="sm" className="mt-2 bg-gray-700 border-gray-600 hover:bg-gray-600" onClick={() => setIsNewProductModalOpen(true)}>
-                                            <PlusCircle className="mr-2 h-4 w-4" />
-                                            Crear Producto
-                                        </Button>
+                                        <p>No se encontraron productos.</p>
                                     </div>
                                 )}
                             </ScrollArea>
