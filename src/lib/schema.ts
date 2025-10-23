@@ -312,7 +312,6 @@ export const ProductSchema = z.object({
   category: z.string().optional().default(''),
   condition: z.enum(['Nuevo', 'Reacondicionado']).default('Nuevo'),
   imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." })).optional().default([]),
-  codigo: z.string().optional(),
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type ProductData = z.infer<typeof ProductSchema>;
@@ -616,8 +615,9 @@ export const InventarioProductoSchema = z.object({
     id: z.string().optional(),
     nombre: z.string().min(1, "El nombre es requerido."),
     categoria: z.string().min(1, "La categoría es requerida."),
-    codigo: z.string().optional(),
-    stock: z.coerce.number().int().nonnegative("El stock no puede ser negativo."),
+    codigo: z.string().optional().default(''),
+    stock: z.coerce.number().int().nonnegative("El stock no puede ser negativo.").default(0),
     createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
+
