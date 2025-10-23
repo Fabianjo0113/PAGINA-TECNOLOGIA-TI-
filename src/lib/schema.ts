@@ -621,3 +621,5 @@ export const InventarioProductoSchema = z.object({
     createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
+
+    
