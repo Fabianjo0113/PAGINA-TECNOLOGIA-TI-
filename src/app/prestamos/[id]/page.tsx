@@ -1,3 +1,4 @@
+
 import { getPrestamoEquipo } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { PrestamoEquipoData } from '@/lib/schema';

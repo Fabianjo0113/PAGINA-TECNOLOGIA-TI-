@@ -281,7 +281,7 @@ export default function SolicitudPrestamoPage() {
                       {OtrosDispositivosEnum.map((item) => (
                         <FormField key={item} control={form.control} name={`otrosDispositivos.${item}`} render={({ field }) => (
                             <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                <FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} /></FormControl>
                                 <FormLabel className="font-normal capitalize text-sm">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
                             </FormItem>
                         )} />
@@ -298,7 +298,7 @@ export default function SolicitudPrestamoPage() {
                       {EscenarioPrestamoEnum.map((item) => (
                         <FormField key={item} control={form.control} name={`escenarioPrestamo.${item}`} render={({ field }) => (
                             <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                                <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                                <FormControl><Checkbox checked={!!field.value} onCheckedChange={field.onChange} /></FormControl>
                                 <FormLabel className="font-normal capitalize text-sm">{item.replace(/([A-Z])/g, ' $1').toLowerCase()}</FormLabel>
                             </FormItem>
                         )} />
