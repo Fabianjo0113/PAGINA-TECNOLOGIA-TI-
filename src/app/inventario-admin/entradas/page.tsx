@@ -21,7 +21,7 @@ import { saveInventarioProducto } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { initialSuppliers, setSuppliers } from "@/lib/suppliers";
+import { initialSuppliers, setSuppliers as saveSuppliersToDB, type Supplier } from "@/lib/suppliers";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 
@@ -31,6 +31,11 @@ interface PurchaseItem {
     productCode?: string;
     quantity: number;
     precioCompra: number;
+}
+
+interface ProductWithQuantity extends InventarioProductoData {
+  id: string;
+  quantity: number;
 }
 
 function StockInComponent() {
@@ -50,10 +55,13 @@ function StockInComponent() {
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
 
     // State for supplier management
-    const [suppliers, setSuppliers] = useState(initialSuppliers.map(s => ({ label: s, value: s })));
+    const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
     const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
     const [newSupplierName, setNewSupplierName] = useState('');
     const [isSavingSupplier, setIsSavingSupplier] = useState(false);
+    
+    const supplierOptions = useMemo(() => suppliers.map(s => ({ label: s.nombre, value: s.nombre })), [suppliers]);
+
 
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
         setIsSavingNewProduct(true);
@@ -76,7 +84,18 @@ function StockInComponent() {
         setIsSavingSupplier(true);
         // Simulate saving
         setTimeout(() => {
-            const updatedSuppliers = [...suppliers, { label: newSupplierName, value: newSupplierName }];
+            const newSupplier: Supplier = { 
+                id: Date.now().toString(), 
+                nombre: newSupplierName, 
+                nit: '', 
+                direccion: '', 
+                ciudad: '', 
+                telefono: '', 
+                email: '', 
+                contacto: '' 
+            };
+            const updatedSuppliers = [...suppliers, newSupplier];
+            saveSuppliersToDB(updatedSuppliers);
             setSuppliers(updatedSuppliers);
             setPurchaseInfo(p => ({ ...p, supplier: newSupplierName })); // Auto-select new supplier
             setIsSavingSupplier(false);
@@ -184,7 +203,7 @@ function StockInComponent() {
                             <div className="space-y-1">
                                 <Label>Proveedor</Label>
                                 <Combobox
-                                    options={suppliers}
+                                    options={supplierOptions}
                                     value={purchaseInfo.supplier}
                                     onChange={(value) => setPurchaseInfo(p => ({ ...p, supplier: value }))}
                                     placeholder="Seleccionar proveedor..."
