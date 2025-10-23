@@ -47,12 +47,20 @@ export function SupplierForm({ initialData, onSubmit, isLoading = false, classNa
     });
     
     React.useEffect(() => {
-        form.reset(initialData);
+        form.reset(initialData || {
+            nombre: '',
+            nit: '',
+            direccion: '',
+            ciudad: '',
+            telefono: '',
+            email: '',
+            contacto: '',
+        });
     }, [initialData, form]);
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className={cn("space-y-4", className)}>
+            <form id="supplier-form-id" onSubmit={form.handleSubmit(onSubmit)} className={cn("space-y-4", className)}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="nombre" render={({ field }) => (
                         <FormItem><FormLabel>Nombre Proveedor</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
@@ -80,11 +88,6 @@ export function SupplierForm({ initialData, onSubmit, isLoading = false, classNa
                         <FormItem><FormLabel>Contacto Principal</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                     )} />
                 </div>
-                {!isLoading && (
-                    <div className="hidden">
-                        <Button type="submit">Submit from outside</Button>
-                    </div>
-                )}
             </form>
         </Form>
     );
