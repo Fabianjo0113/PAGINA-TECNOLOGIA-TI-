@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -6,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign, X } from "lucide-react";
+import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign, X, Building, Loader2 } from "lucide-react";
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -20,6 +21,9 @@ import { saveInventarioProducto } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { initialSuppliers, setSuppliers } from "@/lib/suppliers";
+import { Combobox } from "@/components/ui/combobox";
+import { Label } from "@/components/ui/label";
 
 interface PurchaseItem {
     productId: string;
@@ -45,6 +49,12 @@ function StockInComponent() {
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
 
+    // State for supplier management
+    const [suppliers, setSuppliers] = useState(initialSuppliers.map(s => ({ label: s, value: s })));
+    const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
+    const [newSupplierName, setNewSupplierName] = useState('');
+    const [isSavingSupplier, setIsSavingSupplier] = useState(false);
+
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
         setIsSavingNewProduct(true);
         const result = await saveInventarioProducto(data);
@@ -56,6 +66,24 @@ function StockInComponent() {
             toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
         }
         setIsSavingNewProduct(false);
+    };
+
+    const handleSaveSupplier = () => {
+        if (!newSupplierName.trim()) {
+            toast({ title: "Error", description: "El nombre del proveedor no puede estar vacío.", variant: "destructive" });
+            return;
+        }
+        setIsSavingSupplier(true);
+        // Simulate saving
+        setTimeout(() => {
+            const updatedSuppliers = [...suppliers, { label: newSupplierName, value: newSupplierName }];
+            setSuppliers(updatedSuppliers);
+            setPurchaseInfo(p => ({ ...p, supplier: newSupplierName })); // Auto-select new supplier
+            setIsSavingSupplier(false);
+            setIsNewSupplierModalOpen(false);
+            setNewSupplierName('');
+            toast({ title: "Proveedor Creado", description: `El proveedor "${newSupplierName}" ha sido añadido.` });
+        }, 500);
     };
 
     const stockInMovements = useMemo(() => 
@@ -152,12 +180,31 @@ function StockInComponent() {
                     </DialogHeader>
                     
                     <div className="grid md:grid-cols-3 gap-4 pt-4">
-                        <Input placeholder="Proveedor" value={purchaseInfo.supplier} onChange={(e) => setPurchaseInfo(p => ({...p, supplier: e.target.value}))}/>
-                        <Input placeholder="Nº Factura" value={purchaseInfo.numeroFactura} onChange={(e) => setPurchaseInfo(p => ({...p, numeroFactura: e.target.value}))}/>
-                         <Popover>
-                            <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !purchaseInfo.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{purchaseInfo.date ? (format(purchaseInfo.date, "PPP")) : (<span>Elige fecha</span>)}</Button></PopoverTrigger>
-                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={purchaseInfo.date} onSelect={(d) => setPurchaseInfo(p => ({...p, date: d}))} initialFocus/></PopoverContent>
-                        </Popover>
+                        <div className="md:col-span-2 grid grid-cols-2 gap-2 items-end">
+                            <div className="space-y-1">
+                                <Label>Proveedor</Label>
+                                <Combobox
+                                    options={suppliers}
+                                    value={purchaseInfo.supplier}
+                                    onChange={(value) => setPurchaseInfo(p => ({ ...p, supplier: value }))}
+                                    placeholder="Seleccionar proveedor..."
+                                />
+                            </div>
+                            <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
+                                <Building className="mr-2 h-4 w-4" /> Crear Proveedor
+                            </Button>
+                        </div>
+                        <div className="flex-1 space-y-1">
+                            <Label>Nº Factura</Label>
+                            <Input placeholder="Nº Factura" value={purchaseInfo.numeroFactura} onChange={(e) => setPurchaseInfo(p => ({...p, numeroFactura: e.target.value}))}/>
+                        </div>
+                        <div className="flex-1 space-y-1">
+                             <Label>Fecha de Compra</Label>
+                             <Popover>
+                                <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !purchaseInfo.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{purchaseInfo.date ? (format(purchaseInfo.date, "PPP")) : (<span>Elige fecha</span>)}</Button></PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={purchaseInfo.date} onSelect={(d) => setPurchaseInfo(p => ({...p, date: d}))} initialFocus/></PopoverContent>
+                            </Popover>
+                        </div>
                     </div>
 
                     <Separator />
@@ -242,6 +289,33 @@ function StockInComponent() {
                     <DialogFooter className="pt-4">
                       <Button variant="outline" onClick={() => setIsNewPurchaseModalOpen(false)}>Cerrar</Button>
                       <Button onClick={handleFinalizePurchase}>Confirmar y Registrar Compra</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Modal for creating a new supplier */}
+            <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
+                <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                        <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
+                        <DialogDescription>
+                            Añade un nuevo proveedor a tu lista.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="supplier-name" className="text-right">
+                                Nombre
+                            </Label>
+                            <Input id="supplier-name" value={newSupplierName} onChange={(e) => setNewSupplierName(e.target.value)} className="col-span-3" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
+                        <Button type="button" onClick={handleSaveSupplier} disabled={isSavingSupplier}>
+                             {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                             Guardar Proveedor
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
