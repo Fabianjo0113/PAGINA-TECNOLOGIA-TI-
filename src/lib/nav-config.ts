@@ -76,13 +76,19 @@ export const navConfig = [
                     { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
                     { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List },
                     { href: '/admin/elab/reports', label: 'Informes de Ventas', icon: BarChart },
-                    { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart },
-                    { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
-                    { href: '/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
-                    { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
-                    { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: Building },
                 ]
             },
+            {
+                label: 'Bodega Repuestos',
+                icon: Building,
+                subItems: [
+                     { href: '/inventario-admin/stock', label: 'Stock y Gestión', icon: FileStack },
+                     { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart },
+                     { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
+                     { href: '/inventario-admin/informes', label: 'Informes', icon: FileBarChart },
+                     { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: Building },
+                ]
+            }
         ]
     },
      {
