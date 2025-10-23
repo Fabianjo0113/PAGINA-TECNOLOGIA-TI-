@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { PlusCircle, Building, Edit, Trash2, Loader2, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSuppliers, saveSupplier, deleteSupplier } from '@/lib/actions/suppliers';
@@ -17,6 +17,7 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -107,7 +108,9 @@ export default function ProveedoresPage() {
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
-                            <Button onClick={() => (document.querySelector('[data-radix-dialog-close]') as HTMLElement)?.click()}>Cerrar</Button>
+                            <DialogClose asChild>
+                                <Button type="button">Cerrar</Button>
+                            </DialogClose>
                         </DialogFooter>
                     </DialogContent>
                   </Dialog>
@@ -176,7 +179,7 @@ export default function ProveedoresPage() {
                         </DialogDescription>
                     </DialogHeader>
                     <SupplierForm 
-                        initialData={editingSupplier || {}}
+                        initialData={editingSupplier || undefined}
                         onSubmit={handleSave}
                         isLoading={isSaving}
                         className="py-4"
