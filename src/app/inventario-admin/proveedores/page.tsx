@@ -10,35 +10,26 @@ import { PlusCircle, Building, Edit, Trash2, Loader2, Info } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast';
 import { getSuppliers, saveSupplier, deleteSupplier } from '@/lib/actions/suppliers';
 import { type SupplierData } from '@/lib/schema';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Form } from '@/components/ui/form';
-import { SupplierForm } from '@/components/supplier-form'; // Assuming you have a reusable form
+import { SupplierForm, type SupplierFormValues } from '@/components/supplier-form';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-const supplierSchema = z.object({
-  nombre: z.string().min(3, "El nombre es requerido."),
-  nit: z.string().min(5, "El NIT es requerido."),
-  direccion: z.string().min(5, "La dirección es requerida.").optional().or(z.literal('')),
-  ciudad: z.string().min(3, "La ciudad es requerida.").optional().or(z.literal('')),
-  telefono: z.string().min(7, "El teléfono es requerido.").optional().or(z.literal('')),
-  email: z.string().email("Correo electrónico inválido.").optional().or(z.literal('')),
-  contacto: z.string().min(3, "El nombre del contacto es requerido.").optional().or(z.literal('')),
-});
-
-type SupplierFormValues = z.infer<typeof supplierSchema>;
 
 export default function ProveedoresPage() {
     const [suppliers, setSuppliers] = useState<(SupplierData & { id: string })[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingSupplier, setEditingSupplier] = useState<(SupplierData & { id: string }) | null>(null);
+    const [deletingSupplier, setDeletingSupplier] = useState<(SupplierData & { id: string }) | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
-
-    const form = useForm<SupplierFormValues>({
-        resolver: zodResolver(supplierSchema),
-    });
 
     const fetchSuppliers = async () => {
         setIsLoading(true);
@@ -53,18 +44,12 @@ export default function ProveedoresPage() {
 
     const openDialog = (supplier: (SupplierData & { id: string }) | null = null) => {
         setEditingSupplier(supplier);
-        if (supplier) {
-            form.reset(supplier);
-        } else {
-            form.reset({ nombre: '', nit: '', direccion: '', ciudad: '', telefono: '', email: '', contacto: '' });
-        }
         setIsDialogOpen(true);
     };
 
     const closeDialog = () => {
         setIsDialogOpen(false);
         setEditingSupplier(null);
-        form.reset();
     };
 
     const handleSave = async (data: SupplierFormValues) => {
@@ -88,14 +73,19 @@ export default function ProveedoresPage() {
         setIsSaving(false);
     };
 
-    const handleDelete = async (supplierToDelete: SupplierData & { id: string }) => {
-        const result = await deleteSupplier(supplierToDelete.id);
+    const handleDeleteConfirm = async () => {
+        if (!deletingSupplier) return;
+        
+        setIsSaving(true); // Reuse isSaving to disable buttons
+        const result = await deleteSupplier(deletingSupplier.id);
         if (result.success) {
-            toast({ title: "Proveedor Eliminado", description: `El proveedor "${supplierToDelete.nombre}" ha sido eliminado.` });
+            toast({ title: "Proveedor Eliminado", description: `El proveedor "${deletingSupplier.nombre}" ha sido eliminado.` });
             await fetchSuppliers();
         } else {
             toast({ title: "Error", description: result.error || "No se pudo eliminar el proveedor.", variant: "destructive" });
         }
+        setIsSaving(false);
+        setDeletingSupplier(null);
     };
 
     return (
@@ -117,7 +107,7 @@ export default function ProveedoresPage() {
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
-                            <DialogClose asChild><Button>Cerrar</Button></DialogClose>
+                            <Button onClick={() => (document.querySelector('[data-radix-dialog-close]') as HTMLElement)?.click()}>Cerrar</Button>
                         </DialogFooter>
                     </DialogContent>
                   </Dialog>
@@ -158,7 +148,7 @@ export default function ProveedoresPage() {
                                                 <Button variant="outline" size="sm" onClick={() => openDialog(supplier)}>
                                                     <Edit className="mr-2 h-4 w-4" /> Editar
                                                 </Button>
-                                                <Button variant="destructive" size="sm" onClick={() => handleDelete(supplier)}>
+                                                <Button variant="destructive" size="sm" onClick={() => setDeletingSupplier(supplier)}>
                                                     <Trash2 className="mr-2 h-4 w-4" /> Eliminar
                                                 </Button>
                                             </TableCell>
@@ -185,20 +175,38 @@ export default function ProveedoresPage() {
                             {editingSupplier ? 'Edita la información del proveedor.' : 'Completa los detalles para el nuevo proveedor.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(handleSave)}>
-                           <SupplierForm />
-                           <DialogFooter className="pt-4">
-                               <Button type="button" variant="secondary" onClick={closeDialog}>Cancelar</Button>
-                               <Button type="submit" disabled={isSaving}>
-                                   {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                   Guardar
-                               </Button>
-                           </DialogFooter>
-                        </form>
-                    </Form>
+                    <SupplierForm 
+                        initialData={editingSupplier || {}}
+                        onSubmit={handleSave}
+                        isLoading={isSaving}
+                        className="py-4"
+                    />
+                     <DialogFooter>
+                       <Button type="button" variant="secondary" onClick={closeDialog}>Cancelar</Button>
+                       <Button type="submit" form="supplier-form-id" disabled={isSaving}>
+                           {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                           Guardar
+                       </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
+            
+            <AlertDialog open={!!deletingSupplier} onOpenChange={() => setDeletingSupplier(null)}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Estás absolutamente seguro?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta acción no se puede deshacer. Esto eliminará permanentemente al proveedor <strong>{deletingSupplier?.nombre}</strong>.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteConfirm} disabled={isSaving} className="bg-destructive hover:bg-destructive/90">
+                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Eliminar"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

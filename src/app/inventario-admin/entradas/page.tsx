@@ -8,26 +8,22 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign, X, Building, Loader2 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
-import type { InventarioProductoData } from "@/lib/schema";
-import { saveInventarioProducto } from "@/lib/actions";
+import type { InventarioProductoData, SupplierData } from "@/lib/schema";
+import { saveInventarioProducto, getSuppliers, saveSupplier } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { initialSuppliers, setSuppliers as saveSuppliersToDB, type Supplier } from "@/lib/suppliers";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Form as RHForm } from "@/components/ui/form";
+import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
 
 
 interface PurchaseItem {
@@ -43,45 +39,35 @@ interface ProductWithQuantity extends InventarioProductoData {
   quantity: number;
 }
 
-const supplierSchema = z.object({
-  nombre: z.string().min(3, "El nombre es requerido."),
-  nit: z.string().min(5, "El NIT es requerido.").optional().or(z.literal('')),
-  direccion: z.string().min(5, "La dirección es requerida.").optional().or(z.literal('')),
-  ciudad: z.string().min(3, "La ciudad es requerida.").optional().or(z.literal('')),
-  telefono: z.string().min(7, "El teléfono es requerido.").optional().or(z.literal('')),
-  email: z.string().email("Correo electrónico inválido.").optional().or(z.literal('')),
-  contacto: z.string().min(3, "El nombre del contacto es requerido.").optional().or(z.literal('')),
-});
-type SupplierFormValues = z.infer<typeof supplierSchema>;
-
 
 function StockInComponent() {
     const { productsWithQuantity, addStockMovement, movements, refreshProducts } = useInventory();
     const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
     
-    // State for the new purchase modal
     const [isNewPurchaseModalOpen, setIsNewPurchaseModalOpen] = useState(false);
     const [purchaseInfo, setPurchaseInfo] = useState({ supplier: '', numeroFactura: '', date: new Date() as Date | undefined });
     const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
     const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number, price?: number }) | null>(null);
 
-    // State for the new product modal within the purchase modal
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
 
-    // State for supplier management
-    const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
+    const [suppliers, setSuppliers] = useState<(SupplierData & { id: string })[]>([]);
     const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
     const [isSavingSupplier, setIsSavingSupplier] = useState(false);
     
     const supplierOptions = useMemo(() => suppliers.map(s => ({ label: s.nombre, value: s.nombre })), [suppliers]);
 
-    const supplierForm = useForm<SupplierFormValues>({
-        resolver: zodResolver(supplierSchema),
-        defaultValues: { nombre: '', nit: '', direccion: '', ciudad: '', telefono: '', email: '', contacto: '' },
-    });
+    const fetchSuppliers = async () => {
+        const supplierData = await getSuppliers();
+        setSuppliers(supplierData);
+    };
+
+    useEffect(() => {
+        fetchSuppliers();
+    }, []);
 
 
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
@@ -97,23 +83,19 @@ function StockInComponent() {
         setIsSavingNewProduct(false);
     };
 
-    const handleSaveSupplier = (data: SupplierFormValues) => {
+    const handleSaveSupplier = async (data: SupplierFormValues) => {
         setIsSavingSupplier(true);
-        // Simulate saving
-        setTimeout(() => {
-            const newSupplier: Supplier = { 
-                id: Date.now().toString(), 
-                ...data,
-            };
-            const updatedSuppliers = [...suppliers, newSupplier].sort((a,b) => a.nombre.localeCompare(b.nombre));
-            saveSuppliersToDB(updatedSuppliers);
-            setSuppliers(updatedSuppliers);
-            setPurchaseInfo(p => ({ ...p, supplier: newSupplier.nombre })); // Auto-select new supplier
-            setIsSavingSupplier(false);
+        const result = await saveSupplier(data);
+        setIsSavingSupplier(false);
+
+        if (result.success && result.id) {
+            await fetchSuppliers();
+            setPurchaseInfo(p => ({ ...p, supplier: data.nombre }));
             setIsNewSupplierModalOpen(false);
-            supplierForm.reset();
             toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
-        }, 500);
+        } else {
+            toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
+        }
     };
 
     const stockInMovements = useMemo(() => 
@@ -175,7 +157,6 @@ function StockInComponent() {
         
         toast({ title: "Compra Registrada", description: `${purchaseItems.length} producto(s) añadido(s) al inventario.` });
         
-        // Reset state and close modal
         setIsNewPurchaseModalOpen(false);
         setPurchaseInfo({ supplier: '', numeroFactura: '', date: new Date() });
         setPurchaseItems([]);
@@ -187,7 +168,7 @@ function StockInComponent() {
         return productsWithQuantity.filter(product =>
             (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
-        ).slice(0, 5); // Limit results for performance
+        ).slice(0, 5);
     }, [productsWithQuantity, productSearchTerm]);
 
     return (
@@ -323,51 +304,20 @@ function StockInComponent() {
                 </DialogContent>
             </Dialog>
 
-            {/* Modal for creating a new supplier */}
             <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
                 <DialogContent className="sm:max-w-[600px]">
                     <DialogHeader>
                         <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
                         <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
                     </DialogHeader>
-                    <RHForm {...supplierForm}>
-                        <form onSubmit={supplierForm.handleSubmit(handleSaveSupplier)} className="space-y-4 py-4">
-                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                               <FormField control={supplierForm.control} name="nombre" render={({ field }) => (
-                                    <FormItem><FormLabel>Nombre Proveedor</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                               <FormField control={supplierForm.control} name="nit" render={({ field }) => (
-                                    <FormItem><FormLabel>NIT</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                            </div>
-                            <FormField control={supplierForm.control} name="direccion" render={({ field }) => (
-                                <FormItem><FormLabel>Dirección</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )}/>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={supplierForm.control} name="ciudad" render={({ field }) => (
-                                    <FormItem><FormLabel>Ciudad</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                                <FormField control={supplierForm.control} name="telefono" render={({ field }) => (
-                                    <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                            </div>
-                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                               <FormField control={supplierForm.control} name="email" render={({ field }) => (
-                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                                <FormField control={supplierForm.control} name="contacto" render={({ field }) => (
-                                    <FormItem><FormLabel>Contacto Principal</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                )}/>
-                            </div>
-                            <DialogFooter className="pt-4">
-                                <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
-                                <Button type="submit" disabled={isSavingSupplier}>
-                                    {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Guardar Proveedor
-                                </Button>
-                            </DialogFooter>
-                        </form>
-                    </RHForm>
+                    <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
+                    <DialogFooter>
+                       <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
+                       <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier}>
+                           {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                           Guardar
+                       </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
 
@@ -414,5 +364,3 @@ export default function StockInPage() {
         <StockInComponent />
     )
 }
-
-    
