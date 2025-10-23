@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -43,7 +42,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
           disabled={disabled}
         >
           {value
-            ? options.find((option) => option.value === value)?.label
+            ? options.find((option) => option.value.toLowerCase() === value.toLowerCase())?.label
             : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -55,22 +54,20 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
              <ScrollArea className="h-72">
               <CommandEmpty>No se encontró la opción.</CommandEmpty>
               <CommandGroup>
-                {options.map((option, index) => (
+                {options.map((option) => (
                   <CommandItem
-                    key={`${option.value}-${index}`}
-                    value={option.value}
-                    onSelect={(currentValue) => {
-                      const selectedOption = options.find(opt => opt.value.toLowerCase() === currentValue.toLowerCase());
-                      if (selectedOption) {
-                        onChange(selectedOption.value === value ? "" : selectedOption.value);
-                      }
+                    key={option.value}
+                    value={option.label}
+                    onSelect={(currentLabel) => {
+                      const selectedValue = options.find(opt => opt.label.toLowerCase() === currentLabel.toLowerCase())?.value || "";
+                      onChange(selectedValue === value ? "" : selectedValue);
                       setOpen(false);
                     }}
                   >
                     <Check
                       className={cn(
                         "mr-2 h-4 w-4",
-                        value === option.value ? "opacity-100" : "opacity-0"
+                        value.toLowerCase() === option.value.toLowerCase() ? "opacity-100" : "opacity-0"
                       )}
                     />
                     {option.label}
