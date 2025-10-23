@@ -76,7 +76,7 @@ function CategoryManager({ categories, onSave, onClose }: { categories: string[]
 }
 
 export default function StockFinalPage() {
-    const { productsWithQuantity, loading: loadingProducts, refreshProducts } = useInventory();
+    const { productsWithQuantity: products, loading: loadingProducts, refreshProducts } = useInventory();
     const [categories, setCategories] = useState<string[]>(initialCategories);
     const { toast } = useToast();
     const [showOtherCategoryInput, setShowOtherCategoryInput] = useState(false);
@@ -157,7 +157,7 @@ export default function StockFinalPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Nombre del Producto</FormLabel>
-                                            <FormControl><Input {...field} className="bg-[#333] border-none" /></FormControl>
+                                            <FormControl><Input {...field} className="bg-[#333] border-none text-white" /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -169,7 +169,7 @@ export default function StockFinalPage() {
                                         <FormItem>
                                             <FormLabel>Categoría</FormLabel>
                                             <Select onValueChange={handleCategoryChange}>
-                                                <FormControl><SelectTrigger className="bg-[#333] border-none"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                                <FormControl><SelectTrigger className="bg-[#333] border-none text-white"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                                 <SelectContent>
                                                     {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                                                     <SelectItem value="otra">Otra...</SelectItem>
@@ -186,7 +186,7 @@ export default function StockFinalPage() {
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Especifique la categoría</FormLabel>
-                                                <FormControl><Input {...field} placeholder="Escribe la nueva categoría" className="bg-[#333] border-none" autoFocus /></FormControl>
+                                                <FormControl><Input {...field} placeholder="Escribe la nueva categoría" className="bg-[#333] border-none text-white" autoFocus /></FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -199,7 +199,7 @@ export default function StockFinalPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Código Interno (Opcional)</FormLabel>
-                                            <FormControl><Input {...field} className="bg-[#333] border-none"/></FormControl>
+                                            <FormControl><Input {...field} className="bg-[#333] border-none text-white"/></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -210,7 +210,7 @@ export default function StockFinalPage() {
                                     render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Stock Inicial</FormLabel>
-                                            <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} className="bg-[#333] border-none" /></FormControl>
+                                            <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} className="bg-[#333] border-none text-white" /></FormControl>
                                             <FormMessage />
                                         </FormItem>
                                     )}
@@ -247,7 +247,7 @@ export default function StockFinalPage() {
                         <TableBody>
                             {loadingProducts ? (
                                 <TableRow><TableCell colSpan={4} className="text-center p-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
-                            ) : productsWithQuantity.length === 0 ? (
+                            ) : products.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={4} className="text-center text-gray-400 py-10">
                                         <Package className="h-12 w-12 mx-auto mb-4"/>
@@ -255,7 +255,7 @@ export default function StockFinalPage() {
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                productsWithQuantity.map(product => (
+                                products.map(product => (
                                     <TableRow key={product.id} className="border-b border-gray-700 hover:bg-transparent">
                                         <TableCell className="font-medium">{product.nombre}</TableCell>
                                         <TableCell>{product.categoria}</TableCell>

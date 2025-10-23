@@ -1,7 +1,7 @@
 
 "use client";
 
-import { getProducts } from '@/lib/actions'; // Usará la acción unificada
+import { getProducts } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -42,11 +42,11 @@ export default function AdminProductsPage() {
 
   const fetchProducts = async () => {
     setLoading(true);
-    const data = await getProducts();
+    // This now fetches from `inventarioProductos` via `getProducts`
+    const data = await getProducts(); 
     setProducts(data.map(p => ({
-        ...p,
         id: p.id!,
-        name: p.nombre, // Mapear `nombre` a `name`
+        name: p.nombre,
         description: p.descripcion || '',
         price: p.precio || 0,
         stock: p.stock || 0,
@@ -67,7 +67,7 @@ export default function AdminProductsPage() {
       return headers.map(header => {
         let value = (product as any)[header];
         if (header === 'imageUrls' && Array.isArray(value)) {
-          value = value.join(';'); // Join multiple URLs with a semicolon
+          value = value.join(';');
         }
         if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
           return `"${value.replace(/"/g, '""')}"`;
@@ -121,7 +121,6 @@ export default function AdminProductsPage() {
               condition: row.condition === 'Reacondicionado' ? 'Reacondicionado' : 'Nuevo',
               imageUrls: row.imageUrls ? row.imageUrls.split(';').map((url: string) => url.trim()) : [],
             };
-            // Usamos saveProduct, que ahora apunta a saveInventarioProducto
             await saveProduct(productToImport as any);
           }
           setImportProgress(100);
@@ -130,7 +129,7 @@ export default function AdminProductsPage() {
             title: "Importación Completa",
             description: `${results.data.length} productos han sido procesados.`,
           });
-          await fetchProducts(); // Refresh list
+          await fetchProducts();
 
         } catch (error: any) {
           toast({

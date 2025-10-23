@@ -2,11 +2,11 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import { getProducts, saveProduct } from '@/app/actions';
-import type { ProductData, StockMovementData } from '@/lib/schema';
+import { getInventarioProductos } from '@/lib/actions'; // Changed from getProducts
+import type { InventarioProductoData, StockMovementData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 
-interface ProductWithQuantity extends ProductData {
+interface ProductWithQuantity extends InventarioProductoData {
     id: string;
     quantity: number;
 }
@@ -23,7 +23,7 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
+  const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
   const [movements, setMovements] = useState<StockMovementData[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -31,7 +31,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const fetchedProducts = await getProducts();
+      const fetchedProducts = await getInventarioProductos();
       setProducts(fetchedProducts);
     } catch (error) {
       console.error("Failed to fetch inventory products:", error);
@@ -92,7 +92,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
 
   const value = {
-    products: productsWithQuantity, // Keep original `products` as `productsWithQuantity`
+    products: productsWithQuantity,
     productsWithQuantity,
     movements,
     loading,

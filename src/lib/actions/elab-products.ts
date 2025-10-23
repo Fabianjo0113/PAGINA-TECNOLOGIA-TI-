@@ -4,9 +4,6 @@
 import {
   saveInventarioProducto as saveProduct,
   getInventarioProductos as getProducts,
-  // Las siguientes funciones aún no están implementadas en el inventario principal,
-  // por lo que las mapeamos a funciones de marcador de posición por ahora.
-  // En una implementación futura, se deberían crear estas funciones en admin-inventory.ts
 } from './admin-inventory';
 import type { InventarioProductoData, ProductData } from '@/lib/schema';
 import { revalidatePath } from 'next/cache';
@@ -32,12 +29,12 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
       return {
         id: docSnap.id,
         name: data.nombre,
-        description: data.descripcion || '', // Asegurar que description exista
-        price: data.precio || 0, // Asegurar que price exista
+        description: data.descripcion || '',
+        price: data.precio || 0,
         stock: data.stock,
         category: data.categoria,
-        condition: data.condicion || 'Nuevo', // Asumir 'Nuevo' si no existe
-        imageUrls: data.imageUrls || [], // Asegurar que imageUrls exista
+        condition: data.condicion || 'Nuevo',
+        imageUrls: data.imageUrls || [],
         createdAt: (data.createdAt as any)?.toDate(),
       } as ProductData & { id: string };
     }
@@ -49,7 +46,6 @@ export async function getProduct(id: string): Promise<(ProductData & { id: strin
 }
 
 export async function updateProduct(id: string, data: ProductData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-    // Usamos ProductSchema porque la data viene del formulario de e-lab
     const validation = ProductSchema.safeParse(data);
     if (!validation.success) {
         return { error: "Validation failed", issues: validation.error.issues };
@@ -57,7 +53,6 @@ export async function updateProduct(id: string, data: ProductData): Promise<{ su
     
     const docRef = doc(db, 'inventarioProductos', id);
     try {
-        // Mapear de vuelta al esquema de InventarioProductoData
         const payloadToUpdate = {
             nombre: validation.data.name,
             descripcion: validation.data.description,
@@ -73,6 +68,7 @@ export async function updateProduct(id: string, data: ProductData): Promise<{ su
         revalidatePath('/admin/elab/products');
         revalidatePath(`/admin/elab/products/${id}/edit`);
         revalidatePath('/elab');
+        revalidatePath('/inventario-admin/stock');
         return { success: true };
     } catch (error: any) {
         console.error("Error updating product in inventarioProductos: ", error);
@@ -85,11 +81,11 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
     return { error: "Product ID is required." };
   }
   try {
-    // Apuntar a la colección correcta
     const docRef = doc(db, 'inventarioProductos', id);
     await deleteDoc(docRef);
     revalidatePath('/admin/elab/products');
     revalidatePath('/elab');
+    revalidatePath('/inventario-admin/stock');
     return { success: true };
   } catch (error: any) {
     console.error("Error deleting product from inventarioProductos: ", error);

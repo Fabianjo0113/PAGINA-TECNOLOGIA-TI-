@@ -25,7 +25,7 @@ export default function NewProductPage() {
     if (result.id) {
       toast({
         title: "Producto Creado",
-        description: `El producto "${data.name}" ha sido creado exitosamente en el inventario.`,
+        description: `El producto "${data.name}" ha sido creado exitosamente en el inventario central.`,
       });
       router.push('/admin/elab/products');
     } else {
