@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -10,7 +11,6 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandInput,
-  CommandItem,
   CommandList,
 } from "@/components/ui/command"
 import {
@@ -42,14 +42,13 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
           disabled={disabled}
         >
           {value
-            ? options.find((option) => option.value.toLowerCase() === value.toLowerCase())?.label
+            ? options.find((option) => option.value === value)?.label
             : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
         <Command>
-          <CommandInput placeholder="Buscar opción..." />
           <CommandList>
              <ScrollArea className="h-72">
               <CommandEmpty>No se encontró la opción.</CommandEmpty>
@@ -57,14 +56,9 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.label}
-                    onSelect={(currentLabel) => {
-                      const selectedOption = options.find(
-                        (opt) => opt.label.toLowerCase() === currentLabel.toLowerCase()
-                      );
-                      if (selectedOption) {
-                        onChange(selectedOption.value);
-                      }
+                    value={option.value}
+                    onSelect={(currentValue) => {
+                      onChange(currentValue === value ? "" : currentValue)
                       setOpen(false)
                     }}
                   >
