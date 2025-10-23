@@ -43,7 +43,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
           disabled={disabled}
         >
           {value
-            ? options.find((option) => option.value?.toLowerCase() === value.toLowerCase())?.label
+            ? options.find((option) => option.value === value)?.label
             : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -60,17 +60,17 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                     key={`${option.value}-${index}`}
                     value={option.value}
                     onSelect={(currentValue) => {
-                      const selectedValue = options.find(
-                        (opt) => opt.value.toLowerCase() === currentValue
-                      )?.value;
-                      onChange(selectedValue === value ? "" : selectedValue || "");
+                      const selectedOption = options.find(opt => opt.value.toLowerCase() === currentValue.toLowerCase());
+                      if (selectedOption) {
+                        onChange(selectedOption.value === value ? "" : selectedOption.value);
+                      }
                       setOpen(false);
                     }}
                   >
                     <Check
                       className={cn(
                         "mr-2 h-4 w-4",
-                        (typeof value === 'string' && typeof option.value === 'string' && value.toLowerCase() === option.value.toLowerCase()) ? "opacity-100" : "opacity-0"
+                        value === option.value ? "opacity-100" : "opacity-0"
                       )}
                     />
                     {option.label}
