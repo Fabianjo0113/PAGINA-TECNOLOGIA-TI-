@@ -60,12 +60,11 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                     key={`${option.value}-${index}`}
                     value={option.value}
                     onSelect={(currentValue) => {
-                        // Find the option that matches the case-insensitive value
-                        const selectedOption = options.find(opt => opt.value.toLowerCase() === currentValue.toLowerCase());
-                        if (selectedOption) {
-                             onChange(selectedOption.value === value ? "" : selectedOption.value)
-                        }
-                        setOpen(false)
+                      const selectedValue = options.find(
+                        (opt) => opt.value.toLowerCase() === currentValue
+                      )?.value;
+                      onChange(selectedValue === value ? "" : selectedValue || "");
+                      setOpen(false);
                     }}
                   >
                     <Check
