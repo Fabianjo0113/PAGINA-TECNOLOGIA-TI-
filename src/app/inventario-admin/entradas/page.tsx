@@ -210,7 +210,7 @@ function StockInComponent() {
                         <div className="flex-1 space-y-1">
                              <Label>Fecha de Compra</Label>
                              <Popover>
-                                <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !purchaseInfo.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{purchaseInfo.date ? (format(purchaseInfo.date, "PPP")) : (<span>Elige fecha</span>)}</Button></PopoverTrigger>
+                                <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !purchaseInfo.date && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{purchaseInfo.date ? (format(purchaseInfo.date, "PPP", { locale: es })) : (<span>Elige fecha</span>)}</Button></PopoverTrigger>
                                 <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={purchaseInfo.date} onSelect={(d) => setPurchaseInfo(p => ({...p, date: d}))} initialFocus/></PopoverContent>
                             </Popover>
                         </div>
@@ -237,8 +237,9 @@ function StockInComponent() {
                                     ) : (
                                         <div className="p-4 text-center text-sm text-muted-foreground">
                                             No se encontraron productos.
-                                             <Button variant="link" className="text-sm p-1" onClick={() => setIsNewProductModalOpen(true)}>
-                                                ¿Deseas agregarlo?
+                                            <Button variant="outline" size="sm" className="mt-2" onClick={() => setIsNewProductModalOpen(true)}>
+                                                <PlusCircle className="mr-2 h-4 w-4" />
+                                                Nuevo Producto
                                             </Button>
                                         </div>
                                     )}
