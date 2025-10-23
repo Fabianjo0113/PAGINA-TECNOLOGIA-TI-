@@ -621,3 +621,16 @@ export const InventarioProductoSchema = z.object({
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
 
+export const SupplierSchema = z.object({
+  id: z.string(),
+  nombre: z.string().min(1, 'El nombre es requerido'),
+  nit: z.string().optional(),
+  direccion: z.string().optional(),
+  ciudad: z.string().optional(),
+  telefono: z.string().optional(),
+  email: z.string().email('Email inválido').optional(),
+  contacto: z.string().optional(),
+});
+export type SupplierData = z.infer<typeof SupplierSchema>;
+
+    

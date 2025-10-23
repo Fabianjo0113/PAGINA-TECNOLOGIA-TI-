@@ -24,6 +24,11 @@ import { Separator } from "@/components/ui/separator";
 import { initialSuppliers, setSuppliers as saveSuppliersToDB, type Supplier } from "@/lib/suppliers";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Form as RHForm } from "@/components/ui/form";
+
 
 interface PurchaseItem {
     productId: string;
@@ -37,6 +42,18 @@ interface ProductWithQuantity extends InventarioProductoData {
   id: string;
   quantity: number;
 }
+
+const supplierSchema = z.object({
+  nombre: z.string().min(3, "El nombre es requerido."),
+  nit: z.string().min(5, "El NIT es requerido.").optional().or(z.literal('')),
+  direccion: z.string().min(5, "La dirección es requerida.").optional().or(z.literal('')),
+  ciudad: z.string().min(3, "La ciudad es requerida.").optional().or(z.literal('')),
+  telefono: z.string().min(7, "El teléfono es requerido.").optional().or(z.literal('')),
+  email: z.string().email("Correo electrónico inválido.").optional().or(z.literal('')),
+  contacto: z.string().min(3, "El nombre del contacto es requerido.").optional().or(z.literal('')),
+});
+type SupplierFormValues = z.infer<typeof supplierSchema>;
+
 
 function StockInComponent() {
     const { productsWithQuantity, addStockMovement, movements, refreshProducts } = useInventory();
@@ -57,10 +74,14 @@ function StockInComponent() {
     // State for supplier management
     const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
     const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
-    const [newSupplierName, setNewSupplierName] = useState('');
     const [isSavingSupplier, setIsSavingSupplier] = useState(false);
     
     const supplierOptions = useMemo(() => suppliers.map(s => ({ label: s.nombre, value: s.nombre })), [suppliers]);
+
+    const supplierForm = useForm<SupplierFormValues>({
+        resolver: zodResolver(supplierSchema),
+        defaultValues: { nombre: '', nit: '', direccion: '', ciudad: '', telefono: '', email: '', contacto: '' },
+    });
 
 
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
@@ -76,32 +97,22 @@ function StockInComponent() {
         setIsSavingNewProduct(false);
     };
 
-    const handleSaveSupplier = () => {
-        if (!newSupplierName.trim()) {
-            toast({ title: "Error", description: "El nombre del proveedor no puede estar vacío.", variant: "destructive" });
-            return;
-        }
+    const handleSaveSupplier = (data: SupplierFormValues) => {
         setIsSavingSupplier(true);
         // Simulate saving
         setTimeout(() => {
             const newSupplier: Supplier = { 
                 id: Date.now().toString(), 
-                nombre: newSupplierName, 
-                nit: '', 
-                direccion: '', 
-                ciudad: '', 
-                telefono: '', 
-                email: '', 
-                contacto: '' 
+                ...data,
             };
-            const updatedSuppliers = [...suppliers, newSupplier];
+            const updatedSuppliers = [...suppliers, newSupplier].sort((a,b) => a.nombre.localeCompare(b.nombre));
             saveSuppliersToDB(updatedSuppliers);
             setSuppliers(updatedSuppliers);
-            setPurchaseInfo(p => ({ ...p, supplier: newSupplierName })); // Auto-select new supplier
+            setPurchaseInfo(p => ({ ...p, supplier: newSupplier.nombre })); // Auto-select new supplier
             setIsSavingSupplier(false);
             setIsNewSupplierModalOpen(false);
-            setNewSupplierName('');
-            toast({ title: "Proveedor Creado", description: `El proveedor "${newSupplierName}" ha sido añadido.` });
+            supplierForm.reset();
+            toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
         }, 500);
     };
 
@@ -314,28 +325,49 @@ function StockInComponent() {
 
             {/* Modal for creating a new supplier */}
             <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-[600px]">
                     <DialogHeader>
                         <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
-                        <DialogDescription>
-                            Añade un nuevo proveedor a tu lista.
-                        </DialogDescription>
+                        <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="supplier-name" className="text-right">
-                                Nombre
-                            </Label>
-                            <Input id="supplier-name" value={newSupplierName} onChange={(e) => setNewSupplierName(e.target.value)} className="col-span-3" />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
-                        <Button type="button" onClick={handleSaveSupplier} disabled={isSavingSupplier}>
-                             {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                             Guardar Proveedor
-                        </Button>
-                    </DialogFooter>
+                    <RHForm {...supplierForm}>
+                        <form onSubmit={supplierForm.handleSubmit(handleSaveSupplier)} className="space-y-4 py-4">
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                               <FormField control={supplierForm.control} name="nombre" render={({ field }) => (
+                                    <FormItem><FormLabel>Nombre Proveedor</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                               <FormField control={supplierForm.control} name="nit" render={({ field }) => (
+                                    <FormItem><FormLabel>NIT</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                            </div>
+                            <FormField control={supplierForm.control} name="direccion" render={({ field }) => (
+                                <FormItem><FormLabel>Dirección</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )}/>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField control={supplierForm.control} name="ciudad" render={({ field }) => (
+                                    <FormItem><FormLabel>Ciudad</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField control={supplierForm.control} name="telefono" render={({ field }) => (
+                                    <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                            </div>
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                               <FormField control={supplierForm.control} name="email" render={({ field }) => (
+                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                                <FormField control={supplierForm.control} name="contacto" render={({ field }) => (
+                                    <FormItem><FormLabel>Contacto Principal</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )}/>
+                            </div>
+                            <DialogFooter className="pt-4">
+                                <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
+                                <Button type="submit" disabled={isSavingSupplier}>
+                                    {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Guardar Proveedor
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </RHForm>
                 </DialogContent>
             </Dialog>
 
@@ -382,3 +414,5 @@ export default function StockInPage() {
         <StockInComponent />
     )
 }
+
+    
