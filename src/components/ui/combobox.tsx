@@ -9,9 +9,9 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
-  CommandList,
-  CommandItem,
   CommandInput,
+  CommandItem,
+  CommandList,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -49,7 +49,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
         <Command>
-          <CommandInput placeholder="Buscar o crear proveedor..." />
+          <CommandInput placeholder="Buscar..." />
           <CommandList>
              <ScrollArea className="h-72">
               <CommandEmpty>No se encontró la opción.</CommandEmpty>

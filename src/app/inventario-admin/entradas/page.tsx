@@ -88,12 +88,7 @@ function StockInComponent() {
 
         if (result.success && result.id) {
             await fetchSuppliers();
-            // Find the newly created supplier to set its ID
-            const newSupplier = await getSuppliers();
-            const created = newSupplier.find(s => s.nombre === data.nombre);
-            if (created) {
-               setPurchaseInfo(p => ({ ...p, supplier: created.id }));
-            }
+            setPurchaseInfo(p => ({ ...p, supplier: result.id! }));
             setIsNewSupplierModalOpen(false);
             toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
         } else {
@@ -109,23 +104,35 @@ function StockInComponent() {
         [movements, productsWithQuantity]
     );
 
-    const handleAddProductToPurchase = (product: ProductWithQuantity) => {
+    const handleAddProductToPurchase = () => {
+        if (!selectedProduct) return;
+        const quantity = selectedProduct.quantityToAdd || 1;
+        const price = selectedProduct.price || 0;
+
+        if (quantity <= 0 || price < 0) {
+            toast({ title: 'Datos inválidos', description: 'La cantidad y el precio deben ser valores positivos.', variant: 'destructive'});
+            return;
+        }
+
         setPurchaseItems(prev => {
-            const existingItemIndex = prev.findIndex(item => item.productId === product.id);
+            const existingItemIndex = prev.findIndex(item => item.productId === selectedProduct.id);
             if (existingItemIndex > -1) {
                 const updatedItems = [...prev];
-                updatedItems[existingItemIndex].quantity += 1;
+                updatedItems[existingItemIndex].quantity += quantity;
+                // You might want to decide if price should be updated or averaged
+                updatedItems[existingItemIndex].precioCompra = price; 
                 return updatedItems;
             } else {
                 return [...prev, {
-                    productId: product.id,
-                    productName: product.nombre,
-                    productCode: product.codigo,
-                    quantity: 1,
-                    precioCompra: 0, // Default price, can be edited later
+                    productId: selectedProduct.id,
+                    productName: selectedProduct.nombre,
+                    productCode: selectedProduct.codigo,
+                    quantity: quantity,
+                    precioCompra: price,
                 }];
             }
         });
+        setSelectedProduct(null); // Clear selection after adding
     };
 
     const handleFinalizePurchase = () => {
@@ -179,6 +186,7 @@ function StockInComponent() {
                     setPurchaseInfo({ supplier: '', numeroFactura: '', date: new Date() });
                     setPurchaseItems([]);
                     setProductSearchTerm('');
+                    setSelectedProduct(null);
                 }
                 setIsNewPurchaseModalOpen(isOpen)
              }}>
@@ -220,7 +228,9 @@ function StockInComponent() {
                     </div>
                     
                     <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden">
+                         {/* Product Search & Add Column */}
                         <div className="flex flex-col gap-4">
+                            <h4 className="font-semibold">1. Buscar y Añadir Productos</h4>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
@@ -228,14 +238,9 @@ function StockInComponent() {
                             <ScrollArea className="border rounded-md flex-grow">
                                 {filteredProductsForSearch.length > 0 ? (
                                     filteredProductsForSearch.map(p => (
-                                        <div key={p.id} className="flex items-center justify-between p-2 hover:bg-muted text-sm border-b">
-                                            <div>
-                                                <p className="font-semibold">{p.nombre}</p>
-                                                <p className="text-xs text-muted-foreground">{p.codigo}</p>
-                                            </div>
-                                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleAddProductToPurchase(p)}>
-                                                <PlusCircle className="h-5 w-5 text-primary"/>
-                                            </Button>
+                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted text-sm border-b cursor-pointer", selectedProduct?.id === p.id && "bg-primary/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, price: 0 })}>
+                                            <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                            <Badge variant="outline">{p.quantity} en stock</Badge>
                                         </div>
                                     ))
                                 ) : (
@@ -248,15 +253,36 @@ function StockInComponent() {
                                     </div>
                                 )}
                             </ScrollArea>
+                            {selectedProduct && (
+                                <Card className="bg-primary/5">
+                                    <CardHeader className="p-4">
+                                        <CardTitle className="text-base">Añadir: {selectedProduct.nombre}</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="p-4 pt-0 grid grid-cols-2 gap-4">
+                                        <div className="space-y-1">
+                                            <Label htmlFor="quantity-to-add" className="text-xs">Cantidad</Label>
+                                            <Input id="quantity-to-add" type="number" min="1" value={selectedProduct.quantityToAdd} onChange={e => setSelectedProduct(p => p ? {...p, quantityToAdd: parseInt(e.target.value, 10)} : null)} className="h-9"/>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label htmlFor="price" className="text-xs">Precio de Compra (Unitario)</Label>
+                                            <div className="relative"><DollarSign className="absolute left-1.5 top-1.5 h-4 w-4 text-muted-foreground" /><Input id="price" type="number" min="0" value={selectedProduct.price} onChange={e => setSelectedProduct(p => p ? {...p, price: parseFloat(e.target.value) || 0} : null)} className="h-9 pl-6 text-right" /></div>
+                                        </div>
+                                    </CardContent>
+                                    <CardFooter className="p-4 pt-0">
+                                         <Button className="w-full" onClick={handleAddProductToPurchase}><PlusCircle className="mr-2 h-4 w-4"/>Añadir a la Compra</Button>
+                                    </CardFooter>
+                                </Card>
+                            )}
                         </div>
+                        {/* Purchase List Column */}
                         <div className="flex flex-col">
                             <div className="flex justify-between items-center mb-2">
-                                <h4 className="font-semibold">Productos en esta Compra</h4>
-                                <Badge variant="secondary">{purchaseItems.length} producto(s)</Badge>
+                                <h4 className="font-semibold">2. Productos en esta Compra</h4>
+                                <Badge variant="secondary">{purchaseItems.length} ítem(s)</Badge>
                             </div>
                             <ScrollArea className="border rounded-md p-2 flex-grow">
                                 {purchaseItems.length === 0 ? (
-                                    <div className="h-full flex items-center justify-center text-sm text-muted-foreground">No hay productos agregados.</div>
+                                    <div className="h-full flex items-center justify-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</div>
                                 ) : (
                                     <Table>
                                         <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-32 text-right">Precio Compra</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
