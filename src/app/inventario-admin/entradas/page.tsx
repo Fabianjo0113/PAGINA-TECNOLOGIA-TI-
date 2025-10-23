@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -61,7 +60,7 @@ function StockInComponent() {
     
     const fetchSuppliers = async () => {
         const supplierData = await getSuppliers();
-        setSuppliers(supplierData.map(s => ({ label: s.nombre, value: s.nombre })));
+        setSuppliers(supplierData.map(s => ({ label: s.nombre, value: s.id })));
     };
 
     useEffect(() => {
@@ -89,7 +88,12 @@ function StockInComponent() {
 
         if (result.success && result.id) {
             await fetchSuppliers();
-            setPurchaseInfo(p => ({ ...p, supplier: data.nombre }));
+            // Find the newly created supplier to set its ID
+            const newSupplier = await getSuppliers();
+            const created = newSupplier.find(s => s.nombre === data.nombre);
+            if (created) {
+               setPurchaseInfo(p => ({ ...p, supplier: created.id }));
+            }
             setIsNewSupplierModalOpen(false);
             toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
         } else {
@@ -105,35 +109,28 @@ function StockInComponent() {
         [movements, productsWithQuantity]
     );
 
-    const handleAddProductToPurchase = () => {
-        if (!selectedProduct || !selectedProduct.quantityToAdd || selectedProduct.quantityToAdd <= 0) {
-            toast({ title: "Datos inválidos", description: "Selecciona un producto y especifica una cantidad mayor a cero.", variant: 'destructive' });
-            return;
-        }
-
+    const handleAddProductToPurchase = (product: ProductWithQuantity) => {
         setPurchaseItems(prev => {
-            const existingItemIndex = prev.findIndex(item => item.productId === selectedProduct.id);
+            const existingItemIndex = prev.findIndex(item => item.productId === product.id);
             if (existingItemIndex > -1) {
                 const updatedItems = [...prev];
-                updatedItems[existingItemIndex].quantity += selectedProduct.quantityToAdd || 0;
-                updatedItems[existingItemIndex].precioCompra = selectedProduct.price || 0;
+                updatedItems[existingItemIndex].quantity += 1;
                 return updatedItems;
             } else {
                 return [...prev, {
-                    productId: selectedProduct.id,
-                    productName: selectedProduct.nombre,
-                    productCode: selectedProduct.codigo,
-                    quantity: selectedProduct.quantityToAdd,
-                    precioCompra: selectedProduct.price || 0,
+                    productId: product.id,
+                    productName: product.nombre,
+                    productCode: product.codigo,
+                    quantity: 1,
+                    precioCompra: 0, // Default price, can be edited later
                 }];
             }
         });
-        setSelectedProduct(null);
-        setProductSearchTerm('');
     };
 
     const handleFinalizePurchase = () => {
-        if (!purchaseInfo.supplier || !purchaseInfo.numeroFactura || !purchaseInfo.date) {
+        const supplierName = suppliers.find(s => s.value === purchaseInfo.supplier)?.label;
+        if (!supplierName || !purchaseInfo.numeroFactura || !purchaseInfo.date) {
             toast({ title: 'Información incompleta', description: 'Por favor, complete los datos del proveedor, factura y fecha.', variant: 'destructive' });
             return;
         }
@@ -147,7 +144,7 @@ function StockInComponent() {
                 productId: item.productId,
                 type: 'in',
                 quantity: item.quantity,
-                supplier: purchaseInfo.supplier,
+                supplier: supplierName,
                 numeroFactura: purchaseInfo.numeroFactura,
                 date: purchaseInfo.date!.toISOString(),
                 precioCompra: item.precioCompra
@@ -163,15 +160,20 @@ function StockInComponent() {
     };
     
     const filteredProductsForSearch = useMemo(() => {
-        if (!productSearchTerm) return [];
+        if (!productSearchTerm) return productsWithQuantity;
         return productsWithQuantity.filter(product =>
             (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
-        ).slice(0, 5);
+        );
     }, [productsWithQuantity, productSearchTerm]);
 
     return (
         <div className="space-y-8">
+            <header>
+                <h1 className="text-2xl font-bold tracking-tight">Registrar Compra de Repuestos</h1>
+                <p className="text-muted-foreground">Añade nuevas unidades de productos comprados al inventario.</p>
+            </header>
+
              <Dialog open={isNewPurchaseModalOpen} onOpenChange={(isOpen) => {
                 if(!isOpen) {
                     setPurchaseInfo({ supplier: '', numeroFactura: '', date: new Date() });
@@ -183,25 +185,25 @@ function StockInComponent() {
                 <DialogTrigger asChild>
                      <Button size="lg"><PlusCircle className="mr-2 h-5 w-5"/> Registrar Nueva Compra</Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary"/>Registrar Compra de Repuestos</DialogTitle>
                         <DialogDescription>Añade nuevas unidades de productos comprados al inventario.</DialogDescription>
                     </DialogHeader>
                     
                     <div className="grid md:grid-cols-3 gap-4 pt-4">
-                        <div className="md:col-span-2 grid grid-cols-2 gap-2 items-end">
-                            <div className="space-y-1">
+                        <div className="md:col-span-2 flex gap-2 items-end">
+                            <div className="flex-1 space-y-1">
                                 <Label>Proveedor</Label>
                                 <Combobox
                                     options={suppliers}
                                     value={purchaseInfo.supplier}
                                     onChange={(value) => setPurchaseInfo(p => ({ ...p, supplier: value }))}
-                                    placeholder="Seleccionar proveedor..."
+                                    placeholder="Seleccionar o buscar proveedor..."
                                 />
                             </div>
                             <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
-                                <Building className="mr-2 h-4 w-4" /> Crear Proveedor
+                                <Building className="mr-2 h-4 w-4" /> Crear
                             </Button>
                         </div>
                         <div className="flex-1 space-y-1">
@@ -216,71 +218,59 @@ function StockInComponent() {
                             </Popover>
                         </div>
                     </div>
-
-                    <Separator />
                     
                     <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden">
                         <div className="flex flex-col gap-4">
-                             <h4 className="font-semibold">Buscar y Agregar Productos</h4>
-                             <div className="relative">
+                            <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
-                             </div>
-
-                             {productSearchTerm && (
-                                <div className="border rounded-md">
-                                    {filteredProductsForSearch.length > 0 ? (
-                                        filteredProductsForSearch.map(p => (
-                                            <div key={p.id} className="p-2 hover:bg-muted cursor-pointer text-sm" onClick={() => { setSelectedProduct(p); setProductSearchTerm(p.nombre) }}>
-                                                {p.nombre} <span className="text-xs text-muted-foreground">({p.codigo}) - Stock: {p.quantity}</span>
+                            </div>
+                            <ScrollArea className="border rounded-md flex-grow">
+                                {filteredProductsForSearch.length > 0 ? (
+                                    filteredProductsForSearch.map(p => (
+                                        <div key={p.id} className="flex items-center justify-between p-2 hover:bg-muted text-sm border-b">
+                                            <div>
+                                                <p className="font-semibold">{p.nombre}</p>
+                                                <p className="text-xs text-muted-foreground">{p.codigo}</p>
                                             </div>
-                                        ))
-                                    ) : (
-                                        <div className="p-4 text-center text-sm text-muted-foreground">
-                                            No se encontraron productos.
-                                            <Button variant="outline" size="sm" className="mt-2" onClick={() => setIsNewProductModalOpen(true)}>
-                                                <PlusCircle className="mr-2 h-4 w-4" />
-                                                Nuevo Producto
+                                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleAddProductToPurchase(p)}>
+                                                <PlusCircle className="h-5 w-5 text-primary"/>
                                             </Button>
                                         </div>
-                                    )}
-                                </div>
-                             )}
-
-                             {selectedProduct && (
-                                <Card className="bg-muted/50">
-                                    <CardContent className="pt-6 flex flex-col md:flex-row gap-4 items-center">
-                                        <div className="flex-grow space-y-2">
-                                            <Label>Cantidad para <span className="font-bold">{selectedProduct.nombre}</span></Label>
-                                            <Input type="number" min="1" placeholder="Cantidad" onChange={e => setSelectedProduct(p => p ? ({...p, quantityToAdd: parseInt(e.target.value, 10)}) : null)}/>
-                                        </div>
-                                         <div className="flex-grow space-y-2">
-                                            <Label>Precio de Compra (Unitario)</Label>
-                                            <div className="relative"><DollarSign className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input type="number" min="0" placeholder="Precio" className="pl-8" onChange={e => setSelectedProduct(p => p ? ({...p, price: parseFloat(e.target.value)}) : null)} /></div>
-                                        </div>
-                                        <Button onClick={handleAddProductToPurchase} className="mt-auto"><PlusCircle className="mr-2 h-4 w-4"/>Agregar a Compra</Button>
-                                    </CardContent>
-                                </Card>
-                             )}
+                                    ))
+                                ) : (
+                                    <div className="p-4 text-center text-sm text-muted-foreground">
+                                        No se encontraron productos.
+                                        <Button variant="outline" size="sm" className="mt-2" onClick={() => setIsNewProductModalOpen(true)}>
+                                            <PlusCircle className="mr-2 h-4 w-4" />
+                                            Crear Producto
+                                        </Button>
+                                    </div>
+                                )}
+                            </ScrollArea>
                         </div>
                         <div className="flex flex-col">
                             <div className="flex justify-between items-center mb-2">
                                 <h4 className="font-semibold">Productos en esta Compra</h4>
-                                
+                                <Badge variant="secondary">{purchaseItems.length} producto(s)</Badge>
                             </div>
                             <ScrollArea className="border rounded-md p-2 flex-grow">
                                 {purchaseItems.length === 0 ? (
                                     <div className="h-full flex items-center justify-center text-sm text-muted-foreground">No hay productos agregados.</div>
                                 ) : (
                                     <Table>
-                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="text-center">Cant.</TableHead><TableHead className="text-right">Precio</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-32 text-right">Precio Compra</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                         <TableBody>
                                             {purchaseItems.map((item, index) => (
                                                 <TableRow key={item.productId}>
-                                                    <TableCell className="font-medium text-xs">{item.productName}</TableCell>
-                                                    <TableCell className="text-center">{item.quantity}</TableCell>
-                                                    <TableCell className="text-right">{formatCurrency(item.precioCompra)}</TableCell>
-                                                    <TableCell>
+                                                    <TableCell className="font-medium text-xs py-1">{item.productName}</TableCell>
+                                                    <TableCell className="text-center py-1">
+                                                        <Input type="number" min="1" value={item.quantity} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/>
+                                                    </TableCell>
+                                                    <TableCell className="text-right py-1">
+                                                         <div className="relative"><DollarSign className="absolute left-1.5 top-1.5 h-4 w-4 text-muted-foreground" /><Input type="number" min="0" value={item.precioCompra} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, precioCompra: parseFloat(e.target.value) || 0} : pi))} className="h-8 pl-6 text-right" /></div>
+                                                    </TableCell>
+                                                    <TableCell className="py-1">
                                                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setPurchaseItems(p => p.filter((_, i) => i !== index))}>
                                                             <X className="h-4 w-4"/>
                                                         </Button>
@@ -300,6 +290,7 @@ function StockInComponent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
             <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
                 <DialogContent className="max-w-2xl">
                     <DialogHeader>
@@ -309,6 +300,7 @@ function StockInComponent() {
                     <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
                 </DialogContent>
             </Dialog>
+
             <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
                 <DialogContent className="sm:max-w-[600px]">
                     <DialogHeader>
@@ -369,4 +361,3 @@ export default function StockInPage() {
         <StockInComponent />
     )
 }
-

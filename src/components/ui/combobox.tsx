@@ -11,6 +11,7 @@ import {
   CommandGroup,
   CommandList,
   CommandItem,
+  CommandInput,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -48,6 +49,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
         <Command>
+          <CommandInput placeholder="Buscar o crear proveedor..." />
           <CommandList>
              <ScrollArea className="h-72">
               <CommandEmpty>No se encontró la opción.</CommandEmpty>
@@ -55,12 +57,10 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.value}
-                    onSelect={(currentValue) => {
-                      const selectedOption = options.find(opt => opt.value.toLowerCase() === currentValue);
-                      const finalValue = selectedOption ? selectedOption.value : '';
-                      onChange(finalValue === value ? '' : finalValue);
-                      setOpen(false)
+                    value={option.label}
+                    onSelect={() => {
+                        onChange(option.value);
+                        setOpen(false);
                     }}
                   >
                     <Check
