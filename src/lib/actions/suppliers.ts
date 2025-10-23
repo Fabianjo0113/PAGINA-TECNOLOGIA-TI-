@@ -1,0 +1,64 @@
+
+'use server';
+
+import { db } from '@/lib/firebase';
+import { SupplierSchema, type SupplierData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, setDoc, updateDoc, deleteDoc, orderBy, query } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
+import type { ZodIssue } from 'zod';
+
+export async function saveSupplier(data: Omit<SupplierData, 'id'>, id?: string): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
+    const validation = SupplierSchema.omit({ id: true }).safeParse(data);
+    if (!validation.success) {
+        return { success: false, error: "Validation failed", issues: validation.error.issues };
+    }
+
+    try {
+        let docId = id;
+        if (docId) {
+            // Update existing supplier
+            const docRef = doc(db, 'suppliers', docId);
+            await updateDoc(docRef, validation.data);
+        } else {
+            // Create new supplier
+            const docRef = await addDoc(collection(db, 'suppliers'), validation.data);
+            docId = docRef.id;
+        }
+        revalidatePath('/inventario-admin/proveedores');
+        revalidatePath('/inventario-admin/entradas');
+        return { success: true, id: docId };
+    } catch (error: any) {
+        console.error("Error saving supplier:", error);
+        return { success: false, error: `Failed to save supplier. Details: ${error.message}` };
+    }
+}
+
+export async function getSuppliers(): Promise<(SupplierData & { id: string })[]> {
+    try {
+        const suppliersCollection = collection(db, 'suppliers');
+        const q = query(suppliersCollection, orderBy('nombre', 'asc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as SupplierData & { id: string }));
+    } catch (error) {
+        console.error("Error fetching suppliers:", error);
+        return [];
+    }
+}
+
+export async function deleteSupplier(id: string): Promise<{ success: boolean; error?: string }> {
+    if (!id) {
+        return { success: false, error: "Supplier ID is required." };
+    }
+    try {
+        await deleteDoc(doc(db, 'suppliers', id));
+        revalidatePath('/inventario-admin/proveedores');
+        revalidatePath('/inventario-admin/entradas');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error deleting supplier:", error);
+        return { success: false, error: error.message };
+    }
+}

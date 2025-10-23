@@ -144,6 +144,12 @@ import {
     getInventarioProductos 
 } from './admin-inventory';
 
+import {
+    saveSupplier,
+    getSuppliers,
+    deleteSupplier
+} from './suppliers';
+
 // Export all functions
 export {
     saveActa,
@@ -230,5 +236,8 @@ export {
     markLessonAsCompleted,
     getUserCourseProgress,
     saveInventarioProducto, 
-    getInventarioProductos
+    getInventarioProductos,
+    saveSupplier,
+    getSuppliers,
+    deleteSupplier
 };
