@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getInformesTecnicos } from '@/app/actions';
