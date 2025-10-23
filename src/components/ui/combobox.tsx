@@ -55,9 +55,9 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
              <ScrollArea className="h-72">
               <CommandEmpty>No se encontró la opción.</CommandEmpty>
               <CommandGroup>
-                {options.map((option) => (
+                {options.map((option, index) => (
                   <CommandItem
-                    key={option.value}
+                    key={`${option.value}-${index}`}
                     value={option.value}
                     onSelect={(currentValue) => {
                         // Find the option that matches the case-insensitive value
