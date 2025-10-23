@@ -1,47 +1,67 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlusCircle, Building, Edit, Trash2, Loader2, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { initialSuppliers, setSuppliers as saveSuppliers } from '@/lib/suppliers'; // Mocked data and save function
+import { initialSuppliers, setSuppliers as saveSuppliers, type Supplier } from '@/lib/suppliers';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+
+const supplierSchema = z.object({
+  nombre: z.string().min(3, "El nombre es requerido."),
+  nit: z.string().min(5, "El NIT es requerido."),
+  direccion: z.string().min(5, "La dirección es requerida."),
+  ciudad: z.string().min(3, "La ciudad es requerida."),
+  telefono: z.string().min(7, "El teléfono es requerido."),
+  email: z.string().email("Correo electrónico inválido."),
+  contacto: z.string().min(3, "El nombre del contacto es requerido."),
+});
+
+type SupplierFormValues = z.infer<typeof supplierSchema>;
+
 
 export default function ProveedoresPage() {
-    const [suppliers, setSuppliers] = useState<string[]>([]);
+    const [suppliers, setSuppliers] = useState<Supplier[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [editingSupplier, setEditingSupplier] = useState<string | null>(null);
-    const [currentName, setCurrentName] = useState('');
+    const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
+
+    const form = useForm<SupplierFormValues>({
+        resolver: zodResolver(supplierSchema),
+    });
 
     useEffect(() => {
         // In a real app, you would fetch this from a database.
         setSuppliers(initialSuppliers);
     }, []);
 
-    const openDialog = (supplier: string | null = null) => {
+    const openDialog = (supplier: Supplier | null = null) => {
         setEditingSupplier(supplier);
-        setCurrentName(supplier || '');
+        if (supplier) {
+            form.reset(supplier);
+        } else {
+            form.reset({ nombre: '', nit: '', direccion: '', ciudad: '', telefono: '', email: '', contacto: '' });
+        }
         setIsDialogOpen(true);
     };
 
     const closeDialog = () => {
         setIsDialogOpen(false);
         setEditingSupplier(null);
-        setCurrentName('');
+        form.reset();
     };
 
-    const handleSave = () => {
-        if (!currentName.trim()) {
-            toast({ title: "Error", description: "El nombre del proveedor no puede estar vacío.", variant: "destructive" });
-            return;
-        }
-
+    const handleSave = (data: SupplierFormValues) => {
         setIsLoading(true);
 
         // Simulate async save operation
@@ -49,23 +69,19 @@ export default function ProveedoresPage() {
             let updatedSuppliers;
             if (editingSupplier) {
                 // Edit existing supplier
-                const index = suppliers.findIndex(s => s === editingSupplier);
-                updatedSuppliers = [...suppliers];
-                if (index > -1) {
-                    updatedSuppliers[index] = currentName;
-                }
+                updatedSuppliers = suppliers.map(s => s.id === editingSupplier.id ? { ...s, ...data } : s);
             } else {
                 // Add new supplier
-                updatedSuppliers = [...suppliers, currentName];
+                const newSupplier: Supplier = { id: new Date().toISOString(), ...data };
+                updatedSuppliers = [...suppliers, newSupplier];
             }
 
-            // This is where you would call the server action to save the data
             saveSuppliers(updatedSuppliers);
-            setSuppliers(updatedSuppliers.sort());
+            setSuppliers(updatedSuppliers.sort((a,b) => a.nombre.localeCompare(b.nombre)));
             
             toast({
                 title: `Proveedor ${editingSupplier ? 'Actualizado' : 'Creado'}`,
-                description: `El proveedor "${currentName}" ha sido guardado.`,
+                description: `El proveedor "${data.nombre}" ha sido guardado.`,
             });
             
             setIsLoading(false);
@@ -73,11 +89,11 @@ export default function ProveedoresPage() {
         }, 500);
     };
 
-    const handleDelete = (supplierToDelete: string) => {
-        const updatedSuppliers = suppliers.filter(s => s !== supplierToDelete);
+    const handleDelete = (supplierToDelete: Supplier) => {
+        const updatedSuppliers = suppliers.filter(s => s.id !== supplierToDelete.id);
         saveSuppliers(updatedSuppliers);
         setSuppliers(updatedSuppliers);
-        toast({ title: "Proveedor Eliminado", description: `El proveedor "${supplierToDelete}" ha sido eliminado.` });
+        toast({ title: "Proveedor Eliminado", description: `El proveedor "${supplierToDelete.nombre}" ha sido eliminado.` });
     };
 
     return (
@@ -98,6 +114,9 @@ export default function ProveedoresPage() {
                                 Administra la lista de proveedores para el registro de compras.
                             </DialogDescription>
                         </DialogHeader>
+                        <DialogFooter>
+                            <DialogClose asChild><Button>Cerrar</Button></DialogClose>
+                        </DialogFooter>
                     </DialogContent>
                   </Dialog>
                 </div>
@@ -115,15 +134,21 @@ export default function ProveedoresPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Nombre del Proveedor</TableHead>
+                                <TableHead>Nombre</TableHead>
+                                <TableHead>NIT</TableHead>
+                                <TableHead>Contacto</TableHead>
+                                <TableHead>Teléfono</TableHead>
                                 <TableHead className="text-right">Acciones</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {suppliers.length > 0 ? (
                                 suppliers.map((supplier) => (
-                                    <TableRow key={supplier}>
-                                        <TableCell className="font-medium">{supplier}</TableCell>
+                                    <TableRow key={supplier.id}>
+                                        <TableCell className="font-medium">{supplier.nombre}</TableCell>
+                                        <TableCell>{supplier.nit}</TableCell>
+                                        <TableCell>{supplier.contacto}</TableCell>
+                                        <TableCell>{supplier.telefono}</TableCell>
                                         <TableCell className="text-right space-x-2">
                                             <Button variant="outline" size="sm" onClick={() => openDialog(supplier)}>
                                                 <Edit className="mr-2 h-4 w-4" /> Editar
@@ -136,7 +161,7 @@ export default function ProveedoresPage() {
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={2} className="h-24 text-center">
+                                    <TableCell colSpan={5} className="h-24 text-center">
                                         No hay proveedores registrados.
                                     </TableCell>
                                 </TableRow>
@@ -147,29 +172,51 @@ export default function ProveedoresPage() {
             </Card>
 
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>{editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}</DialogTitle>
                         <DialogDescription>
-                            {editingSupplier ? 'Edita el nombre del proveedor.' : 'Añade un nuevo proveedor a tu lista.'}
+                            {editingSupplier ? 'Edita la información del proveedor.' : 'Completa los detalles para el nuevo proveedor.'}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="py-4">
-                        <Label htmlFor="supplier-name">Nombre del Proveedor</Label>
-                        <Input
-                            id="supplier-name"
-                            value={currentName}
-                            onChange={(e) => setCurrentName(e.target.value)}
-                            className="mt-2"
-                        />
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={closeDialog}>Cancelar</Button>
-                        <Button onClick={handleSave} disabled={isLoading}>
-                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Guardar
-                        </Button>
-                    </DialogFooter>
+                    <Form {...form}>
+                        <form onSubmit={form.handleSubmit(handleSave)} className="grid gap-4 py-4 max-h-[70vh] overflow-y-auto px-1">
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField control={form.control} name="nombre" render={({ field }) => (
+                                    <FormItem><FormLabel>Nombre Proveedor</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="nit" render={({ field }) => (
+                                    <FormItem><FormLabel>NIT</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                             </div>
+                             <FormField control={form.control} name="direccion" render={({ field }) => (
+                                <FormItem><FormLabel>Dirección</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField control={form.control} name="ciudad" render={({ field }) => (
+                                    <FormItem><FormLabel>Ciudad</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="telefono" render={({ field }) => (
+                                    <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField control={form.control} name="email" render={({ field }) => (
+                                    <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                                <FormField control={form.control} name="contacto" render={({ field }) => (
+                                    <FormItem><FormLabel>Contacto Principal</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                )} />
+                            </div>
+                            <DialogFooter className="pt-4">
+                                <Button type="button" variant="secondary" onClick={closeDialog}>Cancelar</Button>
+                                <Button type="submit" disabled={isLoading}>
+                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Guardar
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </Form>
                 </DialogContent>
             </Dialog>
         </div>
