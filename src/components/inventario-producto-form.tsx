@@ -48,7 +48,7 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Nombre del Producto</FormLabel>
-                                <FormControl><Input {...field} /></FormControl>
+                                <FormControl><Input {...field} className="bg-[#333] border-none text-white" /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
@@ -60,7 +60,7 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                             <FormItem>
                                 <FormLabel>Categoría</FormLabel>
                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
+                                    <FormControl><SelectTrigger className="bg-[#333] border-none text-white"><SelectValue placeholder="Selecciona..." /></SelectTrigger></FormControl>
                                     <SelectContent>
                                         {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                                     </SelectContent>
@@ -77,7 +77,7 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Código (Opcional)</FormLabel>
-                                <FormControl><Input {...field} /></FormControl>
+                                <FormControl><Input {...field} className="bg-[#333] border-none text-white"/></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
@@ -88,14 +88,14 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Stock Inicial</FormLabel>
-                                <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl>
+                                <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} className="bg-[#333] border-none text-white" /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
                 </div>
                 <div className="flex justify-end pt-4">
-                    <Button type="submit" disabled={isLoading}>
+                    <Button type="submit" disabled={isLoading} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                         Guardar Producto
                     </Button>
@@ -104,3 +104,4 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
         </Form>
     );
 }
+
