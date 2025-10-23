@@ -82,7 +82,7 @@ export const navConfig = [
                 label: 'Bodega Repuestos',
                 icon: Building,
                 subItems: [
-                     { href: '/inventario-admin/stock', label: 'Stock y Gestión', icon: FileStack },
+                     { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
                      { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart },
                      { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
                      { href: '/inventario-admin/informes', label: 'Informes', icon: FileBarChart },

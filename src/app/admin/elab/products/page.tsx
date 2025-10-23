@@ -42,7 +42,6 @@ export default function AdminProductsPage() {
 
   const fetchProducts = async () => {
     setLoading(true);
-    // This now fetches from `inventarioProductos` via `getProducts`
     const data = await getProducts(); 
     setProducts(data.map(p => ({
         id: p.id!,
@@ -53,7 +52,8 @@ export default function AdminProductsPage() {
         category: p.categoria || 'General',
         condition: p.condicion || 'Nuevo',
         imageUrls: p.imageUrls || [],
-    })));
+        createdAt: p.createdAt,
+    } as any)));
     setLoading(false);
   };
   
