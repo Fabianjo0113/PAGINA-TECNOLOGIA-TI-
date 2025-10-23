@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, CalendarIcon, ArrowDown, Search, PackagePlus, ShoppingCart, DollarSign, X, Building, Loader2 } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
+import { es } from "date-fns/locale";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -368,3 +369,4 @@ export default function StockInPage() {
         <StockInComponent />
     )
 }
+
