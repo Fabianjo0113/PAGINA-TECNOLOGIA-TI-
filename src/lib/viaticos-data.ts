@@ -559,14 +559,3 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
-
-
-
-
-
-
-
-
-
-
-    
