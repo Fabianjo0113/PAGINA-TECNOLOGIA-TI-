@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -17,13 +18,14 @@ export default function NewProductPage() {
 
   const handleSubmit = async (data: ProductData) => {
     setIsLoading(true);
-    const result = await saveProduct(data);
+    // La acción saveProduct ahora guarda en 'inventarioProductos'
+    const result = await saveProduct(data as any); 
     setIsLoading(false);
 
     if (result.id) {
       toast({
         title: "Producto Creado",
-        description: `El producto "${data.name}" ha sido creado exitosamente.`,
+        description: `El producto "${data.name}" ha sido creado exitosamente en el inventario.`,
       });
       router.push('/admin/elab/products');
     } else {
@@ -39,7 +41,7 @@ export default function NewProductPage() {
     <div className="space-y-6">
        <header className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Crear Nuevo Producto</h1>
-          <p className="text-muted-foreground">Añade un nuevo artículo al catálogo de e-lab.</p>
+          <p className="text-muted-foreground">Añade un nuevo artículo al catálogo de e-lab y al inventario general.</p>
         </header>
       <ProductForm onSubmit={handleSubmit} isLoading={isLoading} />
     </div>

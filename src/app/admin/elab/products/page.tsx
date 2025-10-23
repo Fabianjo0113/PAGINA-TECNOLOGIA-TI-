@@ -1,6 +1,7 @@
+
 "use client";
 
-import { getProducts } from '@/lib/actions';
+import { getProducts } from '@/lib/actions'; // Usará la acción unificada
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -26,6 +27,8 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Badge } from '@/components/ui/badge';
 import { formatCurrency } from '@/lib/utils';
+import { saveProduct } from '@/lib/actions';
+
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
@@ -40,7 +43,17 @@ export default function AdminProductsPage() {
   const fetchProducts = async () => {
     setLoading(true);
     const data = await getProducts();
-    setProducts(data.map(p => ({ ...p, id: p.id! }))); // Ensure id is not undefined
+    setProducts(data.map(p => ({
+        ...p,
+        id: p.id!,
+        name: p.nombre, // Mapear `nombre` a `name`
+        description: p.descripcion || '',
+        price: p.precio || 0,
+        stock: p.stock || 0,
+        category: p.categoria || 'General',
+        condition: p.condicion || 'Nuevo',
+        imageUrls: p.imageUrls || [],
+    })));
     setLoading(false);
   };
   
@@ -98,48 +111,26 @@ export default function AdminProductsPage() {
 
         try {
           setImportProgress(25);
-          const productsToImport: ProductData[] = results.data.map(row => ({
-            name: row.name || '',
-            description: row.description || '',
-            price: parseFloat(row.price) || 0,
-            stock: parseInt(row.stock, 10) || 0,
-            category: row.category || '',
-            condition: row.condition === 'Reacondicionado' ? 'Reacondicionado' : 'Nuevo',
-            imageUrls: row.imageUrls ? row.imageUrls.split(';').map((url: string) => url.trim()) : [],
-          }));
-          
-          setImportProgress(50);
-          // This line was causing the error, commenting out until the function is implemented
-          // const result = await importProducts(productsToImport);
+          for (const row of results.data) {
+            const productToImport: ProductData = {
+              name: row.name || '',
+              description: row.description || '',
+              price: parseFloat(row.price) || 0,
+              stock: parseInt(row.stock, 10) || 0,
+              category: row.category || '',
+              condition: row.condition === 'Reacondicionado' ? 'Reacondicionado' : 'Nuevo',
+              imageUrls: row.imageUrls ? row.imageUrls.split(';').map((url: string) => url.trim()) : [],
+            };
+            // Usamos saveProduct, que ahora apunta a saveInventarioProducto
+            await saveProduct(productToImport as any);
+          }
           setImportProgress(100);
 
-          // if (result.success) {
-          //   const { importCount = 0, updateCount = 0 } = result;
-          //   let description = '';
-          //   if (importCount > 0 && updateCount > 0) {
-          //     description = `${importCount} productos nuevos importados y ${updateCount} productos actualizados.`;
-          //   } else if (importCount > 0) {
-          //     description = `${importCount} productos nuevos han sido importados exitosamente.`;
-          //   } else if (updateCount > 0) {
-          //     description = `${updateCount} productos existentes han sido actualizados.`;
-          //   } else {
-          //     description = 'No se realizaron cambios.';
-          //   }
-
-          //   toast({
-          //     title: "Importación Completa",
-          //     description,
-          //   });
-          //   await fetchProducts(); // Refresh list
-          // } else {
-          //   throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
-          // }
-          
           toast({
-              title: "Importación en Proceso",
-              description: "La funcionalidad de importación está en desarrollo.",
+            title: "Importación Completa",
+            description: `${results.data.length} productos han sido procesados.`,
           });
-
+          await fetchProducts(); // Refresh list
 
         } catch (error: any) {
           toast({
