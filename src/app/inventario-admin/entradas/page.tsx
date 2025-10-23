@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
-import type { InventarioProductoData, SupplierData } from "@/lib/schema";
+import type { InventarioProductoData } from "@/lib/schema";
 import { saveInventarioProducto, getSuppliers, saveSupplier } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -54,15 +54,13 @@ function StockInComponent() {
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
 
-    const [suppliers, setSuppliers] = useState<(SupplierData & { id: string })[]>([]);
+    const [suppliers, setSuppliers] = useState<{ label: string, value: string }[]>([]);
     const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
     const [isSavingSupplier, setIsSavingSupplier] = useState(false);
     
-    const supplierOptions = useMemo(() => suppliers.map(s => ({ label: s.nombre, value: s.nombre })), [suppliers]);
-
     const fetchSuppliers = async () => {
         const supplierData = await getSuppliers();
-        setSuppliers(supplierData);
+        setSuppliers(supplierData.map(s => ({ label: s.nombre, value: s.nombre })));
     };
 
     useEffect(() => {
@@ -195,7 +193,7 @@ function StockInComponent() {
                             <div className="space-y-1">
                                 <Label>Proveedor</Label>
                                 <Combobox
-                                    options={supplierOptions}
+                                    options={suppliers}
                                     value={purchaseInfo.supplier}
                                     onChange={(value) => setPurchaseInfo(p => ({ ...p, supplier: value }))}
                                     placeholder="Seleccionar proveedor..."
@@ -230,12 +228,20 @@ function StockInComponent() {
 
                              {productSearchTerm && (
                                 <div className="border rounded-md">
-                                    {filteredProductsForSearch.map(p => (
-                                        <div key={p.id} className="p-2 hover:bg-muted cursor-pointer text-sm" onClick={() => { setSelectedProduct(p); setProductSearchTerm(p.nombre) }}>
-                                            {p.nombre} <span className="text-xs text-muted-foreground">({p.codigo}) - Stock: {p.quantity}</span>
+                                    {filteredProductsForSearch.length > 0 ? (
+                                        filteredProductsForSearch.map(p => (
+                                            <div key={p.id} className="p-2 hover:bg-muted cursor-pointer text-sm" onClick={() => { setSelectedProduct(p); setProductSearchTerm(p.nombre) }}>
+                                                {p.nombre} <span className="text-xs text-muted-foreground">({p.codigo}) - Stock: {p.quantity}</span>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="p-4 text-center text-sm text-muted-foreground">
+                                            No se encontraron productos.
+                                             <Button variant="link" className="text-sm p-1" onClick={() => setIsNewProductModalOpen(true)}>
+                                                ¿Deseas agregarlo?
+                                            </Button>
                                         </div>
-                                    ))}
-                                    {filteredProductsForSearch.length === 0 && <p className="p-2 text-sm text-muted-foreground">No se encontraron productos.</p>}
+                                    )}
                                 </div>
                              )}
 
@@ -258,18 +264,7 @@ function StockInComponent() {
                         <div className="flex flex-col">
                             <div className="flex justify-between items-center mb-2">
                                 <h4 className="font-semibold">Productos en esta Compra</h4>
-                                 <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button variant="outline" size="sm"><PackagePlus className="mr-2 h-4 w-4"/>Añadir Nuevo</Button>
-                                    </DialogTrigger>
-                                     <DialogContent className="max-w-2xl">
-                                        <DialogHeader>
-                                        <DialogTitle>Registrar Nuevo Producto</DialogTitle>
-                                        <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
-                                        </DialogHeader>
-                                        <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
-                                    </DialogContent>
-                                </Dialog>
+                                
                             </div>
                             <ScrollArea className="border rounded-md p-2 flex-grow">
                                 {purchaseItems.length === 0 ? (
@@ -303,7 +298,15 @@ function StockInComponent() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
+            <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Registrar Nuevo Producto</DialogTitle>
+                        <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
+                    </DialogHeader>
+                    <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
+                </DialogContent>
+            </Dialog>
             <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
                 <DialogContent className="sm:max-w-[600px]">
                     <DialogHeader>
@@ -364,3 +367,5 @@ export default function StockInPage() {
         <StockInComponent />
     )
 }
+
+    
