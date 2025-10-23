@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -42,7 +41,7 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
           disabled={disabled}
         >
           {value
-            ? options.find((option) => option.value === value)?.label
+            ? options.find((option) => option.value.toLowerCase() === value.toLowerCase())?.label
             : placeholder}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -58,7 +57,12 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                     key={option.value}
                     value={option.value}
                     onSelect={(currentValue) => {
-                      onChange(currentValue === value ? "" : currentValue)
+                      // CMDK uses the `value` prop for matching, not the label.
+                      // We find the full option object to pass its value to the parent.
+                      const selectedOption = options.find(opt => opt.value.toLowerCase() === currentValue.toLowerCase());
+                      if (selectedOption) {
+                        onChange(selectedOption.value === value ? "" : selectedOption.value)
+                      }
                       setOpen(false)
                     }}
                   >
