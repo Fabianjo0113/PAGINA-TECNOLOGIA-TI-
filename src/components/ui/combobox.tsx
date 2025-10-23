@@ -9,9 +9,9 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
-  CommandInput,
   CommandItem,
   CommandList,
+  CommandInput,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -57,10 +57,11 @@ export function Combobox({ options, value, onChange, placeholder = "Seleccionar.
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
-                    value={option.label}
-                    onSelect={() => {
-                        onChange(option.value);
-                        setOpen(false);
+                    value={option.value}
+                    onSelect={(currentValue) => {
+                      // Logic corrected here: use the option's value directly
+                      onChange(currentValue === value ? "" : option.value)
+                      setOpen(false)
                     }}
                   >
                     <Check
