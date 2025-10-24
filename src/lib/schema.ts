@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -36,6 +35,7 @@ export const StockMovementSchema = z.object({
   area: SantaMartaAreaEnum.optional(),
   precioCompra: z.number().optional(),
   numeroFactura: z.string().optional(),
+  observaciones: z.string().optional(),
 });
 
 export type StockMovementData = z.infer<typeof StockMovementSchema>;
@@ -313,6 +313,7 @@ export const ProductSchema = z.object({
   condition: z.enum(['Nuevo', 'Reacondicionado']).default('Nuevo'),
   imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." })).optional().default([]),
   createdAt: z.union([z.date(), z.string()]).optional(),
+  codigo: z.string().optional(), // Adding codigo to ProductData
 });
 export type ProductData = z.infer<typeof ProductSchema>;
 

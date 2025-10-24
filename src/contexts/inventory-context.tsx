@@ -2,11 +2,11 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import { getProducts } from '@/lib/actions'; // Changed from getInventarioProductos
-import type { ProductData, StockMovementData } from '@/lib/schema'; // Changed from InventarioProductoData
+import { getProducts } from '@/lib/actions'; // Using the unified product actions
+import type { ProductData, StockMovementData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 
-interface ProductWithQuantity extends ProductData { // Changed from InventarioProductoData
+interface ProductWithQuantity extends ProductData {
     id: string;
     quantity: number;
 }
@@ -23,7 +23,7 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<(ProductData & { id: string })[]>([]); // Changed from InventarioProductoData
+  const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
   const [movements, setMovements] = useState<StockMovementData[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -31,7 +31,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const fetchedProducts = await getProducts(); // Changed from getInventarioProductos
+      // Fetching from the central 'products' collection used by e-lab
+      const fetchedProducts = await getProducts();
       setProducts(fetchedProducts);
     } catch (error) {
       console.error("Failed to fetch inventory products:", error);
@@ -75,9 +76,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         stockMap.set(p.id, p.stock || 0);
     });
     
-    // Note: The logic for applying movements is now disabled to reflect the centralized stock from Firestore directly.
-    // If local optimistic updates are needed without affecting the DB state, this part can be re-enabled.
-    /*
+    // Apply local movements for optimistic UI updates
     movements.forEach(m => {
         const currentStock = stockMap.get(m.productId) || 0;
         if (m.type === 'in') {
@@ -86,13 +85,12 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             stockMap.set(m.productId, currentStock - m.quantity);
         }
     });
-    */
 
     return products.map(p => ({
         ...p,
         quantity: stockMap.get(p.id) ?? p.stock ?? 0
     }));
-  }, [products]);
+  }, [products, movements]);
 
 
   const value = {
