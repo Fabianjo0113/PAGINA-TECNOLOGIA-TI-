@@ -43,15 +43,7 @@ export default function AdminProductsPage() {
   const fetchProducts = async () => {
     setLoading(true);
     const data = await getProducts(); 
-    // Asegurarse de que los productos tengan los campos de ProductData
-    const mappedData = data.map(p => ({
-      ...p,
-      name: p.nombre,
-      price: (p as any).price || 0, // Add default if missing
-      condition: (p as any).condition || 'Nuevo', // Add default if missing
-      imageUrls: (p as any).imageUrls || [], // Add default if missing
-    }));
-    setProducts(mappedData);
+    setProducts(data);
     setLoading(false);
   };
   
@@ -110,11 +102,14 @@ export default function AdminProductsPage() {
         try {
           setImportProgress(25);
           for (const row of results.data) {
-            const productToImport: InventarioProductoData = {
-              nombre: row.name || '',
-              categoria: row.category || '',
-              codigo: row.codigo || '',
+            const productToImport: ProductData = {
+              name: row.name || '',
+              description: row.description || '',
+              price: parseFloat(row.price) || 0,
               stock: parseInt(row.stock, 10) || 0,
+              category: row.category || '',
+              condition: row.condition === 'Reacondicionado' ? 'Reacondicionado' : 'Nuevo',
+              imageUrls: row.imageUrls ? row.imageUrls.split(';') : [],
             };
             await saveProduct(productToImport);
           }
@@ -151,7 +146,7 @@ export default function AdminProductsPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">Gestión de Inventario Central</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Gestión de Inventario e-lab</h1>
           <Dialog>
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -162,7 +157,7 @@ export default function AdminProductsPage() {
                 <DialogHeader>
                     <DialogTitle>Gestión de Inventario</DialogTitle>
                     <DialogDescription>
-                        Añade, edita o elimina productos del inventario centralizado para la tienda y la bodega.
+                        Añade, edita o elimina productos del catálogo de la tienda e-lab.
                     </DialogDescription>
                 </DialogHeader>
                  <DialogFooter>
@@ -175,7 +170,7 @@ export default function AdminProductsPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button asChild>
-            <Link href="/inventario-admin/productos">
+            <Link href="/admin/elab/products/new">
               <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Producto
             </Link>
           </Button>
@@ -199,10 +194,10 @@ export default function AdminProductsPage() {
         <Card>
             <CardContent className="pt-6 text-center text-muted-foreground">
                 <ShoppingCart className="mx-auto h-12 w-12" />
-                <h3 className="mt-4 text-lg font-semibold">No hay productos en el inventario</h3>
-                <p className="mt-2 text-sm">Empieza a construir tu inventario añadiendo el primer producto.</p>
+                <h3 className="mt-4 text-lg font-semibold">No hay productos en el catálogo</h3>
+                <p className="mt-2 text-sm">Empieza a construir tu catálogo de e-lab añadiendo el primer producto.</p>
                  <Button asChild className="mt-4">
-                    <Link href="/inventario-admin/productos">
+                    <Link href="/admin/elab/products/new">
                         <PlusCircle className="mr-2 h-4 w-4" /> Crear Producto
                     </Link>
                 </Button>
@@ -228,7 +223,7 @@ export default function AdminProductsPage() {
                     <TableRow key={product.id}>
                     <TableCell>
                         <Image
-                        src={(product as any).imageUrls?.[0] || 'https://placehold.co/100x100.png'}
+                        src={product.imageUrls?.[0] || 'https://placehold.co/100x100.png'}
                         alt={product.name}
                         width={40}
                         height={40}
@@ -238,12 +233,12 @@ export default function AdminProductsPage() {
                     <TableCell className="font-medium">{product.name}</TableCell>
                     <TableCell>{product.category || 'N/A'}</TableCell>
                      <TableCell>
-                      <Badge variant={(product as any).condition === 'Nuevo' ? 'secondary' : 'outline'}>
+                      <Badge variant={product.condition === 'Nuevo' ? 'secondary' : 'outline'}>
                         <Tag className="mr-1 h-3 w-3" />
-                        {(product as any).condition || 'N/A'}
+                        {product.condition || 'N/A'}
                       </Badge>
                     </TableCell>
-                    <TableCell>{formatCurrency((product as any).price || 0)}</TableCell>
+                    <TableCell>{formatCurrency(product.price || 0)}</TableCell>
                     <TableCell>{product.stock}</TableCell>
                     <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
