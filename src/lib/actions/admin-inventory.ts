@@ -26,6 +26,7 @@ export async function saveInventarioProducto(data: InventarioProductoData): Prom
     const docRef = await addDoc(collection(db, 'inventarioProductos'), payload);
     revalidatePath('/inventario-admin/stock');
     revalidatePath('/admin/elab/products'); // Revalidate e-lab as well
+    revalidatePath('/inventario-admin/salidas');
     return { id: docRef.id };
   } catch (error: any) {
     console.error("Error saving admin inventory product:", error);

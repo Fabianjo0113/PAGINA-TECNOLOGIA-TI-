@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -129,7 +130,7 @@ export const hardwareSoftwareTasksList = [
   "MANTENIMIENTO Y LIMPIEZA LOGICA (limpieza de archivos temporales, cache de navegador, con APLICACIÓN DE TABLA DE HOMOGENIZACION)",
   "REVISION DE APLICACIONES (verificar que las aplicaciones instaladas son homogenizadas), no cumple desinstalar",
   "FUNCIONAMIENTO DE APLICACIONES (Consultar al usuario, verificar que los accesos estén funcionales)",
-  "VALIDAR ANTIVIRUS (verificar en la consola DE ANTIVIRUS \"TABLA DE HOMOGENIZACION\" que se encuentre instalado - actualizado), no cumple instalar.",
+  "VALIDAR ANTIVIRUS (verificar en la consola DE ANTIVIRUS \"TABLA DE HOMOGENIZACION\" que se encuentre instalado - actualizado), no cumple desinstalar.",
   "ACTUALIZAR INVENTARIO (Validar que el equipo y dispositivos se encuentren registrados en el inventario)"
 ];
 
@@ -635,5 +636,3 @@ export const SupplierSchema = z.object({
   contacto: z.string().optional(),
 });
 export type SupplierData = z.infer<typeof SupplierSchema>;
-
-    
