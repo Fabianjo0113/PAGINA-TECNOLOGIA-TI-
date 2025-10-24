@@ -28,13 +28,14 @@ declare module 'jspdf' {
 }
 
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
-    if (!url) return null;
-    try {
-        // If it's already a data URI, just return it.
-        if (url.startsWith('data:image')) {
-            return url;
-        }
+    if (!url || typeof url !== 'string') return null;
+    
+    // If it's already a data URI, just return it.
+    if (url.startsWith('data:image')) {
+        return url;
+    }
 
+    try {
         // For external URLs, use a CORS proxy to prevent tainting the canvas.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
@@ -113,7 +114,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             lineColor: 0
         };
         
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#F3F4F6', fontStyle: 'bold' };
         
         (pdf as any).autoTable({
             body: [
@@ -160,7 +161,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         yPos = Math.max(userInfoTableY, (pdf as any).lastAutoTable.finalY) + 2;
         
         // --- Equipment Table ---
-        const equiposRegistrados = (acta.equipos || []).filter(e => e.modelo || e.serial || e.placa);
+        const equiposRegistrados = (acta.equipos || []).filter(e => e.tipo && (e.modelo || e.serial || e.placa));
         
         const equiposData = equiposRegistrados.map(equipo => [
             { content: equipo.tipo.replace('_', ' '), styles: { ...headerStyle, fontStyle: 'bold' } },
@@ -211,9 +212,9 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 startY: yPos + 2,
                 head: [
                     [{ content: title, colSpan: 3, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }],
-                    [{ content: 'Descripción', styles: { fillColor: '#F3F4F6' } }, 
-                     { content: 'APLICA', styles: { halign: 'center', fillColor: '#F3F4F6' } }, 
-                     { content: 'NO APLICA', styles: { halign: 'center', fillColor: '#F3F4F6' } }]
+                    [{ content: 'Descripción', styles: headerStyle }, 
+                     { content: 'APLICA', styles: { ...headerStyle, halign: 'center' } }, 
+                     { content: 'NO APLICA', styles: { ...headerStyle, halign: 'center' } }]
                 ],
                 body: body, theme: 'grid', styles: cellStyles, headStyles: { fontStyle: 'bold' },
                 columnStyles: { 1: { cellWidth: 15 }, 2: { cellWidth: 20 } },
@@ -237,7 +238,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         (pdf as any).autoTable({
             startY: yPos + 2,
             head: [[{ content: 'OBSERVACIONES', styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
-            body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 40 } }]],
+            body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 40, valign: 'top' } }]],
             theme: 'grid', styles: cellStyles, margin: { left: margin, right: margin }
         });
         yPos = (pdf as any).lastAutoTable.finalY + 10;
@@ -254,8 +255,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             startY: yPos,
             body: [
                 [
-                    { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: firmaWidth, height: firmaHeight } : '', styles: { minCellHeight: 35, halign: 'center' } },
-                    { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: firmaWidth, height: firmaHeight } : '', styles: { minCellHeight: 35, halign: 'center' } }
+                    { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: firmaWidth, height: firmaHeight } : '', styles: { minCellHeight: 35, halign: 'center', valign: 'middle' } },
+                    { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: firmaWidth, height: firmaHeight } : '', styles: { minCellHeight: 35, halign: 'center', valign: 'middle' } }
                 ],
                 [
                     { content: acta.firmaRecibiNombre || '', styles: { halign: 'center', cellPadding: { top: 2 } } },
