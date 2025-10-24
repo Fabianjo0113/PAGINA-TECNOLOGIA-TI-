@@ -18,6 +18,9 @@ export default async function ActaPage({ params }: ActaPageProps) {
   if (!acta) {
     notFound();
   }
+  
+  // The client component expects a serializable object, so we pass it as is.
+  const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (
     <div className="space-y-4">
@@ -30,7 +33,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
                 </Link>
             </Button>
         </div>
-        <DynamicActaPreviewLoader acta={acta as ActaData & { id: string }} />
+        <DynamicActaPreviewLoader acta={serializableActa} />
     </div>
   );
 }
