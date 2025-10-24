@@ -48,3 +48,5 @@ export default async function ActaPage({ params }: ActaPageProps) {
     </div>
   );
 }
+
+    

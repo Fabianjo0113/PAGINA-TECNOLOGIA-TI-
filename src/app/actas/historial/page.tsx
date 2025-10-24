@@ -160,3 +160,5 @@ export default function ActasHistorialPage() {
     </div>
   );
 }
+
+    

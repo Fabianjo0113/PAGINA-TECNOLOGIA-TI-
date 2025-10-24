@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -7,6 +8,16 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getInventarioEquipos } from './inventory';
 import { scheduleNextMaintenance } from './maintenance-schedule';
+
+const toISOorNull = (date: any): string | null => {
+    if (date instanceof Timestamp) {
+        return date.toDate().toISOString();
+    }
+    if (date instanceof Date) {
+        return date.toISOString();
+    }
+    return null;
+};
 
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
   const validation = ActaDataSchema.safeParse(data);
@@ -111,8 +122,8 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate().toISOString() : new Date().toISOString(),
-        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento).toISOString() : null,
+        fechaCreacion: toISOorNull(data.fechaCreacion),
+        fechaMantenimiento: toISOorNull(data.fechaMantenimiento),
       } as unknown as ActaData & { id: string };
     });
   } catch (error) {
@@ -132,8 +143,8 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: data.fechaCreacion ? (data.fechaCreacion as Timestamp).toDate().toISOString() : null,
-        fechaMantenimiento: data.fechaMantenimiento ? new Date(data.fechaMantenimiento instanceof Timestamp ? data.fechaMantenimiento.toDate() : data.fechaMantenimiento).toISOString() : null,
+        fechaCreacion: toISOorNull(data.fechaCreacion),
+        fechaMantenimiento: toISOorNull(data.fechaMantenimiento),
       } as unknown as ActaData & { id: string };
     } else {
       return null;
@@ -246,3 +257,5 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
+
+    
