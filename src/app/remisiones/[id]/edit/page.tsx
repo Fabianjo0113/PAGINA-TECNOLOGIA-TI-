@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { getRemision, updateRemision } from '@/app/actions'; 
+import { getRemision, updateRemision } from '@/lib/actions'; 
 import { RemisionForm } from '@/components/remision-form';
 import type { RemisionData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +37,7 @@ export default function EditRemisionPage() {
 
   const handleSubmit = async (data: RemisionData) => {
     setIsLoading(true);
+    // The ID from params must be passed to the update function.
     const result = await updateRemision(id, data);
     setIsLoading(false);
 
@@ -71,7 +72,7 @@ export default function EditRemisionPage() {
         </header>
       <RemisionForm 
         onSubmit={handleSubmit} 
-        isLoading={isLoading} _
+        isLoading={isLoading}
         initialData={initialData}
       />
     </div>
