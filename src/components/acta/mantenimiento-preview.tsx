@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 
 interface MantenimientoPreviewProps {
     acta: ActaData;
-    page: 'page1' | 'page2';
+    page?: 'page1' | 'page2'; // This is now optional as we have a single page format
 }
 
 const formatDatePart = (date: any, part: 'year' | 'month' | 'day') => {
@@ -59,35 +59,36 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
 );
 
 const Header = () => (
-    <header className="flex justify-between items-center mb-2">
+     <header className="flex justify-between items-start mb-2">
         <div className="flex items-center gap-2">
-            <Image src="https://i.ibb.co/Xz2TQwL/icontec.png" alt="Icontec" width={50} height={50} data-ai-hint="logo company" />
-            <Image src="https://i.ibb.co/yQJz2Pj/iqnet.png" alt="IQNet" width={50} height={50} data-ai-hint="logo company" />
+            <Image src="https://i.ibb.co/Xz2TQwL/icontec.png" alt="Icontec" width={60} height={60} data-ai-hint="logo company" />
+            <Image src="https://i.ibb.co/yQJz2Pj/iqnet.png" alt="IQNet" width={60} height={60} data-ai-hint="logo company" />
         </div>
-        <div className="flex-grow"></div>
-        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser" width={150} height={50} data-ai-hint="logo company" />
+        <div className="flex-grow text-center text-[8px]">
+            <p className="font-bold">SC-CER812220 &nbsp;&nbsp;&nbsp;&nbsp; CO-SC-CER812220</p>
+        </div>
+        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser" width={180} height={60} data-ai-hint="logo company" />
     </header>
 );
 
 const Footer = () => (
-     <div className="text-center text-[8px] mt-4 font-bold">
+     <div className="text-center text-[8px] mt-auto pt-2 font-bold">
         FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva
     </div>
 );
 
 
-export function MantenimientoPreview({ acta, page }: MantenimientoPreviewProps) {
+export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     const equipos = acta.equipos || [];
     const componentes = acta.componentes || {};
     
     const findEquipo = (tipo: string) => equipos.find(e => e.tipo === tipo) || { modelo: '', serial: '', placa: '' };
     
-    const Page1 = () => (
-        <div className="bg-white p-2 font-sans text-[10px] text-black space-y-4 border-2 border-black h-[297mm] w-[210mm] mx-auto flex flex-col">
+    return (
+        <div className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border">
             <Header />
-            <div className="text-center text-[8px] mb-2">
-                <p>SC-CER812220 &nbsp;&nbsp;&nbsp;&nbsp; CO-SC-CER812220</p>
-                <p className="font-bold mt-1">FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
+            <div className="text-center text-[10px] font-bold my-2">
+                <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
             </div>
 
             <div className="flex gap-2 mb-2">
@@ -119,26 +120,26 @@ export function MantenimientoPreview({ acta, page }: MantenimientoPreviewProps) 
                 <table className="w-3/4 border-collapse border border-black text-[9px]">
                     <tbody>
                         <tr>
-                            <td className="border border-black p-1 bg-gray-200 font-bold w-1/5">Nombre de Usuario:</td>
-                            <td className="border border-black p-1 w-2/5">{acta.nombreUsuario}</td>
-                            <td className="border border-black p-1 bg-gray-200 font-bold w-[15%]">Cédula:</td>
-                            <td className="border border-black p-1">{acta.cedula}</td>
+                            <td className="border border-black p-1 bg-gray-200 font-bold w-[20%]">Nombre de Usuario:</td>
+                            <td colSpan={3} className="border border-black p-1">{acta.nombreUsuario}</td>
                         </tr>
-                        <tr>
+                         <tr>
                             <td className="border border-black p-1 bg-gray-200 font-bold">Cargo:</td>
                             <td className="border border-black p-1">{acta.cargo}</td>
-                            <td className="border border-black p-1 bg-gray-200 font-bold">Nivel:</td>
-                            <td className="border border-black p-1">{acta.nivel}</td>
+                             <td className="border border-black p-1 bg-gray-200 font-bold w-[15%]">Cédula:</td>
+                            <td className="border border-black p-1 w-[25%]">{acta.cedula}</td>
                         </tr>
                          <tr>
                             <td className="border border-black p-1 bg-gray-200 font-bold">Sede:</td>
                             <td className="border border-black p-1">{acta.sede}</td>
-                            <td className="border border-black p-1 bg-gray-200 font-bold">Piso:</td>
-                            <td className="border border-black p-1">{acta.piso}</td>
+                             <td className="border border-black p-1 bg-gray-200 font-bold">Nivel:</td>
+                            <td className="border border-black p-1">{acta.nivel}</td>
                         </tr>
                         <tr>
                             <td className="border border-black p-1 bg-gray-200 font-bold">Teléfono:</td>
-                            <td colSpan={3} className="border border-black p-1">{acta.tel}</td>
+                            <td className="border border-black p-1">{acta.tel}</td>
+                             <td className="border border-black p-1 bg-gray-200 font-bold">Piso:</td>
+                            <td className="border border-black p-1">{acta.piso}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -146,82 +147,50 @@ export function MantenimientoPreview({ acta, page }: MantenimientoPreviewProps) 
             
             <div className="mb-2">
                 <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
-                <table className="w-full border-collapse border-l border-r border-b border-black text-[9px]">
+                <table className="w-full border-collapse border border-black text-[9px]">
                     <tbody>
-                        {['ESCRITORIO', 'PORTATIL', 'MONITOR', 'IMPRESORA', 'ESCANER'].map(tipo => {
+                        {['PORTATIL', 'MONITOR', 'IMPRESORA', 'ESCRITORIO', 'ESCANER'].map(tipo => {
                             const equipo = findEquipo(tipo);
-                            return (
-                                <tr key={tipo}>
-                                    <td className="border-r border-b border-black p-1 bg-gray-200 font-bold w-1/6">{tipo}:</td>
-                                    <td className="border-r border-b border-black p-1 w-1/3"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
-                                    <td className="border-r border-b border-black p-1 w-1/3"><span className="font-bold">Serial:</span> {equipo.serial}</td>
-                                    <td className="border-b border-black p-1 w-1/6"><span className="font-bold">Placa:</span> {equipo.placa}</td>
-                                </tr>
-                            );
+                            // Render row only if there's data for it.
+                            if (equipo.modelo || equipo.serial || equipo.placa) {
+                                return (
+                                    <tr key={tipo}>
+                                        <td className="border-r border-b border-black p-1 bg-gray-200 font-bold w-[12%]">{tipo}:</td>
+                                        <td className="border-r border-b border-black p-1 w-[38%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
+                                        <td className="border-r border-b border-black p-1 w-[35%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
+                                        <td className="border-b border-black p-1 w-[15%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
+                                    </tr>
+                                );
+                            }
+                            return null;
                         })}
                     </tbody>
                 </table>
-            </div>
-
-            <table className="w-full border-collapse border border-black mb-2 text-[9px]">
-                <tbody>
-                    <tr>
-                        <td className="border-r border-black p-1 bg-gray-200 font-bold w-1/6">Componentes</td>
-                        <td className="p-1">
+                <table className="w-full border-collapse border-x border-b border-black text-[9px]">
+                   <tbody>
+                      <tr>
+                        <td className="border-r border-b border-black p-1 bg-gray-200 font-bold w-[12%]">Componentes</td>
+                        <td className="p-1 border-b border-black">
                             {Object.entries(componentes).map(([key, value]) => (
                                 <span key={key} className="mr-3">{key} [{renderCheckbox(value)}]</span>
                             ))}
                         </td>
-                    </tr>
-                    <tr className="h-10">
-                        <td className="border-r border-black p-1 bg-gray-200 font-bold align-top">NOVEDAD ENCONTRADA:</td>
-                        <td className="p-1 align-top">{acta.novedadEncontrada}</td>
-                    </tr>
-                </tbody>
-            </table>
+                      </tr>
+                      <tr className="h-10">
+                          <td className="border-r border-black p-1 bg-gray-200 font-bold align-top">NOVEDAD ENCONTRADA:</td>
+                          <td className="p-1 align-top">{acta.novedadEncontrada}</td>
+                      </tr>
+                    </tbody>
+                </table>
+            </div>
+            
             <div className="flex-grow">
                 <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
                 <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
                 <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
             </div>
+            
             <Footer />
         </div>
     );
-    
-    const Page2 = () => (
-        <div className="bg-white p-2 font-sans text-[10px] text-black space-y-4 border-2 border-black h-[297mm] w-[210mm] mx-auto flex flex-col">
-            <Header />
-            <div className="flex-grow">
-              <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
-              <div className="mt-2">
-                  <h3 className="bg-gray-800 text-white font-bold text-center text-sm p-1">OBSERVACIONES</h3>
-                  <div className="border-l border-r border-b border-black p-1 min-h-[100px]">
-                      <p>{acta.observaciones}</p>
-                  </div>
-              </div>
-            </div>
-
-            <div className="mt-auto pt-8">
-                <div className="grid grid-cols-2 gap-8">
-                    <div className="text-center">
-                        <div className="h-28 flex items-center justify-center">
-                            {acta.firmaRecibiFirma && <Image src={acta.firmaRecibiFirma} alt="Firma Recibe" width={250} height={100} className="object-contain" />}
-                        </div>
-                        <p className="border-t border-black mt-2 pt-1 text-xs">{acta.firmaRecibiNombre}</p>
-                        <p className="font-bold text-xs">Recibí a conformidad</p>
-                    </div>
-                    <div className="text-center">
-                        <div className="h-28 flex items-center justify-center">
-                            {acta.firmaEntregaFirma && <Image src={acta.firmaEntregaFirma} alt="Firma Entrega" width={250} height={100} className="object-contain" />}
-                        </div>
-                        <p className="border-t border-black mt-2 pt-1 text-xs">{acta.firmaEntregaNombre}</p>
-                        <p className="font-bold text-xs">Entregué a conformidad</p>
-                    </div>
-                </div>
-                <Footer />
-            </div>
-        </div>
-    );
-    
-    return page === 'page1' ? <Page1 /> : <Page2 />;
 }
