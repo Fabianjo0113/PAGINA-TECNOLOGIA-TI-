@@ -218,8 +218,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const toggleMenu = (label: string) => {
     setOpenMenus(prev => 
       prev.includes(label) 
-        ? prev.filter(m => m !== label) 
-        : [...prev, label]
+        ? [] 
+        : [label]
     );
   };
 
