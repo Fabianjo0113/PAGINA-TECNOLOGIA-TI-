@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -142,40 +141,28 @@ function ReturnsComponent() {
             });
         });
         
-        // 2. Create Remision
-        const remisionData: RemisionData = {
+        toast({ 
+            title: "Devolución Registrada", 
+            description: `Se ha registrado la salida de stock. Redirigiendo para crear la remisión...`,
+            duration: 5000,
+        });
+
+        // 2. Prepare data for Remision form and redirect
+        const remisionDataForRedirect = {
             origen: 'Bodega Principal',
             destino: supplierName,
-            fechaSolicitud: new Date(),
-            tiposItems: { equipos: true, otros: true },
-            elementos: returnItems.map(item => ({
+            elementos: JSON.stringify(returnItems.map(item => ({
                 serial: item.productCode || item.productId,
                 cantidad: item.quantity,
                 descripcion: item.productName,
-            })),
+            }))),
             observaciones: `Devolución a proveedor. Motivo general: ${generalReturnReason || 'N/A'}`,
             entregaNombre: currentUserProfile?.displayName || currentUser?.displayName || 'Sistema',
             entregaCC: currentUserProfile?.documentoIdentidad || '',
-            estado: 'Pendiente',
         };
 
-        const remisionResult = await saveRemision(remisionData);
-
-        if (remisionResult.id) {
-            toast({ 
-                title: "Devolución y Remisión Creadas", 
-                description: `Se registró la devolución y se generó la remisión ${remisionResult.consecutivoPlaceholder}.`,
-                duration: 5000,
-            });
-            router.push(`/remisiones/historial`);
-        } else {
-             toast({ 
-                title: "Devolución registrada con error", 
-                description: "Se registró la salida de stock, pero no se pudo generar la remisión. Por favor, créala manualmente.",
-                variant: "destructive",
-                duration: 7000,
-            });
-        }
+        const queryParams = new URLSearchParams(remisionDataForRedirect);
+        router.push(`/remisiones?${queryParams.toString()}`);
         
         setIsModalOpen(false);
         setReturnItems([]);
@@ -243,7 +230,7 @@ function ReturnsComponent() {
                             <DialogTitle className="flex items-center gap-2">Registrar Devolución</DialogTitle>
                             <DialogDescription>Selecciona proveedor y productos a devolver.</DialogDescription>
                         </DialogHeader>
-                         <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
                             <div className="flex items-end gap-2">
                                 <div className="flex-1 space-y-2">
                                     <Label>Proveedor</Label>
@@ -253,7 +240,7 @@ function ReturnsComponent() {
                                     <Building className="mr-2 h-4 w-4" /> Crear
                                 </Button>
                             </div>
-                            <div className="space-y-2">
+                             <div className="space-y-2">
                                 <Label htmlFor="general-return-reason">Motivo General de la Devolución</Label>
                                 <Textarea id="general-return-reason" placeholder="Ej: Productos incorrectos, llegaron dañados..." value={generalReturnReason} onChange={e => setGeneralReturnReason(e.target.value)} />
                             </div>

@@ -1,19 +1,51 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { RemisionForm } from '@/components/remision-form';
 import type { RemisionData } from '@/lib/schema';
 import { saveRemision } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import RemisionesLoading from './loading';
 
-export default function CreateRemisionPage() {
+function CreateRemisionPageContent() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+  const [initialData, setInitialData] = useState<Partial<RemisionData> | null>(null);
+  const [isDataLoading, setIsDataLoading] = useState(true);
+
+  useEffect(() => {
+    const origen = searchParams.get('origen');
+    const destino = searchParams.get('destino');
+    const elementosString = searchParams.get('elementos');
+    const observaciones = searchParams.get('observaciones');
+    const entregaNombre = searchParams.get('entregaNombre');
+    const entregaCC = searchParams.get('entregaCC');
+    
+    if (destino && elementosString) {
+        try {
+            const elementos = JSON.parse(elementosString);
+            const prefilledData: Partial<RemisionData> = {
+                origen: origen || 'Bodega Principal',
+                destino: destino,
+                elementos: elementos,
+                observaciones: observaciones || '',
+                entregaNombre: entregaNombre || '',
+                entregaCC: entregaCC || '',
+                tiposItems: { equipos: true, otros: true }
+            };
+            setInitialData(prefilledData);
+        } catch (e) {
+            console.error("Failed to parse remision data from URL", e);
+        }
+    }
+    setIsDataLoading(false);
+  }, [searchParams]);
 
   const handleSubmit = async (data: RemisionData) => {
     setIsLoading(true);
@@ -41,13 +73,25 @@ export default function CreateRemisionPage() {
     }
   };
 
+  if (isDataLoading) {
+    return <RemisionesLoading />;
+  }
+
   return (
     <div className="space-y-6">
        <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Crear Remisión</h1>
-        <p className="text-muted-foreground">Completa la información para registrar un nuevo envío.</p>
+        <p className="text-muted-foreground">{initialData ? 'Revisa y confirma la información de la remisión generada por la devolución.' : 'Completa la información para registrar un nuevo envío.'}</p>
       </header>
-      <RemisionForm onSubmit={handleSubmit} isLoading={isLoading} />
+      <RemisionForm onSubmit={handleSubmit} isLoading={isLoading} initialData={initialData || undefined} />
     </div>
   );
+}
+
+export default function CreateRemisionPage() {
+    return (
+        <Suspense fallback={<RemisionesLoading />}>
+            <CreateRemisionPageContent />
+        </Suspense>
+    )
 }
