@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -10,15 +11,21 @@ import { PlusCircle, Search, Recycle, Loader2, X, Info } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 import type { InventarioProductoData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import { saveInventarioProducto } from "@/lib/actions";
+import { DollarSign, ShoppingCart, Building } from 'lucide-react';
+import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
+import { Combobox } from "@/components/ui/combobox";
+import { Separator } from "@/components/ui/separator";
 
 interface SalvagedItem {
     productId: string;
