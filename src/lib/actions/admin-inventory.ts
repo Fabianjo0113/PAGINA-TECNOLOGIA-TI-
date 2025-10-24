@@ -25,8 +25,9 @@ export async function saveInventarioProducto(data: InventarioProductoData): Prom
     };
     const docRef = await addDoc(collection(db, 'inventarioProductos'), payload);
     revalidatePath('/inventario-admin/stock');
-    revalidatePath('/admin/elab/products'); // Revalidate e-lab as well
     revalidatePath('/inventario-admin/salidas');
+    revalidatePath('/inventario-admin/entradas');
+    revalidatePath('/inventario-admin/productos');
     return { id: docRef.id };
   } catch (error: any) {
     console.error("Error saving admin inventory product:", error);
@@ -47,7 +48,15 @@ export async function getInventarioProductos(): Promise<(InventarioProductoData 
       const data = doc.data();
       return {
         id: doc.id,
-        ...data,
+        nombre: data.nombre,
+        description: data.description,
+        categoria: data.categoria,
+        codigo: data.codigo,
+        stock: data.stock,
+        servitag: data.servitag,
+        numeroActivo: data.numeroActivo,
+        condition: data.condition,
+        imageUrls: data.imageUrls,
         createdAt: (data.createdAt as Timestamp)?.toDate(),
       } as InventarioProductoData & { id: string };
     });

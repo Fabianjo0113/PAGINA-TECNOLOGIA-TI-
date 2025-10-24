@@ -1,18 +1,17 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import { getProducts } from '@/lib/actions'; // Using the unified product actions
-import type { ProductData, StockMovementData } from '@/lib/schema';
+import { getInventarioProductos, saveInventarioProducto } from '@/lib/actions'; // Changed to use admin-inventory actions
+import type { InventarioProductoData, StockMovementData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 
-export interface ProductWithQuantity extends ProductData {
+export interface ProductWithQuantity extends InventarioProductoData {
     id: string;
     quantity: number;
 }
 
 interface InventoryContextType {
-  products: (ProductData & { id: string })[];
+  products: (InventarioProductoData & { id: string })[];
   productsWithQuantity: ProductWithQuantity[];
   movements: StockMovementData[];
   loading: boolean;
@@ -23,7 +22,7 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
+  const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
   const [movements, setMovements] = useState<StockMovementData[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -31,8 +30,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      // This now fetches from the central 'products' collection (e-lab)
-      const fetchedProducts = await getProducts();
+      const fetchedProducts = await getInventarioProductos();
       setProducts(fetchedProducts);
     } catch (error) {
       console.error("Failed to fetch inventory products:", error);
@@ -88,8 +86,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
     return products.map(p => ({
         ...p,
-        name: p.name,
-        codigo: p.codigo,
+        nombre: p.nombre, // Ensure 'nombre' is passed
+        codigo: p.codigo, // Ensure 'codigo' is passed
         quantity: stockMap.get(p.id) ?? p.stock ?? 0
     }));
   }, [products, movements]);

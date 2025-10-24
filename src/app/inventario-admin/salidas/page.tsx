@@ -279,5 +279,3 @@ function SalvageStockComponent() {
 export default function SalvageStockPage() {
     return <SalvageStockComponent />;
 }
-
-    
