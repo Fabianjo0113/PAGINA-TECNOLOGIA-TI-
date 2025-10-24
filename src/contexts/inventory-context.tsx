@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import { getProducts, updateProduct, saveProduct as saveElabProduct } from '@/lib/actions'; // Use actions from e-lab
+import { getProducts, updateProduct } from '@/lib/actions'; // Use actions from e-lab
 import type { ProductData, StockMovementData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,7 +12,6 @@ export interface ProductWithQuantity extends ProductData {
 
 interface InventoryContextType {
   products: (ProductData & { id: string })[];
-  productsWithQuantity: ProductWithQuantity[];
   movements: StockMovementData[];
   loading: boolean;
   addStockMovement: (movement: Omit<StockMovementData, 'id'>) => void;
@@ -73,7 +71,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     const product = products.find(p => p.id === movement.productId);
     if (product) {
         const newStock = (product.stock || 0) + (movement.type === 'in' ? movement.quantity : -movement.quantity);
-        const result = await updateProduct(product.id, { ...product, stock: newStock });
+        const result = await updateProduct(product.id, { ...product, stock: newStock, price: movement.precioCompra || product.price });
         if (result.success) {
             // Refresh products from server to ensure consistency
             await fetchProducts();
@@ -89,17 +87,8 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const productsWithQuantity = useMemo((): ProductWithQuantity[] => {
-    return products.map(p => ({
-        ...p,
-        quantity: p.stock ?? 0, // Now directly using stock from the product data
-    }));
-  }, [products]);
-
-
   const value = {
     products,
-    productsWithQuantity,
     movements,
     loading,
     addStockMovement,

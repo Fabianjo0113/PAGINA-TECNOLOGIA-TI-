@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -308,7 +307,7 @@ export const ProductSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(3, { message: "El nombre debe tener al menos 3 caracteres." }),
   description: z.string().min(10, { message: "La descripción debe tener al menos 10 caracteres." }),
-  price: z.coerce.number().positive({ message: "El precio debe ser un número positivo." }),
+  price: z.coerce.number().nonnegative({ message: "El precio no puede ser negativo." }).default(0),
   stock: z.coerce.number().int().min(0, { message: "El stock no puede ser negativo." }),
   category: z.string().optional().default(''),
   condition: z.enum(['Nuevo', 'Reacondicionado']).default('Nuevo'),
@@ -623,6 +622,7 @@ export const InventarioProductoSchema = z.object({
     categoria: z.string().optional().default(''),
     codigo: z.string().optional().default(''),
     stock: z.coerce.number().int().nonnegative("El stock no puede ser negativo.").default(0),
+    precioCompra: z.coerce.number().nonnegative("El precio no puede ser negativo.").optional().default(0),
     servitag: z.string().optional().default(''),
     numeroActivo: z.string().optional().default(''),
     condition: z.enum(['Nuevo', 'Reacondicionado']).optional().default('Reacondicionado'),

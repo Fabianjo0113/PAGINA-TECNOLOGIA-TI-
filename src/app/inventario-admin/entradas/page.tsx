@@ -1,9 +1,8 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
@@ -16,8 +15,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { ProductForm as InventarioProductoForm } from "@/components/product-form";
-import type { ProductData as InventarioProductoData } from "@/lib/schema";
+import { ProductForm } from "@/components/product-form";
+import type { ProductData } from "@/lib/schema";
 import { saveProduct, getSuppliers, saveSupplier } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -35,14 +34,14 @@ interface PurchaseItem {
     precioCompra: number;
 }
 
-interface ProductWithQuantity extends InventarioProductoData {
+interface ProductWithQuantity extends ProductData {
   id: string;
   quantity: number;
 }
 
 
 function StockInComponent() {
-    const { productsWithQuantity, addStockMovement, movements, refreshProducts } = useInventory();
+    const { products, addStockMovement, movements, refreshProducts } = useInventory();
     const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
     
@@ -50,7 +49,7 @@ function StockInComponent() {
     const [purchaseInfo, setPurchaseInfo] = useState({ supplier: '', numeroFactura: '', date: new Date() as Date | undefined });
     const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
-    const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number, price?: number }) | null>(null);
+    const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number, precioCompra?: number }) | null>(null);
 
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
@@ -69,7 +68,7 @@ function StockInComponent() {
     }, []);
 
 
-    const handleSaveNewProduct = async (data: InventarioProductoData) => {
+    const handleSaveNewProduct = async (data: ProductData) => {
         setIsSavingNewProduct(true);
         const result = await saveProduct({ ...data, origen: 'Compra' });
         if (result.id) {
@@ -100,15 +99,15 @@ function StockInComponent() {
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in')
-            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
-        [movements, productsWithQuantity]
+        [movements, products]
     );
 
     const handleAddProductToPurchase = () => {
         if (!selectedProduct) return;
         const quantity = selectedProduct.quantityToAdd || 1;
-        const price = selectedProduct.price || 0;
+        const price = selectedProduct.precioCompra || 0;
 
         if (quantity <= 0 || price < 0) {
             toast({ title: 'Datos inválidos', description: 'La cantidad y el precio deben ser valores positivos.', variant: 'destructive'});
@@ -168,12 +167,12 @@ function StockInComponent() {
     };
     
     const filteredProductsForSearch = useMemo(() => {
-        if (!productSearchTerm) return productsWithQuantity;
-        return productsWithQuantity.filter(product =>
+        if (!productSearchTerm) return products;
+        return products.filter(product =>
             (product.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
         );
-    }, [productsWithQuantity, productSearchTerm]);
+    }, [products, productSearchTerm]);
 
     return (
         <div className="space-y-8">
@@ -245,9 +244,9 @@ function StockInComponent() {
                             <ScrollArea className="border rounded-md flex-grow border-gray-700">
                                 {filteredProductsForSearch.length > 0 ? (
                                     filteredProductsForSearch.map(p => (
-                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, price: 0 })}>
+                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, precioCompra: p.price })}>
                                             <div><p className="font-semibold">{p.name}</p><p className="text-xs text-gray-400">{p.codigo}</p></div>
-                                            <Badge variant="secondary" className="bg-gray-700 text-gray-300">{p.quantity} en stock</Badge>
+                                            <Badge variant="secondary" className="bg-gray-700 text-gray-300">{p.stock} en stock</Badge>
                                         </div>
                                     ))
                                 ) : (
@@ -268,7 +267,7 @@ function StockInComponent() {
                                         </div>
                                         <div className="space-y-1">
                                             <Label htmlFor="price" className="text-xs text-gray-300">Precio de Compra (Unitario)</Label>
-                                            <div className="relative"><DollarSign className="absolute left-1.5 top-1.5 h-4 w-4 text-muted-foreground" /><Input id="price" type="number" min="0" value={selectedProduct.price} onChange={e => setSelectedProduct(p => p ? {...p, price: parseFloat(e.target.value) || 0} : null)} className="h-9 pl-6 text-right bg-[#333] border-gray-600" /></div>
+                                            <div className="relative"><DollarSign className="absolute left-1.5 top-1.5 h-4 w-4 text-muted-foreground" /><Input id="price" type="number" min="0" value={selectedProduct.precioCompra} onChange={e => setSelectedProduct(p => p ? {...p, precioCompra: parseFloat(e.target.value) || 0} : null)} className="h-9 pl-6 text-right bg-[#333] border-gray-600" /></div>
                                         </div>
                                     </CardContent>
                                     <CardFooter className="p-4 pt-0">
@@ -326,7 +325,7 @@ function StockInComponent() {
                         <DialogTitle className="text-white">Registrar Nuevo Producto</DialogTitle>
                         <DialogDescription className="text-gray-400">Crea un nuevo producto que no existe en el inventario.</DialogDescription>
                     </DialogHeader>
-                    <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
+                    <ProductForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
                 </DialogContent>
             </Dialog>
 
