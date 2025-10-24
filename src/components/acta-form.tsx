@@ -267,14 +267,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
       <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
         <Card>
           <CardHeader>
-             {readOnly ? (
-                  <div className="relative -m-6 mb-0">
-                    <img src="https://i.ibb.co/DZ4D1TL/ECABEZADO.png" alt="Encabezado" className="w-full h-auto" />
-                    <p className="text-center font-bold text-xs bg-gray-100 border-y border-gray-300 py-1">
-                        FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS
-                    </p>
-                  </div>
-                ) : (
+             {readOnly ? null : (
                    <CardTitle>Información del Usuario</CardTitle>
                 )}
           </CardHeader>
@@ -452,7 +445,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         nameField={form.register('firmaRecibiNombre')}
                         ccField={null}
                         signatureFieldName="firmaRecibiFirma"
-                        setSignatureValue={(value) => form.setValue('firmaRecibiFirma', value)}
                         isReadOnly={readOnly}
                         initialSignature={initialData?.firmaRecibiFirma}
                     />
@@ -461,17 +453,11 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
                         nameField={form.register('firmaEntregaNombre')}
                         ccField={null}
                         signatureFieldName="firmaEntregaFirma"
-                        setSignatureValue={(value) => form.setValue('firmaEntregaFirma', value)}
                         isReadOnly={readOnly}
                         initialSignature={initialData?.firmaEntregaFirma}
                     />
                 </div>
             </CardContent>
-             {readOnly && (
-                <CardFooter className="mt-4">
-                     <img src="https://i.ibb.co/QvCJdFVB/Presentaci-n1we.png" alt="Pie de página" className="w-full h-auto object-contain" />
-                </CardFooter>
-            )}
         </Card>
 
         {!readOnly && (

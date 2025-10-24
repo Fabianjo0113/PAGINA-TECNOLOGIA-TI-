@@ -29,10 +29,10 @@ const renderCheckbox = (value: boolean | undefined) => (value ? '[X]' : '[ ]');
 
 const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], data: Record<string, { aplica?: boolean; noAplica?: boolean }> | undefined }) => (
     <div className="mt-2 prevent-split">
-        <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">{title}</h3>
+        <h3 className="bg-[#1F2937] text-white font-bold text-center text-[9px] p-1">{title}</h3>
         <table className="w-full border-collapse border border-black text-[9px]">
             <thead>
-                <tr className="bg-gray-200">
+                <tr className="bg-gray-100">
                     <th className="border border-black p-1 text-left">Descripción</th>
                     <th className="border border-black p-1 w-16 text-center">APLICA</th>
                     <th className="border border-black p-1 w-20 text-center">NO APLICA</th>
@@ -84,7 +84,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
              <div className="flex gap-2 mb-2 text-[9px]">
                 <table className="w-1/4 border-collapse border border-black">
                      <thead>
-                        <tr className="bg-gray-200">
+                        <tr className="bg-gray-100">
                             <th colSpan={3} className="border border-black p-0.5 text-center">FECHA</th>
                         </tr>
                         <tr>
@@ -99,7 +99,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                             <td className="border border-black p-1 text-center">{formatDatePart(acta.fechaMantenimiento, 'month')}</td>
                             <td className="border border-black p-1 text-center">{formatDatePart(acta.fechaMantenimiento, 'day')}</td>
                         </tr>
-                        <tr className="bg-gray-200">
+                        <tr className="bg-gray-100">
                             <th colSpan={3} className="border border-black p-0.5 text-left font-bold">Semestre</th>
                         </tr>
                         <tr>
@@ -110,43 +110,42 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <table className="w-3/4 border-collapse border border-black">
                     <tbody>
                         <tr>
-                            <td className="border border-black p-1 bg-gray-200 font-bold w-[25%]">Nombre de Usuario:</td>
+                            <td className="border border-black p-1 bg-gray-100 font-bold w-[25%]">Nombre de Usuario:</td>
                             <td className="border border-black p-1">{acta.nombreUsuario}</td>
-                            <td className="border border-black p-1 bg-gray-200 font-bold w-[12%]">Cédula:</td>
+                            <td className="border border-black p-1 bg-gray-100 font-bold w-[12%]">Cédula:</td>
                             <td className="border border-black p-1 w-[20%]">{acta.cedula}</td>
                         </tr>
                          <tr>
-                            <td className="border border-black p-1 bg-gray-200 font-bold">Cargo:</td>
+                            <td className="border border-black p-1 bg-gray-100 font-bold">Cargo:</td>
                             <td className="border border-black p-1">{acta.cargo}</td>
-                             <td className="border border-black p-1 bg-gray-200 font-bold">Nivel:</td>
+                             <td className="border border-black p-1 bg-gray-100 font-bold">Nivel:</td>
                             <td className="border border-black p-1">{acta.nivel}</td>
                         </tr>
                          <tr>
-                            <td className="border border-black p-1 bg-gray-200 font-bold">Sede:</td>
+                            <td className="border border-black p-1 bg-gray-100 font-bold">Sede:</td>
                             <td className="border border-black p-1">{acta.sede}</td>
-                            <td className="border border-black p-1 bg-gray-200 font-bold">Piso:</td>
+                            <td className="border border-black p-1 bg-gray-100 font-bold">Piso:</td>
                             <td className="border border-black p-1">{acta.piso}</td>
                         </tr>
                         <tr>
-                            <td colSpan={2} className="border border-black p-1"></td>
-                            <td className="border border-black p-1 bg-gray-200 font-bold">Tel:</td>
-                            <td className="border border-black p-1">{acta.tel}</td>
+                            <td className="border border-black p-1 bg-gray-100 font-bold">Teléfono:</td>
+                            <td colSpan={3} className="border border-black p-1">{acta.tel}</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
              <div className="mb-2 prevent-split">
-                <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
+                <h3 className="bg-[#1F2937] text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
                 <table className="w-full border-collapse border border-black text-[9px]">
                     <tbody>
-                        {['PORTATIL', 'MONITOR', 'IMPRESORA', 'ESCRITORIO', 'ESCANER'].map(tipo => {
+                        {['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER'].map(tipo => {
                             const equipo = findEquipo(tipo);
                                 return (
                                     <tr key={tipo}>
-                                        <td className="border-r border-b border-black p-1 bg-gray-200 font-bold w-[12%]">{tipo}:</td>
-                                        <td className="border-r border-b border-black p-1 w-[38%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
-                                        <td className="border-r border-b border-black p-1 w-[35%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
-                                        <td className="border-b border-black p-1 w-[15%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
+                                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[15%]">{tipo}:</td>
+                                        <td className="border-r border-b border-black p-1 w-[35%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
+                                        <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
+                                        <td className="border-b border-black p-1 w-[20%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
                                     </tr>
                                 );
                         })}
@@ -155,7 +154,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                  <table className="w-full border-collapse border-x border-b border-black text-[9px]">
                    <tbody>
                       <tr>
-                        <td className="border-r border-b border-black p-1 bg-gray-200 font-bold w-[12%]">Componentes</td>
+                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[15%]">Componentes</td>
                         <td className="p-1 border-b border-black">
                             {Object.entries(componentes).map(([key, value]) => (
                                 <span key={key} className="mr-3">{key} {renderCheckbox(value)}</span>
@@ -163,7 +162,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                         </td>
                       </tr>
                       <tr className="h-10">
-                          <td className="border-r border-black p-1 bg-gray-200 font-bold align-top">NOVEDAD ENCONTRADA:</td>
+                          <td className="border-r border-black p-1 bg-gray-100 font-bold align-top">NOVEDAD ENCONTRADA:</td>
                           <td className="p-1 align-top">{acta.novedadEncontrada}</td>
                       </tr>
                     </tbody>
@@ -183,7 +182,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
             <div className="flex-grow">
                  <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
                  <div className="mt-2 prevent-split">
-                     <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">OBSERVACIONES</h3>
+                     <h3 className="bg-[#1F2937] text-white font-bold text-center text-[9px] p-1">OBSERVACIONES</h3>
                     <div className="border border-black p-1 min-h-[120px] text-[9px]">
                         {acta.observaciones}
                     </div>
