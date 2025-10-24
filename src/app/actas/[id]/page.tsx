@@ -1,3 +1,4 @@
+
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { ActaData } from '@/lib/schema';
@@ -27,13 +28,13 @@ export default async function ActaPage({ params }: ActaPageProps) {
         <div className="flex justify-between items-center print-hide mb-4">
             <h1 className="text-2xl font-bold">Detalle de Acta: {acta.consecutivo}</h1>
             <div className="flex gap-2">
-                 <Button asChild variant="outline">
+                 <Button asChild>
                     <Link href={`/actas/${acta.id}/preview`}>
                         <Eye className="mr-2 h-4 w-4" />
                         Abrir Vista de Impresión
                     </Link>
                 </Button>
-                <Button asChild>
+                <Button asChild variant="outline">
                     <Link href={`/actas/${acta.id}/edit`}>
                         <Edit className="mr-2 h-4 w-4" />
                         Crear Nueva Acta Basada en Ésta
