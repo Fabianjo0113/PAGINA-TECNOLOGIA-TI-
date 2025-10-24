@@ -16,9 +16,9 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { InventarioProductoForm } from "@/components/inventario-producto-form";
-import type { InventarioProductoData } from "@/lib/schema";
-import { saveInventarioProducto, getSuppliers, saveSupplier } from "@/lib/actions";
+import { ProductForm as InventarioProductoForm } from "@/components/product-form";
+import type { ProductData as InventarioProductoData } from "@/lib/schema";
+import { saveProduct, getSuppliers, saveSupplier } from "@/lib/actions";
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -71,9 +71,9 @@ function StockInComponent() {
 
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
         setIsSavingNewProduct(true);
-        const result = await saveInventarioProducto(data);
+        const result = await saveProduct(data);
         if (result.id) {
-            toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
+            toast({ title: "Producto Registrado", description: `${data.name} ha sido añadido.` });
             setIsNewProductModalOpen(false);
             refreshProducts(); // Refresh the product list
         } else {
@@ -100,7 +100,7 @@ function StockInComponent() {
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in')
-            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, productsWithQuantity]
     );
@@ -126,7 +126,7 @@ function StockInComponent() {
             } else {
                 return [...prev, {
                     productId: selectedProduct.id,
-                    productName: selectedProduct.nombre,
+                    productName: selectedProduct.name,
                     productCode: selectedProduct.codigo,
                     quantity: quantity,
                     precioCompra: price,
@@ -170,7 +170,7 @@ function StockInComponent() {
     const filteredProductsForSearch = useMemo(() => {
         if (!productSearchTerm) return productsWithQuantity;
         return productsWithQuantity.filter(product =>
-            (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+            (product.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
         );
     }, [productsWithQuantity, productSearchTerm]);
@@ -246,7 +246,7 @@ function StockInComponent() {
                                 {filteredProductsForSearch.length > 0 ? (
                                     filteredProductsForSearch.map(p => (
                                         <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, price: 0 })}>
-                                            <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-gray-400">{p.codigo}</p></div>
+                                            <div><p className="font-semibold">{p.name}</p><p className="text-xs text-gray-400">{p.codigo}</p></div>
                                             <Badge variant="secondary" className="bg-gray-700 text-gray-300">{p.quantity} en stock</Badge>
                                         </div>
                                     ))
@@ -259,7 +259,7 @@ function StockInComponent() {
                             {selectedProduct && (
                                 <Card className="bg-[#2a2a2a] border-gray-700">
                                     <CardHeader className="p-4">
-                                        <CardTitle className="text-base text-white">Añadir: {selectedProduct.nombre}</CardTitle>
+                                        <CardTitle className="text-base text-white">Añadir: {selectedProduct.name}</CardTitle>
                                     </CardHeader>
                                     <CardContent className="p-4 pt-0 grid grid-cols-2 gap-4">
                                         <div className="space-y-1">

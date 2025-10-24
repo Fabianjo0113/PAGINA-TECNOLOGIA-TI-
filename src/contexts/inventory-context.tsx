@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
@@ -74,6 +75,9 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
         stockMap.set(p.id, p.stock || 0);
     });
     
+    // Note: The logic for applying movements is now disabled to reflect the centralized stock from Firestore directly.
+    // If local optimistic updates are needed without affecting the DB state, this part can be re-enabled.
+    /*
     movements.forEach(m => {
         const currentStock = stockMap.get(m.productId) || 0;
         if (m.type === 'in') {
@@ -82,12 +86,13 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
             stockMap.set(m.productId, currentStock - m.quantity);
         }
     });
+    */
 
     return products.map(p => ({
         ...p,
         quantity: stockMap.get(p.id) ?? p.stock ?? 0
     }));
-  }, [products, movements]);
+  }, [products]);
 
 
   const value = {
