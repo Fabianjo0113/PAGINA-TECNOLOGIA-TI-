@@ -65,6 +65,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
       let imgWidth = pdfWidth;
       let imgHeight = imgWidth / ratio;
       
+      // If image is too tall, fit to height instead
       if (imgHeight > pdfHeight) {
           imgHeight = pdfHeight;
           imgWidth = imgHeight * ratio;
