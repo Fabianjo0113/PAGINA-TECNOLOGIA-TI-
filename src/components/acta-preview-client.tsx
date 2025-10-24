@@ -100,26 +100,34 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         // User Info Section (Two tables side-by-side)
         const tableContainerWidth = pageWidth - margin * 2;
         const leftTableWidth = tableContainerWidth * 0.25;
-        const rightTableWidth = tableContainerWidth * 0.73; // Adjusted for a small gap
+        const rightTableWidth = tableContainerWidth * 0.73;
+
+        const fechaBody = [
+            [{ content: 'AÑO', styles: { fillColor: '#A3E635' } }, { content: 'MES', styles: { fillColor: '#A3E635' } }, { content: 'DIA', styles: { fillColor: '#A3E635' } }],
+            [
+                { content: acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '', styles: { fillColor: '#FEF08A'} },
+                { content: acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '', styles: { fillColor: '#FEF08A'} },
+                { content: acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : '', styles: { fillColor: '#FEF08A'} }
+            ]
+        ];
 
         pdf.autoTable({
             body: [
-                [{ content: 'AÑO', styles: { fillColor: '#F3F4F6' } }, 'MES', 'DIA'],
-                [
-                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
-                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
-                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''
-                ]
+                 [{ content: 'FECHA', rowSpan: 2, styles: { fillColor: '#4ADE80', textColor: 0, fontStyle: 'bold', valign: 'middle', halign: 'center' } }, ...fechaBody[0]],
+                 fechaBody[1]
             ],
             startY: yPos,
             theme: 'grid',
-            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0, halign: 'center', fontStyle: 'bold' },
             tableWidth: leftTableWidth,
             margin: { left: margin },
-            head: [[{ content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', fontStyle: 'bold' } }, 'AÑO', 'MES', 'DIA']],
-            headStyles: { 0: { 1: { cellWidth: 'auto', fillColor: '#F3F4F6' }, 2: {cellWidth: 'auto', fillColor: '#F3F4F6'}, 3: {cellWidth: 'auto', fillColor: '#F3F4F6'}  } } as any,
+            columnStyles: {
+                0: { cellWidth: 15 },
+                1: { cellWidth: 12 },
+                2: { cellWidth: 12 },
+                3: { cellWidth: 12 },
+            },
         });
-        
         const fechaTableY = (pdf as any).lastAutoTable.finalY;
 
         pdf.autoTable({
@@ -148,18 +156,18 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             columnStyles: { 0: { cellWidth: 35 }, 2: { cellWidth: 15 } },
         });
         
-        yPos = (pdf as any).lastAutoTable.finalY > fechaTableY ? (pdf as any).lastAutoTable.finalY : fechaTableY;
+        yPos = (pdf as any).lastAutoTable.finalY > fechaTableY + 8 ? (pdf as any).lastAutoTable.finalY : fechaTableY + 8;
         yPos += 2;
         
         // --- Equipment Table ---
-        const equiposData = (acta.equipos || [])
-            .filter(e => e.modelo || e.serial || e.placa)
-            .map(equipo => [
-                { content: equipo.tipo.replace('_', ' '), styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
-                `Modelo: ${equipo.modelo || ''}`,
-                `Serial: ${equipo.serial || ''}`,
-                `Placa: ${equipo.placa || ''}`
-            ]);
+        const equiposRegistrados = (acta.equipos || []).filter(e => e.modelo || e.serial || e.placa);
+        
+        const equiposData = equiposRegistrados.map(equipo => [
+            { content: equipo.tipo.replace('_', ' '), styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+            `Modelo: ${equipo.modelo || ''}`,
+            `Serial: ${equipo.serial || ''}`,
+            `Placa: ${equipo.placa || ''}`
+        ]);
 
         const componentesText = Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('   ');
         const componentesData = [[
