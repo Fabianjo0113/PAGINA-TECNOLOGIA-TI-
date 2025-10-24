@@ -64,13 +64,13 @@ export default function GestionRemisionesPage() {
       }
     });
 
-    useEffect(() => {
-        if (!isConfirmDialogOpen) {
+    const handleDialogChange = (open: boolean) => {
+        if (!open) {
             setSelectedRemision(null);
             form.reset();
         }
-    }, [isConfirmDialogOpen, form]);
-    
+        setIsConfirmDialogOpen(open);
+    };
 
     const fetchRemisiones = async () => {
         setLoading(true);
@@ -110,7 +110,7 @@ export default function GestionRemisionesPage() {
           title: "Recepción Confirmada",
           description: `La remisión ha sido marcada como 'Recibido'.`,
         });
-        setIsConfirmDialogOpen(false);
+        handleDialogChange(false);
         fetchRemisiones();
       } else {
         toast({
@@ -182,7 +182,7 @@ export default function GestionRemisionesPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
+            <Dialog open={isConfirmDialogOpen} onOpenChange={handleDialogChange}>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Confirmar Recepción</DialogTitle>
@@ -213,15 +213,24 @@ export default function GestionRemisionesPage() {
                           <FormMessage />
                         </FormItem>
                       )} />
-                      <SignatureField
-                          label="Firma de quien recibe"
-                          nameField={null}
-                          signatureFieldName="recibeFirma"
-                          isReadOnly={false}
-                          isRequired
+                      <FormField
+                          control={form.control}
+                          name="recibeFirma"
+                          render={({ field }) => (
+                            <FormItem>
+                               <SignatureField
+                                    label="Firma de quien recibe"
+                                    nameField={null}
+                                    signatureFieldName="recibeFirma"
+                                    isReadOnly={false}
+                                    isRequired
+                                />
+                                <FormMessage />
+                            </FormItem>
+                          )}
                       />
                     <DialogFooter>
-                      <Button type="button" variant="outline" onClick={() => setIsConfirmDialogOpen(false)}>Cancelar</Button>
+                      <Button type="button" variant="outline" onClick={() => handleDialogChange(false)}>Cancelar</Button>
                       <Button type="submit" disabled={isLoadingAction}>
                         {isLoadingAction ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                         Confirmar Recepción
