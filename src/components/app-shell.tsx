@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useCart } from '@/context/cart-context';
 import { Badge } from '@/components/ui/badge';
-import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/app/actions';
+import { getPendingOrdersCount, getUpcomingMaintenanceCount, getPendingRemisionesCount, getUserProfile } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from './ui/input';
 import { navConfig } from '@/lib/nav-config';
@@ -217,20 +217,24 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   const toggleMenu = (label: string) => {
     setOpenMenus(prev => {
-      const isParent = navConfig.some(item => item.label === label);
+      const isParent = navConfig.some(item => item.label === label && item.subItems);
       
-      // If it's a top-level menu item
+      // If it's a top-level menu that can be opened/closed
       if (isParent) {
-        // If it's already open, close it. Otherwise, open it and close others.
+        // If it's already open, close it. Otherwise, open it and close other top-level menus.
         return prev.includes(label) ? [] : [label];
       }
       
-      // If it's a sub-menu item, toggle it within the currently open parent.
+      // If it's a sub-menu item, toggle it, keeping its parent open
+      const parentMenu = navConfig.find(item => item.subItems?.some(sub => sub.label === label));
+
       if (prev.includes(label)) {
-        return prev.filter(item => item !== label);
+        return prev.filter(item => item !== label); // Close the sub-menu
       } else {
-        // This allows nested sub-menus to open while keeping the parent open
-        return [...prev, label];
+        // Open the new sub-menu. If a parent menu is open, keep it open.
+        const newOpenMenus = parentMenu ? [parentMenu.label] : [];
+        newOpenMenus.push(label);
+        return newOpenMenus;
       }
     });
   };
@@ -399,3 +403,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    

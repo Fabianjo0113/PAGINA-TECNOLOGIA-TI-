@@ -120,10 +120,14 @@ export async function getRemision(id: string): Promise<(RemisionData & { id: str
  * @returns {Promise<{ success: boolean; error?: string }>} An object indicating success or failure.
  */
 export async function updateRemision(id: string, data: Partial<RemisionData>): Promise<{ success: boolean; error?: string }> {
+  if (!id) {
+    return { success: false, error: 'Remission ID is required.' };
+  }
   const docRef = doc(db, 'remisiones', id);
   try {
       await updateDoc(docRef, data);
       revalidatePath(`/remisiones/historial`);
+      revalidatePath(`/remisiones/gestion`);
       revalidatePath(`/remisiones/${id}`);
       return { success: true };
   } catch (error: any) {
