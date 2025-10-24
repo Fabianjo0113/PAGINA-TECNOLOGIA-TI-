@@ -137,7 +137,8 @@ export async function deleteRemision(id: string): Promise<{ success: boolean, er
         return { success: false, error: "ID de remisión no proporcionado." };
     }
     try {
-        await deleteDoc(doc(db, "remisiones", id));
+        const docRef = doc(db, "remisiones", id);
+        await deleteDoc(docRef);
         revalidatePath('/remisiones/historial');
         revalidatePath('/remisiones/gestion');
         return { success: true };
