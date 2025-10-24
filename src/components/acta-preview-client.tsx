@@ -74,7 +74,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
     toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
 
     try {
-        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'letter' });
         const pageHeight = pdf.internal.pageSize.getHeight();
         const pageWidth = pdf.internal.pageSize.getWidth();
         const margin = 10;
@@ -92,48 +92,42 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             }
         };
         
-        // --- PAGE 1 ---
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
         pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, yPos, { align: 'center' });
         yPos += 5;
 
-        // --- Main Info Table (Two tables side-by-side) ---
         const tableContainerWidth = pageWidth - margin * 2;
         const leftTableWidth = tableContainerWidth * 0.25;
         const rightTableWidth = tableContainerWidth * 0.73;
 
-        const fechaTableBody = [
-            [{ content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#FFFFFF', textColor: 0, lineWidth: 0.1 } }, 
-             { content: 'MES', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#FFFFFF', textColor: 0, lineWidth: 0.1 } }, 
-             { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#FFFFFF', textColor: 0, lineWidth: 0.1 } }],
-            [
-                acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
-                acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
-                acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''
-            ]
-        ];
-
         pdf.autoTable({
-            head: [[
-                { content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', fontStyle: 'bold', halign: 'center' } },
-                { content: '', colSpan: 3 }
-            ]],
-            body: fechaTableBody,
+            body: [
+                [
+                    { content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal' } },
+                    { content: 'MES', styles: { halign: 'center', fontStyle: 'normal' } },
+                    { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal' } },
+                ],
+                [
+                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
+                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
+                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''
+                ]
+            ],
             startY: yPos,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
             tableWidth: leftTableWidth,
             margin: { left: margin },
-            headStyles: {
-                0: { 1: { cellWidth: 'auto', colSpan: 3 } }, 
-            }
+            head: [[{ content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', fontStyle: 'bold' } }, 'AÑO', 'MES', 'DIA']],
+            headStyles: { 0: { 1: { cellWidth: 'auto' } } } as any, // Simplified head definition
         });
-        let lastYFecha = pdf.lastAutoTable.finalY;
         
+        const fechaTableY = (pdf as any).lastAutoTable.finalY;
+
         pdf.autoTable({
-            body: [[{ content: 'Semestre', styles: {fontStyle: 'bold'} }, { content: acta.semestre || '', styles: { halign: 'center' } }]],
-            startY: lastYFecha,
+            body: [[{ content: 'Semestre', styles: { fontStyle: 'bold' } }, { content: acta.semestre || '', styles: { halign: 'center' } }]],
+            startY: fechaTableY,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
             tableWidth: leftTableWidth,
@@ -154,15 +148,12 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
             margin: { left: margin + leftTableWidth + 2 },
             tableWidth: rightTableWidth,
-            columnStyles: {
-                0: { cellWidth: 35 }, 
-                2: { cellWidth: 15 },
-            },
+            columnStyles: { 0: { cellWidth: 35 }, 2: { cellWidth: 15 } },
         });
         
-        yPos = pdf.lastAutoTable.finalY > pdf.lastAutoTable.finalY ? pdf.lastAutoTable.finalY : pdf.lastAutoTable.finalY;
+        yPos = (pdf as any).lastAutoTable.finalY > fechaTableY ? (pdf as any).lastAutoTable.finalY : fechaTableY;
         yPos += 2;
-
+        
         // --- Equipment Table ---
         const equipos = ['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER', 'TELEFONO', 'SWITCH', 'ATRIL_DIGITURNO', 'PANTALLA_DIGITURNO'];
         const equiposData = equipos.map(tipo => {
@@ -188,17 +179,17 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         pdf.autoTable({
             startY: yPos,
-            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
+            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
             body: [...equiposData, ...componentesData, ...novedadData],
             theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin },
             columnStyles: {
-                0: { cellWidth: 35 },
-                1: { cellWidth: 50 },
-                2: { cellWidth: 60 },
+                0: { cellWidth: 47 },
+                1: { cellWidth: 'auto' },
+                2: { cellWidth: 'auto' },
                 3: { cellWidth: 'auto' },
             }
         });
-        yPos = pdf.lastAutoTable.finalY;
+        yPos = (pdf as any).lastAutoTable.finalY;
 
         const generateTaskTable = (title: string, tasks: string[], data: any) => {
             const body = tasks.map(task => [
@@ -226,7 +217,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 columnStyles: { 1: { cellWidth: 15, halign: 'center' }, 2: { cellWidth: 20, halign: 'center' } },
                 margin: { left: margin, right: margin }
             });
-            yPos = pdf.lastAutoTable.finalY;
+            yPos = (pdf as any).lastAutoTable.finalY;
         };
         
         generateTaskTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
@@ -247,7 +238,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 40 } }]],
             theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
         });
-        yPos = pdf.lastAutoTable.finalY + 10;
+        yPos = (pdf as any).lastAutoTable.finalY + 10;
         
         const [firmaRecibiBase64, firmaEntregaBase64] = await Promise.all([
           fetchImageAsBase64(acta.firmaRecibiFirma || ''),

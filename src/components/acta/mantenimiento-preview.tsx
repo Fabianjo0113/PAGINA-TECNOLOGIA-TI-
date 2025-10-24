@@ -57,7 +57,7 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
 
 const Footer = () => (
     <div className="w-full mt-auto pt-2">
-        <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" />
+        <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" data-ai-hint="company footer" />
     </div>
 );
 
@@ -78,10 +78,10 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <table className="w-[25%] border-collapse border border-black">
                     <tbody>
                         <tr>
-                            <td rowSpan={2} className="border border-black p-1 align-middle font-bold">FECHA</td>
-                            <td className="border border-black p-0.5 text-center font-normal">AÑO</td>
-                            <td className="border border-black p-0.5 text-center font-normal">MES</td>
-                            <td className="border border-black p-0.5 text-center font-normal">DIA</td>
+                            <td rowSpan={2} className="border border-black p-1 align-middle font-bold text-center">FECHA</td>
+                            <td className="border border-black p-0.5 text-center font-normal bg-gray-100">AÑO</td>
+                            <td className="border border-black p-0.5 text-center font-normal bg-gray-100">MES</td>
+                            <td className="border border-black p-0.5 text-center font-normal bg-gray-100">DIA</td>
                         </tr>
                          <tr>
                             <td className="border border-black p-1 text-center h-6">{formatDatePart(acta.fechaMantenimiento, 'year')}</td>
@@ -122,36 +122,36 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 </table>
             </div>
              <div className="mb-2 prevent-split">
-                <h3 className="bg-[#1F2937] text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
-                <table className="w-full border-collapse border border-black text-[9px]">
+                <table className="w-full border-collapse border-t border-x border-black text-[9px]">
+                    <thead>
+                        <tr>
+                            <th colSpan={4} className="bg-[#1F2937] text-white font-bold text-center p-1 border-b border-black">Datos del Equipo y dispositivos</th>
+                        </tr>
+                    </thead>
                     <tbody>
                         {['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER', 'TELEFONO', 'SWITCH', 'ATRIL_DIGITURNO', 'PANTALLA_DIGITURNO'].map(tipo => {
                             const equipo = findEquipo(tipo);
                                 return (
                                     <tr key={tipo}>
-                                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{tipo.replace('_', ' ')}:</td>
+                                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{tipo.replace('_', ' ')}</td>
                                         <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
                                         <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
                                         <td className="border-b border-black p-1 w-[20%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
                                     </tr>
                                 );
                         })}
-                    </tbody>
-                </table>
-                 <table className="w-full border-collapse border-x border-b border-black text-[9px]">
-                   <tbody>
-                      <tr>
-                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[15%]">Componentes</td>
-                        <td className="p-1 border-b border-black">
-                            {Object.entries(componentes).map(([key, value]) => (
-                                <span key={key} className="mr-3">{key} {renderCheckbox(value)}</span>
-                            ))}
-                        </td>
-                      </tr>
-                      <tr className="h-10">
-                          <td className="border-r border-black p-1 bg-gray-100 font-bold align-top">NOVEDAD ENCONTRADA:</td>
-                          <td className="p-1 align-top">{acta.novedadEncontrada}</td>
-                      </tr>
+                        <tr>
+                            <td className="border-r border-b border-black p-1 bg-gray-100 font-bold">Componentes</td>
+                            <td colSpan={3} className="p-1 border-b border-black">
+                                {Object.entries(componentes).map(([key, value]) => (
+                                    <span key={key} className="mr-3">{key} {renderCheckbox(value)}</span>
+                                ))}
+                            </td>
+                        </tr>
+                        <tr className="h-10">
+                            <td className="border-r border-black p-1 bg-gray-100 font-bold align-top">NOVEDAD ENCONTRADA:</td>
+                            <td colSpan={3} className="p-1 align-top">{acta.novedadEncontrada}</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
