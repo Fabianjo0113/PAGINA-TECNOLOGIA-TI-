@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState, useRef } from 'react';
@@ -29,7 +30,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from '@/components/ui/textarea';
 import { SignatureField } from '@/components/signature-field';
 
-
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
   Recibido: 'bg-green-100 text-green-800 border-green-300',
@@ -43,11 +43,11 @@ const receptionSchema = z.object({
 });
 type ReceptionFormData = z.infer<typeof receptionSchema>;
 
-
 export default function GestionRemisionesPage() {
     const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedRemision, setSelectedRemision] = useState<(RemisionData & { id: string }) | null>(null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { toast } = useToast();
 
@@ -76,9 +76,10 @@ export default function GestionRemisionesPage() {
     const openDialog = (remision: RemisionData & { id: string }) => {
         setSelectedRemision(remision);
         form.reset();
+        setIsDialogOpen(true);
     };
 
-    const handleConfirm = async (data: ReceptionFormData) => {
+    const handleConfirmUpdate = async (data: ReceptionFormData) => {
         if (!selectedRemision) return;
 
         setIsSubmitting(true);
@@ -96,7 +97,7 @@ export default function GestionRemisionesPage() {
                 title: "Recepción Confirmada",
                 description: `La remisión ha sido marcada como 'Recibido'.`,
             });
-            setSelectedRemision(null);
+            setIsDialogOpen(false); // Close dialog on success
             fetchRemisiones(); // Refresh list
         } else {
             toast({
@@ -106,7 +107,6 @@ export default function GestionRemisionesPage() {
             });
         }
     };
-
 
     if (loading) {
         return (
@@ -168,7 +168,7 @@ export default function GestionRemisionesPage() {
                 </CardContent>
             </Card>
 
-            <AlertDialog open={!!selectedRemision} onOpenChange={(open) => !open && setSelectedRemision(null)}>
+            <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
@@ -177,7 +177,7 @@ export default function GestionRemisionesPage() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <Form {...form}>
-                        <form id="reception-form" onSubmit={form.handleSubmit(handleConfirm)} className="space-y-4">
+                        <form id="reception-form" onSubmit={form.handleSubmit(handleConfirmUpdate)} className="space-y-4">
                            <FormField control={form.control} name="recibeNombre" render={({ field }) => (
                                 <FormItem><FormLabel>Nombre de quien recibe</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                             )} />
