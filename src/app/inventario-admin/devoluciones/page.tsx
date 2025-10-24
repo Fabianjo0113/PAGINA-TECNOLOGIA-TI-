@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { PlusCircle, Search, ArrowLeftCircle, Loader2, X, Info } from "lucide-react";
+import { PlusCircle, Search, ArrowLeftCircle, Loader2, X, Info, Building } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -18,8 +18,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData } from "@/lib/schema";
-import { getSuppliers } from "@/lib/actions";
+import { getSuppliers, saveSupplier } from "@/lib/actions";
 import { Combobox } from "@/components/ui/combobox";
+import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
+
 
 interface ReturnItem {
     productId: string;
@@ -44,12 +46,16 @@ function ReturnsComponent() {
     const [selectedSupplier, setSelectedSupplier] = useState('');
     const [suppliers, setSuppliers] = useState<{ label: string, value: string }[]>([]);
 
+    const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
+    const [isSavingSupplier, setIsSavingSupplier] = useState(false);
+
+    const fetchSuppliers = async () => {
+        const supplierData = await getSuppliers();
+        setSuppliers(supplierData.map(s => ({ label: s.nombre, value: s.id })));
+    };
+
     useEffect(() => {
-        const fetchSuppliersData = async () => {
-            const supplierData = await getSuppliers();
-            setSuppliers(supplierData.map(s => ({ label: s.nombre, value: s.id })));
-        };
-        fetchSuppliersData();
+        fetchSuppliers();
     }, []);
 
     const returnMovements = useMemo(() => 
@@ -100,12 +106,12 @@ function ReturnsComponent() {
 
         returnItems.forEach(item => {
             if(item.quantity <= 0) {
-                toast({ title: 'Cantidad inválida', description: `La cantidad para ${'${item.productName}'} debe ser mayor a cero.`, variant: 'destructive'});
+                toast({ title: 'Cantidad inválida', description: `La cantidad para ${item.productName} debe ser mayor a cero.`, variant: 'destructive'});
                 return;
             }
             const product = products.find(p => p.id === item.productId);
             if (item.quantity > (product?.stock || 0)) {
-                 toast({ title: 'Stock insuficiente', description: `No puedes devolver más unidades de ${'${item.productName}'} de las que hay en stock.`, variant: 'destructive'});
+                 toast({ title: 'Stock insuficiente', description: `No puedes devolver más unidades de ${item.productName} de las que hay en stock.`, variant: 'destructive'});
                 return;
             }
 
@@ -113,13 +119,13 @@ function ReturnsComponent() {
                 productId: item.productId,
                 type: 'out',
                 quantity: item.quantity,
-                observaciones: `Devolución a proveedor: ${'${supplierName}'}. Motivo: ${'${item.reason}' || 'No especificado'}`,
+                observaciones: `Devolución a proveedor: ${supplierName}. Motivo: ${item.reason || 'No especificado'}`,
                 supplier: supplierName,
                 date: new Date().toISOString(),
             });
         });
         
-        toast({ title: "Devolución Registrada", description: `${'${returnItems.length}'} producto(s) han sido marcados para devolución.` });
+        toast({ title: "Devolución Registrada", description: `${returnItems.length} producto(s) han sido marcados para devolución.` });
         
         setIsModalOpen(false);
         setReturnItems([]);
@@ -135,6 +141,22 @@ function ReturnsComponent() {
         );
     }, [products, productSearchTerm]);
 
+     const handleSaveSupplier = async (data: SupplierFormValues) => {
+        setIsSavingSupplier(true);
+        const result = await saveSupplier(data);
+        setIsSavingSupplier(false);
+
+        if (result.success && result.id) {
+            await fetchSuppliers();
+            setSelectedSupplier(result.id);
+            setIsNewSupplierModalOpen(false);
+            toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
+        } else {
+            toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
+        }
+    };
+
+
     return (
         <div className="space-y-8">
              <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -142,7 +164,15 @@ function ReturnsComponent() {
                     <h1 className="text-2xl font-bold tracking-tight">Devoluciones a Proveedores</h1>
                      <Dialog>
                         <DialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><Info className="h-5 w-5 text-muted-foreground" /></Button></DialogTrigger>
-                        <DialogContent><DialogHeader><DialogTitle>Devoluciones a Proveedores</DialogTitle><DialogDescription>Esta sección te permite registrar la devolución de productos a tus proveedores, ajustando el stock automáticamente.</DialogDescription></DialogHeader><DialogFooter><DialogClose asChild><Button type="button">Cerrar</Button></DialogClose></DialogFooter></DialogContent>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Devoluciones a Proveedores</DialogTitle>
+                                <DialogDescription>Esta sección te permite registrar la devolución de productos a tus proveedores, ajustando el stock automáticamente.</DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <DialogClose asChild><Button type="button">Cerrar</Button></DialogClose>
+                            </DialogFooter>
+                        </DialogContent>
                     </Dialog>
                 </div>
                  <Dialog open={isModalOpen} onOpenChange={(isOpen) => {
@@ -161,9 +191,14 @@ function ReturnsComponent() {
                             <DialogTitle className="flex items-center gap-2">Registrar Devolución</DialogTitle>
                             <DialogDescription>Selecciona proveedor y productos a devolver.</DialogDescription>
                         </DialogHeader>
-                        <div className="space-y-2">
-                            <Label>Proveedor</Label>
-                            <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
+                        <div className="flex items-end gap-2">
+                            <div className="flex-1 space-y-2">
+                                <Label>Proveedor</Label>
+                                <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
+                            </div>
+                            <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
+                                <Building className="mr-2 h-4 w-4" /> Crear
+                            </Button>
                         </div>
                         <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
                             <div className="flex flex-col gap-4 overflow-hidden">
@@ -222,6 +257,23 @@ function ReturnsComponent() {
                 </Dialog>
             </header>
             
+            <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
+                <DialogContent className="sm:max-w-[600px]">
+                    <DialogHeader>
+                        <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
+                        <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
+                    </DialogHeader>
+                    <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
+                    <DialogFooter>
+                       <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
+                       <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier}>
+                           {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                           Guardar
+                       </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             <Card>
                  <CardHeader><CardTitle>Historial de Devoluciones</CardTitle><CardDescription>Lista de todas las devoluciones a proveedores.</CardDescription></CardHeader>
                 <CardContent>
