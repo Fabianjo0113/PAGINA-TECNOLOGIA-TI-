@@ -57,13 +57,13 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
 
 const Header = () => (
      <div className="w-full mb-2">
-        <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+        <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
     </div>
 );
 
 const Footer = () => (
     <div className="w-full mt-auto pt-2">
-        <Image src="https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" />
+        <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" />
     </div>
 );
 
@@ -82,54 +82,48 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
             </div>
              <div className="flex gap-2 mb-2 text-[9px]">
-                <table className="w-1/4 border-collapse border border-black">
-                     <thead>
-                        <tr className="bg-gray-100">
-                            <th colSpan={3} className="border border-black p-0.5 text-center">FECHA</th>
-                        </tr>
-                        <tr>
-                            <th className="border border-black p-0.5 font-normal">AÑO</th>
-                            <th className="border border-black p-0.5 font-normal">MES</th>
-                            <th className="border border-black p-0.5 font-normal">DIA</th>
-                        </tr>
-                    </thead>
+                <table className="w-[25%] border-collapse border border-black">
                     <tbody>
+                        <tr>
+                            <td rowSpan={2} className="border border-black p-1 align-middle font-bold">FECHA</td>
+                            <td className="border border-black p-0.5 text-center font-normal">AÑO</td>
+                            <td className="border border-black p-0.5 text-center font-normal">MES</td>
+                            <td className="border border-black p-0.5 text-center font-normal">DIA</td>
+                        </tr>
                          <tr>
                             <td className="border border-black p-1 text-center h-6">{formatDatePart(acta.fechaMantenimiento, 'year')}</td>
                             <td className="border border-black p-1 text-center">{formatDatePart(acta.fechaMantenimiento, 'month')}</td>
                             <td className="border border-black p-1 text-center">{formatDatePart(acta.fechaMantenimiento, 'day')}</td>
                         </tr>
-                        <tr className="bg-gray-100">
-                            <th colSpan={3} className="border border-black p-0.5 text-left font-bold">Semestre</th>
-                        </tr>
                         <tr>
+                            <td className="border border-black p-1 font-bold">Semestre</td>
                             <td colSpan={3} className="border border-black p-1 text-center h-6">{acta.semestre}</td>
                         </tr>
                     </tbody>
                 </table>
-                <table className="w-3/4 border-collapse border border-black">
+                <table className="w-[75%] border-collapse border border-black">
                     <tbody>
                         <tr>
-                            <td className="border border-black p-1 bg-gray-100 font-bold w-[25%]">Nombre de Usuario:</td>
+                            <td className="border border-black p-1 font-bold w-[25%]">Nombre de Usuario:</td>
                             <td className="border border-black p-1">{acta.nombreUsuario}</td>
-                            <td className="border border-black p-1 bg-gray-100 font-bold w-[12%]">Cédula:</td>
+                            <td className="border border-black p-1 font-bold w-[12%]">Cedula:</td>
                             <td className="border border-black p-1 w-[20%]">{acta.cedula}</td>
                         </tr>
                          <tr>
-                            <td className="border border-black p-1 bg-gray-100 font-bold">Cargo:</td>
+                            <td className="border border-black p-1 font-bold">Cargo:</td>
                             <td className="border border-black p-1">{acta.cargo}</td>
-                             <td className="border border-black p-1 bg-gray-100 font-bold">Nivel:</td>
+                             <td className="border border-black p-1 font-bold">Nivel:</td>
                             <td className="border border-black p-1">{acta.nivel}</td>
                         </tr>
                          <tr>
-                            <td className="border border-black p-1 bg-gray-100 font-bold">Sede:</td>
+                            <td className="border border-black p-1 font-bold">Sede:</td>
                             <td className="border border-black p-1">{acta.sede}</td>
-                            <td className="border border-black p-1 bg-gray-100 font-bold">Piso:</td>
+                            <td className="border border-black p-1 font-bold">Piso:</td>
                             <td className="border border-black p-1">{acta.piso}</td>
                         </tr>
                         <tr>
-                            <td className="border border-black p-1 bg-gray-100 font-bold">Teléfono:</td>
-                            <td colSpan={3} className="border border-black p-1">{acta.tel}</td>
+                            <td colSpan={3} className="border-r border-black p-1 font-bold">Tel:</td>
+                            <td className="p-1">{acta.tel}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -138,12 +132,12 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <h3 className="bg-[#1F2937] text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
                 <table className="w-full border-collapse border border-black text-[9px]">
                     <tbody>
-                        {['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER'].map(tipo => {
+                        {['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER', 'TELEFONO', 'SWITCH', 'ATRIL_DIGITURNO', 'PANTALLA_DIGITURNO'].map(tipo => {
                             const equipo = findEquipo(tipo);
                                 return (
                                     <tr key={tipo}>
-                                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[15%]">{tipo}:</td>
-                                        <td className="border-r border-b border-black p-1 w-[35%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
+                                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{tipo.replace('_', ' ')}:</td>
+                                        <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
                                         <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
                                         <td className="border-b border-black p-1 w-[20%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
                                     </tr>
