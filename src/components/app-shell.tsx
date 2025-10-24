@@ -216,12 +216,25 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
 
   const toggleMenu = (label: string) => {
-    setOpenMenus(prev => 
-      prev.includes(label) 
-        ? [] 
-        : [label]
-    );
+    setOpenMenus(prev => {
+      const isParent = navConfig.some(item => item.label === label);
+      
+      // If it's a top-level menu item
+      if (isParent) {
+        // If it's already open, close it. Otherwise, open it and close others.
+        return prev.includes(label) ? [] : [label];
+      }
+      
+      // If it's a sub-menu item, toggle it within the currently open parent.
+      if (prev.includes(label)) {
+        return prev.filter(item => item !== label);
+      } else {
+        // This allows nested sub-menus to open while keeping the parent open
+        return [...prev, label];
+      }
+    });
   };
+  
 
   const handleLogout = async () => {
     await signOut(auth);
