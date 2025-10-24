@@ -53,7 +53,7 @@ export function ViaticosPreview({ data }: ViaticosPreviewProps) {
     <div className="bg-white rounded-md p-4 text-[10px]/[12px] w-full mx-auto border border-gray-300">
         {/* Header */}
         <div className="w-full mb-2">
-            <Image src="https://i.ibb.co/xtrs6S1G/ENCABEZADO-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={150} className="w-full h-auto object-contain" />
+            <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado de Viáticos" width={1200} height={150} className="w-full h-auto object-contain" />
         </div>
 
         {/* Header Info */}

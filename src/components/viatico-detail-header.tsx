@@ -68,7 +68,7 @@ export function ViaticoDetailHeader({ viatico, onActionSuccess }: ViaticoDetailH
         const pageWidth = pdf.internal.pageSize.getWidth();
         
         const [headerImgBase64, footerImgBase64, supersaludImgBase64, firmaSolicitanteBase64, firmaAutorizaBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/hxFg7jsH/ENCABEZADO-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png"),
             fetchImageAsBase64("https://i.ibb.co/1fjd4ccX/logo-supersalud.png"),
             fetchImageAsBase64(viatico.firmaSolicitanteFirma || ''),
