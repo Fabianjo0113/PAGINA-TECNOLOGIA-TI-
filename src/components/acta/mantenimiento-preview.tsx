@@ -6,6 +6,8 @@ import type { ActaData } from '@/lib/schema';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import Image from 'next/image';
+import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList } from '@/lib/schema';
+
 
 interface MantenimientoPreviewProps {
     acta: ActaData;
@@ -37,11 +39,11 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
                 </tr>
             </thead>
             <tbody>
-                {tasks.map((task) => {
+                {tasks.map((task, index) => {
                     const taskKey = task.replace(/[^a-zA-Z0-9_]/g, '_').toUpperCase();
                     const taskData = data?.[taskKey];
                     return (
-                        <tr key={task}>
+                        <tr key={`${task}-${index}`}>
                             <td className="border border-black p-1 text-xs">{task}</td>
                             <td className="border border-black p-1 text-center font-bold">{taskData?.aplica ? 'X' : ''}</td>
                             <td className="border border-black p-1 text-center font-bold">{taskData?.noAplica ? 'X' : ''}</td>
@@ -137,7 +139,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                     <h3 className="bg-gray-800 text-white font-bold text-center text-sm p-1">Datos del Equipo y dispositivos</h3>
                     <table className="w-full border-collapse border-l border-r border-b border-black">
                         <tbody>
-                            {['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER'].map(tipo => {
+                            {['ESCRITORIO', 'PORTATIL', 'MONITOR', 'IMPRESORA', 'ESCANER'].map(tipo => {
                                 const equipo = findEquipo(tipo);
                                 return (
                                     <tr key={tipo}>
