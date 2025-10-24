@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -33,7 +32,12 @@ interface Report {
 }
 
 function ReportsComponent() {
-    const { movements, productsWithQuantity, loading } = useInventory();
+    const { movements, products, loading } = useInventory();
+    const productsWithQuantity = products.map(p => ({
+        ...p,
+        quantity: p.stock || 0
+    }));
+    
     const [selectedMonth, setSelectedMonth] = useState<string>(formatMonth(new Date()));
     const [selectedDestination, setSelectedDestination] = useState<string>('todos');
     const [report, setReport] = useState<Report | null>(null);
@@ -81,7 +85,7 @@ function ReportsComponent() {
             const product = productsWithQuantity.find(p => p.id === mostSpentId);
             if (product) {
                 mostSpentProduct = {
-                    name: product.nombre,
+                    name: product.name,
                     quantity: spentByProduct[mostSpentId]
                 };
             }
@@ -91,7 +95,7 @@ function ReportsComponent() {
             const product = productsWithQuantity.find(p => p.id === productId);
             return {
                 codigo: product?.codigo || 'N/A',
-                nombre: product?.nombre || 'Producto Desconocido',
+                nombre: product?.name || 'Producto Desconocido',
                 quantity: spentByProduct[productId],
             };
         }).sort((a,b) => b.quantity - a.quantity);
@@ -117,7 +121,7 @@ function ReportsComponent() {
                 const product = productsWithQuantity.find(p => p.id === mov.productId);
                 return {
                     ...mov,
-                    productName: product?.nombre || 'Desconocido',
+                    productName: product?.name || 'Desconocido',
                 };
             });
 
@@ -258,7 +262,7 @@ function ReportsComponent() {
                                             report.productsToReorder.map(p => (
                                                 <TableRow key={p.id}>
                                                     <TableCell className="font-mono text-sm">{p.codigo}</TableCell>
-                                                    <TableCell className="font-medium">{p.nombre}</TableCell>
+                                                    <TableCell className="font-medium">{p.name}</TableCell>
                                                     <TableCell className="text-right text-red-500 font-bold">{p.quantity}</TableCell>
                                                 </TableRow>
                                             ))
