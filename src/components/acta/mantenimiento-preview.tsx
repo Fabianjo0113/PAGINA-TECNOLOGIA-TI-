@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -14,7 +13,7 @@ interface MantenimientoPreviewProps {
 const formatDatePart = (date: any, part: 'year' | 'month' | 'day') => {
     if (!date) return ' ';
     try {
-        const dateObj = typeof date === 'string' ? new Date(date) : date;
+        const dateObj = typeof date === 'string' || date instanceof Date ? new Date(date) : date.toDate();
         if (isNaN(dateObj.getTime())) return ' ';
         if (part === 'year') return format(dateObj, 'yyyy');
         if (part === 'month') return format(dateObj, 'MM');
@@ -71,7 +70,6 @@ const Footer = () => (
     </div>
 );
 
-
 export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     const equipos = acta.equipos || [];
     const componentes = acta.componentes || {};
@@ -79,14 +77,14 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     const findEquipo = (tipo: string) => equipos.find(e => e.tipo === tipo) || { modelo: '', serial: '', placa: '' };
 
     return (
-        <div className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border">
+      <>
+        {/* Page 1 */}
+        <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border">
             <Header />
             <div className="text-center text-[10px] font-bold my-2">
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
             </div>
-
-            <div className="flex gap-2 mb-2 text-[9px]">
-                {/* Left Column: Date and Semester */}
+             <div className="flex gap-2 mb-2 text-[9px]">
                 <table className="w-1/4 border-collapse border border-black">
                      <thead>
                         <tr className="bg-gray-200">
@@ -112,7 +110,6 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                         </tr>
                     </tbody>
                 </table>
-                {/* Right Column: User Info */}
                 <table className="w-3/4 border-collapse border border-black">
                     <tbody>
                         <tr>
@@ -140,8 +137,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                     </tbody>
                 </table>
             </div>
-            
-            <div className="mb-2 prevent-split">
+             <div className="mb-2 prevent-split">
                 <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
                 <table className="w-full border-collapse border border-black text-[9px]">
                     <tbody>
@@ -175,42 +171,44 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                     </tbody>
                 </table>
             </div>
-            
-            {/* The rest of the form in a flex-grow container to push footer down */}
-            <div className="flex-grow">
-                 <div className="print-break-before space-y-4">
-                     <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
-                    <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
-                    <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
-                    <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
-                    
-                    <div className="mt-2 prevent-split">
-                         <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">OBSERVACIONES</h3>
-                        <div className="border border-black p-1 min-h-[60px] text-[9px]">
-                            {acta.observaciones}
-                        </div>
-                    </div>
+            <div className="flex-grow space-y-4">
+                 <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
+                 <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
+                 <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
+            </div>
+            <Footer />
+        </div>
 
-                    <div className="mt-2 grid grid-cols-2 gap-4 prevent-split">
-                        <div className="border border-black p-2 text-center text-[9px]">
-                            <div className="h-20 flex items-center justify-center">
-                                {acta.firmaRecibiFirma && <Image src={acta.firmaRecibiFirma} alt="Firma Recibe" width={150} height={75} className="object-contain"/>}
-                            </div>
-                            <p className="border-t border-black mt-2 pt-1">{acta.firmaRecibiNombre}</p>
-                            <p className="font-bold">Recibí a conformidad</p>
+        {/* Page 2 */}
+        <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border print-break-before">
+            <Header />
+            <div className="flex-grow">
+                 <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
+                 <div className="mt-2 prevent-split">
+                     <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">OBSERVACIONES</h3>
+                    <div className="border border-black p-1 min-h-[120px] text-[9px]">
+                        {acta.observaciones}
+                    </div>
+                </div>
+                 <div className="mt-4 grid grid-cols-2 gap-4 prevent-split">
+                    <div className="border border-black p-2 text-center text-[9px]">
+                        <div className="h-28 flex items-center justify-center">
+                            {acta.firmaRecibiFirma && <Image src={acta.firmaRecibiFirma} alt="Firma Recibe" width={150} height={75} className="object-contain"/>}
                         </div>
-                        <div className="border border-black p-2 text-center text-[9px]">
-                             <div className="h-20 flex items-center justify-center">
-                                {acta.firmaEntregaFirma && <Image src={acta.firmaEntregaFirma} alt="Firma Entrega" width={150} height={75} className="object-contain"/>}
-                            </div>
-                            <p className="border-t border-black mt-2 pt-1">{acta.firmaEntregaNombre}</p>
-                            <p className="font-bold">Entregué a conformidad</p>
+                        <p className="border-t border-black mt-2 pt-1">{acta.firmaRecibiNombre}</p>
+                        <p className="font-bold">Recibí a conformidad</p>
+                    </div>
+                    <div className="border border-black p-2 text-center text-[9px]">
+                         <div className="h-28 flex items-center justify-center">
+                            {acta.firmaEntregaFirma && <Image src={acta.firmaEntregaFirma} alt="Firma Entrega" width={150} height={75} className="object-contain"/>}
                         </div>
+                        <p className="border-t border-black mt-2 pt-1">{acta.firmaEntregaNombre}</p>
+                        <p className="font-bold">Entregué a conformidad</p>
                     </div>
                 </div>
             </div>
-            
             <Footer />
         </div>
+      </>
     );
 }
