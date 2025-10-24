@@ -30,10 +30,12 @@ declare module 'jspdf' {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url) return null;
     try {
+        // If it's already a data URI, just return it.
         if (url.startsWith('data:image')) {
             return url;
         }
-        // Using a CORS proxy for external images to avoid canvas tainting
+
+        // For external URLs, use a CORS proxy to prevent tainting the canvas.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         if (!response.ok) {
@@ -59,6 +61,7 @@ const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     }
 };
 
+
 export default function ActaPreviewClient({ acta: serializableActa }: ActaPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
@@ -78,8 +81,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const pageHeight = pdf.internal.pageSize.getHeight();
         const pageWidth = pdf.internal.pageSize.getWidth();
         const margin = 10;
-        let yPos = margin;
-
+        
         const footerImgBase64 = await fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png");
 
         const addFooter = (doc: jsPDF) => {
@@ -87,11 +89,12 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 const imgProps = doc.getImageProperties(footerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
                 const pdfWidth = doc.internal.pageSize.getWidth();
-                // Adjust footer height to be less intrusive
                 const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
                 doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
             }
         };
+        
+        let yPos = margin;
         
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
@@ -103,18 +106,18 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const leftTableWidth = tableContainerWidth * 0.25;
         const rightTableWidth = tableContainerWidth * 0.73;
 
-        const cellStyles = {
+        const cellStyles: UserOptions['styles'] = {
             fontSize: 8,
             cellPadding: 1.5,
             lineWidth: 0.1,
             lineColor: 0
         };
         
-        const headerStyle = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
         
         (pdf as any).autoTable({
             body: [
-                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle' } }, { content: 'AÑO', styles: headerStyle }, { content: 'MES', styles: headerStyle }, { content: 'DIA', styles: headerStyle }],
+                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle', fillColor: '#92D050' } }, { content: 'AÑO', styles: {...headerStyle, fillColor: '#FFFF00'} }, { content: 'MES', styles: {...headerStyle, fillColor: '#FFFF00'} }, { content: 'DIA', styles: {...headerStyle, fillColor: '#FFFF00'} }],
                 [format(acta.fechaMantenimiento || new Date(), 'yyyy'), format(acta.fechaMantenimiento || new Date(), 'MM'), format(acta.fechaMantenimiento || new Date(), 'dd')]
             ],
             startY: yPos,
@@ -122,11 +125,6 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             styles: { ...cellStyles, halign: 'center' },
             tableWidth: leftTableWidth,
             margin: { left: margin },
-            didDrawCell: (data: any) => {
-                if(data.row.index === 0 && data.column.index > 0) {
-                     data.cell.styles.fillColor = '#E5E7EB';
-                }
-            }
         });
 
         const fechaTableY = (pdf as any).lastAutoTable.finalY;
@@ -143,7 +141,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const userInfoTableY = (pdf as any).lastAutoTable.finalY;
 
         const userInfoTableBody = [
-            [ { content: 'Nombre de Usuario:', styles: headerStyle }, { content: acta.nombreUsuario || '' }, { content: 'Cédula:', styles: headerStyle }, { content: acta.cedula || '' } ],
+            [ { content: 'Nombre de Usuario:', styles: headerStyle }, { content: acta.nombreUsuario || '' }, { content: 'Cedula:', styles: headerStyle }, { content: acta.cedula || '' } ],
             [ { content: 'Cargo:', styles: headerStyle }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: headerStyle }, { content: acta.nivel || '' } ],
             [ { content: 'Sede:', styles: headerStyle }, { content: acta.sede || '' }, { content: 'Piso:', styles: headerStyle }, { content: acta.piso || '' } ],
             [ { content: 'Teléfono:', styles: headerStyle }, { content: acta.tel || '', colSpan: 3 } ],
@@ -165,7 +163,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const equiposRegistrados = (acta.equipos || []).filter(e => e.modelo || e.serial || e.placa);
         
         const equiposData = equiposRegistrados.map(equipo => [
-            { content: equipo.tipo.replace('_', ' '), styles: { ...headerStyle } },
+            { content: equipo.tipo.replace('_', ' '), styles: { ...headerStyle, fontStyle: 'bold' } },
             `Modelo: ${equipo.modelo || ''}`,
             `Serial: ${equipo.serial || ''}`,
             `Placa: ${equipo.placa || ''}`
@@ -173,12 +171,12 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         const componentesText = Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('   ');
         const componentesData = [[
-            { content: 'Componentes', styles: { ...headerStyle } },
+            { content: 'Componentes', styles: { ...headerStyle, fontStyle: 'bold' } },
             { content: componentesText, colSpan: 3 }
         ]];
         
         const novedadData = [[
-            { content: 'NOVEDAD ENCONTRADA:', styles: { ...headerStyle, valign: 'top' } },
+            { content: 'NOVEDAD ENCONTRADA:', styles: { ...headerStyle, valign: 'top', fontStyle: 'bold' } },
             { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 15 } }
         ]];
 
@@ -189,7 +187,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 body: [...equiposData, ...componentesData, ...novedadData],
                 theme: 'grid', styles: cellStyles, margin: { left: margin, right: margin },
                 columnStyles: {
-                    0: { cellWidth: 47 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 'auto' },
+                    0: { cellWidth: 47, fillColor: '#F3F4F6' }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 'auto' },
                 }
             });
             yPos = (pdf as any).lastAutoTable.finalY;
@@ -213,12 +211,12 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 startY: yPos + 2,
                 head: [
                     [{ content: title, colSpan: 3, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }],
-                    [{ content: 'Descripción', styles: { fillColor: '#E5E7EB' } }, 
-                     { content: 'APLICA', styles: { halign: 'center', fillColor: '#E5E7EB' } }, 
-                     { content: 'NO APLICA', styles: { halign: 'center', fillColor: '#E5E7EB' } }]
+                    [{ content: 'Descripción', styles: { fillColor: '#F3F4F6' } }, 
+                     { content: 'APLICA', styles: { halign: 'center', fillColor: '#F3F4F6' } }, 
+                     { content: 'NO APLICA', styles: { halign: 'center', fillColor: '#F3F4F6' } }]
                 ],
                 body: body, theme: 'grid', styles: cellStyles, headStyles: { fontStyle: 'bold' },
-                columnStyles: { 1: { cellWidth: 15, halign: 'center' }, 2: { cellWidth: 20, halign: 'center' } },
+                columnStyles: { 1: { cellWidth: 15 }, 2: { cellWidth: 20 } },
                 margin: { left: margin, right: margin }
             });
             yPos = (pdf as any).lastAutoTable.finalY;
@@ -251,9 +249,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         const firmaHeight = 30;
         const firmaWidth = 60;
-        const tableWidth = (pageWidth - margin * 2);
-        const cellWidth = tableWidth / 2;
-
+        
         (pdf as any).autoTable({
             startY: yPos,
             body: [
