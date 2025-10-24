@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -47,7 +48,7 @@ function SalvageStockComponent() {
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in' && m.supplier === 'Laboratorio (Recuperado)')
-            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, productsWithQuantity]
     );
@@ -174,7 +175,10 @@ function SalvageStockComponent() {
                                 <ScrollArea className="border rounded-md flex-grow">
                                     {filteredProductsForSearch.map(p => (
                                         <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToSalvage(p)}>
-                                            <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                            <div>
+                                                <p className="font-semibold">{p.nombre}</p>
+                                                <p className="text-xs text-muted-foreground">{p.codigo}</p>
+                                            </div>
                                             <Badge variant="secondary">{p.quantity} en stock</Badge>
                                         </div>
                                     ))}
@@ -231,7 +235,7 @@ function SalvageStockComponent() {
             <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
                 <DialogContent className="max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>Registrar Nuevo Producto</DialogTitle>
+                        <DialogTitle>Registrar Nuevo Producto Recuperado</DialogTitle>
                         <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
                     </DialogHeader>
                     <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
@@ -257,7 +261,7 @@ function SalvageStockComponent() {
                             {stockInMovements.length > 0 ? (
                                 stockInMovements.map(mov => (
                                 <TableRow key={mov.id}>
-                                    <TableCell>{new Date(mov.date).toLocaleDateString()}</TableCell>
+                                    <TableCell>{format(new Date(mov.date), "dd/MM/yyyy")}</TableCell>
                                     <TableCell className="font-medium">{mov.productName}</TableCell>
                                     <TableCell className="text-xs text-muted-foreground">{mov.observaciones}</TableCell>
                                     <TableCell className="text-right"><Badge variant="secondary" className="text-emerald-600 bg-emerald-100">+{mov.quantity}</Badge></TableCell>
@@ -275,3 +279,5 @@ function SalvageStockComponent() {
 export default function SalvageStockPage() {
     return <SalvageStockComponent />;
 }
+
+    
