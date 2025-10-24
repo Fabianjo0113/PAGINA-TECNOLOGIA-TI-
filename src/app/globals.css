@@ -9,11 +9,11 @@ body {
 
 /* Define these globally so html2canvas *might* see them */
 .print-break-before {
-  page-break-before: always !important;
+  break-before: page;
 }
 
 .prevent-split {
-  page-break-inside: avoid !important;
+  break-inside: avoid;
 }
 
 
@@ -127,11 +127,7 @@ body {
     print-color-adjust: exact;
   }
 
-  body > *:not(.print-section) {
-    display: none !important;
-  }
-  
-  .print-section {
+  .print-section, .acta-preview-container {
     display: block !important;
     visibility: visible !important;
     position: absolute !important;
@@ -140,6 +136,10 @@ body {
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+  }
+  
+  body > *:not(.print-section):not(.acta-preview-container) {
+    display: none !important;
   }
 
   .print-hide {
@@ -151,10 +151,10 @@ body {
   }
 
   .print-break-before {
-    page-break-before: always !important;
+    break-before: page;
   }
 
   .prevent-split {
-     page-break-inside: avoid !important;
+     break-inside: avoid;
   }
 }
