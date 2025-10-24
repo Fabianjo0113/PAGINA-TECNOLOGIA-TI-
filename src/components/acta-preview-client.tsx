@@ -12,6 +12,8 @@ import type { UserOptions } from 'jspdf-autotable';
 import { ActaPreview } from './acta-preview';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, sanitizeTaskKey } from '@/lib/schema';
+
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
@@ -87,10 +89,10 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             if (headerImgBase64) {
                 const imgProps = doc.getImageProperties(headerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
-                const pdfWidth = doc.internal.pageSize.getWidth() - margin * 2;
+                const pdfWidth = doc.internal.pageSize.getWidth();
                 const pdfHeight = pdfWidth * aspectRatio;
-                doc.addImage(headerImgBase64, 'PNG', margin, margin, pdfWidth, pdfHeight);
-                yPos += pdfHeight + 2;
+                doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                yPos = pdfHeight;
             }
             doc.setFontSize(8);
             doc.setFont('helvetica', 'bold');
