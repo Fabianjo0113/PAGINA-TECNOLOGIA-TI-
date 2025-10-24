@@ -5,7 +5,7 @@ import { getProducts, deleteProduct } from '@/lib/actions'; // Use unified actio
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download, Tag, Info } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download, Tag, Info, Package, Recycle } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { DeleteProductButton } from '@/components/delete-product-button';
@@ -52,7 +52,7 @@ export default function AdminProductsPage() {
   }, []);
 
   const handleExport = () => {
-    const headers = ["name", "description", "price", "stock", "category", "condition", "imageUrls"];
+    const headers = ["name", "description", "price", "stock", "category", "condition", "imageUrls", "origen"];
     const csvRows = products.map(product => {
       return headers.map(header => {
         let value = (product as any)[header];
@@ -110,6 +110,7 @@ export default function AdminProductsPage() {
               category: row.category || '',
               condition: row.condition === 'Reacondicionado' ? 'Reacondicionado' : 'Nuevo',
               imageUrls: row.imageUrls ? row.imageUrls.split(';') : [],
+              origen: row.origen === 'Laboratorio' ? 'Laboratorio' : 'Compra',
             };
             await saveProduct(productToImport);
           }
@@ -213,6 +214,7 @@ export default function AdminProductsPage() {
                     <TableHead>Nombre</TableHead>
                     <TableHead>Categoría</TableHead>
                     <TableHead>Condición</TableHead>
+                    <TableHead>Origen</TableHead>
                     <TableHead>Precio</TableHead>
                     <TableHead>Stock</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
@@ -236,6 +238,12 @@ export default function AdminProductsPage() {
                       <Badge variant={product.condition === 'Nuevo' ? 'secondary' : 'outline'}>
                         <Tag className="mr-1 h-3 w-3" />
                         {product.condition || 'N/A'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={product.origen === 'Compra' ? 'default' : 'outline'} className={product.origen === 'Laboratorio' ? 'bg-amber-100 text-amber-800' : ''}>
+                        {product.origen === 'Compra' ? <ShoppingCart className="mr-1 h-3 w-3" /> : <Recycle className="mr-1 h-3 w-3" />}
+                        {product.origen || 'N/A'}
                       </Badge>
                     </TableCell>
                     <TableCell>{formatCurrency(product.price || 0)}</TableCell>

@@ -32,6 +32,7 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
       category: '',
       condition: 'Nuevo',
       imageUrls: [],
+      origen: 'Compra',
       ...initialData,
     },
   });
@@ -142,6 +143,28 @@ export function ProductForm({ initialData, onSubmit, isLoading, isEditing = fals
                   )}
                 />
              </div>
+             <FormField
+                control={form.control}
+                name="origen"
+                render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Origen del Producto</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                        <SelectTrigger>
+                        <SelectValue placeholder="Selecciona el origen" />
+                        </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                        <SelectItem value="Compra">Compra</SelectItem>
+                        <SelectItem value="Laboratorio">Recuperado de Laboratorio</SelectItem>
+                        <SelectItem value="Otro">Otro</SelectItem>
+                    </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+                )}
+            />
             
             <div>
               <FormLabel>URLs de Imágenes</FormLabel>

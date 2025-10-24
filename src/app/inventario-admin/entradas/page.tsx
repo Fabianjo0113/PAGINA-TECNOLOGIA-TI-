@@ -71,7 +71,7 @@ function StockInComponent() {
 
     const handleSaveNewProduct = async (data: InventarioProductoData) => {
         setIsSavingNewProduct(true);
-        const result = await saveProduct(data);
+        const result = await saveProduct({ ...data, origen: 'Compra' });
         if (result.id) {
             toast({ title: "Producto Registrado", description: `${data.name} ha sido añadido.` });
             setIsNewProductModalOpen(false);

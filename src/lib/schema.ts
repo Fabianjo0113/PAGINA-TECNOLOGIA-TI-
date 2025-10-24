@@ -314,9 +314,10 @@ export const ProductSchema = z.object({
   condition: z.enum(['Nuevo', 'Reacondicionado']).default('Nuevo'),
   imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." })).optional().default([]),
   createdAt: z.union([z.date(), z.string()]).optional(),
-  codigo: z.string().optional(), // Adding codigo to ProductData
+  codigo: z.string().optional(),
   servitag: z.string().optional().default(''),
   numeroActivo: z.string().optional().default(''),
+  origen: z.enum(['Compra', 'Laboratorio', 'Otro']).optional().default('Compra'),
 });
 export type ProductData = z.infer<typeof ProductSchema>;
 

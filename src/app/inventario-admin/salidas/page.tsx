@@ -110,7 +110,7 @@ function SalvageStockComponent() {
 
     const handleSaveNewProduct = async (data: ProductData) => {
         setIsSavingNewProduct(true);
-        const result = await saveProduct(data);
+        const result = await saveProduct({ ...data, origen: 'Laboratorio' });
         if (result.id) {
             toast({ title: "Producto Registrado", description: `${data.name} ha sido añadido.` });
             setIsNewProductModalOpen(false);
