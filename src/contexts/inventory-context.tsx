@@ -5,7 +5,7 @@ import { getProducts } from '@/lib/actions'; // Using the unified product action
 import type { ProductData, StockMovementData } from '@/lib/schema';
 import { useToast } from '@/hooks/use-toast';
 
-interface ProductWithQuantity extends ProductData {
+export interface ProductWithQuantity extends ProductData {
     id: string;
     quantity: number;
 }
@@ -30,7 +30,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      // Fetching from the central 'products' collection used by e-lab
+      // This now fetches from the central 'products' collection (e-lab)
       const fetchedProducts = await getProducts();
       setProducts(fetchedProducts);
     } catch (error) {
@@ -87,7 +87,10 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
     return products.map(p => ({
         ...p,
-        quantity: stockMap.get(p.id) ?? p.stock ?? 0
+        quantity: stockMap.get(p.id) ?? p.stock ?? 0,
+        // Ensure name and codigo are passed through
+        name: p.name,
+        codigo: p.codigo
     }));
   }, [products, movements]);
 

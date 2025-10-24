@@ -16,8 +16,15 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
       const data = doc.data();
       return {
         id: doc.id,
-        ...data,
+        name: data.name,
+        description: data.description,
+        price: data.price,
+        stock: data.stock,
+        category: data.category,
+        condition: data.condition,
+        imageUrls: data.imageUrls,
         createdAt: (data.createdAt as Timestamp)?.toDate(),
+        codigo: data.codigo, // Ensure codigo is returned
       } as ProductData & { id: string };
     });
   } catch (error) {
@@ -60,6 +67,7 @@ export async function saveProduct(data: ProductData): Promise<{ id?: string; err
     const docRef = await addDoc(productsCollection, productPayload);
     revalidatePath('/admin/elab/products');
     revalidatePath('/elab');
+    revalidatePath('/inventario-admin/salidas');
     return { id: docRef.id };
   } catch (error: any) {
     console.error("Error saving product: ", error);

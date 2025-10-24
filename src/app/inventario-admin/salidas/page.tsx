@@ -8,13 +8,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/hooks/use-toast";
 import { PlusCircle, Search, Recycle, Loader2, X, Info } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import type { InventarioProductoData, ProductData } from "@/lib/schema";
+import type { InventarioProductoData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import { saveInventarioProducto } from "@/lib/actions";
 
@@ -26,7 +28,7 @@ interface SalvagedItem {
     observaciones: string;
 }
 
-interface ProductWithQuantity extends ProductData {
+interface ProductWithQuantity extends InventarioProductoData {
   id: string;
   quantity: number;
 }
@@ -47,7 +49,7 @@ function SalvageStockComponent() {
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in' && m.supplier === 'Laboratorio (Recuperado)')
-            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, productsWithQuantity]
     );
@@ -71,7 +73,7 @@ function SalvageStockComponent() {
             } else {
                 return [...prev, {
                     productId: selectedProduct.id,
-                    productName: selectedProduct.nombre,
+                    productName: selectedProduct.name,
                     productCode: selectedProduct.codigo,
                     quantity: quantity,
                     observaciones: observaciones,
@@ -108,7 +110,7 @@ function SalvageStockComponent() {
     const filteredProductsForSearch = useMemo(() => {
         if (!productSearchTerm) return productsWithQuantity;
         return productsWithQuantity.filter(product =>
-            (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+            (product.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
         );
     }, [productsWithQuantity, productSearchTerm]);
@@ -117,7 +119,7 @@ function SalvageStockComponent() {
         setIsSavingNewProduct(true);
         const result = await saveInventarioProducto(data);
         if (result.id) {
-            toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
+            toast({ title: "Producto Registrado", description: `${data.name} ha sido añadido.` });
             setIsNewProductModalOpen(false);
             refreshProducts(); // Refresh the product list
         } else {
@@ -181,7 +183,7 @@ function SalvageStockComponent() {
                                 <ScrollArea className="border rounded-md flex-grow">
                                     {filteredProductsForSearch.map(p => (
                                         <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer", selectedProduct?.id === p.id && "bg-primary/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, observaciones: 'Recuperado de laboratorio' })}>
-                                            <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                            <div><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
                                             <Badge variant="secondary">{p.quantity} en stock</Badge>
                                         </div>
                                     ))}
@@ -189,7 +191,7 @@ function SalvageStockComponent() {
                                 {selectedProduct && (
                                     <Card>
                                         <CardHeader className="p-4">
-                                            <CardTitle className="text-base">Añadir: {selectedProduct.nombre}</CardTitle>
+                                            <CardTitle className="text-base">Añadir: {selectedProduct.name}</CardTitle>
                                         </CardHeader>
                                         <CardContent className="p-4 pt-0 grid grid-cols-1 gap-4">
                                             <div className="space-y-1">
