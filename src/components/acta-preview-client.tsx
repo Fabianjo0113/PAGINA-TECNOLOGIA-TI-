@@ -30,11 +30,13 @@ declare module 'jspdf' {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url || typeof url !== 'string') return null;
     
+    // If it's already a data URI (e.g., from a signature canvas), return it directly
     if (url.startsWith('data:image')) {
         return url;
     }
 
     try {
+        // Use a CORS proxy for external URLs to avoid tainted canvas issues
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         if (!response.ok) {
@@ -124,7 +126,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             lineColor: 0
         };
         
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#F3F4F6', fontStyle: 'bold' };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
         
         (pdf as any).autoTable({
             body: [
@@ -213,7 +215,13 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
             const tableHeight = (body.length + 2) * 6; // Rough height estimation
             if (yPos + tableHeight > pageHeight - 30) {
-                addFooter(pdf);
+                if (footerImgBase64) {
+                    const imgProps = pdf.getImageProperties(footerImgBase64);
+                    const aspectRatio = imgProps.height / imgProps.width;
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
+                    pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+                }
                 pdf.addPage();
                 addHeaderAndFooter(pdf);
                 yPos = headerImgBase64 ? (pageWidth / (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
@@ -238,7 +246,13 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         generateTaskTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks);
         generateTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks);
 
-        addFooter(pdf);
+        if (footerImgBase64) {
+            const imgProps = pdf.getImageProperties(footerImgBase64);
+            const aspectRatio = imgProps.height / imgProps.width;
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
+            pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+        }
         
         // --- PAGE 2 ---
         pdf.addPage();
@@ -285,7 +299,13 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         });
         yPos = (pdf as any).lastAutoTable.finalY;
 
-        addFooter(pdf);
+        if (footerImgBase64) {
+            const imgProps = pdf.getImageProperties(footerImgBase64);
+            const aspectRatio = imgProps.height / imgProps.width;
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
+            pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+        }
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
