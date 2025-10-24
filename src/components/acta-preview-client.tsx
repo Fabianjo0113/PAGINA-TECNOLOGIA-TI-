@@ -7,18 +7,60 @@ import { Download, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import 'jspdf-autotable';
+import type { UserOptions } from 'jspdf-autotable';
 import { ActaPreview } from './acta-preview';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 interface ActaPreviewClientProps {
   acta: ActaData & { id: string };
 }
 
+// Add UserOptions interface to jsPDF to use autoTable
+declare module 'jspdf' {
+    interface jsPDF {
+        autoTable: (options: UserOptions) => jsPDF;
+        lastAutoTable: { finalY: number };
+    }
+}
+
+const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
+    if (!url) return null;
+    try {
+        if (url.startsWith('data:image')) {
+            return url;
+        }
+        // Using a CORS proxy for external images to avoid canvas tainting
+        const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
+        const response = await fetch(proxyUrl);
+        if (!response.ok) {
+            console.error(`Failed to fetch image from ${url}. Status: ${response.status}`);
+            return null; // Return null if fetching fails
+        }
+        const blob = await response.blob();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                if (typeof reader.result === 'string') {
+                    resolve(reader.result);
+                } else {
+                    reject(new Error("Failed to read file as Base64."));
+                }
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    } catch (error) {
+        console.error("Error fetching or converting image:", error);
+        return null;
+    }
+};
+
 export default function ActaPreviewClient({ acta: serializableActa }: ActaPreviewClientProps) {
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
-  // Re-hydrate dates on the client
   const acta: ActaData = {
     ...serializableActa,
     fechaCreacion: serializableActa.fechaCreacion ? new Date(serializableActa.fechaCreacion) : undefined,
@@ -30,47 +72,165 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
     toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
 
     try {
-      const page1 = document.getElementById('acta-page-1');
-      const page2 = document.getElementById('acta-page-2');
-      
-      if (!page1 || !page2) {
-        throw new Error("No se pudo encontrar el contenido del acta para generar el PDF.");
-      }
-      
-      // Temporarily remove margins for canvas capture
-      const originalMargins = [page1.style.margin, page2.style.margin];
-      page1.style.margin = '0';
-      page2.style.margin = '0';
+        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const margin = 10;
+        let yPos = margin;
 
-      const [canvas1, canvas2] = await Promise.all([
-        html2canvas(page1, { scale: 2, useCORS: true, logging: false }),
-        html2canvas(page2, { scale: 2, useCORS: true, logging: false }),
-      ]);
-      
-      // Restore margins
-      page1.style.margin = originalMargins[0];
-      page2.style.margin = originalMargins[1];
+        const [headerImgBase64, footerImgBase64] = await Promise.all([
+            fetchImageAsBase64("https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png"),
+            fetchImageAsBase64("https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png")
+        ]);
 
-      const imgData1 = canvas1.toDataURL('image/png');
-      const imgData2 = canvas2.toDataURL('image/png');
-      
-      const pdf = new jsPDF({
-        orientation: 'p',
-        unit: 'mm',
-        format: 'a4',
-      });
+        const addHeader = (doc: jsPDF) => {
+            if (headerImgBase64) {
+                const imgProps = doc.getImageProperties(headerImgBase64);
+                const aspectRatio = imgProps.height / imgProps.width;
+                const pdfWidth = doc.internal.pageSize.getWidth() - margin * 2;
+                const pdfHeight = pdfWidth * aspectRatio;
+                doc.addImage(headerImgBase64, 'PNG', margin, margin, pdfWidth, pdfHeight);
+                yPos += pdfHeight + 2;
+            }
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'bold');
+            doc.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, yPos, { align: 'center' });
+            yPos += 5;
+        };
 
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      
-      pdf.addImage(imgData1, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-      pdf.addPage();
-      pdf.addImage(imgData2, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+        const addFooter = (doc: jsPDF, pageNumber: number) => {
+            if (footerImgBase64) {
+                const imgProps = doc.getImageProperties(footerImgBase64);
+                const aspectRatio = imgProps.height / imgProps.width;
+                const pdfWidth = doc.internal.pageSize.getWidth();
+                const pdfHeight = (pdfWidth * aspectRatio) / 2;
+                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+            }
+        };
 
-      const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
-      pdf.save(`acta-${safeConsecutivo}.pdf`);
+        // --- PAGE 1 ---
+        addHeader(pdf);
 
-      toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
+        (pdf as any).autoTable({
+            startY: yPos,
+            body: [
+                [
+                    {
+                        content: `FECHA:\n AÑO: ${acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : ''}\n MES: ${acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : ''}\n DIA: ${acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''}\n\nSemestre: ${acta.semestre || ''}`,
+                        styles: { cellWidth: 40 }
+                    },
+                    {
+                        content: `Nombre de Usuario: ${acta.nombreUsuario || ''}\nCargo: ${acta.cargo || ''}\nSede: ${acta.sede || ''}\nTeléfono: ${acta.tel || ''}`,
+                        styles: { cellWidth: 90 }
+                    },
+                    {
+                        content: `Cédula: ${acta.cedula || ''}\nNivel: ${acta.nivel || ''}\nPiso: ${acta.piso || ''}`,
+                        styles: { cellWidth: 'auto' }
+                    }
+                ]
+            ],
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, margin: { left: margin, right: margin }
+        });
+        yPos = (pdf as any).lastAutoTable.finalY + 2;
+
+        (pdf as any).autoTable({
+            startY: yPos,
+            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: [41, 51, 61], textColor: 255, fontStyle: 'bold' } }]],
+            body: [],
+            theme: 'grid', styles: { fontSize: 8 }, margin: { left: margin, right: margin }
+        });
+        yPos = (pdf as any).lastAutoTable.finalY;
+
+        const equiposData = (acta.equipos || []).map(e => [
+            { content: e.tipo, styles: { fontStyle: 'bold', cellWidth: 30 } },
+            `Modelo: ${e.modelo || ''}`,
+            `Serial: ${e.serial || ''}`,
+            `Placa: ${e.placa || ''}`
+        ]);
+        const componentesData = [
+            [{ content: 'Componentes', styles: { fontStyle: 'bold', cellWidth: 30 } },
+             { content: Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('  '), colSpan: 3 }]
+        ];
+         const novedadData = [
+            [{ content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', cellWidth: 30 } },
+             { content: acta.novedadEncontrada || '', colSpan: 3 }]
+        ];
+        (pdf as any).autoTable({ startY: yPos, body: [...equiposData, ...componentesData, ...novedadData], theme: 'grid', styles: { fontSize: 8, cellPadding: 1 }, margin: { left: margin, right: margin } });
+        yPos = (pdf as any).lastAutoTable.finalY;
+
+        const generateTaskTable = (title: string, tasks: string[], data: any) => {
+            const body = tasks.map(task => [
+                task,
+                { content: data?.[sanitizeTaskKey(task)]?.aplica ? 'X' : '', styles: { halign: 'center' } },
+                { content: data?.[sanitizeTaskKey(task)]?.noAplica ? 'X' : '', styles: { halign: 'center' } }
+            ]);
+            (pdf as any).autoTable({
+                startY: yPos + 2,
+                head: [
+                    [{ content: title, colSpan: 3, styles: { fillColor: [41, 51, 61], textColor: 255, fontStyle: 'bold' } }],
+                    [{ content: 'Descripción' }, { content: 'APLICA', styles: { halign: 'center' } }, { content: 'NO APLICA', styles: { halign: 'center' } }]
+                ],
+                body: body,
+                theme: 'grid',
+                styles: { fontSize: 8 },
+                headStyles: { fontStyle: 'bold' },
+                columnStyles: { 1: { cellWidth: 15, halign: 'center' }, 2: { cellWidth: 15, halign: 'center' } },
+                margin: { left: margin, right: margin }
+            });
+            yPos = (pdf as any).lastAutoTable.finalY;
+        };
+
+        generateTaskTable("HARDWARE - SOFTWARE", hardwareSoftwareTasksList, acta.hardwareSoftwareTasks);
+        generateTaskTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks);
+        generateTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks);
+
+        addFooter(pdf, 1);
+
+        // --- PAGE 2 ---
+        pdf.addPage();
+        yPos = margin;
+        addHeader(pdf);
+
+        generateTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks);
+        
+        (pdf as any).autoTable({
+            startY: yPos + 2,
+            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [41, 51, 61], textColor: 255, fontStyle: 'bold' } }]],
+            body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 40 } }]],
+            theme: 'grid', styles: { fontSize: 8 }, margin: { left: margin, right: margin }
+        });
+        yPos = (pdf as any).lastAutoTable.finalY + 10;
+        
+        const [firmaRecibiBase64, firmaEntregaBase64] = await Promise.all([
+          fetchImageAsBase64(acta.firmaRecibiFirma || ''),
+          fetchImageAsBase64(acta.firmaEntregaFirma || '')
+        ]);
+        
+        const firmaHeight = 30;
+        if(firmaRecibiBase64) pdf.addImage(firmaRecibiBase64, 'PNG', margin + 15, yPos, 60, firmaHeight);
+        if(firmaEntregaBase64) pdf.addImage(firmaEntregaBase64, 'PNG', pageWidth/2 + 15, yPos, 60, firmaHeight);
+
+        yPos += firmaHeight + 2;
+        pdf.setLineWidth(0.2);
+        pdf.line(margin + 5, yPos, margin + 85, yPos);
+        pdf.line(pageWidth/2 + 5, yPos, pageWidth/2 + 85, yPos);
+        
+        yPos += 5;
+        pdf.setFontSize(8);
+        pdf.text(acta.firmaRecibiNombre || '', margin + 45, yPos, { align: 'center' });
+        pdf.text(acta.firmaEntregaNombre || '', pageWidth/2 + 45, yPos, { align: 'center' });
+
+        yPos += 4;
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Recibí a conformidad', margin + 45, yPos, { align: 'center' });
+        pdf.text('Entregué a conformidad', pageWidth/2 + 45, yPos, { align: 'center' });
+
+        addFooter(pdf, 2);
+        
+        const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
+        pdf.save(`acta-${safeConsecutivo}.pdf`);
+
+        toast({ title: "PDF Generado", description: "El archivo PDF se ha descargado." });
 
     } catch (error) {
       console.error("Error generating PDF:", error);
