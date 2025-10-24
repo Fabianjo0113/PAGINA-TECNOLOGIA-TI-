@@ -618,6 +618,8 @@ export const InventarioProductoSchema = z.object({
     categoria: z.string().min(1, "La categoría es requerida."),
     codigo: z.string().optional().default(''),
     stock: z.coerce.number().int().nonnegative("El stock no puede ser negativo.").default(0),
+    servitag: z.string().optional().default(''),
+    numeroActivo: z.string().optional().default(''),
     createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;

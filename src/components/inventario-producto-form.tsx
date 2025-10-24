@@ -35,24 +35,26 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
             categoria: '',
             codigo: '',
             stock: 0,
+            servitag: '',
+            numeroActivo: '',
         },
     });
 
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className={cn("space-y-4", className)}>
+                <FormField
+                    control={form.control}
+                    name="nombre"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Nombre del Producto</FormLabel>
+                            <FormControl><Input {...field} className="bg-[#333] border-none text-white" /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                        control={form.control}
-                        name="nombre"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Nombre del Producto</FormLabel>
-                                <FormControl><Input {...field} className="bg-[#333] border-none text-white" /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
                     <FormField
                         control={form.control}
                         name="categoria"
@@ -69,8 +71,6 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                             </FormItem>
                         )}
                     />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
                         name="codigo"
@@ -82,18 +82,42 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
                             </FormItem>
                         )}
                     />
+                </div>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
-                        name="stock"
+                        name="servitag"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Stock Inicial</FormLabel>
-                                <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} className="bg-[#333] border-none text-white" /></FormControl>
+                                <FormLabel>Servitag/Serie del Equipo Dañado</FormLabel>
+                                <FormControl><Input {...field} placeholder="Ej: ABC123XYZ" className="bg-[#333] border-none text-white"/></FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="numeroActivo"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nº de Activo del Equipo Dañado</FormLabel>
+                                <FormControl><Input {...field} placeholder="Ej: 1002345" className="bg-[#333] border-none text-white"/></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
                 </div>
+                <FormField
+                    control={form.control}
+                    name="stock"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Stock Inicial</FormLabel>
+                            <FormControl><Input type="number" min="0" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} className="bg-[#333] border-none text-white" /></FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
                 <div className="flex justify-end pt-4">
                     <Button type="submit" disabled={isLoading} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -104,4 +128,3 @@ export function InventarioProductoForm({ onSubmit, isLoading = false, className 
         </Form>
     );
 }
-
