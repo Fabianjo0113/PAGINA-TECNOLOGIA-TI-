@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -11,8 +10,6 @@ import { PlusCircle, Search, Recycle, Loader2, X, Info } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,10 +19,6 @@ import { Label } from "@/components/ui/label";
 import type { InventarioProductoData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import { saveInventarioProducto } from "@/lib/actions";
-import { DollarSign, ShoppingCart, Building } from 'lucide-react';
-import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
-import { Combobox } from "@/components/ui/combobox";
-import { Separator } from "@/components/ui/separator";
 
 interface SalvagedItem {
     productId: string;
@@ -42,16 +35,14 @@ interface ProductWithQuantity extends InventarioProductoData {
 
 function SalvageStockComponent() {
     const { productsWithQuantity, addStockMovement, movements, refreshProducts } = useInventory();
-    const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
     
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [salvageItems, setSalvageItems] = useState<SalvagedItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
-    const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number, observaciones?: string }) | null>(null);
+
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
-
 
     const stockInMovements = useMemo(() => 
         (movements || [])
@@ -61,33 +52,23 @@ function SalvageStockComponent() {
         [movements, productsWithQuantity]
     );
     
-    const handleAddProductToSalvage = () => {
-        if (!selectedProduct) return;
-        const quantity = selectedProduct.quantityToAdd || 1;
-        const observaciones = selectedProduct.observaciones || 'Recuperado de laboratorio';
-
-        if (quantity <= 0) {
-            toast({ title: 'Cantidad inválida', description: 'La cantidad debe ser mayor a cero.', variant: 'destructive'});
-            return;
-        }
-
+    const handleAddProductToSalvage = (product: ProductWithQuantity) => {
         setSalvageItems(prev => {
-            const existingItemIndex = prev.findIndex(item => item.productId === selectedProduct.id);
+            const existingItemIndex = prev.findIndex(item => item.productId === product.id);
             if (existingItemIndex > -1) {
                 const updatedItems = [...prev];
-                updatedItems[existingItemIndex].quantity += quantity;
+                updatedItems[existingItemIndex].quantity += 1;
                 return updatedItems;
             } else {
                 return [...prev, {
-                    productId: selectedProduct.id,
-                    productName: selectedProduct.name,
-                    productCode: selectedProduct.codigo,
-                    quantity: quantity,
-                    observaciones: observaciones,
+                    productId: product.id,
+                    productName: product.nombre,
+                    productCode: product.codigo,
+                    quantity: 1,
+                    observaciones: 'Recuperado de laboratorio',
                 }];
             }
         });
-        setSelectedProduct(null); // Clear selection after adding
     };
 
     const handleFinalizeSalvage = () => {
@@ -97,6 +78,10 @@ function SalvageStockComponent() {
         }
 
         salvageItems.forEach(item => {
+            if(item.quantity <= 0) {
+                toast({ title: 'Cantidad inválida', description: `La cantidad para ${item.productName} debe ser mayor a cero.`, variant: 'destructive'});
+                return;
+            }
             addStockMovement({
                 productId: item.productId,
                 type: 'in',
@@ -117,7 +102,7 @@ function SalvageStockComponent() {
     const filteredProductsForSearch = useMemo(() => {
         if (!productSearchTerm) return productsWithQuantity;
         return productsWithQuantity.filter(product =>
-            (product.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+            (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
         );
     }, [productsWithQuantity, productSearchTerm]);
@@ -126,7 +111,7 @@ function SalvageStockComponent() {
         setIsSavingNewProduct(true);
         const result = await saveInventarioProducto(data);
         if (result.id) {
-            toast({ title: "Producto Registrado", description: `${data.name} ha sido añadido.` });
+            toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
             setIsNewProductModalOpen(false);
             refreshProducts(); // Refresh the product list
         } else {
@@ -161,23 +146,22 @@ function SalvageStockComponent() {
                     if(!isOpen) {
                         setSalvageItems([]);
                         setProductSearchTerm('');
-                        setSelectedProduct(null);
                     }
                     setIsModalOpen(isOpen)
                  }}>
                     <DialogTrigger asChild>
                          <Button size="lg"><Recycle className="mr-2 h-5 w-5"/> Registrar Recuperación</Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
+                    <DialogContent className="max-w-6xl h-[80vh] flex flex-col">
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2"><Recycle className="h-6 w-6 text-primary"/>Registrar Repuestos Recuperados</DialogTitle>
-                            <DialogDescription>Añade unidades de productos recuperados de laboratorio al inventario.</DialogDescription>
+                            <DialogDescription>Haz clic en un producto de la izquierda para añadirlo a la lista de recuperación.</DialogDescription>
                         </DialogHeader>
                         <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
                             {/* Product Search & Add Column */}
                             <div className="flex flex-col gap-4">
                                 <div className="flex justify-between items-center">
-                                    <h4 className="font-semibold text-primary">1. Buscar y Añadir Productos</h4>
+                                    <h4 className="font-semibold text-primary">1. Buscar Producto</h4>
                                     <Button variant="outline" size="sm" onClick={() => setIsNewProductModalOpen(true)}>
                                         <PlusCircle className="mr-2 h-4 w-4" />
                                         Nuevo Producto
@@ -185,36 +169,16 @@ function SalvageStockComponent() {
                                 </div>
                                 <div className="relative">
                                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
+                                    <Input placeholder="Buscar por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
                                 </div>
                                 <ScrollArea className="border rounded-md flex-grow">
                                     {filteredProductsForSearch.map(p => (
-                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer", selectedProduct?.id === p.id && "bg-primary/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, observaciones: 'Recuperado de laboratorio' })}>
-                                            <div><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToSalvage(p)}>
+                                            <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
                                             <Badge variant="secondary">{p.quantity} en stock</Badge>
                                         </div>
                                     ))}
                                 </ScrollArea>
-                                {selectedProduct && (
-                                    <Card>
-                                        <CardHeader className="p-4">
-                                            <CardTitle className="text-base">Añadir: {selectedProduct.name}</CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="p-4 pt-0 grid grid-cols-1 gap-4">
-                                            <div className="space-y-1">
-                                                <Label htmlFor="quantity-to-add" className="text-xs">Cantidad Recuperada</Label>
-                                                <Input id="quantity-to-add" type="number" min="1" value={selectedProduct.quantityToAdd} onChange={e => setSelectedProduct(p => p ? {...p, quantityToAdd: parseInt(e.target.value, 10)} : null)} className="h-9"/>
-                                            </div>
-                                            <div className="space-y-1">
-                                                <Label htmlFor="observaciones" className="text-xs">Observaciones</Label>
-                                                <Textarea id="observaciones" value={selectedProduct.observaciones} onChange={e => setSelectedProduct(p => p ? {...p, observaciones: e.target.value} : null)} className="h-20" />
-                                            </div>
-                                        </CardContent>
-                                        <CardFooter className="p-4 pt-0">
-                                             <Button className="w-full" onClick={handleAddProductToSalvage}><PlusCircle className="mr-2 h-4 w-4"/>Añadir a la lista</Button>
-                                        </CardFooter>
-                                    </Card>
-                                )}
                             </div>
                             {/* Salvage List Column */}
                             <div className="flex flex-col">
@@ -227,15 +191,23 @@ function SalvageStockComponent() {
                                         <div className="h-full flex items-center justify-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</div>
                                     ) : (
                                         <Table>
-                                            <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                            <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cantidad</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                             <TableBody>
                                                 {salvageItems.map((item, index) => (
                                                     <TableRow key={item.productId}>
-                                                        <TableCell className="font-medium text-xs py-1">{item.productName}</TableCell>
-                                                        <TableCell className="text-center py-1">
+                                                        <TableCell className="font-medium text-xs py-1 align-top">
+                                                            {item.productName}
+                                                            <Textarea 
+                                                                placeholder="Observaciones..."
+                                                                value={item.observaciones}
+                                                                onChange={(e) => setSalvageItems(prev => prev.map((pi, i) => i === index ? {...pi, observaciones: e.target.value} : pi))}
+                                                                className="h-12 mt-1 text-xs"
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell className="text-center py-1 align-top">
                                                             <Input type="number" min="1" value={item.quantity} onChange={(e) => setSalvageItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/>
                                                         </TableCell>
-                                                        <TableCell className="py-1">
+                                                        <TableCell className="py-1 align-top">
                                                             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setSalvageItems(p => p.filter((_, i) => i !== index))}>
                                                                 <X className="h-4 w-4"/>
                                                             </Button>
