@@ -141,7 +141,7 @@ export default function ActasHistorialPage() {
                         <TableCell>{acta.sede}</TableCell>
                         <TableCell className="text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
+                            <Link href={`/actas/${acta.id}/preview`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
                           </Button>
                         </TableCell>
                       </TableRow>
