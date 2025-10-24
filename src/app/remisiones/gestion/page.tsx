@@ -11,13 +11,15 @@ import { Wrench, Package, Loader2, User, Clock, Truck, MapPin, Save } from 'luci
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from 'react-hook-form';
@@ -41,131 +43,23 @@ const receptionSchema = z.object({
 });
 type ReceptionFormData = z.infer<typeof receptionSchema>;
 
-// New component for the dialog content
-function ConfirmReceptionDialog({
-  remision,
-  isOpen,
-  onClose,
-  onSuccess,
-}: {
-  remision: RemisionData & { id: string };
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-}) {
-  const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
-  const form = useForm<ReceptionFormData>({
-    resolver: zodResolver(receptionSchema),
-    defaultValues: {
-      recibeNombre: '',
-      recibeCC: '',
-      observaciones: '',
-      recibeFirma: '',
-    },
-  });
-
-  const handleConfirm = async (data: ReceptionFormData) => {
-    setIsLoading(true);
-    const result = await updateRemision(remision.id, {
-      estado: 'Recibido',
-      recibeNombre: data.recibeNombre,
-      recibeCC: data.recibeCC,
-      recibeFirma: data.recibeFirma,
-      observaciones: `${remision.observaciones || ''}\nObservaciones de recepción: ${data.observaciones || 'Sin observaciones.'}`.trim(),
-    });
-    setIsLoading(false);
-
-    if (result.success) {
-      toast({
-        title: "Recepción Confirmada",
-        description: `La remisión ha sido marcada como 'Recibido'.`,
-      });
-      onSuccess();
-      onClose(); // Close dialog on success
-    } else {
-      toast({
-        title: "Error al Actualizar",
-        description: result.error || "No se pudo actualizar el estado de la remisión.",
-        variant: "destructive",
-      });
-    }
-  };
-  
-  useEffect(() => {
-    // Reset form when dialog opens/closes or remision changes
-    form.reset({
-      recibeNombre: '',
-      recibeCC: '',
-      observaciones: '',
-      recibeFirma: '',
-    });
-  }, [isOpen, remision, form]);
-
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Confirmar Recepción</DialogTitle>
-          <DialogDescription>
-            Por favor, complete los datos de la persona que recibe para confirmar la entrega de la remisión #{remision.consecutivo}.
-          </DialogDescription>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleConfirm)} className="space-y-4">
-            <FormField control={form.control} name="recibeNombre" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nombre de quien recibe</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="recibeCC" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Cédula de quien recibe</FormLabel>
-                <FormControl><Input {...field} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="observaciones" render={({ field }) => (
-              <FormItem>
-                <FormLabel>Observaciones (Opcional)</FormLabel>
-                <FormControl><Textarea {...field} placeholder="Ej: El paquete llegó en buen estado."/></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="recibeFirma" render={({ field }) => (
-              <FormItem>
-                <SignatureField
-                  label="Firma de quien recibe"
-                  nameField={null}
-                  signatureFieldName="recibeFirma"
-                  isReadOnly={false}
-                  isRequired
-                />
-                <FormMessage />
-              </FormItem>
-            )} />
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Confirmar Recepción
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 
 export default function GestionRemisionesPage() {
     const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedRemision, setSelectedRemision] = useState<(RemisionData & { id: string }) | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const { toast } = useToast();
+
+    const form = useForm<ReceptionFormData>({
+        resolver: zodResolver(receptionSchema),
+        defaultValues: {
+            recibeNombre: '',
+            recibeCC: '',
+            observaciones: '',
+            recibeFirma: '',
+        },
+    });
 
     const fetchRemisiones = async () => {
         setLoading(true);
@@ -179,9 +73,40 @@ export default function GestionRemisionesPage() {
         fetchRemisiones();
     }, []);
 
-    const handleActionSuccess = () => {
-      fetchRemisiones();
+    const openDialog = (remision: RemisionData & { id: string }) => {
+        setSelectedRemision(remision);
+        form.reset();
     };
+
+    const handleConfirm = async (data: ReceptionFormData) => {
+        if (!selectedRemision) return;
+
+        setIsSubmitting(true);
+        const result = await updateRemision(selectedRemision.id, {
+            estado: 'Recibido',
+            recibeNombre: data.recibeNombre,
+            recibeCC: data.recibeCC,
+            recibeFirma: data.recibeFirma,
+            observaciones: `${selectedRemision.observaciones || ''}\nObservaciones de recepción: ${data.observaciones || 'Sin observaciones.'}`.trim(),
+        });
+        setIsSubmitting(false);
+
+        if (result.success) {
+            toast({
+                title: "Recepción Confirmada",
+                description: `La remisión ha sido marcada como 'Recibido'.`,
+            });
+            setSelectedRemision(null);
+            fetchRemisiones(); // Refresh list
+        } else {
+            toast({
+                title: "Error al Actualizar",
+                description: result.error || "No se pudo actualizar el estado de la remisión.",
+                variant: "destructive",
+            });
+        }
+    };
+
 
     if (loading) {
         return (
@@ -231,7 +156,7 @@ export default function GestionRemisionesPage() {
                                         </div>
                                    </CardContent>
                                    <div className="p-2 bg-primary">
-                                        <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => setSelectedRemision(remision)}>
+                                        <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => openDialog(remision)}>
                                                <Wrench className="mr-2 h-4 w-4" />
                                                Gestionar
                                         </Button>
@@ -243,14 +168,50 @@ export default function GestionRemisionesPage() {
                 </CardContent>
             </Card>
 
-            {selectedRemision && (
-              <ConfirmReceptionDialog
-                isOpen={!!selectedRemision}
-                onClose={() => setSelectedRemision(null)}
-                onSuccess={handleActionSuccess}
-                remision={selectedRemision}
-              />
-            )}
+            <AlertDialog open={!!selectedRemision} onOpenChange={(open) => !open && setSelectedRemision(null)}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Por favor, complete los datos de la persona que recibe para confirmar la entrega de la remisión #{selectedRemision?.consecutivo}.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <Form {...form}>
+                        <form id="reception-form" onSubmit={form.handleSubmit(handleConfirm)} className="space-y-4">
+                           <FormField control={form.control} name="recibeNombre" render={({ field }) => (
+                                <FormItem><FormLabel>Nombre de quien recibe</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="recibeCC" render={({ field }) => (
+                                <FormItem><FormLabel>Cédula de quien recibe</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="observaciones" render={({ field }) => (
+                                <FormItem><FormLabel>Observaciones (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: El paquete llegó en buen estado."/></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={form.control} name="recibeFirma" render={({ field }) => (
+                                <FormItem>
+                                    <SignatureField
+                                        label="Firma de quien recibe"
+                                        nameField={null}
+                                        ccField={null}
+                                        signatureFieldName="recibeFirma"
+                                        setSignatureValue={(value) => form.setValue('recibeFirma', value, { shouldValidate: true })}
+                                        isReadOnly={false}
+                                        isRequired
+                                    />
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
+                        </form>
+                    </Form>
+                     <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction form="reception-form" type="submit" disabled={isSubmitting}>
+                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            Confirmar Recepción
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
