@@ -116,60 +116,76 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         yPos += 5;
 
         // --- Main Info Table (Two tables side-by-side) ---
-        const fechaTableData = {
-            head: [[{ content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal' } }, { content: 'MES', styles: { halign: 'center', fontStyle: 'normal' } }, { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal' } }]],
-            body: [[
+        const fechaTableBody = [
+            [{ content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#F3F4F6' } }, { content: 'MES', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#F3F4F6' } }, { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#F3F4F6' } }],
+            [
                 acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
                 acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
                 acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''
-            ]],
-        };
+            ]
+        ];
 
-        const fechaAndSemestreTable = {
-            body: [
-                [{ content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', halign: 'center', fontStyle: 'bold', fillColor: '#F3F4F6' } }, {table: fechaTableData, styles: {cellPadding: 0}}],
-                [],
-                [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } }, { content: acta.semestre || '', styles: { halign: 'center' }}],
-            ],
+        (pdf as any).autoTable({
+            head: [[{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: '#F3F4F6' } }]],
+            body: fechaTableBody,
+            startY: yPos,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-        };
+            tableWidth: tableWidth * 0.3,
+            margin: { left: margin },
+        });
 
-        const userInfoTable = {
-            body: [
-                [
-                    { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6', cellWidth: 35 } },
-                    { content: acta.nombreUsuario || '' },
-                    { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6', cellWidth: 15 } },
-                    { content: acta.cedula || '' }
-                ],
-                [
-                    { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
-                    { content: acta.cargo || '' },
-                    { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
-                    { content: acta.nivel || '' }
-                ],
-                [
-                    { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
-                    { content: acta.sede || '' },
-                    { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
-                    { content: acta.piso || '' }
-                ],
-                [
-                    { content: 'Teléfono:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
-                    { content: acta.tel || '', colSpan: 3 }
-                ],
+        const lastYFecha = (pdf as any).lastAutoTable.finalY;
+        
+        (pdf as any).autoTable({
+            body: [[{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } }, { content: acta.semestre || '' }]],
+            startY: lastYFecha,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            tableWidth: tableWidth * 0.3,
+            margin: { left: margin },
+        });
+
+        const userInfoTableBody = [
+            [
+                { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: acta.nombreUsuario || '' },
+                { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6', cellWidth: 15 } },
+                { content: acta.cedula || '' }
             ],
+            [
+                { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: acta.cargo || '' },
+                { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: acta.nivel || '' }
+            ],
+            [
+                { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: acta.sede || '' },
+                { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: acta.piso || '' }
+            ],
+            [
+                { content: 'Teléfono:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: acta.tel || '', colSpan: 3 }
+            ],
+        ];
+
+        const tableWidth = pageWidth - margin * 2;
+        const userInfoTableWidth = tableWidth * 0.68;
+
+        (pdf as any).autoTable({
+            body: userInfoTableBody,
+            startY: yPos,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
-        };
-        
-        const tableWidth = pageWidth - margin * 2;
-        const fechaTableWidth = tableWidth * 0.25;
-        const userInfoTableWidth = tableWidth * 0.75 - 2;
-
-        (pdf as any).autoTable({ ...fechaAndSemestreTable, startY: yPos, margin: { left: margin }, tableWidth: fechaTableWidth });
-        (pdf as any).autoTable({ ...userInfoTable, startY: yPos, margin: { left: margin + fechaTableWidth + 2 }, tableWidth: userInfoTableWidth });
+            margin: { left: margin + tableWidth * 0.3 + 2 },
+            tableWidth: userInfoTableWidth,
+            columnStyles: {
+                0: { cellWidth: 35 },
+                2: { cellWidth: 15 },
+            },
+        });
         
         yPos = (pdf as any).lastAutoTable.finalY + 2;
 
