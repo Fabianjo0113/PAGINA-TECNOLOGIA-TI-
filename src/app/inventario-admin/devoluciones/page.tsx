@@ -17,10 +17,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
-import type { ProductData } from "@/lib/schema";
-import { getSuppliers, saveSupplier } from "@/lib/actions";
+import type { ProductData, RemisionData } from "@/lib/schema";
+import { getSuppliers, saveSupplier, saveRemision, getUserProfile } from "@/lib/actions";
 import { Combobox } from "@/components/ui/combobox";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { useRouter } from 'next/navigation';
 
 
 interface ReturnItem {
@@ -38,6 +41,7 @@ interface ProductWithQuantity extends ProductData {
 function ReturnsComponent() {
     const { products, addStockMovement, movements, refreshProducts } = useInventory();
     const { toast } = useToast();
+    const router = useRouter();
     
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [returnItems, setReturnItems] = useState<ReturnItem[]>([]);
@@ -45,9 +49,22 @@ function ReturnsComponent() {
     const [selectedSupplier, setSelectedSupplier] = useState('');
     const [generalReturnReason, setGeneralReturnReason] = useState('');
     const [suppliers, setSuppliers] = useState<{ label: string, value: string }[]>([]);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
+    const [currentUserProfile, setCurrentUserProfile] = useState<any>(null);
 
     const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
     const [isSavingSupplier, setIsSavingSupplier] = useState(false);
+
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            setCurrentUser(user);
+            if(user) {
+                const profile = await getUserProfile(user.uid);
+                setCurrentUserProfile(profile);
+            }
+        });
+        return () => unsubscribe();
+    }, []);
 
     const fetchSuppliers = async () => {
         const supplierData = await getSuppliers();
@@ -92,7 +109,7 @@ function ReturnsComponent() {
         });
     };
 
-    const handleFinalizeReturn = () => {
+    const handleFinalizeReturn = async () => {
         const supplierName = suppliers.find(s => s.value === selectedSupplier)?.label;
         if (!supplierName) {
             toast({ title: 'Información incompleta', description: 'Por favor, selecciona un proveedor.', variant: 'destructive' });
@@ -103,6 +120,7 @@ function ReturnsComponent() {
             return;
         }
 
+        // 1. Create stock movements
         returnItems.forEach(item => {
             if(item.quantity <= 0) {
                 toast({ title: 'Cantidad inválida', description: `La cantidad para ${item.productName} debe ser mayor a cero.`, variant: 'destructive'});
@@ -124,7 +142,40 @@ function ReturnsComponent() {
             });
         });
         
-        toast({ title: "Devolución Registrada", description: `${returnItems.length} producto(s) han sido marcados para devolución.` });
+        // 2. Create Remision
+        const remisionData: RemisionData = {
+            origen: 'Bodega Principal',
+            destino: supplierName,
+            fechaSolicitud: new Date(),
+            tiposItems: { equipos: true, otros: true },
+            elementos: returnItems.map(item => ({
+                serial: item.productCode || item.productId,
+                cantidad: item.quantity,
+                descripcion: item.productName,
+            })),
+            observaciones: `Devolución a proveedor. Motivo general: ${generalReturnReason || 'N/A'}`,
+            entregaNombre: currentUserProfile?.displayName || currentUser?.displayName || 'Sistema',
+            entregaCC: currentUserProfile?.documentoIdentidad || '',
+            estado: 'Pendiente',
+        };
+
+        const remisionResult = await saveRemision(remisionData);
+
+        if (remisionResult.id) {
+            toast({ 
+                title: "Devolución y Remisión Creadas", 
+                description: `Se registró la devolución y se generó la remisión ${remisionResult.consecutivoPlaceholder}.`,
+                duration: 5000,
+            });
+            router.push(`/remisiones/historial`);
+        } else {
+             toast({ 
+                title: "Devolución registrada con error", 
+                description: "Se registró la salida de stock, pero no se pudo generar la remisión. Por favor, créala manualmente.",
+                variant: "destructive",
+                duration: 7000,
+            });
+        }
         
         setIsModalOpen(false);
         setReturnItems([]);
@@ -164,7 +215,15 @@ function ReturnsComponent() {
                     <h1 className="text-2xl font-bold tracking-tight">Devoluciones a Proveedores</h1>
                      <Dialog>
                         <DialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><Info className="h-5 w-5 text-muted-foreground" /></Button></DialogTrigger>
-                        <DialogContent><DialogHeader><DialogTitle>Devoluciones a Proveedores</DialogTitle><DialogDescription>Esta sección te permite registrar la devolución de productos a tus proveedores, ajustando el stock automáticamente.</DialogDescription></DialogHeader><DialogFooter><DialogClose asChild><Button type="button">Cerrar</Button></DialogClose></DialogFooter></DialogContent>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Devoluciones a Proveedores</DialogTitle>
+                                <DialogDescription>Esta sección te permite registrar la devolución de productos a tus proveedores, ajustando el stock automáticamente.</DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <DialogClose asChild><Button type="button">Cerrar</Button></DialogClose>
+                            </DialogFooter>
+                        </DialogContent>
                     </Dialog>
                 </div>
                  <Dialog open={isModalOpen} onOpenChange={(isOpen) => {
@@ -184,7 +243,7 @@ function ReturnsComponent() {
                             <DialogTitle className="flex items-center gap-2">Registrar Devolución</DialogTitle>
                             <DialogDescription>Selecciona proveedor y productos a devolver.</DialogDescription>
                         </DialogHeader>
-                        <div className="space-y-4">
+                         <div className="space-y-4">
                             <div className="flex items-end gap-2">
                                 <div className="flex-1 space-y-2">
                                     <Label>Proveedor</Label>
@@ -247,7 +306,7 @@ function ReturnsComponent() {
                         </div>
                         <DialogFooter className="pt-4">
                           <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cerrar</Button>
-                          <Button onClick={handleFinalizeReturn}>Confirmar y Registrar Devolución</Button>
+                          <Button onClick={handleFinalizeReturn}>Confirmar Devolución y Generar Remisión</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
