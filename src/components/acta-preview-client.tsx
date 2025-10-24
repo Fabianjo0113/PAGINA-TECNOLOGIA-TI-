@@ -116,16 +116,22 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         // User Info Section (Two tables side-by-side)
         const tableContainerWidth = pageWidth - margin * 2;
-        const leftTableWidth = tableContainerWidth * 0.25;
-        const rightTableWidth = tableContainerWidth * 0.73;
+        const leftTableWidth = tableContainerWidth * 0.28;
+        const rightTableWidth = tableContainerWidth * 0.70;
 
-        const cellStyles: UserOptions['styles'] = { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 };
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
+        const cellStyles: UserOptions['styles'] = { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E9EDF4', fontStyle: 'bold', halign: 'center' };
         
+        // Date Table
         (pdf as any).autoTable({
             body: [
-                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle', fillColor: '#92D050' } }, { content: 'AÑO', styles: { ...headerStyle, fillColor: '#FFFF00' } }, { content: 'MES', styles: { ...headerStyle, fillColor: '#FFFF00' } }, { content: 'DIA', styles: { ...headerStyle, fillColor: '#FFFF00' } }],
-                [format(acta.fechaMantenimiento || new Date(), 'yyyy'), format(acta.fechaMantenimiento || new Date(), 'MM'), format(acta.fechaMantenimiento || new Date(), 'dd')]
+                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle' } }, { content: 'AÑO', styles: headerStyle }, { content: 'MES', styles: headerStyle }, { content: 'DIA', styles: headerStyle }],
+                [
+                    format(acta.fechaMantenimiento || new Date(), 'yyyy'), 
+                    format(acta.fechaMantenimiento || new Date(), 'MM'), 
+                    format(acta.fechaMantenimiento || new Date(), 'dd')
+                ],
+                [{ content: 'Semestre', styles: headerStyle }, { content: acta.semestre || '', colSpan: 3, styles: { halign: 'center' }}]
             ],
             startY: yPos,
             theme: 'grid',
@@ -136,26 +142,14 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         const fechaTableY = (pdf as any).lastAutoTable.finalY;
 
+        // User Info Table
         (pdf as any).autoTable({
-            body: [[{ content: 'Semestre', styles: headerStyle }, { content: acta.semestre || '', styles: { halign: 'center' } }]],
-            startY: fechaTableY,
-            theme: 'grid',
-            styles: cellStyles,
-            tableWidth: leftTableWidth,
-            margin: { left: margin },
-        });
-
-        const userInfoTableY = (pdf as any).lastAutoTable.finalY;
-
-        const userInfoTableBody = [
-            [ { content: 'Nombre de Usuario:', styles: headerStyle }, { content: acta.nombreUsuario || '' }, { content: 'Cedula:', styles: headerStyle }, { content: acta.cedula || '' } ],
-            [ { content: 'Cargo:', styles: headerStyle }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: headerStyle }, { content: acta.nivel || '' } ],
-            [ { content: 'Sede:', styles: headerStyle }, { content: acta.sede || '' }, { content: 'Piso:', styles: headerStyle }, { content: acta.piso || '' } ],
-            [ { content: 'Teléfono:', styles: headerStyle }, { content: acta.tel || '', colSpan: 3 } ],
-        ];
-        
-        (pdf as any).autoTable({
-            body: userInfoTableBody,
+            body: [
+                [ { content: 'Nombre de Usuario:', styles: headerStyle }, { content: acta.nombreUsuario || '' }, { content: 'Cédula:', styles: headerStyle }, { content: acta.cedula || '' } ],
+                [ { content: 'Cargo:', styles: headerStyle }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: headerStyle }, { content: acta.nivel || '' } ],
+                [ { content: 'Sede:', styles: headerStyle }, { content: acta.sede || '' }, { content: 'Piso:', styles: headerStyle }, { content: acta.piso || '' } ],
+                [ { content: 'Teléfono:', styles: headerStyle }, { content: acta.tel || '', colSpan: 3 } ],
+            ],
             startY: yPos,
             theme: 'grid',
             styles: cellStyles,
@@ -164,7 +158,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             columnStyles: { 0: { cellWidth: 35 }, 2: { cellWidth: 15 } },
         });
         
-        yPos = Math.max(userInfoTableY, (pdf as any).lastAutoTable.finalY) + 2;
+        yPos = Math.max(fechaTableY, (pdf as any).lastAutoTable.finalY) + 2;
         
         // --- Equipment Table ---
         const equiposRegistrados = (acta.equipos || []).filter(e => e.tipo && (e.modelo || e.serial || e.placa));
@@ -216,9 +210,9 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 startY: yPos + 2,
                 head: [
                     [{ content: title, colSpan: 3, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }],
-                    [{ content: 'Descripción', styles: headerStyle }, 
-                     { content: 'APLICA', styles: { ...headerStyle, halign: 'center' } }, 
-                     { content: 'NO APLICA', styles: { ...headerStyle, halign: 'center' } }]
+                    [{ content: 'Descripción', styles: { ...headerStyle, fillColor: '#F3F4F6' } }, 
+                     { content: 'APLICA', styles: { ...headerStyle, halign: 'center', fillColor: '#F3F4F6' } }, 
+                     { content: 'NO APLICA', styles: { ...headerStyle, halign: 'center', fillColor: '#F3F4F6' } }]
                 ],
                 body: body, theme: 'grid', styles: cellStyles, headStyles: { fontStyle: 'bold' },
                 columnStyles: { 1: { cellWidth: 15 }, 2: { cellWidth: 20 } },
