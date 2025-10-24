@@ -65,14 +65,14 @@ export default function GestionRemisionesPage() {
     });
 
     const handleDialogChange = (open: boolean) => {
-        if (!open) {
-            // Delay resetting selectedRemision to allow form submission to complete
-            setTimeout(() => {
-                setSelectedRemision(null);
-                form.reset();
-            }, 300);
-        }
         setIsConfirmDialogOpen(open);
+        if (!open) {
+            // Delay resetting form to allow state to be used in submission
+            setTimeout(() => {
+                form.reset();
+                setSelectedRemision(null);
+            }, 500);
+        }
     };
 
     const fetchRemisiones = async () => {
@@ -226,7 +226,6 @@ export default function GestionRemisionesPage() {
                                     nameField={null}
                                     ccField={null}
                                     signatureFieldName="recibeFirma"
-                                    setValue={form.setValue}
                                     isReadOnly={false}
                                     isRequired
                                 />
