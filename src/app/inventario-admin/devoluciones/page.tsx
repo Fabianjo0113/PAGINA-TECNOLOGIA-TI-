@@ -224,16 +224,16 @@ function ReturnsComponent() {
                                 <h4 className="font-semibold">2. Productos a Devolver</h4>
                                 <ScrollArea className="border rounded-md flex-grow">
                                     <Table>
-                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead>Motivo</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                         <TableBody>
                                             {returnItems.length === 0 ? (
-                                                <TableRow><TableCell colSpan={3} className="h-24 text-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</TableCell></TableRow>
+                                                <TableRow><TableCell colSpan={4} className="h-24 text-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</TableCell></TableRow>
                                             ) : (
                                                 returnItems.map((item, index) => (
                                                     <TableRow key={item.productId}>
-                                                        <TableCell className="font-medium text-xs py-1 align-top">
-                                                            {item.productName}
-                                                            <Textarea placeholder="Motivo de la devolución..." value={item.reason} onChange={(e) => setReturnItems(prev => prev.map((pi, i) => i === index ? {...pi, reason: e.target.value} : pi))} className="h-12 mt-1 text-xs"/>
+                                                        <TableCell className="font-medium text-xs py-1 align-top">{item.productName}</TableCell>
+                                                        <TableCell className="py-1 align-top">
+                                                            <Textarea placeholder="Motivo de la devolución..." value={item.reason} onChange={(e) => setReturnItems(prev => prev.map((pi, i) => i === index ? {...pi, reason: e.target.value} : pi))} className="h-12 text-xs"/>
                                                         </TableCell>
                                                         <TableCell className="text-center py-1 align-top">
                                                             <Input type="number" min="1" value={item.quantity} onChange={(e) => setReturnItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/>
