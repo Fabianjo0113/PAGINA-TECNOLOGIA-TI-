@@ -119,14 +119,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const leftTableWidth = tableContainerWidth * 0.25;
         const rightTableWidth = tableContainerWidth * 0.73;
 
-        const cellStyles: UserOptions['styles'] = {
-            fontSize: 8,
-            cellPadding: 1.5,
-            lineWidth: 0.1,
-            lineColor: 0
-        };
-        
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
+        const cellStyles: UserOptions['styles'] = { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#F3F4F6', fontStyle: 'bold' };
         
         (pdf as any).autoTable({
             body: [
@@ -174,45 +168,36 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         // --- Equipment Table ---
         const equiposRegistrados = (acta.equipos || []).filter(e => e.tipo && (e.modelo || e.serial || e.placa));
-        
         const equiposData = equiposRegistrados.map(equipo => [
             { content: equipo.tipo.replace('_', ' '), styles: { ...headerStyle } },
             `Modelo: ${equipo.modelo || ''}`,
             `Serial: ${equipo.serial || ''}`,
             `Placa: ${equipo.placa || ''}`
         ]);
-
         const componentesText = Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('   ');
         const componentesData = [[
             { content: 'Componentes', styles: { ...headerStyle } },
             { content: componentesText, colSpan: 3 }
         ]];
-        
         const novedadData = [[
             { content: 'NOVEDAD ENCONTRADA:', styles: { ...headerStyle, valign: 'top' } },
             { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 15 } }
         ]];
-
-        if (equiposRegistrados.length > 0) {
-            (pdf as any).autoTable({
-                startY: yPos,
-                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
-                body: [...equiposData, ...componentesData, ...novedadData],
-                theme: 'grid', styles: cellStyles, margin: { left: margin, right: margin },
-                columnStyles: {
-                    0: { cellWidth: 47 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 'auto' },
-                }
-            });
-            yPos = (pdf as any).lastAutoTable.finalY;
-        }
-
+        (pdf as any).autoTable({
+            startY: yPos,
+            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
+            body: [...equiposData, ...componentesData, ...novedadData],
+            theme: 'grid', styles: cellStyles, margin: { left: margin, right: margin },
+            columnStyles: { 0: { cellWidth: 47 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 'auto' } }
+        });
+        yPos = (pdf as any).lastAutoTable.finalY;
+        
         const generateTaskTable = (title: string, tasks: string[], data: any) => {
             const body = tasks.map(task => [
                 task,
                 { content: data?.[sanitizeTaskKey(task)]?.aplica ? 'X' : '', styles: { halign: 'center', fontStyle: 'bold' } },
                 { content: data?.[sanitizeTaskKey(task)]?.noAplica ? 'X' : '', styles: { halign: 'center', fontStyle: 'bold' } }
             ]);
-
             const tableHeight = (body.length + 2) * 6; // Rough height estimation
             if (yPos + tableHeight > pageHeight - 30) {
                 if (footerImgBase64) {
@@ -247,7 +232,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         generateTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks);
 
         if (footerImgBase64) {
-            const imgProps = pdf.getImageProperties(footerImgBase64);
+             const imgProps = pdf.getImageProperties(footerImgBase64);
             const aspectRatio = imgProps.height / imgProps.width;
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
@@ -274,15 +259,12 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
           fetchImageAsBase64(acta.firmaEntregaFirma || '')
         ]);
         
-        const firmaHeight = 30;
-        const firmaWidth = 60;
-        
         (pdf as any).autoTable({
             startY: yPos,
             body: [
                 [
-                    { content: firmaRecibiBase64 ? { image: firmaRecibiBase64, width: firmaWidth, height: firmaHeight } : '', styles: { minCellHeight: 35, halign: 'center', valign: 'middle' } },
-                    { content: firmaEntregaBase64 ? { image: firmaEntregaBase64, width: firmaWidth, height: firmaHeight } : '', styles: { minCellHeight: 35, halign: 'center', valign: 'middle' } }
+                    { content: '', styles: { minCellHeight: 35, halign: 'center', valign: 'middle' } },
+                    { content: '', styles: { minCellHeight: 35, halign: 'center', valign: 'middle' } }
                 ],
                 [
                     { content: acta.firmaRecibiNombre || '', styles: { halign: 'center', cellPadding: { top: 2 } } },
@@ -295,7 +277,19 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             ],
             theme: 'grid',
             styles: { fontSize: 8, lineWidth: 0.1, lineColor: 0 },
-            margin: { left: margin, right: margin }
+            margin: { left: margin, right: margin },
+            didDrawCell: (data: any) => {
+              if (data.row.index === 0 && data.cell.raw) {
+                const imgBase64 = data.column.index === 0 ? firmaRecibiBase64 : firmaEntregaBase64;
+                if (imgBase64) {
+                  const imgWidth = 50;
+                  const imgHeight = 25;
+                  const x = data.cell.x + (data.cell.width - imgWidth) / 2;
+                  const y = data.cell.y + (data.cell.height - imgHeight) / 2;
+                  pdf.addImage(imgBase64, 'PNG', x, y, imgWidth, imgHeight);
+                }
+              }
+            }
         });
         yPos = (pdf as any).lastAutoTable.finalY;
 
