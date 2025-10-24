@@ -1,3 +1,4 @@
+
 "use client";
 
 import React from 'react';
@@ -55,18 +56,14 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
 );
 
 const Header = () => (
-     <div className="flex justify-between items-center mb-2">
-        <div className="text-left text-[8px]">
-            <p>SC-CER812220</p>
-            <p>CO-SC-CER812220</p>
-        </div>
-        <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser" width={180} height={60} data-ai-hint="logo company" />
+     <div className="w-full mb-2">
+        <Image src="https://i.ibb.co/gMPKRrc7/ECABEZADO-TABLA-DE-VIATICOS.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
     </div>
 );
 
 const Footer = () => (
-     <div className="text-center text-[8px] mt-auto pt-2 font-bold">
-        FOR-TIC-02 Versión 02(03) Aprobado 2019-09-27 | Aprueba: Junta Directiva
+    <div className="w-full mt-auto pt-2">
+        <Image src="https://i.ibb.co/3yZHWdwP/PIE-DE-PAGINA-VIATICOS.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" />
     </div>
 );
 
@@ -79,7 +76,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     return (
       <>
         {/* Page 1 */}
-        <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border">
+        <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black">
             <Header />
             <div className="text-center text-[10px] font-bold my-2">
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
@@ -141,7 +138,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
                 <table className="w-full border-collapse border border-black text-[9px]">
                     <tbody>
-                        {['MONITOR', 'IMPRESORA', 'ESCRITORIO', 'ESCANER'].map(tipo => {
+                        {['PORTATIL', 'MONITOR', 'IMPRESORA', 'ESCRITORIO', 'ESCANER'].map(tipo => {
                             const equipo = findEquipo(tipo);
                                 return (
                                     <tr key={tipo}>
@@ -180,7 +177,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
         </div>
 
         {/* Page 2 */}
-        <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border print-break-before">
+        <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black print-break-before">
             <Header />
             <div className="flex-grow">
                  <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />

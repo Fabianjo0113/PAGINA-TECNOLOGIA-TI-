@@ -32,26 +32,24 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
     try {
       const page1 = document.getElementById('acta-page-1');
       const page2 = document.getElementById('acta-page-2');
-      const downloadButtonContainer = document.querySelector('.print-hide');
-
+      
       if (!page1 || !page2) {
         throw new Error("No se pudo encontrar el contenido del acta para generar el PDF.");
       }
       
-      // Hide buttons during canvas capture
-      if (downloadButtonContainer) {
-          (downloadButtonContainer as HTMLElement).style.display = 'none';
-      }
+      // Temporarily remove margins for canvas capture
+      const originalMargins = [page1.style.margin, page2.style.margin];
+      page1.style.margin = '0';
+      page2.style.margin = '0';
 
       const [canvas1, canvas2] = await Promise.all([
         html2canvas(page1, { scale: 2, useCORS: true, logging: false }),
         html2canvas(page2, { scale: 2, useCORS: true, logging: false }),
       ]);
       
-      // Show buttons again
-      if (downloadButtonContainer) {
-          (downloadButtonContainer as HTMLElement).style.display = 'flex';
-      }
+      // Restore margins
+      page1.style.margin = originalMargins[0];
+      page2.style.margin = originalMargins[1];
 
       const imgData1 = canvas1.toDataURL('image/png');
       const imgData2 = canvas2.toDataURL('image/png');
