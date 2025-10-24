@@ -8,7 +8,6 @@ import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList } from '@/lib/schema';
 
-
 interface MantenimientoPreviewProps {
     acta: ActaData;
 }
@@ -176,6 +175,33 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
                 <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
                 <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
+                <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
+
+                {/* Observations */}
+                <div className="mt-4">
+                    <h3 className="bg-gray-800 text-white font-bold text-center text-sm p-1">OBSERVACIONES</h3>
+                    <div className="border-l border-r border-b border-black p-1 min-h-[50px]">
+                        <p>{acta.observaciones}</p>
+                    </div>
+                </div>
+
+                 {/* Signatures */}
+                <div className="mt-4 grid grid-cols-2 gap-4">
+                    <div className="text-center border border-black">
+                        <div className="h-24 flex items-center justify-center">
+                            {acta.firmaRecibiFirma && <Image src={acta.firmaRecibiFirma} alt="Firma Recibe" width={200} height={80} className="object-contain" />}
+                        </div>
+                        <p className="border-t border-black p-1 text-xs">{acta.firmaRecibiNombre}</p>
+                        <p className="border-t border-black p-1 text-xs font-bold bg-gray-200">Recibí a conformidad</p>
+                    </div>
+                    <div className="text-center border border-black">
+                         <div className="h-24 flex items-center justify-center">
+                            {acta.firmaEntregaFirma && <Image src={acta.firmaEntregaFirma} alt="Firma Entrega" width={200} height={80} className="object-contain" />}
+                        </div>
+                        <p className="border-t border-black p-1 text-xs">{acta.firmaEntregaNombre}</p>
+                        <p className="border-t border-black p-1 text-xs font-bold bg-gray-200">Entregué a conformidad</p>
+                    </div>
+                </div>
                 
                 {/* Footer */}
                 <div className="text-center text-xs mt-4">
