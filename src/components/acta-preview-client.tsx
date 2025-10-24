@@ -78,25 +78,9 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const pageHeight = pdf.internal.pageSize.getHeight();
         const pageWidth = pdf.internal.pageSize.getWidth();
         const margin = 10;
-        let yPos = 0;
+        let yPos = margin;
 
-        const [headerImgBase64, footerImgBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/hRmNq6qD/Imagen4.png"),
-            fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
-        ]);
-
-        const addHeader = (doc: jsPDF) => {
-            if (headerImgBase64) {
-                const imgProps = doc.getImageProperties(headerImgBase64);
-                const aspectRatio = imgProps.height / imgProps.width;
-                const pdfWidth = doc.internal.pageSize.getWidth();
-                const pdfHeight = pdfWidth * aspectRatio;
-                doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight);
-                yPos = pdfHeight - 20; 
-            } else {
-                yPos = margin;
-            }
-        };
+        const footerImgBase64 = await fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png");
 
         const addFooter = (doc: jsPDF) => {
             if (footerImgBase64) {
@@ -109,7 +93,6 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         };
         
         // --- PAGE 1 ---
-        addHeader(pdf);
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
         pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, yPos, { align: 'center' });
@@ -228,8 +211,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             if (yPos + tableHeight > pageHeight - 30) {
                 addFooter(pdf);
                 pdf.addPage();
-                yPos = 0; // Reset yPos for new page
-                addHeader(pdf);
+                yPos = margin; // Reset yPos for new page
             }
 
             pdf.autoTable({
@@ -255,8 +237,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         // --- PAGE 2 ---
         pdf.addPage();
-        yPos = 0;
-        addHeader(pdf);
+        yPos = margin;
 
         generateTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks);
         
