@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { ActaData } from '@/lib/schema';
@@ -117,33 +118,50 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const fechaTable = {
             body: [
                 [{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fillColor: '#E5E7EB', fontStyle: 'bold' } }],
-                ['AÑO', 'MES', 'DIA'],
+                [{ content: 'AÑO', styles: {halign: 'center'} }, { content: 'MES', styles: {halign: 'center'} }, { content: 'DIA', styles: {halign: 'center'} }],
                 [
-                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
-                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
-                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''
+                    { content: acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '', styles: { halign: 'center' } },
+                    { content: acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '', styles: { halign: 'center' } },
+                    { content: acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : '', styles: { halign: 'center' } }
                 ],
-                [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } }, { content: acta.semestre || '', colSpan: 2 }],
+                [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } }, { content: acta.semestre || '', colSpan: 2, styles: { halign: 'center' } }],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            columnStyles: { 0: { cellWidth: 15 }, 1: { cellWidth: 15 }, 2: { cellWidth: 15 } },
         };
         
         const userInfoTable = {
             body: [
-                [{ content: `Nombre de Usuario: ${acta.nombreUsuario || ''}`, colSpan: 2 }, { content: `Cédula: ${acta.cedula || ''}` }],
-                [{ content: `Cargo: ${acta.cargo || ''}`, colSpan: 2 }, { content: `Nivel: ${acta.nivel || ''}` }],
-                [{ content: `Sede: ${acta.sede || ''}`, colSpan: 2 }, { content: `Piso: ${acta.piso || ''}` }],
-                [{ content: '', colSpan: 2}, { content: `Tel: ${acta.tel || ''}` }],
+                [
+                    { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
+                    { content: acta.nombreUsuario || '' },
+                    { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
+                    { content: acta.cedula || '' }
+                ],
+                [
+                    { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
+                    { content: acta.cargo || '' },
+                    { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
+                    { content: acta.nivel || '' }
+                ],
+                [
+                    { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
+                    { content: acta.sede || '' },
+                    { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
+                    { content: acta.piso || '' }
+                ],
+                [
+                    { content: '', colSpan: 2}, 
+                    { content: 'Tel:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
+                    { content: acta.tel || '' }
+                ],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
-            columnStyles: { 0: { fontStyle: 'bold' } },
         };
 
-        (pdf as any).autoTable({ ...fechaTable, startY: yPos, margin: { left: margin } });
-        (pdf as any).autoTable({ ...userInfoTable, startY: yPos, margin: { left: margin + 45 + 2 } });
+        (pdf as any).autoTable({ ...fechaTable, startY: yPos, margin: { left: margin }, tableWidth: 50 });
+        (pdf as any).autoTable({ ...userInfoTable, startY: yPos, margin: { left: margin + 50 + 2 }, tableWidth: pageWidth - margin * 2 - 50 - 2 });
         
         yPos = (pdf as any).lastAutoTable.finalY + 2;
 
