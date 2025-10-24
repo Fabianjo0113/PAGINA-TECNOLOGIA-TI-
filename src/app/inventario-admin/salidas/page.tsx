@@ -114,7 +114,7 @@ function SalvageStockComponent() {
         if (result.id) {
             toast({ title: "Producto Registrado", description: `${data.name} ha sido añadido.` });
             setIsNewProductModalOpen(false);
-            refreshProducts(); // Refresh the product list
+            refreshProducts();
         } else {
             toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
         }
@@ -159,8 +159,7 @@ function SalvageStockComponent() {
                             <DialogDescription>Haz clic en un producto de la izquierda para añadirlo a la lista de recuperación.</DialogDescription>
                         </DialogHeader>
                         <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
-                            {/* Product Search & Add Column */}
-                            <div className="flex flex-col gap-4">
+                            <div className="flex flex-col gap-4 overflow-hidden">
                                 <div className="flex justify-between items-center">
                                     <h4 className="font-semibold text-primary">1. Buscar Producto</h4>
                                     <Button variant="outline" size="sm" onClick={() => setIsNewProductModalOpen(true)}>
@@ -173,31 +172,36 @@ function SalvageStockComponent() {
                                     <Input placeholder="Buscar por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
                                 </div>
                                 <ScrollArea className="border rounded-md flex-grow">
-                                    {filteredProductsForSearch.map(p => (
-                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToSalvage(p as ProductWithQuantity)}>
-                                            <div>
-                                                <p className="font-semibold">{p.name}</p>
-                                                <p className="text-xs text-muted-foreground">{p.codigo}</p>
-                                            </div>
-                                            <Badge variant="secondary">{p.stock} en stock</Badge>
-                                        </div>
-                                    ))}
+                                    <div className="p-1">
+                                        {filteredProductsForSearch.length > 0 ? (
+                                            filteredProductsForSearch.map(p => (
+                                                <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer")} onClick={() => handleAddProductToSalvage(p as ProductWithQuantity)}>
+                                                    <div>
+                                                        <p className="font-semibold">{p.name}</p>
+                                                        <p className="text-xs text-muted-foreground">{p.codigo}</p>
+                                                    </div>
+                                                    <Badge variant="secondary">{p.stock} en stock</Badge>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="p-4 text-center text-sm text-muted-foreground">No se encontraron productos.</div>
+                                        )}
+                                    </div>
                                 </ScrollArea>
                             </div>
-                            {/* Salvage List Column */}
-                            <div className="flex flex-col">
-                                <div className="flex justify-between items-center mb-4">
+                            <div className="flex flex-col gap-4 overflow-hidden">
+                                <div className="flex justify-between items-center">
                                     <h4 className="font-semibold text-primary">2. Productos a Registrar</h4>
                                     <Badge variant="secondary">{salvageItems.length} ítem(s)</Badge>
                                 </div>
-                                <ScrollArea className="border rounded-md p-2 flex-grow">
-                                    {salvageItems.length === 0 ? (
-                                        <div className="h-full flex items-center justify-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</div>
-                                    ) : (
-                                        <Table>
-                                            <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cantidad</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
-                                            <TableBody>
-                                                {salvageItems.map((item, index) => (
+                                <ScrollArea className="border rounded-md flex-grow">
+                                    <Table>
+                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cantidad</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                        <TableBody>
+                                            {salvageItems.length === 0 ? (
+                                                <TableRow><TableCell colSpan={3} className="h-24 text-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</TableCell></TableRow>
+                                            ) : (
+                                                salvageItems.map((item, index) => (
                                                     <TableRow key={item.productId}>
                                                         <TableCell className="font-medium text-xs py-1 align-top">
                                                             {item.productName}
@@ -217,10 +221,10 @@ function SalvageStockComponent() {
                                                             </Button>
                                                         </TableCell>
                                                     </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    )}
+                                                ))
+                                            )}
+                                        </TableBody>
+                                    </Table>
                                 </ScrollArea>
                             </div>
                         </div>
@@ -279,3 +283,5 @@ function SalvageStockComponent() {
 export default function SalvageStockPage() {
     return <SalvageStockComponent />;
 }
+
+    
