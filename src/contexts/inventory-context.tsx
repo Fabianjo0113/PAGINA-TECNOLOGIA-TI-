@@ -1,9 +1,10 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
 import { getProducts } from '@/lib/actions'; // Using the unified product actions
 import type { ProductData, StockMovementData } from '@/lib/schema';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/hooks/use-toast";
 
 export interface ProductWithQuantity extends ProductData {
     id: string;
@@ -11,7 +12,7 @@ export interface ProductWithQuantity extends ProductData {
 }
 
 interface InventoryContextType {
-  products: ProductWithQuantity[];
+  products: (ProductData & { id: string })[];
   productsWithQuantity: ProductWithQuantity[];
   movements: StockMovementData[];
   loading: boolean;
@@ -87,16 +88,15 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
     return products.map(p => ({
         ...p,
-        quantity: stockMap.get(p.id) ?? p.stock ?? 0,
-        // Ensure name and codigo are passed through
         name: p.name,
-        codigo: p.codigo
+        codigo: p.codigo,
+        quantity: stockMap.get(p.id) ?? p.stock ?? 0
     }));
   }, [products, movements]);
 
 
   const value = {
-    products: productsWithQuantity,
+    products,
     productsWithQuantity,
     movements,
     loading,
