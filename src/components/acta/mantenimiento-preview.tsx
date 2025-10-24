@@ -110,26 +110,27 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <table className="w-3/4 border-collapse border border-black">
                     <tbody>
                         <tr>
-                            <td className="border border-black p-1 bg-gray-200 font-bold w-[20%]">Nombre de Usuario:</td>
-                            <td colSpan={3} className="border border-black p-1">{acta.nombreUsuario}</td>
+                            <td className="border border-black p-1 bg-gray-200 font-bold w-[25%]">Nombre de Usuario:</td>
+                            <td className="border border-black p-1">{acta.nombreUsuario}</td>
+                            <td className="border border-black p-1 bg-gray-200 font-bold w-[12%]">Cédula:</td>
+                            <td className="border border-black p-1 w-[20%]">{acta.cedula}</td>
                         </tr>
                          <tr>
                             <td className="border border-black p-1 bg-gray-200 font-bold">Cargo:</td>
                             <td className="border border-black p-1">{acta.cargo}</td>
-                             <td className="border border-black p-1 bg-gray-200 font-bold w-[10%]">Cédula:</td>
-                            <td className="border border-black p-1 w-[25%]">{acta.cedula}</td>
+                             <td className="border border-black p-1 bg-gray-200 font-bold">Nivel:</td>
+                            <td className="border border-black p-1">{acta.nivel}</td>
                         </tr>
                          <tr>
                             <td className="border border-black p-1 bg-gray-200 font-bold">Sede:</td>
                             <td className="border border-black p-1">{acta.sede}</td>
-                             <td className="border border-black p-1 bg-gray-200 font-bold">Nivel:</td>
-                            <td className="border border-black p-1">{acta.nivel}</td>
+                            <td className="border border-black p-1 bg-gray-200 font-bold">Piso:</td>
+                            <td className="border border-black p-1">{acta.piso}</td>
                         </tr>
                         <tr>
-                            <td className="border border-black p-1 bg-gray-200 font-bold">Teléfono:</td>
+                            <td colSpan={2} className="border border-black p-1"></td>
+                            <td className="border border-black p-1 bg-gray-200 font-bold">Tel:</td>
                             <td className="border border-black p-1">{acta.tel}</td>
-                             <td className="border border-black p-1 bg-gray-200 font-bold">Piso:</td>
-                            <td className="border border-black p-1">{acta.piso}</td>
                         </tr>
                     </tbody>
                 </table>

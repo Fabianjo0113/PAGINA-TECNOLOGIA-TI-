@@ -139,7 +139,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         // --- Equipment Table ---
         (pdf as any).autoTable({
             startY: yPos,
-            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: [44, 62, 80], textColor: 255, fontStyle: 'bold' } }]],
+            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold' } }]],
             theme: 'grid', styles: { fontSize: 8 }, margin: { left: margin, right: margin }
         });
         yPos = (pdf as any).lastAutoTable.finalY;
@@ -178,10 +178,10 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             (pdf as any).autoTable({
                 startY: yPos + 2,
                 head: [
-                    [{ content: title, colSpan: 3, styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center' } }],
-                    [{ content: 'Descripción', styles: { fillColor: [229, 231, 235] } }, 
-                     { content: 'APLICA', styles: { halign: 'center', fillColor: [229, 231, 235] } }, 
-                     { content: 'NO APLICA', styles: { halign: 'center', fillColor: [229, 231, 235] } }]
+                    [{ content: title, colSpan: 3, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }],
+                    [{ content: 'Descripción', styles: { fillColor: '#E5E7EB' } }, 
+                     { content: 'APLICA', styles: { halign: 'center', fillColor: '#E5E7EB' } }, 
+                     { content: 'NO APLICA', styles: { halign: 'center', fillColor: '#E5E7EB' } }]
                 ],
                 body: body, theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, headStyles: { fontStyle: 'bold' },
                 columnStyles: { 1: { cellWidth: 15, halign: 'center' }, 2: { cellWidth: 20, halign: 'center' } },
@@ -204,7 +204,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         (pdf as any).autoTable({
             startY: yPos + 2,
-            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: [31, 41, 55], textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
+            head: [[{ content: 'OBSERVACIONES', styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
             body: [[{ content: acta.observaciones || '', styles: { minCellHeight: 40 } }]],
             theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
         });
