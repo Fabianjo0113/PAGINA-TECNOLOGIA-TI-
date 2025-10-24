@@ -18,7 +18,6 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
-  // The dates are received as ISO strings. We convert them to Date objects for consistent handling.
   const acta: ActaData = {
     ...serializableActa,
     fechaCreacion: serializableActa.fechaCreacion ? new Date(serializableActa.fechaCreacion) : undefined,
@@ -34,19 +33,22 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
       if (!input) {
         throw new Error("No se pudo encontrar el contenido del acta para generar el PDF.");
       }
-
-      // Hide the download button during capture
-      const downloadButton = document.querySelector('.print-hide button');
-      if(downloadButton) (downloadButton as HTMLElement).style.visibility = 'hidden';
+      
+      const downloadButtonContainer = document.querySelector('.print-hide');
+      if (downloadButtonContainer) {
+          (downloadButtonContainer as HTMLElement).style.display = 'none';
+      }
 
       const canvas = await html2canvas(input, {
-        scale: 2, // Improve resolution
+        scale: 2,
         useCORS: true,
         logging: false,
+        backgroundColor: null, 
       });
-
-      // Show the download button again
-      if(downloadButton) (downloadButton as HTMLElement).style.visibility = 'visible';
+      
+      if (downloadButtonContainer) {
+          (downloadButtonContainer as HTMLElement).style.display = 'flex';
+      }
 
       const imgData = canvas.toDataURL('image/png');
       
@@ -58,20 +60,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
-      const ratio = canvasWidth / canvasHeight;
       
-      let imgWidth = pdfWidth;
-      let imgHeight = imgWidth / ratio;
-      
-      // If image is too tall, fit to height instead
-      if (imgHeight > pdfHeight) {
-          imgHeight = pdfHeight;
-          imgWidth = imgHeight * ratio;
-      }
-      
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
 
       const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
       pdf.save(`acta-${safeConsecutivo}.pdf`);
