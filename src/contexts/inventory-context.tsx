@@ -1,17 +1,18 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
-import { getInventarioProductos, saveInventarioProducto } from '@/lib/actions'; // Changed to use admin-inventory actions
-import type { InventarioProductoData, StockMovementData } from '@/lib/schema';
+import { getProducts, updateProduct, saveProduct as saveElabProduct } from '@/lib/actions'; // Use actions from e-lab
+import type { ProductData, StockMovementData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 
-export interface ProductWithQuantity extends InventarioProductoData {
+export interface ProductWithQuantity extends ProductData {
     id: string;
     quantity: number;
 }
 
 interface InventoryContextType {
-  products: (InventarioProductoData & { id: string })[];
+  products: (ProductData & { id: string })[];
   productsWithQuantity: ProductWithQuantity[];
   movements: StockMovementData[];
   loading: boolean;
@@ -22,7 +23,7 @@ interface InventoryContextType {
 const InventoryContext = createContext<InventoryContextType | undefined>(undefined);
 
 export function InventoryProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
+  const [products, setProducts] = useState<(ProductData & { id: string })[]>([]);
   const [movements, setMovements] = useState<StockMovementData[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -30,7 +31,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const fetchedProducts = await getInventarioProductos();
+      const fetchedProducts = await getProducts(); // This now correctly gets products from e-lab
       setProducts(fetchedProducts);
     } catch (error) {
       console.error("Failed to fetch inventory products:", error);
@@ -59,38 +60,41 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     }
   }, [movements]);
   
-  const addStockMovement = (movement: Omit<StockMovementData, 'id'>) => {
+  const addStockMovement = async (movement: Omit<StockMovementData, 'id'>) => {
     const newMovement: StockMovementData = {
         ...movement,
         id: new Date().toISOString() + Math.random(),
     };
+    
+    // Optimistic UI update
     setMovements(prev => [...prev, newMovement]);
+
+    // Update backend stock
+    const product = products.find(p => p.id === movement.productId);
+    if (product) {
+        const newStock = (product.stock || 0) + (movement.type === 'in' ? movement.quantity : -movement.quantity);
+        const result = await updateProduct(product.id, { ...product, stock: newStock });
+        if (result.success) {
+            // Refresh products from server to ensure consistency
+            await fetchProducts();
+        } else {
+            // Revert optimistic update on failure
+            setMovements(prev => prev.filter(m => m.id !== newMovement.id));
+            toast({
+                title: 'Error de Sincronización',
+                description: 'No se pudo actualizar el stock en el servidor.',
+                variant: 'destructive',
+            });
+        }
+    }
   };
 
   const productsWithQuantity = useMemo((): ProductWithQuantity[] => {
-    const stockMap = new Map<string, number>();
-
-    products.forEach(p => {
-        stockMap.set(p.id, p.stock || 0);
-    });
-    
-    // Apply local movements for optimistic UI updates
-    movements.forEach(m => {
-        const currentStock = stockMap.get(m.productId) || 0;
-        if (m.type === 'in') {
-            stockMap.set(m.productId, currentStock + m.quantity);
-        } else {
-            stockMap.set(m.productId, currentStock - m.quantity);
-        }
-    });
-
     return products.map(p => ({
         ...p,
-        nombre: p.nombre, // Ensure 'nombre' is passed
-        codigo: p.codigo, // Ensure 'codigo' is passed
-        quantity: stockMap.get(p.id) ?? p.stock ?? 0
+        quantity: p.stock ?? 0, // Now directly using stock from the product data
     }));
-  }, [products, movements]);
+  }, [products]);
 
 
   const value = {

@@ -140,9 +140,10 @@ import {
 } from '@/lib/actions/course-progress';
 
 import { 
-    saveInventarioProducto, 
-    getInventarioProductos 
-} from '@/lib/actions/admin-inventory';
+    saveSupplier, 
+    getSuppliers,
+    deleteSupplier
+} from '@/lib/actions/suppliers';
 
 // Export all functions
 export {
@@ -229,6 +230,7 @@ export {
     getInformeTecnico,
     markLessonAsCompleted,
     getUserCourseProgress,
-    saveInventarioProducto, 
-    getInventarioProductos
+    saveSupplier,
+    getSuppliers,
+    deleteSupplier
 };

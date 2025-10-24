@@ -138,11 +138,6 @@ import {
     getUserCourseProgress
 } from './course-progress';
 
-import { 
-    saveInventarioProducto, 
-    getInventarioProductos 
-} from './admin-inventory';
-
 import {
     saveSupplier,
     getSuppliers,
@@ -234,8 +229,6 @@ export {
     getInformeTecnico,
     markLessonAsCompleted,
     getUserCourseProgress,
-    saveInventarioProducto, 
-    getInventarioProductos,
     saveSupplier,
     getSuppliers,
     deleteSupplier

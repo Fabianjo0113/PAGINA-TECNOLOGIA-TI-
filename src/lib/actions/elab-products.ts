@@ -24,7 +24,9 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
         condition: data.condition,
         imageUrls: data.imageUrls,
         createdAt: (data.createdAt as Timestamp)?.toDate(),
-        codigo: data.codigo, // Ensure codigo is returned
+        codigo: data.codigo,
+        servitag: data.servitag,
+        numeroActivo: data.numeroActivo,
       } as ProductData & { id: string };
     });
   } catch (error) {
@@ -68,6 +70,7 @@ export async function saveProduct(data: ProductData): Promise<{ id?: string; err
     revalidatePath('/admin/elab/products');
     revalidatePath('/elab');
     revalidatePath('/inventario-admin/salidas');
+    revalidatePath('/inventario-admin/entradas');
     return { id: docRef.id };
   } catch (error: any) {
     console.error("Error saving product: ", error);
@@ -75,20 +78,22 @@ export async function saveProduct(data: ProductData): Promise<{ id?: string; err
   }
 }
 
-export async function updateProduct(id: string, data: ProductData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-  const validation = ProductSchema.safeParse(data);
+export async function updateProduct(id: string, data: Partial<ProductData>): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
+  // Use partial validation for updates
+  const validation = ProductSchema.partial().safeParse(data);
   if (!validation.success) {
     return { error: "Validation failed", issues: validation.error.issues };
   }
 
   const docRef = doc(db, 'products', id);
   try {
-    const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
-    await updateDoc(docRef, payloadToUpdate as any);
+    await updateDoc(docRef, validation.data);
 
     revalidatePath('/admin/elab/products');
     revalidatePath(`/admin/elab/products/${id}/edit`);
     revalidatePath('/elab');
+    revalidatePath('/inventario-admin/salidas');
+    revalidatePath('/inventario-admin/entradas');
     return { success: true };
   } catch (error: any) {
     console.error("Error updating product: ", error);
