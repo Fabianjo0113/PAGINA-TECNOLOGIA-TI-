@@ -1,79 +1,91 @@
 
 'use server';
 
-import {
-  saveInventarioProducto as saveProduct,
-  getInventarioProductos as getProducts,
-} from './admin-inventory';
-import type { InventarioProductoData, ProductData } from '@/lib/schema';
-import { revalidatePath } from 'next/cache';
-import { doc, getDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { ProductSchema } from '@/lib/schema';
+import { ProductSchema, type ProductData } from '@/lib/schema';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, updateDoc, deleteDoc } from 'firebase/firestore';
+import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
-
-// Re-exportar las funciones principales
-export { saveProduct, getProducts };
-
-
-// --- Funciones adaptadas o mantenidas para la interfaz de e-lab ---
+export async function getProducts(): Promise<(ProductData & { id: string })[]> {
+  try {
+    const productsCollection = collection(db, 'products');
+    const q = query(productsCollection, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
+      } as ProductData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching products: ", error);
+    return [];
+  }
+}
 
 export async function getProduct(id: string): Promise<(ProductData & { id: string }) | null> {
   try {
-    const docRef = doc(db, 'inventarioProductos', id);
+    const docRef = doc(db, 'products', id);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       const data = docSnap.data();
-      // Mapeo para compatibilidad con ProductData si es necesario
       return {
         id: docSnap.id,
-        name: data.nombre,
-        description: data.descripcion || '',
-        price: data.precio || 0,
-        stock: data.stock,
-        category: data.categoria,
-        condition: data.condicion || 'Nuevo',
-        imageUrls: data.imageUrls || [],
-        createdAt: (data.createdAt as any)?.toDate(),
+        ...data,
+        createdAt: (data.createdAt as Timestamp)?.toDate(),
       } as ProductData & { id: string };
     }
     return null;
   } catch (error) {
-    console.error("Error fetching product from inventarioProductos: ", error);
+    console.error("Error fetching product: ", error);
     return null;
   }
 }
 
+export async function saveProduct(data: ProductData): Promise<{ id?: string; error?: string; issues?: ZodIssue[] }> {
+  const validation = ProductSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  try {
+    const productsCollection = collection(db, 'products');
+    const productPayload = {
+      ...validation.data,
+      createdAt: Timestamp.now(),
+    };
+    const docRef = await addDoc(productsCollection, productPayload);
+    revalidatePath('/admin/elab/products');
+    revalidatePath('/elab');
+    return { id: docRef.id };
+  } catch (error: any) {
+    console.error("Error saving product: ", error);
+    return { error: `Failed to save product. Details: ${error.message}` };
+  }
+}
+
 export async function updateProduct(id: string, data: ProductData): Promise<{ success?: boolean; error?: string; issues?: ZodIssue[] }> {
-    const validation = ProductSchema.safeParse(data);
-    if (!validation.success) {
-        return { error: "Validation failed", issues: validation.error.issues };
-    }
-    
-    const docRef = doc(db, 'inventarioProductos', id);
-    try {
-        const payloadToUpdate = {
-            nombre: validation.data.name,
-            descripcion: validation.data.description,
-            precio: validation.data.price,
-            stock: validation.data.stock,
-            categoria: validation.data.category,
-            condicion: validation.data.condition,
-            imageUrls: validation.data.imageUrls,
-        };
-        
-        await updateDoc(docRef, payloadToUpdate as any);
-        
-        revalidatePath('/admin/elab/products');
-        revalidatePath(`/admin/elab/products/${id}/edit`);
-        revalidatePath('/elab');
-        revalidatePath('/inventario-admin/stock');
-        return { success: true };
-    } catch (error: any) {
-        console.error("Error updating product in inventarioProductos: ", error);
-        return { error: `Failed to update product. Details: ${error.message}` };
-    }
+  const validation = ProductSchema.safeParse(data);
+  if (!validation.success) {
+    return { error: "Validation failed", issues: validation.error.issues };
+  }
+
+  const docRef = doc(db, 'products', id);
+  try {
+    const { id: schemaId, createdAt, ...payloadToUpdate } = validation.data;
+    await updateDoc(docRef, payloadToUpdate as any);
+
+    revalidatePath('/admin/elab/products');
+    revalidatePath(`/admin/elab/products/${id}/edit`);
+    revalidatePath('/elab');
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error updating product: ", error);
+    return { error: `Failed to update product. Details: ${error.message}` };
+  }
 }
 
 export async function deleteProduct(id: string): Promise<{ success?: boolean; error?: string; }> {
@@ -81,14 +93,13 @@ export async function deleteProduct(id: string): Promise<{ success?: boolean; er
     return { error: "Product ID is required." };
   }
   try {
-    const docRef = doc(db, 'inventarioProductos', id);
+    const docRef = doc(db, 'products', id);
     await deleteDoc(docRef);
     revalidatePath('/admin/elab/products');
     revalidatePath('/elab');
-    revalidatePath('/inventario-admin/stock');
     return { success: true };
   } catch (error: any) {
-    console.error("Error deleting product from inventarioProductos: ", error);
+    console.error("Error deleting product: ", error);
     return { error: `Failed to delete product. Details: ${error.message}` };
   }
 }

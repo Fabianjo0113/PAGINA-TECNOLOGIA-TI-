@@ -43,17 +43,7 @@ export default function AdminProductsPage() {
   const fetchProducts = async () => {
     setLoading(true);
     const data = await getProducts(); 
-    setProducts(data.map(p => ({
-        id: p.id!,
-        name: p.nombre,
-        description: p.descripcion || '',
-        price: p.precio || 0,
-        stock: p.stock || 0,
-        category: p.categoria || 'General',
-        condition: p.condicion || 'Nuevo',
-        imageUrls: p.imageUrls || [],
-        createdAt: p.createdAt,
-    } as any)));
+    setProducts(data);
     setLoading(false);
   };
   
