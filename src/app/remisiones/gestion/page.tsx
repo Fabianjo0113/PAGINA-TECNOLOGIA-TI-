@@ -1,14 +1,14 @@
 
 "use client";
 
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { getRemisiones, updateRemision } from '@/lib/actions';
 import type { RemisionData } from '@/lib/schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Wrench, Package, Loader2, User, Clock, Truck, MapPin, Save } from 'lucide-react';
+import { Wrench, Package, Loader2, User, Clock, MapPin, Save } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
@@ -79,12 +79,11 @@ export default function GestionRemisionesPage() {
     };
 
     const handleConfirmUpdate = async (data: ReceptionFormData) => {
-        if (!selectedRemision || !selectedRemision.id) {
+        if (!selectedRemision) {
              toast({ title: "Error", description: "No se ha seleccionado una remisión válida.", variant: "destructive" });
              return;
         }
 
-        form.formState.isSubmitting = true;
         const result = await updateRemision(selectedRemision.id, {
             estado: 'Recibido',
             recibeNombre: data.recibeNombre,
@@ -92,7 +91,6 @@ export default function GestionRemisionesPage() {
             recibeFirma: data.recibeFirma,
             observaciones: `${selectedRemision.observaciones || ''}\nObservaciones de recepción: ${data.observaciones || 'Sin observaciones.'}`.trim(),
         });
-        form.formState.isSubmitting = false;
         
         if (result.success) {
             toast({
@@ -207,13 +205,15 @@ export default function GestionRemisionesPage() {
                     </Form>
                      <AlertDialogFooter>
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction form="reception-form" type="submit" disabled={form.formState.isSubmitting}>
-                            {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        <Button form="reception-form" type="submit" disabled={form.formState.isSubmitting}>
+                            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Confirmar Recepción
-                        </AlertDialogAction>
+                        </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </div>
     );
 }
+
+    
