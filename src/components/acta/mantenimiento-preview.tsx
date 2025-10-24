@@ -71,7 +71,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
         {/* Page 1 */}
         <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black">
              <div className="w-full mb-2">
-                <Image src="https://i.ibb.co/3y0KP3t/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+                <Image src="https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
             </div>
             <div className="text-center text-[10px] font-bold my-2">
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
@@ -167,7 +167,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
         {/* Page 2 */}
         <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black print-break-before">
              <div className="w-full mb-2">
-                <Image src="https://i.ibb.co/3y0KP3t/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+                <Image src="https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
             </div>
             <div className="flex-grow">
                  <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />

@@ -84,7 +84,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const margin = 10;
         
         const [headerImgBase64, footerImgBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/3y0KP3t/ECABEZADO-1.png"),
+            fetchImageAsBase64("https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png"),
             fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
         ]);
 
@@ -124,7 +124,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         (pdf as any).autoTable({
             body: [
-                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle' } }, { content: 'AÑO', styles: headerStyle }, { content: 'MES', styles: headerStyle }, { content: 'DIA', styles: headerStyle }],
+                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle', fillColor: '#92D050' } }, { content: 'AÑO', styles: { ...headerStyle, fillColor: '#FFFF00' } }, { content: 'MES', styles: { ...headerStyle, fillColor: '#FFFF00' } }, { content: 'DIA', styles: { ...headerStyle, fillColor: '#FFFF00' } }],
                 [format(acta.fechaMantenimiento || new Date(), 'yyyy'), format(acta.fechaMantenimiento || new Date(), 'MM'), format(acta.fechaMantenimiento || new Date(), 'dd')]
             ],
             startY: yPos,
@@ -282,11 +282,15 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
               if (data.row.index === 0 && data.cell.raw) {
                 const imgBase64 = data.column.index === 0 ? firmaRecibiBase64 : firmaEntregaBase64;
                 if (imgBase64) {
-                  const imgWidth = 50;
-                  const imgHeight = 25;
-                  const x = data.cell.x + (data.cell.width - imgWidth) / 2;
-                  const y = data.cell.y + (data.cell.height - imgHeight) / 2;
-                  pdf.addImage(imgBase64, 'PNG', x, y, imgWidth, imgHeight);
+                  try {
+                    const imgWidth = 50;
+                    const imgHeight = 25;
+                    const x = data.cell.x + (data.cell.width - imgWidth) / 2;
+                    const y = data.cell.y + (data.cell.height - imgHeight) / 2;
+                    pdf.addImage(imgBase64, 'PNG', x, y, imgWidth, imgHeight);
+                  } catch (e) {
+                      console.error("Error adding image to PDF:", e);
+                  }
                 }
               }
             }
