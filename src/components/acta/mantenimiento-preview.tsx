@@ -55,12 +55,6 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
     </div>
 );
 
-const Header = () => (
-     <div className="w-full mb-2">
-        <Image src="https://i.ibb.co/hRmNq6qD/Imagen4.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
-    </div>
-);
-
 const Footer = () => (
     <div className="w-full mt-auto pt-2">
         <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" />
@@ -77,7 +71,6 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
       <>
         {/* Page 1 */}
         <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black">
-            <Header />
             <div className="text-center text-[10px] font-bold my-2">
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
             </div>
@@ -172,7 +165,6 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
 
         {/* Page 2 */}
         <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black print-break-before">
-            <Header />
             <div className="flex-grow">
                  <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
                  <div className="mt-2 prevent-split">
