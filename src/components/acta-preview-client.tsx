@@ -18,6 +18,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
   const { toast } = useToast();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
+  // Re-hydrate dates on the client
   const acta: ActaData = {
     ...serializableActa,
     fechaCreacion: serializableActa.fechaCreacion ? new Date(serializableActa.fechaCreacion) : undefined,
@@ -29,28 +30,31 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
     toast({ title: "Generando PDF...", description: "Esto puede tardar un momento." });
 
     try {
-      const input = document.getElementById('acta-preview-content');
-      if (!input) {
+      const page1 = document.getElementById('acta-page-1');
+      const page2 = document.getElementById('acta-page-2');
+      const downloadButtonContainer = document.querySelector('.print-hide');
+
+      if (!page1 || !page2) {
         throw new Error("No se pudo encontrar el contenido del acta para generar el PDF.");
       }
       
-      const downloadButtonContainer = document.querySelector('.print-hide');
+      // Hide buttons during canvas capture
       if (downloadButtonContainer) {
           (downloadButtonContainer as HTMLElement).style.display = 'none';
       }
 
-      const canvas = await html2canvas(input, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: null, 
-      });
+      const [canvas1, canvas2] = await Promise.all([
+        html2canvas(page1, { scale: 2, useCORS: true, logging: false }),
+        html2canvas(page2, { scale: 2, useCORS: true, logging: false }),
+      ]);
       
+      // Show buttons again
       if (downloadButtonContainer) {
           (downloadButtonContainer as HTMLElement).style.display = 'flex';
       }
 
-      const imgData = canvas.toDataURL('image/png');
+      const imgData1 = canvas1.toDataURL('image/png');
+      const imgData2 = canvas2.toDataURL('image/png');
       
       const pdf = new jsPDF({
         orientation: 'p',
@@ -61,7 +65,9 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+      pdf.addImage(imgData1, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+      pdf.addPage();
+      pdf.addImage(imgData2, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
 
       const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
       pdf.save(`acta-${safeConsecutivo}.pdf`);
