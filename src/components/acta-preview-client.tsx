@@ -85,7 +85,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         const [headerImgBase64, footerImgBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png"),
-            fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
+            fetchImageAsBase64("https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png")
         ]);
 
         const addHeaderAndFooter = (doc: jsPDF) => {

@@ -57,7 +57,7 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
 
 const Footer = () => (
     <div className="w-full mt-auto pt-2">
-        <Image src="https://i.ibb.co/4w1zvJKL/pie-de-pagina.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" data-ai-hint="company footer" />
+        <Image src="https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png" alt="Pie de página" width={1200} height={60} className="w-full h-auto object-contain" data-ai-hint="company footer" />
     </div>
 );
 
