@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -13,7 +14,7 @@ import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData } from "@/lib/schema";
@@ -99,12 +100,12 @@ function ReturnsComponent() {
 
         returnItems.forEach(item => {
             if(item.quantity <= 0) {
-                toast({ title: 'Cantidad inválida', description: `La cantidad para ${item.productName} debe ser mayor a cero.`, variant: 'destructive'});
+                toast({ title: 'Cantidad inválida', description: `La cantidad para ${'${item.productName}'} debe ser mayor a cero.`, variant: 'destructive'});
                 return;
             }
             const product = products.find(p => p.id === item.productId);
             if (item.quantity > (product?.stock || 0)) {
-                 toast({ title: 'Stock insuficiente', description: `No puedes devolver más unidades de ${item.productName} de las que hay en stock.`, variant: 'destructive'});
+                 toast({ title: 'Stock insuficiente', description: `No puedes devolver más unidades de ${'${item.productName}'} de las que hay en stock.`, variant: 'destructive'});
                 return;
             }
 
@@ -112,13 +113,13 @@ function ReturnsComponent() {
                 productId: item.productId,
                 type: 'out',
                 quantity: item.quantity,
-                observaciones: `Devolución a proveedor: ${supplierName}. Motivo: ${item.reason || 'No especificado'}`,
+                observaciones: `Devolución a proveedor: ${'${supplierName}'}. Motivo: ${'${item.reason}' || 'No especificado'}`,
                 supplier: supplierName,
                 date: new Date().toISOString(),
             });
         });
         
-        toast({ title: "Devolución Registrada", description: `${returnItems.length} producto(s) han sido marcados para devolución.` });
+        toast({ title: "Devolución Registrada", description: `${'${returnItems.length}'} producto(s) han sido marcados para devolución.` });
         
         setIsModalOpen(false);
         setReturnItems([]);
