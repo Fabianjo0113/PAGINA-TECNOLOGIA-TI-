@@ -97,17 +97,14 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, yPos, { align: 'center' });
         yPos += 5;
 
+        // User Info Section (Two tables side-by-side)
         const tableContainerWidth = pageWidth - margin * 2;
         const leftTableWidth = tableContainerWidth * 0.25;
-        const rightTableWidth = tableContainerWidth * 0.73;
+        const rightTableWidth = tableContainerWidth * 0.73; // Adjusted for a small gap
 
         pdf.autoTable({
             body: [
-                [
-                    { content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal' } },
-                    { content: 'MES', styles: { halign: 'center', fontStyle: 'normal' } },
-                    { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal' } },
-                ],
+                [{ content: 'AÑO', styles: { fillColor: '#F3F4F6' } }, 'MES', 'DIA'],
                 [
                     acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
                     acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
@@ -120,7 +117,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             tableWidth: leftTableWidth,
             margin: { left: margin },
             head: [[{ content: 'FECHA', rowSpan: 2, styles: { valign: 'middle', fontStyle: 'bold' } }, 'AÑO', 'MES', 'DIA']],
-            headStyles: { 0: { 1: { cellWidth: 'auto' } } } as any, // Simplified head definition
+            headStyles: { 0: { 1: { cellWidth: 'auto', fillColor: '#F3F4F6' }, 2: {cellWidth: 'auto', fillColor: '#F3F4F6'}, 3: {cellWidth: 'auto', fillColor: '#F3F4F6'}  } } as any,
         });
         
         const fechaTableY = (pdf as any).lastAutoTable.finalY;
@@ -138,7 +135,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             [ { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold' } }, { content: acta.nombreUsuario || '' }, { content: 'Cedula:', styles: { fontStyle: 'bold' } }, { content: acta.cedula || '' } ],
             [ { content: 'Cargo:', styles: { fontStyle: 'bold' } }, { content: acta.cargo || '' }, { content: 'Nivel:', styles: { fontStyle: 'bold' } }, { content: acta.nivel || '' } ],
             [ { content: 'Sede:', styles: { fontStyle: 'bold' } }, { content: acta.sede || '' }, { content: 'Piso:', styles: { fontStyle: 'bold' } }, { content: acta.piso || '' } ],
-            [ { content: 'Tel:', styles: { fontStyle: 'bold' }, colSpan: 3 }, { content: acta.tel || ''} ],
+            [ { content: 'Tel:', styles: { fontStyle: 'bold' } }, { content: acta.tel || '', colSpan: 3 } ],
         ];
         
         pdf.autoTable({
@@ -155,16 +152,14 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         yPos += 2;
         
         // --- Equipment Table ---
-        const equipos = ['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER', 'TELEFONO', 'SWITCH', 'ATRIL_DIGITURNO', 'PANTALLA_DIGITURNO'];
-        const equiposData = equipos.map(tipo => {
-            const equipo = acta.equipos?.find(e => e.tipo === tipo) || { modelo: '', serial: '', placa: '' };
-            return [
-                { content: tipo.replace('_', ' '), styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
-                `Modelo: ${equipo.modelo || ''}`, 
-                `Serial: ${equipo.serial || ''}`, 
+        const equiposData = (acta.equipos || [])
+            .filter(e => e.modelo || e.serial || e.placa)
+            .map(equipo => [
+                { content: equipo.tipo.replace('_', ' '), styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                `Modelo: ${equipo.modelo || ''}`,
+                `Serial: ${equipo.serial || ''}`,
                 `Placa: ${equipo.placa || ''}`
-            ];
-        });
+            ]);
 
         const componentesText = Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('   ');
         const componentesData = [[
@@ -177,19 +172,21 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 15 } }
         ]];
 
-        pdf.autoTable({
-            startY: yPos,
-            head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
-            body: [...equiposData, ...componentesData, ...novedadData],
-            theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin },
-            columnStyles: {
-                0: { cellWidth: 47 },
-                1: { cellWidth: 'auto' },
-                2: { cellWidth: 'auto' },
-                3: { cellWidth: 'auto' },
-            }
-        });
-        yPos = (pdf as any).lastAutoTable.finalY;
+        if (equiposData.length > 0) {
+            pdf.autoTable({
+                startY: yPos,
+                head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
+                body: [...equiposData, ...componentesData, ...novedadData],
+                theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin },
+                columnStyles: {
+                    0: { cellWidth: 47 },
+                    1: { cellWidth: 'auto' },
+                    2: { cellWidth: 'auto' },
+                    3: { cellWidth: 'auto' },
+                }
+            });
+            yPos = (pdf as any).lastAutoTable.finalY;
+        }
 
         const generateTaskTable = (title: string, tasks: string[], data: any) => {
             const body = tasks.map(task => [

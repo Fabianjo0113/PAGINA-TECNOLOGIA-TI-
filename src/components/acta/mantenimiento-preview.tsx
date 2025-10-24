@@ -65,8 +65,6 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     const equipos = acta.equipos || [];
     const componentes = acta.componentes || {};
     
-    const findEquipo = (tipo: string) => equipos.find(e => e.tipo === tipo) || { modelo: '', serial: '', placa: '' };
-
     return (
       <>
         {/* Page 1 */}
@@ -129,17 +127,14 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                         </tr>
                     </thead>
                     <tbody>
-                        {['ESCRITORIO', 'MONITOR', 'IMPRESORA', 'ESCANER', 'TELEFONO', 'SWITCH', 'ATRIL_DIGITURNO', 'PANTALLA_DIGITURNO'].map(tipo => {
-                            const equipo = findEquipo(tipo);
-                                return (
-                                    <tr key={tipo}>
-                                        <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{tipo.replace('_', ' ')}</td>
-                                        <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
-                                        <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
-                                        <td className="border-b border-black p-1 w-[20%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
-                                    </tr>
-                                );
-                        })}
+                        {equipos.filter(e => e.modelo || e.serial || e.placa).map(equipo => (
+                            <tr key={equipo.tipo}>
+                                <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{equipo.tipo.replace('_', ' ')}</td>
+                                <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
+                                <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
+                                <td className="border-b border-black p-1 w-[20%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
+                            </tr>
+                        ))}
                         <tr>
                             <td className="border-r border-b border-black p-1 bg-gray-100 font-bold">Componentes</td>
                             <td colSpan={3} className="p-1 border-b border-black">
