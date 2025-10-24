@@ -84,7 +84,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const margin = 10;
         
         const [headerImgBase64, footerImgBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png"),
+            fetchImageAsBase64("https://i.ibb.co/3y0KP3t/ECABEZADO-1.png"),
             fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
         ]);
 
@@ -120,7 +120,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const rightTableWidth = tableContainerWidth * 0.73;
 
         const cellStyles: UserOptions['styles'] = { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 };
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#F3F4F6', fontStyle: 'bold' };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
         
         (pdf as any).autoTable({
             body: [
