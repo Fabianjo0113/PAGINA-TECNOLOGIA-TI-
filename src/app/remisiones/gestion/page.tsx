@@ -66,8 +66,11 @@ export default function GestionRemisionesPage() {
 
     const handleDialogChange = (open: boolean) => {
         if (!open) {
-            setSelectedRemision(null);
-            form.reset();
+            // Delay resetting selectedRemision to allow form submission to complete
+            setTimeout(() => {
+                setSelectedRemision(null);
+                form.reset();
+            }, 300);
         }
         setIsConfirmDialogOpen(open);
     };
@@ -221,7 +224,9 @@ export default function GestionRemisionesPage() {
                                <SignatureField
                                     label="Firma de quien recibe"
                                     nameField={null}
+                                    ccField={null}
                                     signatureFieldName="recibeFirma"
+                                    setValue={form.setValue}
                                     isReadOnly={false}
                                     isRequired
                                 />
