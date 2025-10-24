@@ -92,15 +92,11 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 const pdfWidth = doc.internal.pageSize.getWidth();
                 const pdfHeight = pdfWidth * aspectRatio;
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight);
-                yPos = pdfHeight - 15;
+                yPos = pdfHeight - 20;
             }
-            doc.setFontSize(8);
-            doc.setFont('helvetica', 'bold');
-            doc.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, yPos, { align: 'center' });
-            yPos += 5;
         };
 
-        const addFooter = (doc: jsPDF, pageNumber: number) => {
+        const addFooter = (doc: jsPDF) => {
             if (footerImgBase64) {
                 const imgProps = doc.getImageProperties(footerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
@@ -109,55 +105,68 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
             }
         };
-
+        
+        // --- PAGE 1 ---
         addHeader(pdf);
+        pdf.setFontSize(8);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text("FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS", pageWidth / 2, yPos, { align: 'center' });
+        yPos += 5;
 
-        // --- Main Info Table ---
-        (pdf as any).autoTable({
-            startY: yPos,
+        // --- Main Info Table (Two tables side-by-side) ---
+        const fechaTable = {
             body: [
-                 [
-                    {
-                        content: `FECHA:\n\nAÑO: ${acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : ''}\nMES: ${acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : ''}\nDIA: ${acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''}\n\nSemestre: ${acta.semestre || ''}`,
-                        styles: { halign: 'center', valign: 'top', fontStyle: 'bold', fillColor: '#E5E7EB' }
-                    },
-                    {
-                        content: `Nombre de Usuario: ${acta.nombreUsuario || ''}\nCargo: ${acta.cargo || ''}\nSede: ${acta.sede || ''}\nTeléfono: ${acta.tel || ''}\nCédula: ${acta.cedula || ''}\nNivel: ${acta.nivel || ''}\nPiso: ${acta.piso || ''}`,
-                        styles: { valign: 'top' }
-                    }
+                [{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fillColor: '#E5E7EB', fontStyle: 'bold' } }],
+                ['AÑO', 'MES', 'DIA'],
+                [
+                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
+                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
+                    acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'dd') : ''
                 ],
+                [{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } }, { content: acta.semestre || '', colSpan: 2 }],
+            ],
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
+            columnStyles: { 0: { cellWidth: 15 }, 1: { cellWidth: 15 }, 2: { cellWidth: 15 } },
+        };
+        
+        const userInfoTable = {
+            body: [
+                [{ content: `Nombre de Usuario: ${acta.nombreUsuario || ''}`, colSpan: 2 }, { content: `Cédula: ${acta.cedula || ''}` }],
+                [{ content: `Cargo: ${acta.cargo || ''}`, colSpan: 2 }, { content: `Nivel: ${acta.nivel || ''}` }],
+                [{ content: `Sede: ${acta.sede || ''}`, colSpan: 2 }, { content: `Piso: ${acta.piso || ''}` }],
+                [{ content: '', colSpan: 2}, { content: `Tel: ${acta.tel || ''}` }],
             ],
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
-            margin: { left: margin, right: margin },
-            columnStyles: {
-                0: { cellWidth: 45, styles: { fontStyle: 'bold' } },
-            },
-        });
-        yPos = (pdf as any).lastAutoTable.finalY;
+            columnStyles: { 0: { fontStyle: 'bold' } },
+        };
+
+        (pdf as any).autoTable({ ...fechaTable, startY: yPos, margin: { left: margin } });
+        (pdf as any).autoTable({ ...userInfoTable, startY: yPos, margin: { left: margin + 45 + 2 } });
         
+        yPos = (pdf as any).lastAutoTable.finalY + 2;
+
+
         // --- Equipment Table ---
-        (pdf as any).autoTable({
-            startY: yPos,
-            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold' } }]],
-            theme: 'grid', styles: { fontSize: 8 }, margin: { left: margin, right: margin }
-        });
-        yPos = (pdf as any).lastAutoTable.finalY;
         const equiposData = (acta.equipos || []).map(e => [
             { content: e.tipo, styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 30 } },
-            `Modelo: ${e.modelo || ''}`,
-            `Serial: ${e.serial || ''}`,
-            `Placa: ${e.placa || ''}`
+            `Modelo: ${e.modelo || ''}`, `Serial: ${e.serial || ''}`, `Placa: ${e.placa || ''}`
         ]);
         const componentesData = [[
             { content: 'Componentes', styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 30 } },
             { content: Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('  '), colSpan: 3 }
         ]];
         const novedadData = [[
-            { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 30 } },
-            { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 10 } }
+            { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 30, valign: 'middle' } },
+            { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 15 } }
         ]];
-        (pdf as any).autoTable({ startY: yPos, body: [...equiposData, ...componentesData, ...novedadData], theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin } });
+        (pdf as any).autoTable({
+            startY: yPos,
+            head: [[{ content: 'Datos del Equipo y dispositivos', styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold' } }]],
+            body: [...equiposData, ...componentesData, ...novedadData],
+            theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, margin: { left: margin, right: margin }
+        });
         yPos = (pdf as any).lastAutoTable.finalY;
 
         const generateTaskTable = (title: string, tasks: string[], data: any) => {
@@ -167,9 +176,9 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 { content: data?.[sanitizeTaskKey(task)]?.noAplica ? 'X' : '', styles: { halign: 'center' } }
             ]);
 
-            const tableHeight = (body.length + 2) * 6;
+            const tableHeight = (body.length + 2) * 6; // Rough height estimation
             if (yPos + tableHeight > pageHeight - 30) {
-                addFooter(pdf, pdf.internal.getNumberOfPages());
+                addFooter(pdf);
                 pdf.addPage();
                 yPos = margin;
                 addHeader(pdf);
@@ -194,8 +203,9 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         generateTaskTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks);
         generateTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks);
 
-        addFooter(pdf, 1);
+        addFooter(pdf);
         
+        // --- PAGE 2 ---
         pdf.addPage();
         yPos = margin;
         addHeader(pdf);
@@ -233,7 +243,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         pdf.text('Recibí a conformidad', margin + 45, yPos, { align: 'center' });
         pdf.text('Entregué a conformidad', pageWidth/2 + 45, yPos, { align: 'center' });
 
-        addFooter(pdf, 2);
+        addFooter(pdf);
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
         pdf.save(`acta-${safeConsecutivo}.pdf`);
