@@ -92,7 +92,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 const pdfWidth = doc.internal.pageSize.getWidth();
                 const pdfHeight = pdfWidth * aspectRatio;
                 doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight);
-                yPos = pdfHeight - 20; // Adjust starting Y position after header
+                yPos = pdfHeight - 20; 
             } else {
                 yPos = margin;
             }
@@ -116,6 +116,10 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         yPos += 5;
 
         // --- Main Info Table (Two tables side-by-side) ---
+        const tableWidth = pageWidth - margin * 2;
+        const leftTableWidth = tableWidth * 0.25;
+        const rightTableWidth = tableWidth * 0.73;
+
         const fechaTableBody = [
             [{ content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#E5E7EB' } }, { content: 'MES', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#E5E7EB' } }, { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#E5E7EB' } }],
             [
@@ -125,66 +129,66 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             ]
         ];
 
-        const tableWidth = pageWidth - margin * 2;
-        
         (pdf as any).autoTable({
             head: [[{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: '#E5E7EB' } }]],
             body: fechaTableBody,
             startY: yPos,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            tableWidth: tableWidth * 0.3,
+            tableWidth: leftTableWidth,
             margin: { left: margin },
         });
 
-        const lastYFecha = (pdf as any).lastAutoTable.finalY;
-        
+        let lastYFecha = (pdf as any).lastAutoTable.finalY;
+
         (pdf as any).autoTable({
-            body: [[{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } }, { content: acta.semestre || '' }]],
+            head: [[{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } }]],
+            body: [[{ content: acta.semestre || '', styles: { minCellHeight: 6 } }]],
             startY: lastYFecha,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
-            tableWidth: tableWidth * 0.3,
+            tableWidth: leftTableWidth,
             margin: { left: margin },
         });
 
         const userInfoTableBody = [
             [
                 { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
-                { content: acta.nombreUsuario || '' },
-                { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 15 } },
+                { content: acta.nombreUsuario || '', colSpan: 2 },
+                { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.cedula || '' }
             ],
-            [
+             [
                 { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
-                { content: acta.cargo || '' },
+                { content: acta.cargo || '', colSpan: 2 },
                 { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.nivel || '' }
             ],
-            [
+             [
                 { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.sede || '' },
                 { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
-                { content: acta.piso || '' }
+                { content: acta.piso || '', colSpan: 2 }
             ],
             [
                 { content: 'Teléfono:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
-                { content: acta.tel || '', colSpan: 3 }
+                { content: acta.tel || '', colSpan: 4 }
             ],
         ];
-
-        const userInfoTableWidth = tableWidth * 0.68;
 
         (pdf as any).autoTable({
             body: userInfoTableBody,
             startY: yPos,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 },
-            margin: { left: margin + tableWidth * 0.3 + 2 },
-            tableWidth: userInfoTableWidth,
+            margin: { left: margin + leftTableWidth + 2 },
+            tableWidth: rightTableWidth,
             columnStyles: {
                 0: { cellWidth: 35 },
-                2: { cellWidth: 15 },
+                1: { cellWidth: 'auto' },
+                2: { cellWidth: 'auto' },
+                3: { cellWidth: 15 },
+                4: { cellWidth: 'auto' },
             },
         });
         
@@ -215,8 +219,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const generateTaskTable = (title: string, tasks: string[], data: any) => {
             const body = tasks.map(task => [
                 task,
-                { content: data?.[sanitizeTaskKey(task)]?.aplica ? 'X' : '', styles: { halign: 'center' } },
-                { content: data?.[sanitizeTaskKey(task)]?.noAplica ? 'X' : '', styles: { halign: 'center' } }
+                { content: data?.[sanitizeTaskKey(task)]?.aplica ? 'X' : '', styles: { halign: 'center', fontStyle: 'bold' } },
+                { content: data?.[sanitizeTaskKey(task)]?.noAplica ? 'X' : '', styles: { halign: 'center', fontStyle: 'bold' } }
             ]);
 
             const tableHeight = (body.length + 2) * 6; // Rough height estimation
