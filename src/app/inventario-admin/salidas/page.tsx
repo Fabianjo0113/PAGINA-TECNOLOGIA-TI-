@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -12,11 +11,12 @@ import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import type { ProductData } from "@/lib/schema";
+import type { InventarioProductoData, ProductData } from "@/lib/schema";
+import { InventarioProductoForm } from "@/components/inventario-producto-form";
+import { saveInventarioProducto } from "@/lib/actions";
 
 interface SalvagedItem {
     productId: string;
@@ -32,7 +32,7 @@ interface ProductWithQuantity extends ProductData {
 }
 
 function SalvageStockComponent() {
-    const { productsWithQuantity, addStockMovement, movements } = useInventory();
+    const { productsWithQuantity, addStockMovement, movements, refreshProducts } = useInventory();
     const [searchTerm, setSearchTerm] = useState("");
     const { toast } = useToast();
     
@@ -40,11 +40,14 @@ function SalvageStockComponent() {
     const [salvageItems, setSalvageItems] = useState<SalvagedItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
     const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number, observaciones?: string }) | null>(null);
+    const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
+    const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
+
 
     const stockInMovements = useMemo(() => 
         (movements || [])
             .filter(m => m.type === 'in' && m.supplier === 'Laboratorio (Recuperado)')
-            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
+            .map(m => ({ ...m, productName: productsWithQuantity.find(p => p.id === m.productId)?.nombre || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, productsWithQuantity]
     );
@@ -68,7 +71,7 @@ function SalvageStockComponent() {
             } else {
                 return [...prev, {
                     productId: selectedProduct.id,
-                    productName: selectedProduct.name,
+                    productName: selectedProduct.nombre,
                     productCode: selectedProduct.codigo,
                     quantity: quantity,
                     observaciones: observaciones,
@@ -105,10 +108,23 @@ function SalvageStockComponent() {
     const filteredProductsForSearch = useMemo(() => {
         if (!productSearchTerm) return productsWithQuantity;
         return productsWithQuantity.filter(product =>
-            (product.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+            (product.nombre || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
             (product.codigo || '').toLowerCase().includes(productSearchTerm.toLowerCase())
         );
     }, [productsWithQuantity, productSearchTerm]);
+
+    const handleSaveNewProduct = async (data: InventarioProductoData) => {
+        setIsSavingNewProduct(true);
+        const result = await saveInventarioProducto(data);
+        if (result.id) {
+            toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido.` });
+            setIsNewProductModalOpen(false);
+            refreshProducts(); // Refresh the product list
+        } else {
+            toast({ title: "Error", description: result.error || "No se pudo registrar el producto", variant: "destructive" });
+        }
+        setIsSavingNewProduct(false);
+    };
 
     return (
         <div className="space-y-8">
@@ -151,7 +167,13 @@ function SalvageStockComponent() {
                         <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
                             {/* Product Search & Add Column */}
                             <div className="flex flex-col gap-4">
-                                <h4 className="font-semibold text-primary">1. Buscar y Añadir Productos</h4>
+                                <div className="flex justify-between items-center">
+                                    <h4 className="font-semibold text-primary">1. Buscar y Añadir Productos</h4>
+                                    <Button variant="outline" size="sm" onClick={() => setIsNewProductModalOpen(true)}>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        Nuevo Producto
+                                    </Button>
+                                </div>
                                 <div className="relative">
                                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                     <Input placeholder="Buscar producto por nombre o código..." value={productSearchTerm} onChange={e => setProductSearchTerm(e.target.value)} className="pl-8"/>
@@ -159,7 +181,7 @@ function SalvageStockComponent() {
                                 <ScrollArea className="border rounded-md flex-grow">
                                     {filteredProductsForSearch.map(p => (
                                         <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-muted/50 text-sm border-b cursor-pointer", selectedProduct?.id === p.id && "bg-primary/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, observaciones: 'Recuperado de laboratorio' })}>
-                                            <div><p className="font-semibold">{p.name}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
+                                            <div><p className="font-semibold">{p.nombre}</p><p className="text-xs text-muted-foreground">{p.codigo}</p></div>
                                             <Badge variant="secondary">{p.quantity} en stock</Badge>
                                         </div>
                                     ))}
@@ -167,7 +189,7 @@ function SalvageStockComponent() {
                                 {selectedProduct && (
                                     <Card>
                                         <CardHeader className="p-4">
-                                            <CardTitle className="text-base">Añadir: {selectedProduct.name}</CardTitle>
+                                            <CardTitle className="text-base">Añadir: {selectedProduct.nombre}</CardTitle>
                                         </CardHeader>
                                         <CardContent className="p-4 pt-0 grid grid-cols-1 gap-4">
                                             <div className="space-y-1">
@@ -224,6 +246,16 @@ function SalvageStockComponent() {
                     </DialogContent>
                 </Dialog>
             </header>
+
+            <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>Registrar Nuevo Producto</DialogTitle>
+                        <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
+                    </DialogHeader>
+                    <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
+                </DialogContent>
+            </Dialog>
             
             <Card>
                  <CardHeader>
