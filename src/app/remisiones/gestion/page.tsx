@@ -48,7 +48,6 @@ export default function GestionRemisionesPage() {
     const [loading, setLoading] = useState(true);
     const [selectedRemision, setSelectedRemision] = useState<(RemisionData & { id: string }) | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const { toast } = useToast();
 
     const form = useForm<ReceptionFormData>({
@@ -80,9 +79,11 @@ export default function GestionRemisionesPage() {
     };
 
     const handleConfirmUpdate = async (data: ReceptionFormData) => {
-        if (!selectedRemision) return;
+        if (!selectedRemision || !selectedRemision.id) {
+             toast({ title: "Error", description: "No se ha seleccionado una remisión válida.", variant: "destructive" });
+             return;
+        }
 
-        setIsSubmitting(true);
         const result = await updateRemision(selectedRemision.id, {
             estado: 'Recibido',
             recibeNombre: data.recibeNombre,
@@ -90,15 +91,14 @@ export default function GestionRemisionesPage() {
             recibeFirma: data.recibeFirma,
             observaciones: `${selectedRemision.observaciones || ''}\nObservaciones de recepción: ${data.observaciones || 'Sin observaciones.'}`.trim(),
         });
-        setIsSubmitting(false);
-
+        
         if (result.success) {
             toast({
                 title: "Recepción Confirmada",
                 description: `La remisión ha sido marcada como 'Recibido'.`,
             });
-            setIsDialogOpen(false); // Close dialog on success
-            fetchRemisiones(); // Refresh list
+            setIsDialogOpen(false);
+            await fetchRemisiones();
         } else {
             toast({
                 title: "Error al Actualizar",
@@ -205,8 +205,8 @@ export default function GestionRemisionesPage() {
                     </Form>
                      <AlertDialogFooter>
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction form="reception-form" type="submit" disabled={isSubmitting}>
-                            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        <AlertDialogAction form="reception-form" type="submit" disabled={form.formState.isSubmitting}>
+                            {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             Confirmar Recepción
                         </AlertDialogAction>
                     </AlertDialogFooter>
