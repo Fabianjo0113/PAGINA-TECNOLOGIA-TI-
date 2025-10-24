@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -106,7 +107,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                 </CardDescription>
             </CardHeader>
             <CardContent className="p-4 sm:p-6">
-              <Accordion type="multiple" defaultValue={['item-1', 'item-2']} className="w-full">
+              <Accordion type="single" collapsible defaultValue={'item-1'} className="w-full">
                 <AccordionItem value="item-1">
                   <AccordionTrigger className="text-lg font-semibold">Información General</AccordionTrigger>
                   <AccordionContent className="pt-4">
@@ -204,8 +205,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                             label="ENTREGA"
                             nameField={form.register('entregaNombre')}
                             ccField={form.register('entregaCC')}
-                            signatureField={form.control.getFieldState('entregaFirma')}
-                            setSignatureValue={(value) => form.setValue('entregaFirma', value, { shouldValidate: true })}
+                            signatureFieldName="entregaFirma"
                             isReadOnly={readOnly || !!initialData?.entregaFirma}
                             initialSignature={initialData?.entregaFirma}
                             isRequired
@@ -214,8 +214,7 @@ export function RemisionForm({ initialData, readOnly = false, onSubmit, isLoadin
                             label="RECIBE"
                             nameField={form.register('recibeNombre')}
                             ccField={form.register('recibeCC')}
-                            signatureField={form.control.getFieldState('recibeFirma')}
-                            setSignatureValue={(value) => form.setValue('recibeFirma', value, { shouldValidate: true })}
+                            signatureFieldName="recibeFirma"
                             isReadOnly={readOnly || !!initialData?.recibeFirma}
                              initialSignature={initialData?.recibeFirma}
                         />
