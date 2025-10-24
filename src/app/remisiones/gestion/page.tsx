@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useMemo, useState, useRef } from 'react';
@@ -214,10 +215,10 @@ export default function GestionRemisionesPage() {
                       )} />
                       <SignatureField
                           label="Firma de quien recibe"
-                          nameFieldName="recibeNombre"
-                          ccFieldName="recibeCC"
+                          nameField={null}
                           signatureFieldName="recibeFirma"
                           isReadOnly={false}
+                          isRequired
                       />
                     <DialogFooter>
                       <Button type="button" variant="outline" onClick={() => setIsConfirmDialogOpen(false)}>Cancelar</Button>

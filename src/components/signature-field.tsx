@@ -17,8 +17,7 @@ interface SignatureFieldProps {
   label: string;
   nameField: UseFormRegisterReturn<string> | null;
   ccField?: UseFormRegisterReturn<string> | null;
-  signatureField: any; // Controller field state
-  setSignatureValue: (value: string) => void;
+  signatureFieldName: string;
   isReadOnly?: boolean;
   initialSignature?: string | null;
   isRequired?: boolean;
@@ -28,15 +27,13 @@ export function SignatureField({
   label,
   nameField,
   ccField,
-  signatureField,
-  setSignatureValue,
+  signatureFieldName,
   isReadOnly = false,
   initialSignature = null,
   isRequired = false,
 }: SignatureFieldProps) {
-  // Conditionally call useFormContext
-  const formContext = !isReadOnly ? useFormContext() : null;
-  const { control, setValue, watch, formState: { errors } } = formContext || { control: null, setValue: () => {}, watch: () => {}, formState: { errors: {} } };
+  const formContext = useFormContext();
+  const { control, setValue, watch, formState: { errors } } = formContext || {};
 
   const signatureCanvasRef = useRef<SignatureCanvasRef>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -45,12 +42,11 @@ export function SignatureField({
   const [uploadedSignature, setUploadedSignature] = useState<string | null>(initialSignature);
   const [currentSignature, setCurrentSignature] = useState<string | null>(initialSignature);
   
-  const nameFieldName = nameField?.name || '';
-  const ccFieldName = ccField?.name || '';
+  const nameFieldNameForWatch = nameField?.name || '';
+  const ccFieldNameForWatch = ccField?.name || '';
   
-  const nameValue = watch ? watch(nameFieldName) : '';
-  const ccValue = ccFieldName && watch ? watch(ccFieldName) : undefined;
-
+  const nameValue = watch ? watch(nameFieldNameForWatch) : '';
+  const ccValue = ccFieldNameForWatch && watch ? watch(ccFieldNameForWatch) : undefined;
 
   useEffect(() => {
     setCurrentSignature(initialSignature);
@@ -67,7 +63,7 @@ export function SignatureField({
 
     if (firmaFinal) {
       if (setValue) {
-        setSignatureValue(firmaFinal);
+        setValue(signatureFieldName, firmaFinal, { shouldValidate: true });
       }
       setCurrentSignature(firmaFinal);
     }
@@ -76,7 +72,7 @@ export function SignatureField({
 
   const handleClear = () => {
     if (setValue) {
-      setSignatureValue('');
+      setValue(signatureFieldName, '', { shouldValidate: true });
     }
     setCurrentSignature(null);
     setUploadedSignature(null);
@@ -91,12 +87,20 @@ export function SignatureField({
         const result = reader.result as string;
         setUploadedSignature(result);
         if (setValue) {
-          setSignatureValue(result);
+          setValue(signatureFieldName, result, { shouldValidate: true });
         }
       };
       reader.readAsDataURL(file);
     }
   };
+  
+  // Use watch to get the current value of the signature field from the form state
+  const watchedSignature = watch ? watch(signatureFieldName) : initialSignature;
+
+  useEffect(() => {
+      setCurrentSignature(watchedSignature || initialSignature);
+  }, [watchedSignature, initialSignature]);
+
 
   if (isReadOnly) {
     return (
@@ -118,15 +122,15 @@ export function SignatureField({
       <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
         {nameField && control && (
             <div className="space-y-2">
-                <Label htmlFor={nameFieldName} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
-                <Input id={nameFieldName} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
-                {errors[nameFieldName] && <p className="text-xs text-red-500">{(errors[nameFieldName] as any).message}</p>}
+                <Label htmlFor={nameFieldNameForWatch} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
+                <Input id={nameFieldNameForWatch} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
+                {errors[nameFieldNameForWatch] && <p className="text-xs text-red-500">{(errors[nameFieldNameForWatch] as any).message}</p>}
             </div>
         )}
         {ccField && (
             <div className="space-y-2">
-            <Label htmlFor={ccFieldName} className="text-xs">Cargo/Cédula</Label>
-            <Input id={ccFieldName} {...ccField} placeholder="Cargo o C.C." className="h-8 text-xs" />
+            <Label htmlFor={ccFieldNameForWatch} className="text-xs">Cargo/Cédula</Label>
+            <Input id={ccFieldNameForWatch} {...ccField} placeholder="Cargo o C.C." className="h-8 text-xs" />
             </div>
         )}
       <div className="space-y-2">
@@ -167,7 +171,7 @@ export function SignatureField({
                 {uploadedSignature && signatureMethod === 'upload' ? (
                   <div className="relative">
                     <Image src={uploadedSignature} alt="Firma cargada" width={200} height={100} className="object-contain" />
-                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => { setUploadedSignature(null); setSignatureValue(''); }}><Trash2 className="h-3 w-3" /></Button>
+                    <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={() => { setUploadedSignature(null); setValue(signatureFieldName, ''); }}><Trash2 className="h-3 w-3" /></Button>
                   </div>
                 ) : (
                   <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-full">
