@@ -117,7 +117,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         // --- Main Info Table (Two tables side-by-side) ---
         const fechaTableBody = [
-            [{ content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#F3F4F6' } }, { content: 'MES', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#F3F4F6' } }, { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#F3F4F6' } }],
+            [{ content: 'AÑO', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#E5E7EB' } }, { content: 'MES', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#E5E7EB' } }, { content: 'DIA', styles: { halign: 'center', fontStyle: 'normal', fillColor: '#E5E7EB' } }],
             [
                 acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'yyyy') : '',
                 acta.fechaMantenimiento ? format(acta.fechaMantenimiento, 'MM') : '',
@@ -125,8 +125,10 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             ]
         ];
 
+        const tableWidth = pageWidth - margin * 2;
+        
         (pdf as any).autoTable({
-            head: [[{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: '#F3F4F6' } }]],
+            head: [[{ content: 'FECHA', colSpan: 3, styles: { halign: 'center', fontStyle: 'bold', fillColor: '#E5E7EB' } }]],
             body: fechaTableBody,
             startY: yPos,
             theme: 'grid',
@@ -138,7 +140,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const lastYFecha = (pdf as any).lastAutoTable.finalY;
         
         (pdf as any).autoTable({
-            body: [[{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } }, { content: acta.semestre || '' }]],
+            body: [[{ content: 'Semestre', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } }, { content: acta.semestre || '' }]],
             startY: lastYFecha,
             theme: 'grid',
             styles: { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 },
@@ -148,30 +150,29 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         const userInfoTableBody = [
             [
-                { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: 'Nombre de Usuario:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.nombreUsuario || '' },
-                { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6', cellWidth: 15 } },
+                { content: 'Cédula:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 15 } },
                 { content: acta.cedula || '' }
             ],
             [
-                { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: 'Cargo:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.cargo || '' },
-                { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: 'Nivel:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.nivel || '' }
             ],
             [
-                { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: 'Sede:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.sede || '' },
-                { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: 'Piso:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.piso || '' }
             ],
             [
-                { content: 'Teléfono:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6' } },
+                { content: 'Teléfono:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB' } },
                 { content: acta.tel || '', colSpan: 3 }
             ],
         ];
 
-        const tableWidth = pageWidth - margin * 2;
         const userInfoTableWidth = tableWidth * 0.68;
 
         (pdf as any).autoTable({
@@ -192,15 +193,15 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         // --- Equipment Table ---
         const equiposData = (acta.equipos || []).map(e => [
-            { content: e.tipo, styles: { fontStyle: 'bold', fillColor: '#F3F4F6', cellWidth: 30 } },
+            { content: e.tipo, styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 30 } },
             `Modelo: ${e.modelo || ''}`, `Serial: ${e.serial || ''}`, `Placa: ${e.placa || ''}`
         ]);
         const componentesData = [[
-            { content: 'Componentes', styles: { fontStyle: 'bold', fillColor: '#F3F4F6', cellWidth: 30 } },
+            { content: 'Componentes', styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 30 } },
             { content: Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('  '), colSpan: 3 }
         ]];
         const novedadData = [[
-            { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: '#F3F4F6', cellWidth: 30, valign: 'middle' } },
+            { content: 'NOVEDAD ENCONTRADA:', styles: { fontStyle: 'bold', fillColor: '#E5E7EB', cellWidth: 30, valign: 'middle' } },
             { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 15 } }
         ]];
         (pdf as any).autoTable({
@@ -230,9 +231,9 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 startY: yPos + 2,
                 head: [
                     [{ content: title, colSpan: 3, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }],
-                    [{ content: 'Descripción', styles: { fillColor: '#F3F4F6' } }, 
-                     { content: 'APLICA', styles: { halign: 'center', fillColor: '#F3F4F6' } }, 
-                     { content: 'NO APLICA', styles: { halign: 'center', fillColor: '#F3F4F6' } }]
+                    [{ content: 'Descripción', styles: { fillColor: '#E5E7EB' } }, 
+                     { content: 'APLICA', styles: { halign: 'center', fillColor: '#E5E7EB' } }, 
+                     { content: 'NO APLICA', styles: { halign: 'center', fillColor: '#E5E7EB' } }]
                 ],
                 body: body, theme: 'grid', styles: { fontSize: 8, cellPadding: 1.5, lineWidth: 0.1, lineColor: 0 }, headStyles: { fontStyle: 'bold' },
                 columnStyles: { 1: { cellWidth: 15, halign: 'center' }, 2: { cellWidth: 20, halign: 'center' } },
