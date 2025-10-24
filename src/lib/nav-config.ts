@@ -1,5 +1,5 @@
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Building, Recycle
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Building, Recycle, ArrowLeftCircle
 } from 'lucide-react';
 
 export const navConfig = [
@@ -74,6 +74,7 @@ export const navConfig = [
                      { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
                      { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart },
                      { href: '/inventario-admin/salidas', label: 'Repuestos Recuperados', icon: Recycle },
+                     { href: '/inventario-admin/devoluciones', label: 'Devoluciones', icon: ArrowLeftCircle },
                      { href: '/inventario-admin/informes', label: 'Informes', icon: FileBarChart },
                      { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: Building },
                      { href: '/elab', label: 'Ir a Tienda e-lab', icon: ShoppingCart },
