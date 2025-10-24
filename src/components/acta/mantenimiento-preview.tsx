@@ -4,14 +4,11 @@
 import React from 'react';
 import type { ActaData } from '@/lib/schema';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import Image from 'next/image';
 import { hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList } from '@/lib/schema';
-import { cn } from '@/lib/utils';
 
 interface MantenimientoPreviewProps {
     acta: ActaData;
-    page?: 'page1' | 'page2'; // This is now optional as we have a single page format
 }
 
 const formatDatePart = (date: any, part: 'year' | 'month' | 'day') => {
@@ -28,17 +25,17 @@ const formatDatePart = (date: any, part: 'year' | 'month' | 'day') => {
     return ' ';
 };
 
-const renderCheckbox = (value: boolean | undefined) => (value ? 'X' : ' ');
+const renderCheckbox = (value: boolean | undefined) => (value ? '[X]' : '[ ]');
 
 const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], data: Record<string, { aplica?: boolean; noAplica?: boolean }> | undefined }) => (
-    <div className="mt-2">
+    <div className="mt-2 prevent-split">
         <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">{title}</h3>
-        <table className="w-full border-collapse border border-black">
+        <table className="w-full border-collapse border border-black text-[9px]">
             <thead>
                 <tr className="bg-gray-200">
-                    <th className="border border-black p-1 text-left text-[9px]">Descripción</th>
-                    <th className="border border-black p-1 w-16 text-center text-[9px]">APLICA</th>
-                    <th className="border border-black p-1 w-20 text-center text-[9px]">NO APLICA</th>
+                    <th className="border border-black p-1 text-left">Descripción</th>
+                    <th className="border border-black p-1 w-16 text-center">APLICA</th>
+                    <th className="border border-black p-1 w-20 text-center">NO APLICA</th>
                 </tr>
             </thead>
             <tbody>
@@ -47,7 +44,7 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
                     const taskData = data?.[taskKey];
                     return (
                         <tr key={`${task}-${index}`}>
-                            <td className="border border-black p-1 text-[8px]">{task}</td>
+                            <td className="border border-black p-1">{task}</td>
                             <td className="border border-black p-1 text-center font-bold text-xs">{taskData?.aplica ? 'X' : ''}</td>
                             <td className="border border-black p-1 text-center font-bold text-xs">{taskData?.noAplica ? 'X' : ''}</td>
                         </tr>
@@ -59,16 +56,13 @@ const TaskTable = ({ title, tasks, data }: { title: string, tasks: string[], dat
 );
 
 const Header = () => (
-     <header className="flex justify-between items-start mb-2">
-        <div className="flex items-center gap-2">
-            <Image src="https://i.ibb.co/Xz2TQwL/icontec.png" alt="Icontec" width={60} height={60} data-ai-hint="logo company" />
-            <Image src="https://i.ibb.co/yQJz2Pj/iqnet.png" alt="IQNet" width={60} height={60} data-ai-hint="logo company" />
-        </div>
-        <div className="flex-grow text-center text-[8px]">
-            <p className="font-bold">SC-CER812220 &nbsp;&nbsp;&nbsp;&nbsp; CO-SC-CER812220</p>
+     <div className="flex justify-between items-center mb-2">
+        <div className="text-left text-[8px]">
+            <p>SC-CER812220</p>
+            <p>CO-SC-CER812220</p>
         </div>
         <Image src="https://i.ibb.co/VWKHwtkh/logo-mutualser.png" alt="Mutualser" width={180} height={60} data-ai-hint="logo company" />
-    </header>
+    </div>
 );
 
 const Footer = () => (
@@ -83,7 +77,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     const componentes = acta.componentes || {};
     
     const findEquipo = (tipo: string) => equipos.find(e => e.tipo === tipo) || { modelo: '', serial: '', placa: '' };
-    
+
     return (
         <div className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border">
             <Header />
@@ -91,8 +85,9 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
             </div>
 
-            <div className="flex gap-2 mb-2">
-                <table className="w-1/4 border-collapse border border-black text-[9px]">
+            <div className="flex gap-2 mb-2 text-[9px]">
+                {/* Left Column: Date and Semester */}
+                <table className="w-1/4 border-collapse border border-black">
                      <thead>
                         <tr className="bg-gray-200">
                             <th colSpan={3} className="border border-black p-0.5 text-center">FECHA</th>
@@ -105,19 +100,20 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                     </thead>
                     <tbody>
                          <tr>
-                            <td className="border border-black p-1 text-center h-5">{formatDatePart(acta.fechaMantenimiento, 'year')}</td>
+                            <td className="border border-black p-1 text-center h-6">{formatDatePart(acta.fechaMantenimiento, 'year')}</td>
                             <td className="border border-black p-1 text-center">{formatDatePart(acta.fechaMantenimiento, 'month')}</td>
                             <td className="border border-black p-1 text-center">{formatDatePart(acta.fechaMantenimiento, 'day')}</td>
                         </tr>
                         <tr className="bg-gray-200">
-                            <th colSpan={3} className="border border-black p-0.5 text-left">Semestre</th>
+                            <th colSpan={3} className="border border-black p-0.5 text-left font-bold">Semestre</th>
                         </tr>
                         <tr>
-                            <td colSpan={3} className="border border-black p-1 text-center h-5">{acta.semestre}</td>
+                            <td colSpan={3} className="border border-black p-1 text-center h-6">{acta.semestre}</td>
                         </tr>
                     </tbody>
                 </table>
-                <table className="w-3/4 border-collapse border border-black text-[9px]">
+                {/* Right Column: User Info */}
+                <table className="w-3/4 border-collapse border border-black">
                     <tbody>
                         <tr>
                             <td className="border border-black p-1 bg-gray-200 font-bold w-[20%]">Nombre de Usuario:</td>
@@ -126,7 +122,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                          <tr>
                             <td className="border border-black p-1 bg-gray-200 font-bold">Cargo:</td>
                             <td className="border border-black p-1">{acta.cargo}</td>
-                             <td className="border border-black p-1 bg-gray-200 font-bold w-[15%]">Cédula:</td>
+                             <td className="border border-black p-1 bg-gray-200 font-bold w-[10%]">Cédula:</td>
                             <td className="border border-black p-1 w-[25%]">{acta.cedula}</td>
                         </tr>
                          <tr>
@@ -145,14 +141,12 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 </table>
             </div>
             
-            <div className="mb-2">
+            <div className="mb-2 prevent-split">
                 <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">Datos del Equipo y dispositivos</h3>
                 <table className="w-full border-collapse border border-black text-[9px]">
                     <tbody>
-                        {['PORTATIL', 'MONITOR', 'IMPRESORA', 'ESCRITORIO', 'ESCANER'].map(tipo => {
+                        {['MONITOR', 'IMPRESORA', 'ESCRITORIO', 'ESCANER'].map(tipo => {
                             const equipo = findEquipo(tipo);
-                            // Render row only if there's data for it.
-                            if (equipo.modelo || equipo.serial || equipo.placa) {
                                 return (
                                     <tr key={tipo}>
                                         <td className="border-r border-b border-black p-1 bg-gray-200 font-bold w-[12%]">{tipo}:</td>
@@ -161,18 +155,16 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                                         <td className="border-b border-black p-1 w-[15%]"><span className="font-bold">Placa:</span> {equipo.placa}</td>
                                     </tr>
                                 );
-                            }
-                            return null;
                         })}
                     </tbody>
                 </table>
-                <table className="w-full border-collapse border-x border-b border-black text-[9px]">
+                 <table className="w-full border-collapse border-x border-b border-black text-[9px]">
                    <tbody>
                       <tr>
                         <td className="border-r border-b border-black p-1 bg-gray-200 font-bold w-[12%]">Componentes</td>
                         <td className="p-1 border-b border-black">
                             {Object.entries(componentes).map(([key, value]) => (
-                                <span key={key} className="mr-3">{key} [{renderCheckbox(value)}]</span>
+                                <span key={key} className="mr-3">{key} {renderCheckbox(value)}</span>
                             ))}
                         </td>
                       </tr>
@@ -184,10 +176,38 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                 </table>
             </div>
             
+            {/* The rest of the form in a flex-grow container to push footer down */}
             <div className="flex-grow">
-                <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
-                <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
-                <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
+                 <div className="print-break-before space-y-4">
+                     <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
+                    <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
+                    <TaskTable title="CAPACITACION Y ORIENTACION" tasks={capacitacionTasksList} data={acta.capacitacionTasks} />
+                    <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
+                    
+                    <div className="mt-2 prevent-split">
+                         <h3 className="bg-gray-800 text-white font-bold text-center text-[9px] p-1">OBSERVACIONES</h3>
+                        <div className="border border-black p-1 min-h-[60px] text-[9px]">
+                            {acta.observaciones}
+                        </div>
+                    </div>
+
+                    <div className="mt-2 grid grid-cols-2 gap-4 prevent-split">
+                        <div className="border border-black p-2 text-center text-[9px]">
+                            <div className="h-20 flex items-center justify-center">
+                                {acta.firmaRecibiFirma && <Image src={acta.firmaRecibiFirma} alt="Firma Recibe" width={150} height={75} className="object-contain"/>}
+                            </div>
+                            <p className="border-t border-black mt-2 pt-1">{acta.firmaRecibiNombre}</p>
+                            <p className="font-bold">Recibí a conformidad</p>
+                        </div>
+                        <div className="border border-black p-2 text-center text-[9px]">
+                             <div className="h-20 flex items-center justify-center">
+                                {acta.firmaEntregaFirma && <Image src={acta.firmaEntregaFirma} alt="Firma Entrega" width={150} height={75} className="object-contain"/>}
+                            </div>
+                            <p className="border-t border-black mt-2 pt-1">{acta.firmaEntregaNombre}</p>
+                            <p className="font-bold">Entregué a conformidad</p>
+                        </div>
+                    </div>
+                </div>
             </div>
             
             <Footer />
