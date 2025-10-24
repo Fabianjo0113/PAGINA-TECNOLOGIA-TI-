@@ -14,7 +14,7 @@ import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData } from "@/lib/schema";
@@ -28,7 +28,6 @@ interface ReturnItem {
     productName: string;
     productCode?: string;
     quantity: number;
-    reason: string;
 }
 
 interface ProductWithQuantity extends ProductData {
@@ -44,6 +43,7 @@ function ReturnsComponent() {
     const [returnItems, setReturnItems] = useState<ReturnItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
     const [selectedSupplier, setSelectedSupplier] = useState('');
+    const [generalReturnReason, setGeneralReturnReason] = useState('');
     const [suppliers, setSuppliers] = useState<{ label: string, value: string }[]>([]);
 
     const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
@@ -87,7 +87,6 @@ function ReturnsComponent() {
                     productName: product.name,
                     productCode: product.codigo,
                     quantity: 1,
-                    reason: '',
                 }];
             }
         });
@@ -119,7 +118,7 @@ function ReturnsComponent() {
                 productId: item.productId,
                 type: 'out',
                 quantity: item.quantity,
-                observaciones: `Devolución a proveedor: ${supplierName}. Motivo: ${item.reason || 'No especificado'}`,
+                observaciones: `Devolución a proveedor: ${supplierName}. Motivo: ${generalReturnReason || 'No especificado'}`,
                 supplier: supplierName,
                 date: new Date().toISOString(),
             });
@@ -131,6 +130,7 @@ function ReturnsComponent() {
         setReturnItems([]);
         setProductSearchTerm('');
         setSelectedSupplier('');
+        setGeneralReturnReason('');
     };
     
     const filteredProductsForSearch = useMemo(() => {
@@ -164,15 +164,7 @@ function ReturnsComponent() {
                     <h1 className="text-2xl font-bold tracking-tight">Devoluciones a Proveedores</h1>
                      <Dialog>
                         <DialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><Info className="h-5 w-5 text-muted-foreground" /></Button></DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Devoluciones a Proveedores</DialogTitle>
-                                <DialogDescription>Esta sección te permite registrar la devolución de productos a tus proveedores, ajustando el stock automáticamente.</DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <DialogClose asChild><Button type="button">Cerrar</Button></DialogClose>
-                            </DialogFooter>
-                        </DialogContent>
+                        <DialogContent><DialogHeader><DialogTitle>Devoluciones a Proveedores</DialogTitle><DialogDescription>Esta sección te permite registrar la devolución de productos a tus proveedores, ajustando el stock automáticamente.</DialogDescription></DialogHeader><DialogFooter><DialogClose asChild><Button type="button">Cerrar</Button></DialogClose></DialogFooter></DialogContent>
                     </Dialog>
                 </div>
                  <Dialog open={isModalOpen} onOpenChange={(isOpen) => {
@@ -180,6 +172,7 @@ function ReturnsComponent() {
                         setReturnItems([]);
                         setProductSearchTerm('');
                         setSelectedSupplier('');
+                        setGeneralReturnReason('');
                     }
                     setIsModalOpen(isOpen)
                  }}>
@@ -191,14 +184,20 @@ function ReturnsComponent() {
                             <DialogTitle className="flex items-center gap-2">Registrar Devolución</DialogTitle>
                             <DialogDescription>Selecciona proveedor y productos a devolver.</DialogDescription>
                         </DialogHeader>
-                        <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-2">
-                                <Label>Proveedor</Label>
-                                <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
+                        <div className="space-y-4">
+                            <div className="flex items-end gap-2">
+                                <div className="flex-1 space-y-2">
+                                    <Label>Proveedor</Label>
+                                    <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
+                                </div>
+                                <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
+                                    <Building className="mr-2 h-4 w-4" /> Crear
+                                </Button>
                             </div>
-                            <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
-                                <Building className="mr-2 h-4 w-4" /> Crear
-                            </Button>
+                            <div className="space-y-2">
+                                <Label htmlFor="general-return-reason">Motivo General de la Devolución</Label>
+                                <Textarea id="general-return-reason" placeholder="Ej: Productos incorrectos, llegaron dañados..." value={generalReturnReason} onChange={e => setGeneralReturnReason(e.target.value)} />
+                            </div>
                         </div>
                         <div className="flex-grow grid md:grid-cols-2 gap-6 overflow-hidden pt-4">
                             <div className="flex flex-col gap-4 overflow-hidden">
@@ -224,17 +223,14 @@ function ReturnsComponent() {
                                 <h4 className="font-semibold">2. Productos a Devolver</h4>
                                 <ScrollArea className="border rounded-md flex-grow">
                                     <Table>
-                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead>Motivo</TableHead><TableHead className="w-20 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow><TableHead>Producto</TableHead><TableHead className="w-24 text-center">Cant.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                         <TableBody>
                                             {returnItems.length === 0 ? (
-                                                <TableRow><TableCell colSpan={4} className="h-24 text-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</TableCell></TableRow>
+                                                <TableRow><TableCell colSpan={3} className="h-24 text-center text-sm text-muted-foreground">Agrega productos desde la izquierda.</TableCell></TableRow>
                                             ) : (
                                                 returnItems.map((item, index) => (
                                                     <TableRow key={item.productId}>
                                                         <TableCell className="font-medium text-xs py-1 align-top">{item.productName}</TableCell>
-                                                        <TableCell className="py-1 align-top">
-                                                            <Textarea placeholder="Motivo de la devolución..." value={item.reason} onChange={(e) => setReturnItems(prev => prev.map((pi, i) => i === index ? {...pi, reason: e.target.value} : pi))} className="h-12 text-xs"/>
-                                                        </TableCell>
                                                         <TableCell className="text-center py-1 align-top">
                                                             <Input type="number" min="1" value={item.quantity} onChange={(e) => setReturnItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center"/>
                                                         </TableCell>
@@ -302,3 +298,5 @@ function ReturnsComponent() {
 export default function DevolucionesPage() {
     return <ReturnsComponent />;
 }
+
+    
