@@ -114,11 +114,11 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             lineColor: 0
         };
         
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#F3F4F6', fontStyle: 'bold' };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
         
         (pdf as any).autoTable({
             body: [
-                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle', fillColor: '#92D050' } }, { content: 'AÑO', styles: {...headerStyle, fillColor: '#FFFF00'} }, { content: 'MES', styles: {...headerStyle, fillColor: '#FFFF00'} }, { content: 'DIA', styles: {...headerStyle, fillColor: '#FFFF00'} }],
+                [{ content: 'FECHA', rowSpan: 2, styles: { ...headerStyle, valign: 'middle' } }, { content: 'AÑO', styles: headerStyle }, { content: 'MES', styles: headerStyle }, { content: 'DIA', styles: headerStyle }],
                 [format(acta.fechaMantenimiento || new Date(), 'yyyy'), format(acta.fechaMantenimiento || new Date(), 'MM'), format(acta.fechaMantenimiento || new Date(), 'dd')]
             ],
             startY: yPos,
@@ -155,7 +155,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             styles: cellStyles,
             margin: { left: margin + leftTableWidth + 2 },
             tableWidth: rightTableWidth,
-            columnStyles: { 0: { cellWidth: 35, fontStyle: 'bold' }, 2: { cellWidth: 15, fontStyle: 'bold' } },
+            columnStyles: { 0: { cellWidth: 35 }, 2: { cellWidth: 15 } },
         });
         
         yPos = Math.max(userInfoTableY, (pdf as any).lastAutoTable.finalY) + 2;
@@ -164,7 +164,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const equiposRegistrados = (acta.equipos || []).filter(e => e.tipo && (e.modelo || e.serial || e.placa));
         
         const equiposData = equiposRegistrados.map(equipo => [
-            { content: equipo.tipo.replace('_', ' '), styles: { ...headerStyle, fontStyle: 'bold' } },
+            { content: equipo.tipo.replace('_', ' '), styles: { ...headerStyle } },
             `Modelo: ${equipo.modelo || ''}`,
             `Serial: ${equipo.serial || ''}`,
             `Placa: ${equipo.placa || ''}`
@@ -172,23 +172,23 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
 
         const componentesText = Object.entries(acta.componentes || {}).map(([key, value]) => `${key} ${value ? '[X]' : '[ ]'}`).join('   ');
         const componentesData = [[
-            { content: 'Componentes', styles: { ...headerStyle, fontStyle: 'bold' } },
+            { content: 'Componentes', styles: { ...headerStyle } },
             { content: componentesText, colSpan: 3 }
         ]];
         
         const novedadData = [[
-            { content: 'NOVEDAD ENCONTRADA:', styles: { ...headerStyle, valign: 'top', fontStyle: 'bold' } },
+            { content: 'NOVEDAD ENCONTRADA:', styles: { ...headerStyle, valign: 'top' } },
             { content: acta.novedadEncontrada || '', colSpan: 3, styles: { minCellHeight: 15 } }
         ]];
 
-        if (equiposData.length > 0) {
+        if (equiposRegistrados.length > 0) {
             (pdf as any).autoTable({
                 startY: yPos,
                 head: [[{ content: 'Datos del Equipo y dispositivos', colSpan: 4, styles: { fillColor: '#1F2937', textColor: 255, fontStyle: 'bold', halign: 'center' } }]],
                 body: [...equiposData, ...componentesData, ...novedadData],
                 theme: 'grid', styles: cellStyles, margin: { left: margin, right: margin },
                 columnStyles: {
-                    0: { cellWidth: 47, fillColor: '#F3F4F6' }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 'auto' },
+                    0: { cellWidth: 47 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 'auto' },
                 }
             });
             yPos = (pdf as any).lastAutoTable.finalY;
