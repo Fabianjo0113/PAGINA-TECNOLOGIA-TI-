@@ -32,7 +32,7 @@ import { SignatureField } from '@/components/signature-field';
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  Recibido: 'bg-green-100 text-green-800 border-green-300',
+  Recibido: 'bg-green-100 text-green-800 border-green-200',
 };
 
 const receptionSchema = z.object({
@@ -84,6 +84,7 @@ export default function GestionRemisionesPage() {
              return;
         }
 
+        form.formState.isSubmitting = true;
         const result = await updateRemision(selectedRemision.id, {
             estado: 'Recibido',
             recibeNombre: data.recibeNombre,
@@ -91,6 +92,7 @@ export default function GestionRemisionesPage() {
             recibeFirma: data.recibeFirma,
             observaciones: `${selectedRemision.observaciones || ''}\nObservaciones de recepción: ${data.observaciones || 'Sin observaciones.'}`.trim(),
         });
+        form.formState.isSubmitting = false;
         
         if (result.success) {
             toast({
