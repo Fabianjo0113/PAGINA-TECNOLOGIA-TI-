@@ -315,6 +315,8 @@ export const ProductSchema = z.object({
   imageUrls: z.array(z.string().url({ message: "Debe ser una URL de imagen válida." })).optional().default([]),
   createdAt: z.union([z.date(), z.string()]).optional(),
   codigo: z.string().optional(), // Adding codigo to ProductData
+  servitag: z.string().optional().default(''),
+  numeroActivo: z.string().optional().default(''),
 });
 export type ProductData = z.infer<typeof ProductSchema>;
 
@@ -616,11 +618,14 @@ export type EncuestaPreguntaData = z.infer<typeof EncuestaPreguntaSchema>;
 export const InventarioProductoSchema = z.object({
     id: z.string().optional(),
     nombre: z.string().min(1, "El nombre es requerido."),
-    categoria: z.string().min(1, "La categoría es requerida."),
+    description: z.string().optional().default(''),
+    categoria: z.string().optional().default(''),
     codigo: z.string().optional().default(''),
     stock: z.coerce.number().int().nonnegative("El stock no puede ser negativo.").default(0),
     servitag: z.string().optional().default(''),
     numeroActivo: z.string().optional().default(''),
+    condition: z.enum(['Nuevo', 'Reacondicionado']).optional().default('Reacondicionado'),
+    imageUrls: z.array(z.string().url().or(z.literal(''))).optional().default([]),
     createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type InventarioProductoData = z.infer<typeof InventarioProductoSchema>;
