@@ -25,6 +25,13 @@ export const navConfig = [
                     { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List },
                 ]
             },
+             {
+                label: 'Inventario TI',
+                icon: Briefcase,
+                subItems: [
+                    { href: '/inventario', label: 'Inventario General', icon: List },
+                ]
+            },
             {
                 label: 'Remisiones',
                 icon: Truck,
@@ -60,13 +67,6 @@ export const navConfig = [
         label: 'Activos y Adquisiciones',
         icon: Archive,
         subItems: [
-            {
-                label: 'Inventario TI',
-                icon: Briefcase,
-                subItems: [
-                    { href: '/inventario', label: 'Inventario General', icon: List },
-                ]
-            },
             {
                 label: 'Bodega y Tienda',
                 icon: Store,
