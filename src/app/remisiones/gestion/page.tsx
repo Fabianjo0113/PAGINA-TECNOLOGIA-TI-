@@ -11,7 +11,6 @@ import { cn } from '@/lib/utils';
 import { Wrench, Package, Loader2, User, Clock, Truck, MapPin, Save } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import Link from 'next/link';
 import {
   Dialog,
   DialogContent,
@@ -19,7 +18,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog";
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +27,7 @@ import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import { SignatureField } from '@/components/signature-field';
+
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -48,7 +47,7 @@ function ConfirmReceptionDialog({
   remision,
   isOpen,
   onClose,
-  onSuccess
+  onSuccess,
 }: {
   remision: RemisionData & { id: string };
   isOpen: boolean;
@@ -64,7 +63,7 @@ function ConfirmReceptionDialog({
       recibeCC: '',
       observaciones: '',
       recibeFirma: '',
-    }
+    },
   });
 
   const handleConfirm = async (data: ReceptionFormData) => {
@@ -84,7 +83,7 @@ function ConfirmReceptionDialog({
         description: `La remisión ha sido marcada como 'Recibido'.`,
       });
       onSuccess();
-      onClose();
+      onClose(); // Close dialog on success
     } else {
       toast({
         title: "Error al Actualizar",
@@ -93,6 +92,17 @@ function ConfirmReceptionDialog({
       });
     }
   };
+  
+  useEffect(() => {
+    // Reset form when dialog opens/closes or remision changes
+    form.reset({
+      recibeNombre: '',
+      recibeCC: '',
+      observaciones: '',
+      recibeFirma: '',
+    });
+  }, [isOpen, remision, form]);
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
