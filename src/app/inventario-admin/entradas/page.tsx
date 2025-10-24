@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -49,7 +50,7 @@ function StockInComponent() {
     const [purchaseInfo, setPurchaseInfo] = useState({ supplier: '', numeroFactura: '', date: new Date() as Date | undefined });
     const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
-    const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number, precioCompra?: number }) | null>(null);
+    const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number }) | null>(null);
 
     const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
     const [isSavingNewProduct, setIsSavingNewProduct] = useState(false);
@@ -98,7 +99,7 @@ function StockInComponent() {
 
     const stockInMovements = useMemo(() => 
         (movements || [])
-            .filter(m => m.type === 'in')
+            .filter(m => m.type === 'in' && m.supplier !== 'Laboratorio (Recuperado)')
             .map(m => ({ ...m, productName: products.find(p => p.id === m.productId)?.name || 'Producto no encontrado' }))
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
         [movements, products]
@@ -107,10 +108,9 @@ function StockInComponent() {
     const handleAddProductToPurchase = () => {
         if (!selectedProduct) return;
         const quantity = selectedProduct.quantityToAdd || 1;
-        const price = selectedProduct.precioCompra || 0;
-
-        if (quantity <= 0 || price < 0) {
-            toast({ title: 'Datos inválidos', description: 'La cantidad y el precio deben ser valores positivos.', variant: 'destructive'});
+        
+        if (quantity <= 0) {
+            toast({ title: 'Datos inválidos', description: 'La cantidad debe ser un valor positivo.', variant: 'destructive'});
             return;
         }
 
@@ -119,8 +119,6 @@ function StockInComponent() {
             if (existingItemIndex > -1) {
                 const updatedItems = [...prev];
                 updatedItems[existingItemIndex].quantity += quantity;
-                // You might want to decide if price should be updated or averaged
-                updatedItems[existingItemIndex].precioCompra = price; 
                 return updatedItems;
             } else {
                 return [...prev, {
@@ -128,7 +126,7 @@ function StockInComponent() {
                     productName: selectedProduct.name,
                     productCode: selectedProduct.codigo,
                     quantity: quantity,
-                    precioCompra: price,
+                    precioCompra: selectedProduct.price,
                 }];
             }
         });
@@ -244,7 +242,7 @@ function StockInComponent() {
                             <ScrollArea className="border rounded-md flex-grow border-gray-700">
                                 {filteredProductsForSearch.length > 0 ? (
                                     filteredProductsForSearch.map(p => (
-                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1, precioCompra: p.price })}>
+                                        <div key={p.id} className={cn("flex items-center justify-between p-2 hover:bg-gray-800 text-sm border-b border-gray-700 cursor-pointer", selectedProduct?.id === p.id && "bg-[#00cccc]/10")} onClick={() => setSelectedProduct({ ...p, quantityToAdd: 1 })}>
                                             <div><p className="font-semibold">{p.name}</p><p className="text-xs text-gray-400">{p.codigo}</p></div>
                                             <Badge variant="secondary" className="bg-gray-700 text-gray-300">{p.stock} en stock</Badge>
                                         </div>
@@ -259,15 +257,12 @@ function StockInComponent() {
                                 <Card className="bg-[#2a2a2a] border-gray-700">
                                     <CardHeader className="p-4">
                                         <CardTitle className="text-base text-white">Añadir: {selectedProduct.name}</CardTitle>
+                                        <CardDescription className="text-gray-400">Precio unitario: {formatCurrency(selectedProduct.price)}</CardDescription>
                                     </CardHeader>
-                                    <CardContent className="p-4 pt-0 grid grid-cols-2 gap-4">
+                                    <CardContent className="p-4 pt-0">
                                         <div className="space-y-1">
-                                            <Label htmlFor="quantity-to-add" className="text-xs text-gray-300">Cantidad</Label>
+                                            <Label htmlFor="quantity-to-add" className="text-xs text-gray-300">Cantidad a agregar</Label>
                                             <Input id="quantity-to-add" type="number" min="1" value={selectedProduct.quantityToAdd} onChange={e => setSelectedProduct(p => p ? {...p, quantityToAdd: parseInt(e.target.value, 10)} : null)} className="h-9 bg-[#333] border-gray-600"/>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label htmlFor="price" className="text-xs text-gray-300">Precio de Compra (Unitario)</Label>
-                                            <div className="relative"><DollarSign className="absolute left-1.5 top-1.5 h-4 w-4 text-muted-foreground" /><Input id="price" type="number" min="0" value={selectedProduct.precioCompra} onChange={e => setSelectedProduct(p => p ? {...p, precioCompra: parseFloat(e.target.value) || 0} : null)} className="h-9 pl-6 text-right bg-[#333] border-gray-600" /></div>
                                         </div>
                                     </CardContent>
                                     <CardFooter className="p-4 pt-0">
@@ -287,7 +282,7 @@ function StockInComponent() {
                                     <div className="h-full flex items-center justify-center text-sm text-gray-400">Agrega productos desde la izquierda.</div>
                                 ) : (
                                     <Table>
-                                        <TableHeader><TableRow className="border-gray-700 hover:bg-gray-800"><TableHead className="text-white">Producto</TableHead><TableHead className="w-20 text-center text-white">Cant.</TableHead><TableHead className="w-32 text-right text-white">Precio Compra</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow className="border-gray-700 hover:bg-gray-800"><TableHead className="text-white">Producto</TableHead><TableHead className="w-20 text-center text-white">Cant.</TableHead><TableHead className="w-32 text-right text-white">Precio Unit.</TableHead><TableHead className="w-8"></TableHead></TableRow></TableHeader>
                                         <TableBody>
                                             {purchaseItems.map((item, index) => (
                                                 <TableRow key={item.productId} className="border-gray-700 hover:bg-gray-800">
@@ -295,8 +290,8 @@ function StockInComponent() {
                                                     <TableCell className="text-center py-1">
                                                         <Input type="number" min="1" value={item.quantity} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, quantity: parseInt(e.target.value, 10) || 1} : pi))} className="h-8 text-center bg-[#2a2a2a] border-gray-600"/>
                                                     </TableCell>
-                                                    <TableCell className="text-right py-1">
-                                                         <div className="relative"><DollarSign className="absolute left-1.5 top-1.5 h-4 w-4 text-muted-foreground" /><Input type="number" min="0" value={item.precioCompra} onChange={(e) => setPurchaseItems(prev => prev.map((pi, i) => i === index ? {...pi, precioCompra: parseFloat(e.target.value) || 0} : pi))} className="h-8 pl-6 text-right bg-[#2a2a2a] border-gray-600" /></div>
+                                                    <TableCell className="text-right py-1 text-xs">
+                                                        {formatCurrency(item.precioCompra)}
                                                     </TableCell>
                                                     <TableCell className="py-1">
                                                         <Button variant="ghost" size="icon" className="h-6 w-6 hover:bg-gray-700" onClick={() => setPurchaseItems(p => p.filter((_, i) => i !== index))}>

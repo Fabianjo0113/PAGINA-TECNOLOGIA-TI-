@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
@@ -71,7 +72,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
     const product = products.find(p => p.id === movement.productId);
     if (product) {
         const newStock = (product.stock || 0) + (movement.type === 'in' ? movement.quantity : -movement.quantity);
-        const result = await updateProduct(product.id, { ...product, stock: newStock, price: movement.precioCompra || product.price });
+        const result = await updateProduct(product.id, { ...product, stock: newStock });
         if (result.success) {
             // Refresh products from server to ensure consistency
             await fetchProducts();
