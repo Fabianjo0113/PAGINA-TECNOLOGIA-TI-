@@ -64,11 +64,15 @@ const Footer = () => (
 export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
     const equipos = acta.equipos || [];
     const componentes = acta.componentes || {};
-    
+    const equiposRegistrados = equipos.filter(e => e.tipo && (e.modelo || e.serial || e.placa));
+
     return (
       <>
         {/* Page 1 */}
         <div id="acta-page-1" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black">
+             <div className="w-full mb-2">
+                <Image src="https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+            </div>
             <div className="text-center text-[10px] font-bold my-2">
                 <p>FOR-TIC-02 FORMATO CHECKLIST DE MANTENIMIENTOS PREVENTIVOS</p>
             </div>
@@ -119,16 +123,17 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                     </tbody>
                 </table>
             </div>
-             <div className="mb-2 prevent-split">
+            
+            <div className="mb-2 prevent-split">
                 <table className="w-full border-collapse border border-black text-[9px]">
                     <thead>
                         <tr>
                             <th colSpan={4} className="bg-[#1F2937] text-white font-bold text-center p-1 border-b border-black">Datos del Equipo y dispositivos</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {equipos.filter(e => e.tipo && (e.modelo || e.serial || e.placa)).map(equipo => (
-                            <tr key={equipo.tipo}>
+                     <tbody>
+                        {equiposRegistrados.length > 0 && equiposRegistrados.map(equipo => (
+                            <tr key={equipo.serial || equipo.tipo}>
                                 <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{equipo.tipo.replace('_', ' ')}</td>
                                 <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
                                 <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
@@ -150,6 +155,7 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                     </tbody>
                 </table>
             </div>
+
             <div className="flex-grow space-y-4">
                  <TaskTable title="HARDWARE - SOFTWARE" tasks={hardwareSoftwareTasksList} data={acta.hardwareSoftwareTasks} />
                  <TaskTable title="CONECTIVIDAD - DATACENTER" tasks={conectividadTasksList} data={acta.conectividadTasks} />
@@ -160,6 +166,9 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
 
         {/* Page 2 */}
         <div id="acta-page-2" className="bg-white p-4 font-sans text-black w-[210mm] min-h-[297mm] mx-auto flex flex-col shadow-lg border border-black print-break-before">
+             <div className="w-full mb-2">
+                <Image src="https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png" alt="Encabezado" width={1200} height={150} className="w-full h-auto object-contain" />
+            </div>
             <div className="flex-grow">
                  <TaskTable title="EVIDENCIAS" tasks={evidenciasTasksList} data={acta.evidenciasTasks} />
                  <div className="mt-2 prevent-split">

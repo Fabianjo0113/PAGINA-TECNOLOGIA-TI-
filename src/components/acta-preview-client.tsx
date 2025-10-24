@@ -30,18 +30,16 @@ declare module 'jspdf' {
 const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     if (!url || typeof url !== 'string') return null;
     
-    // If it's already a data URI, just return it.
     if (url.startsWith('data:image')) {
         return url;
     }
 
     try {
-        // For external URLs, use a CORS proxy to prevent tainting the canvas.
         const proxyUrl = `https://images.weserv.nl/?url=${encodeURIComponent(url)}`;
         const response = await fetch(proxyUrl);
         if (!response.ok) {
             console.error(`Failed to fetch image from ${url}. Status: ${response.status}`);
-            return null; // Return null if fetching fails
+            return null;
         }
         const blob = await response.blob();
         return new Promise((resolve, reject) => {
@@ -83,9 +81,20 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const pageWidth = pdf.internal.pageSize.getWidth();
         const margin = 10;
         
-        const footerImgBase64 = await fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png");
+        const [headerImgBase64, footerImgBase64] = await Promise.all([
+            fetchImageAsBase64("https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png"),
+            fetchImageAsBase64("https://i.ibb.co/4w1zvJKL/pie-de-pagina.png")
+        ]);
 
-        const addFooter = (doc: jsPDF) => {
+        const addHeaderAndFooter = (doc: jsPDF) => {
+            if (headerImgBase64) {
+                const imgProps = doc.getImageProperties(headerImgBase64);
+                const aspectRatio = imgProps.height / imgProps.width;
+                const pdfWidth = doc.internal.pageSize.getWidth();
+                const pdfHeight = (pdfWidth * aspectRatio) / 1.7; // Adjust divider for size
+                doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            }
+
             if (footerImgBase64) {
                 const imgProps = doc.getImageProperties(footerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
@@ -95,7 +104,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             }
         };
         
-        let yPos = margin;
+        addHeaderAndFooter(pdf);
+        let yPos = headerImgBase64 ? (pageWidth / (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
         
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
@@ -114,7 +124,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             lineColor: 0
         };
         
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E5E7EB', fontStyle: 'bold' };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#F3F4F6', fontStyle: 'bold' };
         
         (pdf as any).autoTable({
             body: [
@@ -205,7 +215,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
             if (yPos + tableHeight > pageHeight - 30) {
                 addFooter(pdf);
                 pdf.addPage();
-                yPos = margin; // Reset yPos for new page
+                addHeaderAndFooter(pdf);
+                yPos = headerImgBase64 ? (pageWidth / (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
             }
 
             (pdf as any).autoTable({
@@ -231,7 +242,8 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         
         // --- PAGE 2 ---
         pdf.addPage();
-        yPos = margin;
+        addHeaderAndFooter(pdf);
+        yPos = headerImgBase64 ? (pageWidth / (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
 
         generateTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks);
         
