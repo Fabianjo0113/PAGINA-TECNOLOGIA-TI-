@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import type { ActaData } from '@/lib/schema';
