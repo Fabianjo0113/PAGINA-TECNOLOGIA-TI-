@@ -452,7 +452,6 @@ function InventarioPageComponent() {
             }
 
             try {
-                setImportProgress(25); // Parsing complete
                 const allData: InventarioEquipoData[] = results.data.map(row => {
                     const fechaCompra = row.fechaCompra ? new Date(row.fechaCompra) : undefined;
                     const fechaGarantia = row.fechaGarantia ? new Date(row.fechaGarantia) : undefined;
@@ -472,27 +471,23 @@ function InventarioPageComponent() {
                       dispositivosAdicionales: Array.isArray(dispositivos) ? dispositivos : [],
                     }
                 });
-
-                const BATCH_SIZE = 100;
+                
+                const BATCH_SIZE = 50; // Firestore batch limit is 500 operations. Let's be safe.
                 let totalCreated = 0;
                 let totalUpdated = 0;
 
                 for (let i = 0; i < allData.length; i += BATCH_SIZE) {
-                    const batch = allData.slice(i, i + BATCH_SIZE);
-                    const result = await importInventarioEquipos(batch);
+                    const batchData = allData.slice(i, i + BATCH_SIZE);
+                    const result = await importInventarioEquipos(batchData);
                     
                     if (!result.success) {
-                        throw new Error(result.error || "Error desconocido durante la importación de un lote.");
+                        throw new Error(result.error || `Error en el lote que comienza en la fila ${i + 2}.`);
                     }
                     
                     totalCreated += result.createdCount || 0;
                     totalUpdated += result.updatedCount || 0;
-
-                    const uploadProgress = ((i + batch.length) / allData.length) * 50;
-                    setImportProgress(50 + uploadProgress);
+                    setImportProgress(((i + batchData.length) / allData.length) * 100);
                 }
-
-                setImportProgress(100);
 
                 let description = '';
                 if (totalCreated > 0 && totalUpdated > 0) {
@@ -502,7 +497,7 @@ function InventarioPageComponent() {
                 } else if (totalUpdated > 0) {
                     description = `${totalUpdated} registros existentes fueron actualizados.`;
                 } else {
-                    description = 'No se realizaron cambios.';
+                    description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
                 }
                 toast({ title: "Importación Completa", description });
                 await fetchInventario();
@@ -729,5 +724,3 @@ function InventarioPageComponent() {
 }
 
 export default InventarioPageComponent;
-
-    

@@ -93,7 +93,6 @@ export async function deleteInventarioEquipo(id: string): Promise<{ success: boo
 }
 
 export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
-    const batch = writeBatch(db);
     let createdCount = 0;
     let updatedCount = 0;
 
@@ -109,6 +108,8 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
         });
 
         for (const record of data) {
+            const batch = writeBatch(db); // Create a new batch for each record or group of records
+
             if (!record || typeof record !== 'object') {
                 console.warn("Skipping invalid record for import (not an object):", record);
                 continue;
@@ -118,9 +119,9 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             if (validation.success) {
                 const payload = {
                     ...validation.data,
+                    createdAt: Timestamp.now(), // Always set/update createdAt timestamp
                     fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
                     fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
-                    createdAt: Timestamp.now()
                 };
                 
                 const serial = payload.serial?.trim().toLowerCase();
@@ -128,19 +129,19 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 if (serial && existingSerials.has(serial)) {
                     const docId = existingSerials.get(serial)!.id;
                     const docRef = doc(db, 'inventario', docId);
-                    batch.update(docRef, { ...payload });
+                    batch.update(docRef, payload);
                     updatedCount++;
                 } else {
                     const newDocRef = doc(collection(db, 'inventario'));
                     batch.set(newDocRef, payload);
                     createdCount++;
                 }
+                await batch.commit(); // Commit each operation or small groups
             } else {
                 console.warn("Skipping invalid record for import:", validation.error.format());
             }
         }
 
-        await batch.commit();
         revalidatePath('/inventario');
         return { success: true, createdCount, updatedCount };
 
@@ -149,6 +150,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
         return { success: false, error: error.message };
     }
 }
+
 
 export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
   if (!cedula || cedula.trim() === '') {
