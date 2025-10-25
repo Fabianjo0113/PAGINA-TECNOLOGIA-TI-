@@ -1,6 +1,6 @@
 "use client";
 
-import { getActas, getActa } from '@/lib/actions';
+import { getActas, getActa, findActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen } from 'lucide-react';
@@ -50,8 +50,9 @@ export default function ActasHistorialPage() {
     }
   }
 
-  const handleViewClick = async (actaId: string) => {
-    if (!actaId) {
+  const handleViewClick = async (actaId: string, consecutivo?: string) => {
+    const identifier = actaId || consecutivo;
+    if (!identifier) {
       toast({
         title: "ID de Acta Inválido",
         description: "El acta que intentas ver no tiene un identificador válido.",
@@ -65,7 +66,18 @@ export default function ActasHistorialPage() {
     setSelectedActa(null); // Reset previous selection
     
     try {
-        const actaDetails = await getActa(actaId);
+        let actaDetails: (ActaData & { id: string }) | null = null;
+        if (actaId) {
+            actaDetails = await getActa(actaId);
+        }
+        // If not found by ID, try finding by consecutivo
+        if (!actaDetails && consecutivo) {
+            const results = await findActas(consecutivo);
+            if (results.length > 0) {
+                actaDetails = results[0];
+            }
+        }
+        
         if (actaDetails) {
             // Re-hydrate the object client-side to ensure Date objects are correct
             const actaWithDates: ActaData & { id: string } = {
@@ -81,7 +93,7 @@ export default function ActasHistorialPage() {
             };
             setSelectedActa(actaWithDates);
         } else {
-            console.error("Acta details not found for ID:", actaId);
+            console.error("Acta details not found for ID or Consecutivo:", identifier);
             toast({
               title: "Error al Cargar",
               description: "No se pudieron encontrar los detalles del acta.",
@@ -201,7 +213,7 @@ export default function ActasHistorialPage() {
                         <TableCell>{acta.cedula}</TableCell>
                         <TableCell>{acta.sede}</TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id)}>
+                          <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
                             <Eye className="mr-2 h-4 w-4"/>Ver
                           </Button>
                         </TableCell>
