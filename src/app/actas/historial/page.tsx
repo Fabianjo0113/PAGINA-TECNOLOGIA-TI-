@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useToast } from "@/hooks/use-toast";
 
 export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
@@ -25,6 +26,7 @@ export default function ActasHistorialPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [loadingDialog, setLoadingDialog] = useState(false);
   const router = useRouter();
+  const { toast } = useToast();
 
   useEffect(() => {
     async function fetchAllActas() {
@@ -49,6 +51,15 @@ export default function ActasHistorialPage() {
   }
 
   const handleViewClick = async (actaId: string) => {
+    if (!actaId) {
+      toast({
+        title: "ID de Acta Inválido",
+        description: "El acta que intentas ver no tiene un identificador válido.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setLoadingDialog(true);
     setIsDialogOpen(true);
     setSelectedActa(null); // Reset previous selection
@@ -59,10 +70,8 @@ export default function ActasHistorialPage() {
             // Re-hydrate the object client-side to ensure Date objects are correct
             const actaWithDates: ActaData & { id: string } = {
                 ...actaDetails,
-                // Safely create Date objects from ISO strings or null/undefined
                 fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
                 fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
-                // Ensure nested objects exist to prevent preview component errors
                 equipos: actaDetails.equipos || [],
                 componentes: actaDetails.componentes || {},
                 hardwareSoftwareTasks: actaDetails.hardwareSoftwareTasks || {},
