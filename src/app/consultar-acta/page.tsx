@@ -37,9 +37,10 @@ export default function SearchActasPage() {
     setLoading(false);
   };
   
-  const handleViewClick = async (actaId?: string) => {
-    if (!actaId) {
-        toast({ title: "ID de Acta Inválido", variant: "destructive" });
+  const handleViewClick = async (actaId?: string, consecutivo?: string) => {
+    const identifier = actaId || consecutivo;
+    if (!identifier) {
+        toast({ title: "ID de Acta Inválido", description: "El acta no tiene un identificador válido.", variant: "destructive" });
         return;
     }
     
@@ -47,7 +48,19 @@ export default function SearchActasPage() {
     setIsDialogOpen(true);
     setSelectedActa(null);
     try {
-        const actaDetails = await getActa(actaId);
+        let actaDetails: (ActaData & { id: string }) | null = null;
+        if(actaId) {
+            actaDetails = await getActa(actaId);
+        }
+        
+        // Fallback to consecutivo if ID search fails or ID is not present
+        if (!actaDetails && consecutivo) {
+            const searchResult = await findActas(consecutivo);
+            if(searchResult.length > 0) {
+                actaDetails = searchResult[0];
+            }
+        }
+        
         if (actaDetails) {
             setSelectedActa(actaDetails);
         } else {
@@ -134,7 +147,7 @@ export default function SearchActasPage() {
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
                           <TableCell className="text-right">
-                             <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id)}>
+                             <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
                                <Eye className="mr-2 h-4 w-4"/>Ver
                              </Button>
                           </TableCell>

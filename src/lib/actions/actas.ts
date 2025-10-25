@@ -246,7 +246,11 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     }
     
     const allResults = Array.from(resultsMap.values());
-    allResults.sort((a, b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime());
+    allResults.sort((a, b) => {
+        const dateA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
+        const dateB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
+        return dateB - dateA;
+    });
     
     return allResults;
 }
