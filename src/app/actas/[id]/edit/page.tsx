@@ -43,7 +43,7 @@ export default function EditActaPage() {
         
         // Selectively copy only the data we want to pre-fill for the new acta.
         // This prevents carrying over checklist data, observations, and signatures.
-        const dataForNewActa = {
+        const dataForNewActa: Partial<ActaData> = {
           // User and location data
           nombreUsuario: acta.nombreUsuario,
           cedula: acta.cedula,
