@@ -282,7 +282,7 @@ function CronogramaComponent() {
                                     
                                     return (
                                     <div key={task.id} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer" onClick={() => handleOpenEditModal(task)}>
-                                        <div className={cn("p-2 rounded-md text-center text-white", regionalInfo.color)}>
+                                        <div className={cn("p-2 rounded-md text-white", regionalInfo.color)}>
                                             <p className="text-lg font-bold">{format(taskDate, 'dd')}</p>
                                             <p className="text-xs uppercase">{format(taskDate, 'MMM', {locale: es})}</p>
                                         </div>
@@ -504,6 +504,7 @@ function InventarioPageComponent() {
     Papa.parse<any>(file, {
         header: true,
         skipEmptyLines: true,
+        delimiter: ";",
         complete: async (results) => {
             if (results.errors.length) {
                 toast({ title: "Error de Importación", description: `Error al leer CSV: ${results.errors[0].message}`, variant: "destructive" });
@@ -512,32 +513,48 @@ function InventarioPageComponent() {
             }
 
             try {
-                const allData: InventarioEquipoData[] = results.data.map(row => {
-                    const fechaCompra = row.fechaCompra ? new Date(row.fechaCompra) : undefined;
-                    const fechaGarantia = row.fechaGarantia ? new Date(row.fechaGarantia) : undefined;
-                    let dispositivos = [];
-                    try {
-                        if (row.dispositivosAdicionales && row.dispositivosAdicionales.trim()) {
-                            dispositivos = JSON.parse(row.dispositivosAdicionales);
-                        }
-                    } catch(e) {
-                        console.warn("Could not parse dispositivosAdicionales, treating as empty array. Value was:", row.dispositivosAdicionales);
-                        dispositivos = [];
-                    }
-                    return {
-                      ...row,
-                      fechaCompra: fechaCompra && !isNaN(fechaCompra.getTime()) ? fechaCompra : undefined,
-                      fechaGarantia: fechaGarantia && !isNaN(fechaGarantia.getTime()) ? fechaGarantia : undefined,
-                      dispositivosAdicionales: Array.isArray(dispositivos) ? dispositivos : [],
-                    }
+                const dataToImport = results.data.map(row => {
+                    const dispositivosAdicionales: DispositivoAdicionalData[] = [];
+                    if (row['Monitor Serial']) dispositivosAdicionales.push({ tipo: 'Monitor', modelo: row['Monitor Modelo'], serial: row['Monitor Serial'], placa: row['Monitor Placa'] });
+                    if (row['Impresora Serial']) dispositivosAdicionales.push({ tipo: 'Impresora', modelo: row['Impresora Modelo'], serial: row['Impresora Serial'], placa: row['Impresora Placa'] });
+                    if (row['Escáner serial']) dispositivosAdicionales.push({ tipo: 'Escaner', modelo: row['Escaner Modelo'], serial: row['Escáner serial'], placa: row['Escáner placa'] });
+                    if (row['Teléfono IP Serial']) dispositivosAdicionales.push({ tipo: 'Teléfono IP', modelo: row['Teléfono IP'], serial: row['Teléfono IP Serial'], placa: row['Teléfono IP Placa'] });
+
+                    const record: InventarioEquipoData = {
+                        usuarioAsignado: row['Usuario'],
+                        cedula: row['Cédula'],
+                        regional: row['regional'],
+                        ubicacion: row['localizacion'],
+                        area: row['area'],
+                        nombreEquipo: row['name equipo'],
+                        tipo: row['Tipo'],
+                        marca: row['manufacturer'],
+                        modelo: row['modelo'],
+                        serial: row['serial_no'],
+                        placa: row['placa'],
+                        estado: row['Estado'],
+                        fechaCompra: row['Fecha de Compra'] ? new Date(row['Fecha de Compra']) : undefined,
+                        fechaGarantia: row['Garantia'] ? new Date(row['Garantia']) : undefined,
+                        memoria: row['Memory'],
+                        sistemaOperativo: row['S.O'],
+                        processorType: row['Processor Type'],
+                        observaciones: row['Observaciones'],
+                        ultimoLogin: row['Ultimo login'],
+                        ultimoArranque: row['Last Boot Time'],
+                        ultimoEscaneo: row['Last Scan Time'],
+                        fechaInstalacion: row['Install Date'],
+                        notas: row['NOTAS'],
+                        dispositivosAdicionales,
+                    };
+                    return record;
                 });
                 
                 const BATCH_SIZE = 100;
                 let createdCount = 0;
                 let updatedCount = 0;
 
-                for (let i = 0; i < allData.length; i += BATCH_SIZE) {
-                    const batchData = allData.slice(i, i + BATCH_SIZE);
+                for (let i = 0; i < dataToImport.length; i += BATCH_SIZE) {
+                    const batchData = dataToImport.slice(i, i + BATCH_SIZE);
                     const result = await importInventarioEquipos(batchData);
                     
                     if (!result.success) {
@@ -546,7 +563,7 @@ function InventarioPageComponent() {
                     
                     createdCount += result.createdCount || 0;
                     updatedCount += result.updatedCount || 0;
-                    setImportProgress(((i + batchData.length) / allData.length) * 100);
+                    setImportProgress(((i + batchData.length) / dataToImport.length) * 100);
                 }
 
                 let description = '';
@@ -784,3 +801,4 @@ function InventarioPageComponent() {
 }
 
 export default InventarioPageComponent;
+
