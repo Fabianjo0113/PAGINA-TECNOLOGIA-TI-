@@ -1,7 +1,7 @@
 
 "use client";
 
-import { getActas } from '@/lib/actions';
+import { getActas, getActa } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen } from 'lucide-react';
@@ -13,12 +13,18 @@ import { Input } from '@/components/ui/input';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useRouter } from 'next/navigation';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import ActaPreviewClient from '@/components/acta-preview-client';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [quickSearchTerm, setQuickSearchTerm] = useState('');
+  const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [loadingDialog, setLoadingDialog] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -42,6 +48,16 @@ export default function ActasHistorialPage() {
       router.push(`/crear-acta?cedula=${quickSearchTerm.trim()}`);
     }
   }
+
+  const handleViewClick = async (actaId: string) => {
+    setLoadingDialog(true);
+    setIsDialogOpen(true);
+    const actaDetails = await getActa(actaId);
+    if (actaDetails) {
+        setSelectedActa(actaDetails as ActaData & { id: string });
+    }
+    setLoadingDialog(false);
+  };
 
   const filteredData = useMemo(() => {
     if (!searchTerm) return allActas;
@@ -140,8 +156,8 @@ export default function ActasHistorialPage() {
                         <TableCell>{acta.cedula}</TableCell>
                         <TableCell>{acta.sede}</TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="outline" asChild>
-                            <Link href={`/actas/${acta.id}/preview`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
+                          <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id)}>
+                            <Eye className="mr-2 h-4 w-4"/>Ver
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -157,6 +173,31 @@ export default function ActasHistorialPage() {
           )}
         </CardContent>
       </Card>
+      
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+              <DialogHeader>
+                  <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                   <DialogDescription>
+                      Visualización del acta de mantenimiento para imprimir o revisar.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="flex-grow overflow-hidden">
+                <ScrollArea className="h-full">
+                    {loadingDialog ? (
+                        <div className="flex justify-center items-center h-full">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                    ) : selectedActa ? (
+                        <ActaPreviewClient acta={selectedActa} />
+                    ) : (
+                        <p>No se pudo cargar el acta.</p>
+                    )}
+                </ScrollArea>
+              </div>
+          </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
