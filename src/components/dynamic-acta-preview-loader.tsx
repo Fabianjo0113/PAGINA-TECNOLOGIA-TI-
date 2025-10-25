@@ -83,7 +83,7 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
         const margin = 10;
         
         const [headerImgBase64, footerImgBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/3y0KP3t4/ECABEZADO-1.png"),
+            fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
             fetchImageAsBase64("https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png")
         ]);
 
@@ -321,3 +321,5 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
     </Button>
   );
 }
+
+    
