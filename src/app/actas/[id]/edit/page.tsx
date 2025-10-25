@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -5,9 +6,7 @@ import { getActa, saveActa } from '@/lib/actions';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, notFound, useParams } from 'next/navigation';
-import { ArrowLeft, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
+import { Loader2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { ActaForm } from '@/components/acta-form';
@@ -33,18 +32,30 @@ export default function EditActaPage() {
 
   useEffect(() => {
     async function fetchActa() {
-      if (!id) return;
+      if (!id) {
+        toast({
+          title: "ID de Acta no válido",
+          description: "No se puede cargar el acta para editar sin un ID válido.",
+          variant: "destructive",
+        });
+        router.push('/actas/historial');
+        return;
+      }
+      
       setLoadingData(true);
-      const acta = await getActa(id);
-      if (!acta) {
-        notFound();
-      } else {
+      try {
+        const acta = await getActa(id);
+        
+        if (!acta) {
+          notFound();
+          return;
+        }
+        
         setOriginalConsecutivo(acta.consecutivo || id);
         
         // Selectively copy only the data we want to pre-fill for the new acta.
         // This prevents carrying over checklist data, observations, and signatures.
         const dataForNewActa: Partial<ActaData> = {
-          // User and location data
           nombreUsuario: acta.nombreUsuario,
           cedula: acta.cedula,
           semestre: acta.semestre,
@@ -53,21 +64,39 @@ export default function EditActaPage() {
           sede: acta.sede,
           piso: acta.piso,
           tel: acta.tel,
-          
-          // Equipment data
           equipos: acta.equipos,
+          // Convert date strings back to Date objects for the form if they exist
+          fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date(),
         };
 
         setInitialData(dataForNewActa);
+      } catch (error) {
+        console.error("Failed to fetch acta:", error);
+        toast({
+          title: "Error al cargar el acta",
+          description: "No se pudieron obtener los datos para editar. Inténtalo de nuevo.",
+          variant: "destructive",
+        });
+        router.push('/actas/historial');
+      } finally {
+        setLoadingData(false);
       }
-      setLoadingData(false);
     }
     fetchActa();
-  }, [id]);
+  }, [id, router, toast]);
 
   const handleSubmit = async (data: ActaData) => {
     setIsLoading(true);
-    const result = await saveActa(data);
+    // Ensure the new acta doesn't carry over old signatures
+    const dataToSave = {
+        ...data,
+        firmaRecibiFirma: '',
+        firmaEntregaFirma: '',
+        // Ensure name fields are set from current context if needed
+        firmaEntregaNombre: currentUser?.displayName || '',
+    };
+    
+    const result = await saveActa(dataToSave);
     setIsLoading(false);
 
     if (result.id) {
@@ -106,7 +135,7 @@ export default function EditActaPage() {
             Crear Acta (basada en {originalConsecutivo})
           </h1>
           <p className="text-muted-foreground">
-              Estás editando la información de un acta anterior para crear un nuevo registro.
+              Estás creando un nuevo registro a partir de la información de un acta anterior.
           </p>
         </header>
       <ActaForm
