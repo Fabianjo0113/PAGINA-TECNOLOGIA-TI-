@@ -80,9 +80,10 @@ export default function ActasHistorialPage() {
         }
         
         if (actaDetails) {
+            // Ensure dates are valid Date objects for the preview component
             const actaWithDates: ActaData & { id: string } = {
                 ...actaDetails,
-                fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : new Date(),
+                fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
                 fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
                 equipos: actaDetails.equipos || [],
                 componentes: actaDetails.componentes || {},
@@ -208,7 +209,7 @@ export default function ActasHistorialPage() {
                     filteredData.map((acta) => (
                       <TableRow key={acta.id || acta.consecutivo}>
                         <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                        <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
+                        <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                         <TableCell>{acta.nombreUsuario}</TableCell>
                         <TableCell>{acta.cedula}</TableCell>
                         <TableCell>{acta.sede}</TableCell>
@@ -243,7 +244,7 @@ export default function ActasHistorialPage() {
                       </div>
                        {selectedActa && (
                           <div className="flex gap-2 print-hide flex-shrink-0">
-                              <DynamicActaPreviewLoader acta={selectedActa} />
+                              <DynamicActaPreviewLoader acta={selectedActa as ActaData & {id: string}} />
                               <Button asChild variant="outline" size="sm">
                                   <Link href={`/actas/${selectedActa.id}/edit`}>
                                       <Edit className="mr-2 h-4 w-4" />

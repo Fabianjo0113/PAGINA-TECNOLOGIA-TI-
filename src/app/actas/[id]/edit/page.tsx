@@ -60,6 +60,11 @@ export default function EditActaPage() {
         
         setOriginalConsecutivo(acta.consecutivo || id);
         
+        // Ensure dates are valid Date objects before setting them
+        const fechaMantenimiento = acta.fechaMantenimiento && !isNaN(new Date(acta.fechaMantenimiento).getTime()) 
+          ? new Date(acta.fechaMantenimiento)
+          : new Date();
+        
         const dataForNewActa: Partial<ActaData> = {
           nombreUsuario: acta.nombreUsuario,
           cedula: acta.cedula,
@@ -70,7 +75,7 @@ export default function EditActaPage() {
           piso: acta.piso,
           tel: acta.tel,
           equipos: acta.equipos,
-          fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date(),
+          fechaMantenimiento: fechaMantenimiento,
           componentes: acta.componentes,
           hardwareSoftwareTasks: undefined,
           conectividadTasks: undefined,

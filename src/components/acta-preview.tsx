@@ -11,10 +11,12 @@ interface ActaPreviewProps {
 export function ActaPreview({ acta }: ActaPreviewProps) {
   // Ensure that any date strings are converted to Date objects
   // This makes the component robust to receiving either type.
+  const isValidDate = (date: any) => date && !isNaN(new Date(date).getTime());
+
   const actaWithDates = {
       ...acta,
-      fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion) : undefined,
-      fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : undefined,
+      fechaCreacion: isValidDate(acta.fechaCreacion) ? new Date(acta.fechaCreacion) : undefined,
+      fechaMantenimiento: isValidDate(acta.fechaMantenimiento) ? new Date(acta.fechaMantenimiento) : undefined,
   };
     
   return (
