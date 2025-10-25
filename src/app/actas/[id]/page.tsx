@@ -1,5 +1,4 @@
 
-
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { ActaData } from '@/lib/schema';

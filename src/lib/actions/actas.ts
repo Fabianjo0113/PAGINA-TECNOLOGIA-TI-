@@ -143,6 +143,7 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
 
     if (docSnap.exists()) {
       const data = docSnap.data();
+      // Ensure all date-like fields are returned as serializable ISO strings
       return {
         id: docSnap.id,
         ...data,
