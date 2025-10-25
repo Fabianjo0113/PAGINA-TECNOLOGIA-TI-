@@ -1,11 +1,11 @@
 
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
-import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import ActaPreviewClient from '@/components/acta-preview-client';
 
 interface ActaPreviewPageProps {
   params: {
@@ -20,9 +20,11 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
-  // Directly pass the server component props to the client component.
-  // The client component (DynamicActaPreviewLoader) will handle date serialization if needed.
-  const serializableActa = acta as unknown as ActaData & { id: string };
+  const serializableActa = {
+    ...acta,
+    fechaCreacion: acta.fechaCreacion?.toISOString(),
+    fechaMantenimiento: acta.fechaMantenimiento?.toISOString(),
+  } as unknown as ActaData & { id: string };
 
   return (
     <div className="bg-gray-100 p-4">
@@ -34,7 +36,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
                 </Link>
             </Button>
         </div>
-        <DynamicActaPreviewLoader acta={serializableActa} />
+        <ActaPreviewClient acta={serializableActa} />
     </div>
   );
 }

@@ -5,8 +5,8 @@ import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Edit, Eye, Download } from 'lucide-react';
 import Link from 'next/link';
-import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 import ActaPreviewClient from '@/components/acta-preview-client';
+import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 
 
 interface ActaPageProps {
@@ -23,7 +23,11 @@ export default async function ActaPage({ params }: ActaPageProps) {
   }
   
   // The client component expects a serializable object, so we pass it as is.
-  const serializableActa = acta as unknown as ActaData & { id: string };
+  const serializableActa = {
+    ...acta,
+    fechaCreacion: acta.fechaCreacion?.toISOString(),
+    fechaMantenimiento: acta.fechaMantenimiento?.toISOString(),
+  } as unknown as ActaData & { id: string };
 
   return (
     <div className="space-y-4">
@@ -36,7 +40,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
                         Abrir Vista de Impresión
                     </Link>
                 </Button>
-                <ActaPreviewClient acta={serializableActa} />
+                <DynamicActaPreviewLoader acta={serializableActa} />
                 <Button asChild variant="outline">
                     <Link href={`/actas/${acta.id}/edit`}>
                         <Edit className="mr-2 h-4 w-4" />
@@ -46,10 +50,8 @@ export default async function ActaPage({ params }: ActaPageProps) {
             </div>
         </div>
         
-        <DynamicActaPreviewLoader acta={serializableActa} />
+        <ActaPreviewClient acta={serializableActa} />
 
     </div>
   );
 }
-
-    
