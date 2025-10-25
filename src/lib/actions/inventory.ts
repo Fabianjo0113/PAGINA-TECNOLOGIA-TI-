@@ -97,59 +97,58 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     let createdCount = 0;
     let updatedCount = 0;
 
-    const inventarioCollection = collection(db, 'inventario');
-    const allDocsSnapshot = await getDocs(inventarioCollection);
-    const existingSerials = new Map<string, { id: string }>();
-    allDocsSnapshot.forEach(doc => {
-        const serial = doc.data().serial;
-        if (serial) {
-            existingSerials.set(serial.trim().toLowerCase(), { id: doc.id });
-        }
-    });
-
-    for (const record of data) {
-        if (!record || typeof record !== 'object') {
-            console.warn("Skipping invalid record for import (not an object):", record);
-            continue;
-        }
-
-        const validation = InventarioEquipoSchema.safeParse(record);
-        if (validation.success) {
-            const payload = {
-                ...validation.data,
-                fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-                fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
-                createdAt: Timestamp.now() // Ensure this field exists for sorting and consistency
-            };
-            
-            const serial = payload.serial?.trim().toLowerCase();
-
-            if (serial && existingSerials.has(serial)) {
-                const docId = existingSerials.get(serial)!.id;
-                const docRef = doc(db, 'inventario', docId);
-                // When updating, we spread the existing payload to not overwrite createdAt
-                batch.update(docRef, payload as any);
-                updatedCount++;
-            } else {
-                const newDocRef = doc(collection(db, 'inventario'));
-                batch.set(newDocRef, payload);
-                createdCount++;
-            }
-        } else {
-            console.warn("Skipping invalid record for import:", validation.error);
-        }
-    }
-
     try {
+        const inventarioCollection = collection(db, 'inventario');
+        const allDocsSnapshot = await getDocs(inventarioCollection);
+        const existingSerials = new Map<string, { id: string }>();
+        allDocsSnapshot.forEach(doc => {
+            const serial = doc.data().serial;
+            if (serial) {
+                existingSerials.set(serial.trim().toLowerCase(), { id: doc.id });
+            }
+        });
+
+        for (const record of data) {
+            if (!record || typeof record !== 'object') {
+                console.warn("Skipping invalid record for import (not an object):", record);
+                continue;
+            }
+
+            const validation = InventarioEquipoSchema.safeParse(record);
+            if (validation.success) {
+                const payload = {
+                    ...validation.data,
+                    fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
+                    fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+                    createdAt: Timestamp.now()
+                };
+                
+                const serial = payload.serial?.trim().toLowerCase();
+
+                if (serial && existingSerials.has(serial)) {
+                    const docId = existingSerials.get(serial)!.id;
+                    const docRef = doc(db, 'inventario', docId);
+                    batch.update(docRef, { ...payload });
+                    updatedCount++;
+                } else {
+                    const newDocRef = doc(collection(db, 'inventario'));
+                    batch.set(newDocRef, payload);
+                    createdCount++;
+                }
+            } else {
+                console.warn("Skipping invalid record for import:", validation.error.format());
+            }
+        }
+
         await batch.commit();
-        revalidatePath('/inventario'); // Revalidate the path to show new data
+        revalidatePath('/inventario');
         return { success: true, createdCount, updatedCount };
+
     } catch (error: any) {
         console.error("Error importing inventory data:", error);
         return { success: false, error: error.message };
     }
 }
-
 
 export async function findInventarioByCedula(cedula: string): Promise<(InventarioEquipoData & { id: string }) | null> {
   if (!cedula || cedula.trim() === '') {
