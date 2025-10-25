@@ -82,11 +82,22 @@ export default function ActasHistorialPage() {
             setSelectedActa(actaWithDates);
         } else {
             console.error("Acta details not found for ID:", actaId);
-            setSelectedActa(null);
+            toast({
+              title: "Error al Cargar",
+              description: "No se pudieron encontrar los detalles del acta.",
+              variant: "destructive"
+            });
+            setIsDialogOpen(false);
         }
     } catch (error) {
         console.error("Error fetching acta details:", error);
         setSelectedActa(null);
+        toast({
+          title: "Error",
+          description: "Ocurrió un problema al cargar el acta.",
+          variant: "destructive"
+        });
+        setIsDialogOpen(false);
     } finally {
         setLoadingDialog(false);
     }
@@ -183,7 +194,7 @@ export default function ActasHistorialPage() {
                 <TableBody>
                   {filteredData.length > 0 ? (
                     filteredData.map((acta, index) => (
-                      <TableRow key={acta.id || `acta-${index}`}>
+                      <TableRow key={acta.id || acta.consecutivo || index}>
                         <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                         <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                         <TableCell>{acta.nombreUsuario}</TableCell>
