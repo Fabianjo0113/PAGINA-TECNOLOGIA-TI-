@@ -90,7 +90,7 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
         let footerHeight = 0;
         if (footerImgBase64) {
             const footerProps = pdf.getImageProperties(footerImgBase64);
-            footerHeight = ((pageWidth * footerProps.height) / footerProps.width) / 3.5;
+            footerHeight = (pageWidth * footerProps.height) / footerProps.width;
         }
 
 
@@ -199,7 +199,7 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
                     const imgProps = pdf.getImageProperties(footerImgBase64);
                     const aspectRatio = imgProps.height / imgProps.width;
                     const pdfWidth = pdf.internal.pageSize.getWidth();
-                    const pdfImgHeight = (pdfWidth * aspectRatio) / 3.5; 
+                    const pdfImgHeight = (pdfWidth * aspectRatio); 
                     pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfImgHeight, pdfWidth, pdfImgHeight);
                 }
                 pdf.addPage();
