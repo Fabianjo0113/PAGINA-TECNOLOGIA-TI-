@@ -20,6 +20,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
+  // Serialize dates before passing to the client component
   const serializableActa = {
     ...acta,
     fechaCreacion: acta.fechaCreacion?.toISOString(),
