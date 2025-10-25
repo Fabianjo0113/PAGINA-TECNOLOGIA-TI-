@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getActas, getActa } from '@/lib/actions';
@@ -54,10 +53,19 @@ export default function ActasHistorialPage() {
     setIsDialogOpen(true);
     const actaDetails = await getActa(actaId);
     if (actaDetails) {
-        setSelectedActa(actaDetails as ActaData & { id: string });
+        // Convert date strings back to Date objects for the client component
+        const processedActa = {
+            ...actaDetails,
+            fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
+            fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
+        };
+        setSelectedActa(processedActa as ActaData & { id: string });
+    } else {
+        setSelectedActa(null);
     }
     setLoadingDialog(false);
   };
+
 
   const filteredData = useMemo(() => {
     if (!searchTerm) return allActas;
