@@ -84,7 +84,7 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
         
         const [headerImgBase64, footerImgBase64] = await Promise.all([
             fetchImageAsBase64("https://i.ibb.co/VWGDqDFf/ECABEZADO-1.png"),
-            fetchImageAsBase64("https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png")
+            fetchImageAsBase64("https://i.ibb.co/MDKhWD4s/PIE-DE-PAGINA-1.png")
         ]);
         
         let footerHeight = 0;
