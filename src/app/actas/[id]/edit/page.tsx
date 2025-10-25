@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { getActa, saveActa } from '@/lib/actions';
+import { getActa, saveActa, findActas } from '@/lib/actions';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, notFound, useParams } from 'next/navigation';
@@ -44,7 +43,15 @@ export default function EditActaPage() {
       
       setLoadingData(true);
       try {
-        const acta = await getActa(id);
+        let acta: (ActaData & { id: string }) | null = await getActa(id);
+        
+        // If not found by ID, try finding by consecutivo as a fallback
+        if (!acta) {
+          const results = await findActas(id);
+          if (results.length > 0) {
+            acta = results[0];
+          }
+        }
         
         if (!acta) {
           notFound();
@@ -53,7 +60,6 @@ export default function EditActaPage() {
         
         setOriginalConsecutivo(acta.consecutivo || id);
         
-        // Prepare data for the new act, resetting specific fields
         const dataForNewActa: Partial<ActaData> = {
           nombreUsuario: acta.nombreUsuario,
           cedula: acta.cedula,
@@ -64,10 +70,8 @@ export default function EditActaPage() {
           piso: acta.piso,
           tel: acta.tel,
           equipos: acta.equipos,
-          // Convert date string back to Date object for the form
           fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date(),
           componentes: acta.componentes,
-          // Reset checklists, observations, and signatures
           hardwareSoftwareTasks: undefined,
           conectividadTasks: undefined,
           capacitacionTasks: undefined,
@@ -95,12 +99,10 @@ export default function EditActaPage() {
 
   const handleSubmit = async (data: ActaData) => {
     setIsLoading(true);
-    // Ensure the new acta doesn't carry over old signatures
     const dataToSave = {
         ...data,
         firmaRecibiFirma: data.firmaRecibiFirma || '',
         firmaEntregaFirma: data.firmaEntregaFirma || '',
-        // Ensure name fields are set from current context if needed
         firmaEntregaNombre: currentUser?.displayName || '',
         firmaRecibiNombre: data.nombreUsuario || '',
     };
@@ -156,5 +158,3 @@ export default function EditActaPage() {
     </div>
   );
 }
-
-    

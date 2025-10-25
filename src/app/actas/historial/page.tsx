@@ -205,8 +205,8 @@ export default function ActasHistorialPage() {
                 </TableHeader>
                 <TableBody>
                   {filteredData.length > 0 ? (
-                    filteredData.map((acta, index) => (
-                      <TableRow key={acta.id || acta.consecutivo || index}>
+                    filteredData.map((acta) => (
+                      <TableRow key={acta.id || acta.consecutivo}>
                         <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                         <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                         <TableCell>{acta.nombreUsuario}</TableCell>
