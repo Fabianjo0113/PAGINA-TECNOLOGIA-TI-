@@ -1,7 +1,7 @@
 
 "use client";
 
-import { findActas } from '@/app/actions';
+import { findActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Eye, Loader2, Search } from 'lucide-react';
