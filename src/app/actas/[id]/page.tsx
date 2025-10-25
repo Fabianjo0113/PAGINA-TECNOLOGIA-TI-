@@ -5,7 +5,7 @@ import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Edit, Eye, Download } from 'lucide-react';
 import Link from 'next/link';
-import ActaPreviewClient from '@/components/acta-preview-client';
+import { ActaPreview } from '@/components/acta-preview';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 
 
@@ -46,7 +46,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
             </div>
         </div>
         
-        <ActaPreviewClient acta={serializableActa} />
+        <ActaPreview acta={serializableActa} />
 
     </div>
   );
