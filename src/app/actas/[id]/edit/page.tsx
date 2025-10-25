@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { getActa, saveActa, findActas } from '@/lib/actions';
+import { getActa } from '@/lib/actions';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, notFound, useParams } from 'next/navigation';
@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { ActaForm } from '@/components/acta-form';
+import { saveActa as saveNewActa } from '@/lib/actions';
 
 export default function EditActaPage() {
   const { toast } = useToast();
@@ -43,15 +44,7 @@ export default function EditActaPage() {
       
       setLoadingData(true);
       try {
-        let acta: (ActaData & { id: string }) | null = await getActa(id);
-        
-        // If not found by ID, try finding by consecutivo as a fallback
-        if (!acta) {
-          const results = await findActas(id);
-          if (results.length > 0) {
-            acta = results[0];
-          }
-        }
+        const acta = await getActa(id);
         
         if (!acta) {
           notFound();
@@ -60,10 +53,19 @@ export default function EditActaPage() {
         
         setOriginalConsecutivo(acta.consecutivo || id);
         
-        // Ensure dates are valid Date objects before setting them
-        const fechaMantenimiento = acta.fechaMantenimiento && !isNaN(new Date(acta.fechaMantenimiento).getTime()) 
-          ? new Date(acta.fechaMantenimiento)
-          : new Date();
+        // Ensure fechaMantenimiento is a valid Date object before setting it
+        const fechaMantenimientoDate = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
+
+        if (fechaMantenimientoDate && isNaN(fechaMantenimientoDate.getTime())) {
+            console.error("Invalid maintenance date received:", acta.fechaMantenimiento);
+            toast({
+                title: "Error de Datos",
+                description: "La fecha de mantenimiento del acta original es inválida.",
+                variant: "destructive",
+            });
+            router.push('/actas/historial');
+            return;
+        }
         
         const dataForNewActa: Partial<ActaData> = {
           nombreUsuario: acta.nombreUsuario,
@@ -75,8 +77,9 @@ export default function EditActaPage() {
           piso: acta.piso,
           tel: acta.tel,
           equipos: acta.equipos,
-          fechaMantenimiento: fechaMantenimiento,
+          fechaMantenimiento: fechaMantenimientoDate || new Date(), // Fallback to current date
           componentes: acta.componentes,
+          // Reset task lists, observations, and signatures for the new act
           hardwareSoftwareTasks: undefined,
           conectividadTasks: undefined,
           capacitacionTasks: undefined,
@@ -90,8 +93,8 @@ export default function EditActaPage() {
       } catch (error) {
         console.error("Failed to fetch acta:", error);
         toast({
-          title: "Error al cargar el acta",
-          description: "No se pudieron obtener los datos para editar. Inténtalo de nuevo.",
+          title: "Error al Cargar el Acta",
+          description: "No se pudieron obtener los datos para crear una nueva acta. Inténtalo de nuevo.",
           variant: "destructive",
         });
         router.push('/actas/historial');
@@ -104,6 +107,8 @@ export default function EditActaPage() {
 
   const handleSubmit = async (data: ActaData) => {
     setIsLoading(true);
+    
+    // Ensure all required fields for a new acta are present
     const dataToSave = {
         ...data,
         firmaRecibiFirma: data.firmaRecibiFirma || '',
@@ -112,13 +117,13 @@ export default function EditActaPage() {
         firmaRecibiNombre: data.nombreUsuario || '',
     };
     
-    const result = await saveActa(dataToSave);
+    const result = await saveNewActa(dataToSave);
     setIsLoading(false);
 
     if (result.id) {
       toast({
         title: "Nueva Acta Guardada",
-        description: `La nueva acta ha sido guardada con consecutivo: ${result.consecutivoPlaceholder || 'N/A'}.`,
+        description: `La nueva acta ha sido guardada con el consecutivo: ${result.consecutivoPlaceholder || 'N/A'}.`,
       });
       router.push(`/actas/${result.id}`);
     } else {
@@ -129,9 +134,6 @@ export default function EditActaPage() {
       });
       if (result.issues) {
         console.error("Validation Issues:", result.issues);
-      }
-      if (result.error) {
-        console.error("Detailed error from saveActa:", result.error);
       }
     }
   };
@@ -148,10 +150,10 @@ export default function EditActaPage() {
     <div className="space-y-6">
        <header className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">
-            Crear Acta (basada en {originalConsecutivo})
+            Crear Nueva Acta (basada en {originalConsecutivo})
           </h1>
           <p className="text-muted-foreground">
-              Estás creando un nuevo registro a partir de la información de un acta anterior. Los checklist, observaciones y firmas han sido reiniciados.
+              Estás creando un nuevo registro a partir de un acta anterior. Los checklists, observaciones y firmas han sido reiniciados.
           </p>
         </header>
       <ActaForm
