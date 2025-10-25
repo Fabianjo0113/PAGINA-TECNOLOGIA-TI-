@@ -1,4 +1,5 @@
 
+
 import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { ActaData } from '@/lib/schema';
@@ -23,11 +24,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
   }
   
   // The client component expects a serializable object, so we pass it as is.
-  const serializableActa = {
-    ...acta,
-    fechaCreacion: acta.fechaCreacion?.toISOString(),
-    fechaMantenimiento: acta.fechaMantenimiento?.toISOString(),
-  } as unknown as ActaData & { id: string };
+  const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (
     <div className="space-y-4">

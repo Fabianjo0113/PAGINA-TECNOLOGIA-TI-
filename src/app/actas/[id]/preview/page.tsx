@@ -20,12 +20,9 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
-  // Serialize dates before passing to the client component
-  const serializableActa = {
-    ...acta,
-    fechaCreacion: acta.fechaCreacion?.toISOString(),
-    fechaMantenimiento: acta.fechaMantenimiento?.toISOString(),
-  } as unknown as ActaData & { id: string };
+  // Data is now fetched with dates as ISO strings from the server action
+  // No further serialization is needed here.
+  const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (
     <div className="bg-gray-100 p-4">

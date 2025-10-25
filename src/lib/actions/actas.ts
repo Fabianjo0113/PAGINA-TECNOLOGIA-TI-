@@ -9,13 +9,14 @@ import type { ZodIssue } from 'zod';
 import { getInventarioEquipos } from './inventory';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 
-// Helper to convert Firestore Timestamp or string to a Date object, or null if invalid.
-const toDateOrNull = (date: any): Date | null => {
+// Helper to convert Firestore Timestamp or other date formats to an ISO string, or null.
+const toISOStringOrNull = (date: any): string | null => {
     if (!date) return null;
-    if (date instanceof Timestamp) return date.toDate();
+    if (date instanceof Timestamp) return date.toDate().toISOString();
+    if (date instanceof Date) return date.toISOString();
     if (typeof date === 'string' || typeof date === 'number') {
         const d = new Date(date);
-        if (!isNaN(d.getTime())) return d;
+        if (!isNaN(d.getTime())) return d.toISOString();
     }
     return null;
 };
@@ -124,15 +125,16 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: toDateOrNull(data.fechaCreacion),
-        fechaMantenimiento: toDateOrNull(data.fechaMantenimiento),
-      } as unknown as ActaData & { id: string };
+        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
+      } as ActaData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching actas: ", error);
     return [];
   }
 }
+
 
 export async function getActa(id: string): Promise<(ActaData & { id: string }) | null> {
   try {
@@ -144,8 +146,8 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
       return {
         id: docSnap.id,
         ...data,
-        fechaCreacion: toDateOrNull(data.fechaCreacion),
-        fechaMantenimiento: toDateOrNull(data.fechaMantenimiento),
+        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+        fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
       } as unknown as ActaData & { id: string };
     } else {
       return null;
@@ -178,8 +180,8 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
         return {
           id: doc.id,
           ...data,
-          fechaCreacion: toDateOrNull(data.fechaCreacion),
-          fechaMantenimiento: toDateOrNull(data.fechaMantenimiento),
+          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+          fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
         } as ActaData & { id: string };
       })
       .sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
@@ -221,8 +223,8 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
                     resultsMap.set(doc.id, {
                         id: doc.id,
                         ...data,
-                        fechaCreacion: toDateOrNull(data.fechaCreacion),
-                        fechaMantenimiento: toDateOrNull(data.fechaMantenimiento),
+                        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+                        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
                     } as ActaData & { id: string });
                 }
             });
