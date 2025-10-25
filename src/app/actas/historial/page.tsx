@@ -51,19 +51,36 @@ export default function ActasHistorialPage() {
   const handleViewClick = async (actaId: string) => {
     setLoadingDialog(true);
     setIsDialogOpen(true);
-    const actaDetails = await getActa(actaId);
-    if (actaDetails) {
-        // Convert date strings back to Date objects for the preview component
-        const actaWithDates = {
-            ...actaDetails,
-            fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
-            fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
-        };
-        setSelectedActa(actaWithDates as ActaData & { id: string });
-    } else {
+    setSelectedActa(null); // Reset previous selection
+    
+    try {
+        const actaDetails = await getActa(actaId);
+        if (actaDetails) {
+            // Re-hydrate the object client-side to ensure Date objects are correct
+            const actaWithDates: ActaData & { id: string } = {
+                ...actaDetails,
+                // Safely create Date objects from ISO strings or null/undefined
+                fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
+                fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
+                // Ensure nested objects exist to prevent preview component errors
+                equipos: actaDetails.equipos || [],
+                componentes: actaDetails.componentes || {},
+                hardwareSoftwareTasks: actaDetails.hardwareSoftwareTasks || {},
+                conectividadTasks: actaDetails.conectividadTasks || {},
+                capacitacionTasks: actaDetails.capacitacionTasks || {},
+                evidenciasTasks: actaDetails.evidenciasTasks || {},
+            };
+            setSelectedActa(actaWithDates);
+        } else {
+            console.error("Acta details not found for ID:", actaId);
+            setSelectedActa(null);
+        }
+    } catch (error) {
+        console.error("Error fetching acta details:", error);
         setSelectedActa(null);
+    } finally {
+        setLoadingDialog(false);
     }
-    setLoadingDialog(false);
   };
 
 
@@ -199,7 +216,10 @@ export default function ActasHistorialPage() {
                     ) : selectedActa ? (
                         <ActaPreview acta={selectedActa} />
                     ) : (
-                        <p>No se pudo cargar el acta.</p>
+                        <div className="flex flex-col items-center justify-center h-full text-center text-destructive">
+                            <p className="text-lg font-semibold">No se pudo cargar el acta.</p>
+                            <p className="text-sm">Por favor, intente de nuevo o contacte a soporte si el problema persiste.</p>
+                        </div>
                     )}
                 </ScrollArea>
               </div>
