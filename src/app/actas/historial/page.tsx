@@ -70,7 +70,7 @@ export default function ActasHistorialPage() {
             // Re-hydrate the object client-side to ensure Date objects are correct
             const actaWithDates: ActaData & { id: string } = {
                 ...actaDetails,
-                fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
+                fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : new Date(),
                 fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
                 equipos: actaDetails.equipos || [],
                 componentes: actaDetails.componentes || {},
