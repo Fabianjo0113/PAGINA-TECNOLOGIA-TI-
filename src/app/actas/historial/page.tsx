@@ -53,8 +53,13 @@ export default function ActasHistorialPage() {
     setIsDialogOpen(true);
     const actaDetails = await getActa(actaId);
     if (actaDetails) {
-        // The data is now ready to be used directly by the preview component
-        setSelectedActa(actaDetails as ActaData & { id: string });
+        // Convert date strings back to Date objects for the preview component
+        const actaWithDates = {
+            ...actaDetails,
+            fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
+            fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
+        };
+        setSelectedActa(actaWithDates as ActaData & { id: string });
     } else {
         setSelectedActa(null);
     }

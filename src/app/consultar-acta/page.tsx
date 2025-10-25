@@ -1,4 +1,3 @@
-
 "use client";
 
 import { findActas } from '@/lib/actions';

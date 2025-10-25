@@ -21,7 +21,7 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
   }
   
   // Data is now fetched with dates as ISO strings from the server action
-  // No further serialization is needed here.
+  // The ActaPreview component will handle converting them to Date objects.
   const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (
