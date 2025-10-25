@@ -1,9 +1,10 @@
+
 "use client";
 
 import { getActas, getActa, findActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen } from 'lucide-react';
+import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen, Download, Edit } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
@@ -16,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from "@/hooks/use-toast";
+import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 
 export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
@@ -234,10 +236,25 @@ export default function ActasHistorialPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
               <DialogHeader>
-                  <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
-                   <DialogDescription>
-                      Visualización del acta de mantenimiento para imprimir o revisar.
-                  </DialogDescription>
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                      <div>
+                        <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                        <DialogDescription>
+                            Visualización del acta de mantenimiento para imprimir o revisar.
+                        </DialogDescription>
+                      </div>
+                       {selectedActa && (
+                          <div className="flex gap-2 print-hide flex-shrink-0">
+                              <DynamicActaPreviewLoader acta={selectedActa} />
+                              <Button asChild variant="outline" size="sm">
+                                  <Link href={`/actas/${selectedActa.id}/edit`}>
+                                      <Edit className="mr-2 h-4 w-4" />
+                                      Crear Nueva
+                                  </Link>
+                              </Button>
+                          </div>
+                       )}
+                  </div>
               </DialogHeader>
               <div className="flex-grow overflow-hidden">
                 <ScrollArea className="h-full">
