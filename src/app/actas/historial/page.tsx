@@ -13,7 +13,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import ActaPreviewClient from '@/components/acta-preview-client';
+import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 export default function ActasHistorialPage() {
@@ -53,13 +53,8 @@ export default function ActasHistorialPage() {
     setIsDialogOpen(true);
     const actaDetails = await getActa(actaId);
     if (actaDetails) {
-        // Convert date strings back to Date objects for the client component
-        const processedActa = {
-            ...actaDetails,
-            fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : undefined,
-            fechaMantenimiento: actaDetails.fechaMantenimiento ? new Date(actaDetails.fechaMantenimiento) : undefined,
-        };
-        setSelectedActa(processedActa as ActaData & { id: string });
+        // The data is now ready to be used directly by the preview component
+        setSelectedActa(actaDetails as ActaData & { id: string });
     } else {
         setSelectedActa(null);
     }
@@ -197,7 +192,7 @@ export default function ActasHistorialPage() {
                             <Loader2 className="h-8 w-8 animate-spin text-primary" />
                         </div>
                     ) : selectedActa ? (
-                        <ActaPreviewClient acta={selectedActa} />
+                        <ActaPreview acta={selectedActa} />
                     ) : (
                         <p>No se pudo cargar el acta.</p>
                     )}
