@@ -1,23 +1,30 @@
 
 "use client";
 
-import { findActas } from '@/lib/actions';
+import { findActas, getActa } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Eye, Loader2, Search } from 'lucide-react';
-import Link from 'next/link';
 import { useState, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ActaPreview } from '@/components/acta-preview';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SearchActasPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [results, setResults] = useState<(ActaData & { id: string })[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [selectedActa, setSelectedActa] = useState<(ActaData & { id: string }) | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [loadingDialog, setLoadingDialog] = useState(false);
+  const { toast } = useToast();
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +35,35 @@ export default function SearchActasPage() {
     const actas = await findActas(searchTerm);
     setResults(actas);
     setLoading(false);
+  };
+  
+  const handleViewClick = async (actaId: string) => {
+    setLoadingDialog(true);
+    setIsDialogOpen(true);
+    setSelectedActa(null);
+    try {
+        const actaDetails = await getActa(actaId);
+        if (actaDetails) {
+            setSelectedActa(actaDetails);
+        } else {
+            toast({
+              title: "Error al Cargar",
+              description: "No se pudieron encontrar los detalles del acta.",
+              variant: "destructive"
+            });
+            setIsDialogOpen(false);
+        }
+    } catch (error) {
+        console.error("Error fetching acta details:", error);
+        toast({
+          title: "Error",
+          description: "Ocurrió un problema al cargar el acta.",
+          variant: "destructive"
+        });
+        setIsDialogOpen(false);
+    } finally {
+        setLoadingDialog(false);
+    }
   };
 
   return (
@@ -93,9 +129,9 @@ export default function SearchActasPage() {
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
                           <TableCell className="text-right">
-                            <Button size="sm" variant="outline" asChild>
-                              <Link href={`/actas/${acta.id}`}><Eye className="mr-2 h-4 w-4"/>Ver</Link>
-                            </Button>
+                             <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id)}>
+                               <Eye className="mr-2 h-4 w-4"/>Ver
+                             </Button>
                           </TableCell>
                         </TableRow>
                       ))
@@ -111,6 +147,33 @@ export default function SearchActasPage() {
           </CardContent>
         </Card>
       )}
+      
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+              <DialogHeader>
+                  <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                  <DialogDescription>
+                      Visualización del acta de mantenimiento para imprimir o revisar.
+                  </DialogDescription>
+              </DialogHeader>
+              <div className="flex-grow overflow-hidden">
+                <ScrollArea className="h-full">
+                    {loadingDialog ? (
+                        <div className="flex justify-center items-center h-full">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                    ) : selectedActa ? (
+                        <ActaPreview acta={selectedActa} />
+                    ) : (
+                        <div className="flex flex-col items-center justify-center h-full text-center text-destructive">
+                            <p className="text-lg font-semibold">No se pudo cargar el acta.</p>
+                            <p className="text-sm">Por favor, intente de nuevo o contacte a soporte si el problema persiste.</p>
+                        </div>
+                    )}
+                </ScrollArea>
+              </div>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }
