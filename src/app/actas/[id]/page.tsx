@@ -3,9 +3,11 @@ import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { Edit, Eye } from 'lucide-react';
+import { Edit, Eye, Download } from 'lucide-react';
 import Link from 'next/link';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import ActaPreviewClient from '@/components/acta-preview-client';
+
 
 interface ActaPageProps {
   params: {
@@ -34,6 +36,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
                         Abrir Vista de Impresión
                     </Link>
                 </Button>
+                <ActaPreviewClient acta={serializableActa} />
                 <Button asChild variant="outline">
                     <Link href={`/actas/${acta.id}/edit`}>
                         <Edit className="mr-2 h-4 w-4" />
