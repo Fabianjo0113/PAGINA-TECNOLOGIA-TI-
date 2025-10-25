@@ -521,6 +521,13 @@ function InventarioPageComponent() {
 
     if (event.target) event.target.value = '';
   };
+  
+    const regionOptions = useMemo(() => {
+        const flattenedRegions = regions.filter(r => r.slug !== 'general').flatMap(region =>
+            region.subRegions ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name })) : [{ value: region.name, label: region.name }]
+        );
+        return flattenedRegions.sort((a, b) => a.label.localeCompare(b.label));
+    }, []);
 
   return (
     <>
@@ -566,10 +573,12 @@ function InventarioPageComponent() {
                           <SelectValue placeholder="Filtrar por regional..." />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Todos">Todas las Regionales</SelectItem>
-                          {regions.filter(r => r.slug !== 'general').map(r => (
-                            <SelectItem key={r.slug} value={r.name}>{r.name}</SelectItem>
-                          ))}
+                            <SelectItem value="Todos">Todas las Regionales</SelectItem>
+                            {regionOptions.map(region => (
+                                <SelectItem key={region.value} value={region.value}>
+                                    {region.label}
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -720,3 +729,5 @@ function InventarioPageComponent() {
 }
 
 export default InventarioPageComponent;
+
+    
