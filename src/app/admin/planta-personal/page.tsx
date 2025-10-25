@@ -1,7 +1,8 @@
 
+
 "use client";
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { getPlantaPersonal, deletePlantaPersonal, importPlantaPersonal, savePlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ import { PersonalForm } from '@/components/personal-form';
 import { type ColumnDef, type SortingState, type ColumnFiltersState, type VisibilityState, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable, flexRender, getPaginationRowModel } from '@tanstack/react-table';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 export default function PlantaPersonalPage() {
   const [personal, setPersonal] = useState<(PlantaPersonalData & { id: string })[]>([]);
@@ -77,37 +79,47 @@ export default function PlantaPersonalPage() {
 
   const handleExport = () => {
     const headers = [
-      "Identificacion", "Nombres", "Apellidos", "Tipo de Contrato Fijo",
-      "Fecha Contrato", "Fecha Vencimiento", "Descripción Cargo", "Cargo",
-      "Centro de Costo", "Nombre Centro Costo", "Correo"
+        "Identificacion",
+        "Nombres",
+        "Apellidos",
+        "Tipo de Contrato Fijo",
+        "Fecha Contrato",
+        "Fecha Vencimiento",
+        "Descripción Cargo",
+        "Cargo",
+        "Centro de Costo",
+        "Nombre Centro Costo",
+        "Correo",
     ];
 
     const csvRows = personal.map(p => {
-      return [
-        p.identificacion,
-        p.nombres,
-        p.apellidos,
-        p.tipoContrato,
-        p.fechaContrato ? format(new Date(p.fechaContrato), 'yyyy-MM-dd') : '',
-        p.fechaVencimiento ? format(new Date(p.fechaVencimiento), 'yyyy-MM-dd') : '',
-        p.descripcionCargo,
-        p.cargo,
-        p.centroCosto,
-        p.nombreCentroCosto,
-        p.correo
-      ].map(value => {
-        const strValue = String(value || '');
-        if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n')) {
-          return `"${strValue.replace(/"/g, '""')}"`;
-        }
-        return strValue;
-      }).join(',');
+        return [
+            p.identificacion || '',
+            p.nombres || '',
+            p.apellidos || '',
+            p.tipoContrato || '',
+            p.fechaContrato ? format(new Date(p.fechaContrato), 'yyyy-MM-dd') : '',
+            p.fechaVencimiento ? format(new Date(p.fechaVencimiento), 'yyyy-MM-dd') : '',
+            p.descripcionCargo || '',
+            p.cargo || '',
+            p.centroCosto || '',
+            p.nombreCentroCosto || '',
+            p.correo || ''
+        ].map(value => {
+            const strValue = String(value);
+            // Handle values with commas or quotes
+            if (strValue.includes(',') || strValue.includes('"') || strValue.includes('\n')) {
+                return `"${strValue.replace(/"/g, '""')}"`;
+            }
+            return strValue;
+        }).join(',');
     });
-
+    
+    // Add BOM for UTF-8 compatibility with Excel
     const bom = '\uFEFF';
     const csvString = bom + [headers.join(','), ...csvRows].join('\n');
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-    saveAs(blob, "planta_personal.csv");
+    saveAs(blob, "planta_personal_template.csv");
   };
   
   const handleImportClick = () => {
@@ -133,45 +145,55 @@ export default function PlantaPersonalPage() {
         }
 
         try {
-          setImportProgress(25);
           const dataToImport: PlantaPersonalData[] = results.data.map(row => ({
             identificacion: row.Identificacion || '',
             nombres: row.Nombres || '',
             apellidos: row.Apellidos || '',
-            tipoContrato: row['Tipo de Contrato Fijo'] || '',
-            fechaContrato: row['Fecha Contrato'] ? new Date(row['Fecha Contrato']) : undefined,
-            fechaVencimiento: row['Fecha Vencimiento'] ? new Date(row['Fecha Vencimiento']) : undefined,
-            descripcionCargo: row['Descripción Cargo'] || '',
+            tipoContrato: row["Tipo de Contrato Fijo"] || '',
+            fechaContrato: row["Fecha Contrato"] ? new Date(row["Fecha Contrato"]) : undefined,
+            fechaVencimiento: row["Fecha Vencimiento"] ? new Date(row["Fecha Vencimiento"]) : undefined,
+            descripcionCargo: row["Descripción Cargo"] || '',
             cargo: row.Cargo || '',
-            centroCosto: row['Centro de Costo'] || '',
-            nombreCentroCosto: row['Nombre Centro Costo'] || '',
+            centroCosto: row["Centro de Costo"] || '',
+            nombreCentroCosto: row["Nombre Centro Costo"] || '',
             correo: row.Correo || '',
           }));
           
-          setImportProgress(50);
-          const result = await importPlantaPersonal(dataToImport);
-          setImportProgress(100);
+          setImportProgress(25); // Initial progress
 
-          if (result.success) {
-            let description = '';
-            if ((result.createdCount || 0) > 0 && (result.updatedCount || 0) > 0) {
-              description = `Se crearon ${result.createdCount} nuevos registros y se actualizaron ${result.updatedCount}.`;
-            } else if ((result.createdCount || 0) > 0) {
-              description = `${result.createdCount} nuevos registros fueron importados exitosamente.`;
-            } else if ((result.updatedCount || 0) > 0) {
-              description = `${result.updatedCount} registros existentes fueron actualizados.`;
-            } else {
-              description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
+          const BATCH_SIZE = 100;
+          let createdCount = 0;
+          let updatedCount = 0;
+
+          for (let i = 0; i < dataToImport.length; i += BATCH_SIZE) {
+            const batchData = dataToImport.slice(i, i + BATCH_SIZE);
+            const result = await importPlantaPersonal(batchData);
+            
+            if (!result.success) {
+                throw new Error(result.error || `Error en el lote que comienza en la fila ${i + 2}.`);
             }
-
-            toast({
-              title: "Importación Completa",
-              description,
-            });
-            await fetchPersonal();
-          } else {
-            throw new Error(result.error || "Error desconocido durante la importación en el servidor.");
+            
+            createdCount += result.createdCount || 0;
+            updatedCount += result.updatedCount || 0;
+            setImportProgress(((i + batchData.length) / dataToImport.length) * 100);
           }
+
+          let description = '';
+          if (createdCount > 0 && updatedCount > 0) {
+            description = `Se crearon ${createdCount} nuevos registros y se actualizaron ${updatedCount}.`;
+          } else if (createdCount > 0) {
+            description = `${createdCount} nuevos registros fueron importados exitosamente.`;
+          } else if (updatedCount > 0) {
+            description = `${updatedCount} registros existentes fueron actualizados.`;
+          } else {
+            description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
+          }
+          
+          toast({
+            title: "Importación Completa",
+            description,
+          });
+          await fetchPersonal();
 
         } catch (error: any) {
           toast({ title: "Error de Importación", description: error.message || "No se pudo procesar el archivo.", variant: "destructive" });
