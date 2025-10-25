@@ -9,6 +9,8 @@ interface ActaPreviewProps {
 }
 
 export function ActaPreview({ acta }: ActaPreviewProps) {
+  // Ensure that any date strings are converted to Date objects
+  // This makes the component robust to receiving either type.
   const actaWithDates = {
       ...acta,
       fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion) : undefined,

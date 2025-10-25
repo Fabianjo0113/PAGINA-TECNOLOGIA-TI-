@@ -125,9 +125,9 @@ export async function getActas(): Promise<(ActaData & { id: string })[]> {
       return {
         id: doc.id,
         ...data,
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
-      } as ActaData & { id: string };
+        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+        fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
+      } as unknown as ActaData & { id: string };
     });
   } catch (error) {
     console.error("Error fetching actas: ", error);
@@ -181,11 +181,11 @@ export async function findLatestActaBySerial(serial: string): Promise<(ActaData 
         return {
           id: doc.id,
           ...data,
-          fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-          fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
-        } as ActaData & { id: string };
+          fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+          fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
+        } as unknown as ActaData & { id: string };
       })
-      .sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
+      .sort((a, b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime());
     
     return actas[0];
 
@@ -224,9 +224,9 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
                     resultsMap.set(doc.id, {
                         id: doc.id,
                         ...data,
-                        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
-                        fechaMantenimiento: (data.fechaMantenimiento as Timestamp)?.toDate(),
-                    } as ActaData & { id: string });
+                        fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+                        fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
+                    } as unknown as ActaData & { id: string });
                 }
             });
         };
@@ -240,7 +240,7 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     }
     
     const allResults = Array.from(resultsMap.values());
-    allResults.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
+    allResults.sort((a, b) => new Date(b.fechaCreacion as string).getTime() - new Date(a.fechaCreacion as string).getTime());
     
     return allResults;
 }
