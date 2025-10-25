@@ -206,20 +206,16 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     try {
         const actasCollection = collection(db, 'actas');
 
-        // Create individual queries
+        // Create individual queries for exact matches
         const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
         const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
         const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
-        const nombreQuery = query(actasCollection, where('nombreUsuario', '>=', trimmedSearchTerm), where('nombreUsuario', '<=', trimmedSearchTerm + '\uf8ff'));
-        const sedeQuery = query(actasCollection, where('sede', '==', trimmedSearchTerm));
 
         // Fetch all queries in parallel
-        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot, nombreSnapshot, sedeSnapshot] = await Promise.all([
+        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot] = await Promise.all([
             getDocs(consecutivoQuery),
             getDocs(cedulaQuery),
             getDocs(serialQuery),
-            getDocs(nombreSnapshot),
-            getDocs(sedeQuery)
         ]);
 
         const resultsMap = new Map<string, ActaData & { id: string }>();
@@ -243,8 +239,6 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
         processSnapshot(consecutivoSnapshot);
         processSnapshot(cedulaSnapshot);
         processSnapshot(serialSnapshot);
-        processSnapshot(nombreSnapshot);
-        processSnapshot(sedeSnapshot);
         
         const allActas = Array.from(resultsMap.values());
         

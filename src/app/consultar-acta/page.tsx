@@ -1,6 +1,7 @@
+
 "use client";
 
-import { findActas, getActa } from '@/lib/actions';
+import { findActas, getActa, getActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Eye, Loader2, Search, Pencil } from 'lucide-react';
@@ -15,6 +16,7 @@ import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 
 export default function SearchActasPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -32,12 +34,24 @@ export default function SearchActasPage() {
     
     setLoading(true);
     setHasSearched(true);
-    const actas = await findActas(searchTerm);
+    let actas = await findActas(searchTerm);
+
+    // If initial precise search finds nothing, perform a comprehensive client-side search
+    if (actas.length === 0) {
+        toast({ title: "Búsqueda Amplia", description: "No se encontraron coincidencias exactas. Realizando una búsqueda más amplia..." });
+        const allActas = await getActas();
+        const lowercasedFilter = searchTerm.toLowerCase();
+        actas = allActas.filter(acta =>
+            Object.values(acta).some(value => 
+                String(value).toLowerCase().includes(lowercasedFilter)
+            )
+        );
+    }
     setResults(actas);
     setLoading(false);
   };
   
-  const handleViewClick = async (actaId?: string, consecutivo?: string) => {
+ const handleViewClick = async (actaId?: string, consecutivo?: string) => {
     const identifier = actaId || consecutivo;
     if (!identifier) {
         toast({ title: "ID de Acta Inválido", description: "El acta no tiene un identificador válido.", variant: "destructive" });
@@ -53,7 +67,6 @@ export default function SearchActasPage() {
             actaDetails = await getActa(actaId);
         }
         
-        // Fallback to consecutivo if ID search fails or ID is not present
         if (!actaDetails && consecutivo) {
             const searchResult = await findActas(consecutivo);
             if(searchResult.length > 0) {
@@ -62,7 +75,7 @@ export default function SearchActasPage() {
         }
         
         if (actaDetails) {
-            setSelectedActa(actaDetails);
+            setSelectedActa(actaDetails as any);
         } else {
             toast({
               title: "Error al Cargar",
@@ -139,8 +152,8 @@ export default function SearchActasPage() {
                   </TableHeader>
                   <TableBody>
                     {results.length > 0 ? (
-                      results.map((acta) => (
-                        <TableRow key={acta.id || acta.consecutivo}>
+                      results.map((acta, index) => (
+                        <TableRow key={acta.id || acta.consecutivo || index}>
                           <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                           <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                           <TableCell>{acta.nombreUsuario}</TableCell>
@@ -150,7 +163,7 @@ export default function SearchActasPage() {
                              <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
                                <Eye className="mr-2 h-4 w-4"/>Ver
                              </Button>
-                             <Button size="sm" asChild>
+                             <Button asChild size="sm">
                                 <Link href={`/actas/${acta.id}/edit`}>
                                     <Pencil className="mr-2 h-4 w-4" /> Editar
                                 </Link>
@@ -174,10 +187,25 @@ export default function SearchActasPage() {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
               <DialogHeader>
-                  <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
-                  <DialogDescription>
-                      Visualización del acta de mantenimiento para imprimir o revisar.
-                  </DialogDescription>
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                      <div>
+                        <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                        <DialogDescription>
+                            Visualización del acta de mantenimiento para imprimir o revisar.
+                        </DialogDescription>
+                      </div>
+                       {selectedActa && (
+                          <div className="flex gap-2 print-hide flex-shrink-0">
+                              <DynamicActaPreviewLoader acta={selectedActa} />
+                              <Button asChild variant="outline" size="sm">
+                                  <Link href={`/actas/${selectedActa.id}/edit`}>
+                                      <Pencil className="mr-2 h-4 w-4" />
+                                      Crear Nueva Basada en Ésta
+                                  </Link>
+                              </Button>
+                          </div>
+                       )}
+                  </div>
               </DialogHeader>
               <div className="flex-grow overflow-hidden">
                 <ScrollArea className="h-full">
