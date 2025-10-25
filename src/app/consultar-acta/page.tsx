@@ -4,7 +4,7 @@
 import { findActas, getActa } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Eye, Loader2, Search } from 'lucide-react';
+import { Eye, Loader2, Search, Pencil } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function SearchActasPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -142,13 +143,18 @@ export default function SearchActasPage() {
                       results.map((acta, index) => (
                         <TableRow key={acta.id || acta.consecutivo || index}>
                           <TableCell className="font-medium">{acta.consecutivo}</TableCell>
-                          <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
+                          <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                           <TableCell>{acta.nombreUsuario}</TableCell>
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right space-x-2">
                              <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
                                <Eye className="mr-2 h-4 w-4"/>Ver
+                             </Button>
+                             <Button size="sm" asChild>
+                                <Link href={`/actas/${acta.id}/edit`}>
+                                    <Pencil className="mr-2 h-4 w-4" /> Editar
+                                </Link>
                              </Button>
                           </TableCell>
                         </TableRow>
