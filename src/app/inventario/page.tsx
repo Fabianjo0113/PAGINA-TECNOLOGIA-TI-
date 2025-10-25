@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch } from '@/lib/actions';
-import type { InventarioEquipoData, MantenimientoProgramadoData } from '@/lib/schema';
+import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -418,15 +419,74 @@ function InventarioPageComponent() {
   };
 
   const handleExport = () => {
-    const dataToExport = inventario.map(({ id, createdAt, ...rest }) => ({
-        ...rest,
-        fechaCompra: rest.fechaCompra ? format(new Date(rest.fechaCompra), 'yyyy-MM-dd') : '',
-        fechaGarantia: rest.fechaGarantia ? format(new Date(rest.fechaGarantia), 'yyyy-MM-dd') : '',
-        dispositivosAdicionales: JSON.stringify(rest.dispositivosAdicionales)
-    }));
-    const csvData = Papa.unparse(dataToExport);
-    const blob = new Blob([`\uFEFF${csvData}`], { type: 'text/csv;charset=utf-8;' });
-    saveAs(blob, "inventario_ti.csv");
+      const headers = [
+        'Usuario', 'Cédula', 'regional', 'localizacion', 'area', 'name equipo', 'Tipo', 'manufacturer', 'modelo',
+        'serial_no', 'placa', 'Estado', 'Fecha de Compra', 'Garantia', 'Memory', 'S.O', 'Processor Type',
+        'Monitor Modelo', 'Monitor Serial', 'Monitor Placa',
+        'Impresora Modelo', 'Impresora Serial', 'Impresora Placa',
+        'Escaner Modelo', 'Escáner placa', 'Escáner serial',
+        'Teléfono IP', 'Teléfono IP Placa', 'Teléfono IP Serial',
+        'Observaciones', 'Ultimo login', 'Last Boot Time', 'Last Scan Time', 'Install Date', 'NOTAS'
+    ];
+
+    const dataToExport = inventario.map(item => {
+        const findDevice = (type: string): DispositivoAdicionalData | {} => {
+            return item.dispositivosAdicionales?.find(d => d.tipo?.toLowerCase() === type.toLowerCase()) || {};
+        };
+        const monitor = findDevice('monitor');
+        const impresora = findDevice('impresora');
+        const escaner = findDevice('escaner');
+        const telefono = findDevice('teléfono ip');
+        
+        return {
+            'Usuario': item.usuarioAsignado || '',
+            'Cédula': item.cedula || '',
+            'regional': item.regional || '',
+            'localizacion': item.ubicacion || '',
+            'area': item.area || '',
+            'name equipo': item.nombreEquipo || '',
+            'Tipo': item.tipo || '',
+            'manufacturer': item.marca || '',
+            'modelo': item.modelo || '',
+            'serial_no': item.serial || '',
+            'placa': item.placa || '',
+            'Estado': item.estado || '',
+            'Fecha de Compra': item.fechaCompra ? format(new Date(item.fechaCompra), 'yyyy-MM-dd') : '',
+            'Garantia': item.fechaGarantia ? format(new Date(item.fechaGarantia), 'yyyy-MM-dd') : '',
+            'Memory': item.memoria || '',
+            'S.O': item.sistemaOperativo || '',
+            'Processor Type': item.processorType || '',
+            'Monitor Modelo': (monitor as DispositivoAdicionalData).modelo || '',
+            'Monitor Serial': (monitor as DispositivoAdicionalData).serial || '',
+            'Monitor Placa': (monitor as DispositivoAdicionalData).placa || '',
+            'Impresora Modelo': (impresora as DispositivoAdicionalData).modelo || '',
+            'Impresora Serial': (impresora as DispositivoAdicionalData).serial || '',
+            'Impresora Placa': (impresora as DispositivoAdicionalData).placa || '',
+            'Escaner Modelo': (escaner as DispositivoAdicionalData).modelo || '',
+            'Escáner placa': (escaner as DispositivoAdicionalData).placa || '',
+            'Escáner serial': (escaner as DispositivoAdicionalData).serial || '',
+            'Teléfono IP': (telefono as DispositivoAdicionalData).modelo || '',
+            'Teléfono IP Placa': (telefono as DispositivoAdicionalData).placa || '',
+            'Teléfono IP Serial': (telefono as DispositivoAdicionalData).serial || '',
+            'Observaciones': item.observaciones || '',
+            'Ultimo login': item.ultimoLogin || '',
+            'Last Boot Time': item.ultimoArranque || '',
+            'Last Scan Time': item.ultimoEscaneo || '',
+            'Install Date': item.fechaInstalacion || '',
+            'NOTAS': item.notas || '',
+        };
+    });
+
+    const csv = Papa.unparse({
+        fields: headers,
+        data: dataToExport
+    }, {
+        delimiter: ";",
+        header: true,
+    });
+
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    saveAs(blob, 'inventario_general_ti.csv');
   };
 
   const handleImportClick = () => {
@@ -472,9 +532,9 @@ function InventarioPageComponent() {
                     }
                 });
                 
-                const BATCH_SIZE = 50; // Firestore batch limit is 500 operations. Let's be safe.
-                let totalCreated = 0;
-                let totalUpdated = 0;
+                const BATCH_SIZE = 100;
+                let createdCount = 0;
+                let updatedCount = 0;
 
                 for (let i = 0; i < allData.length; i += BATCH_SIZE) {
                     const batchData = allData.slice(i, i + BATCH_SIZE);
@@ -484,18 +544,18 @@ function InventarioPageComponent() {
                         throw new Error(result.error || `Error en el lote que comienza en la fila ${i + 2}.`);
                     }
                     
-                    totalCreated += result.createdCount || 0;
-                    totalUpdated += result.updatedCount || 0;
+                    createdCount += result.createdCount || 0;
+                    updatedCount += result.updatedCount || 0;
                     setImportProgress(((i + batchData.length) / allData.length) * 100);
                 }
 
                 let description = '';
-                if (totalCreated > 0 && totalUpdated > 0) {
-                    description = `Se crearon ${totalCreated} nuevos registros y se actualizaron ${totalUpdated}.`;
-                } else if (totalCreated > 0) {
-                    description = `${totalCreated} nuevos registros fueron importados.`;
-                } else if (totalUpdated > 0) {
-                    description = `${totalUpdated} registros existentes fueron actualizados.`;
+                if (createdCount > 0 && updatedCount > 0) {
+                    description = `Se crearon ${createdCount} nuevos registros y se actualizaron ${updatedCount}.`;
+                } else if (createdCount > 0) {
+                    description = `${createdCount} nuevos registros fueron importados.`;
+                } else if (updatedCount > 0) {
+                    description = `${updatedCount} registros existentes fueron actualizados.`;
                 } else {
                     description = 'No se realizaron cambios. Los datos pueden estar ya actualizados.';
                 }
