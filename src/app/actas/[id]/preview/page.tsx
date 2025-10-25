@@ -20,7 +20,12 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
-  const serializableActa = acta as unknown as ActaData & { id: string };
+  const serializableActa = {
+    ...acta,
+    fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion).toISOString() : null,
+    fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento).toISOString() : null,
+  } as unknown as ActaData & { id: string };
+
 
   return (
     <div className="bg-gray-100 p-4">

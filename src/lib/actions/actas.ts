@@ -10,13 +10,14 @@ import { getInventarioEquipos } from './inventory';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 
 const toISOorNull = (date: any): string | null => {
-    if (date instanceof Timestamp) {
-        return date.toDate().toISOString();
+    if (!date) return null;
+    try {
+        const dateObj = (date instanceof Timestamp) ? date.toDate() : new Date(date);
+        if (isNaN(dateObj.getTime())) return null;
+        return dateObj.toISOString();
+    } catch (e) {
+        return null;
     }
-    if (date instanceof Date) {
-        return date.toISOString();
-    }
-    return null;
 };
 
 export async function saveActa(data: ActaData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
@@ -257,5 +258,3 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
-
-    
