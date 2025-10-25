@@ -203,24 +203,28 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
     const trimmedSearchTerm = searchTerm.trim();
     const lowercasedSearchTerm = trimmedSearchTerm.toLowerCase();
 
-    const resultsMap = new Map<string, ActaData & { id: string }>();
-
     try {
         const actasCollection = collection(db, 'actas');
+
+        // Create individual queries
         const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
         const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
         const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
         const nombreQuery = query(actasCollection, where('nombreUsuario', '>=', trimmedSearchTerm), where('nombreUsuario', '<=', trimmedSearchTerm + '\uf8ff'));
         const sedeQuery = query(actasCollection, where('sede', '==', trimmedSearchTerm));
 
+        // Fetch all queries in parallel
         const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot, nombreSnapshot, sedeSnapshot] = await Promise.all([
             getDocs(consecutivoQuery),
             getDocs(cedulaQuery),
             getDocs(serialQuery),
             getDocs(nombreSnapshot),
-            getDocs(sedeSnapshot),
+            getDocs(sedeQuery)
         ]);
 
+        const resultsMap = new Map<string, ActaData & { id: string }>();
+
+        // Helper to process snapshots and add unique results to the map
         const processSnapshot = (snapshot: any) => {
             snapshot.docs.forEach((doc: any) => {
                 if (!resultsMap.has(doc.id)) {
@@ -235,24 +239,28 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             });
         };
 
+        // Process all snapshots
         processSnapshot(consecutivoSnapshot);
         processSnapshot(cedulaSnapshot);
         processSnapshot(serialSnapshot);
         processSnapshot(nombreSnapshot);
         processSnapshot(sedeSnapshot);
+        
+        const allActas = Array.from(resultsMap.values());
+        
+        // Sort final results by creation date
+        allActas.sort((a, b) => {
+            const dateA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
+            const dateB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
+            return dateB - dateA;
+        });
+        
+        return allActas;
 
     } catch (error) {
-        console.error("Error finding in actas:", error);
+        console.error("Error finding actas:", error);
+        return [];
     }
-    
-    const allResults = Array.from(resultsMap.values());
-    allResults.sort((a, b) => {
-        const dateA = a.fechaCreacion ? new Date(a.fechaCreacion).getTime() : 0;
-        const dateB = b.fechaCreacion ? new Date(b.fechaCreacion).getTime() : 0;
-        return dateB - dateA;
-    });
-    
-    return allResults;
 }
 
 export async function deleteAllActas(): Promise<{ success: boolean; deletedCount?: number; error?: string }> {
@@ -271,5 +279,3 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
-
-    
