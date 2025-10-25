@@ -83,30 +83,32 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
         const margin = 10;
         
         const [headerImgBase64, footerImgBase64] = await Promise.all([
-            fetchImageAsBase64("https://i.ibb.co/JWCVcrS8/ECABEZADO.png"),
+            fetchImageAsBase64("https://i.ibb.co/VWGDqDFf/ECABEZADO-1.png"),
             fetchImageAsBase64("https://i.ibb.co/DP1q5CPw/PIE-DE-PAGINA-1.png")
         ]);
+        
+        let footerHeight = 0;
+        if (footerImgBase64) {
+            const footerProps = pdf.getImageProperties(footerImgBase64);
+            footerHeight = ((pageWidth * footerProps.height) / footerProps.width) / 3.5;
+        }
+
 
         const addHeaderAndFooter = (doc: jsPDF) => {
             if (headerImgBase64) {
                 const imgProps = doc.getImageProperties(headerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
                 const pdfWidth = doc.internal.pageSize.getWidth();
-                const pdfHeight = pdfWidth * aspectRatio; // Adjust divider for size
-                doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight / 1.7);
+                doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfWidth * aspectRatio);
             }
 
             if (footerImgBase64) {
-                const imgProps = doc.getImageProperties(footerImgBase64);
-                const aspectRatio = imgProps.height / imgProps.width;
-                const pdfWidth = doc.internal.pageSize.getWidth();
-                const pdfHeight = pdfWidth * aspectRatio;
-                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - (pdfHeight / 3.5), pdfWidth, pdfHeight / 3.5);
+                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerHeight, pageWidth, footerHeight);
             }
         };
         
         addHeaderAndFooter(pdf);
-        let yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width)) / 1.7 + 5 : margin;
+        let yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width)) + 5 : margin;
         
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
@@ -192,17 +194,17 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
                 { content: data?.[sanitizeTaskKey(task)]?.noAplica ? 'X' : '', styles: { halign: 'center', fontStyle: 'bold' } }
             ]);
             const tableHeight = (body.length + 2) * 6; // Rough height estimation
-            if (yPos + tableHeight > pageHeight - 30) {
+            if (yPos + tableHeight > pageHeight - footerHeight - margin) {
                 if (footerImgBase64) {
                     const imgProps = pdf.getImageProperties(footerImgBase64);
                     const aspectRatio = imgProps.height / imgProps.width;
                     const pdfWidth = pdf.internal.pageSize.getWidth();
-                    const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
-                    pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+                    const pdfImgHeight = (pdfWidth * aspectRatio) / 3.5; 
+                    pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfImgHeight, pdfWidth, pdfImgHeight);
                 }
                 pdf.addPage();
                 addHeaderAndFooter(pdf);
-                yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
+                yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width)) + 5 : margin;
             }
 
             (pdf as any).autoTable({
@@ -224,19 +226,16 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
         generateTaskTable("CONECTIVIDAD - DATACENTER", conectividadTasksList, acta.conectividadTasks);
         generateTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks);
 
-        if (footerImgBase64) {
-            const imgProps = pdf.getImageProperties(footerImgBase64);
-            const aspectRatio = imgProps.height / imgProps.width;
-            const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
-            pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+        if (yPos > pageHeight - footerHeight - margin - 80) { // Check if space is enough for the next section
+            if (footerImgBase64) {
+               pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerHeight, pageWidth, footerHeight);
+            }
+            pdf.addPage();
+            addHeaderAndFooter(pdf);
+            yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width)) + 5 : margin;
         }
         
-        // --- PAGE 2 ---
-        pdf.addPage();
-        addHeaderAndFooter(pdf);
-        yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
-
+        // --- PAGE 2 CONTENT ---
         generateTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks);
         
         (pdf as any).autoTable({
@@ -291,11 +290,7 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
         yPos = (pdf as any).lastAutoTable.finalY;
 
         if (footerImgBase64) {
-            const imgProps = pdf.getImageProperties(footerImgBase64);
-            const aspectRatio = imgProps.height / imgProps.width;
-            const pdfWidth = pdf.internal.pageSize.getWidth();
-            const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
-            pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+            pdf.addImage(footerImgBase64, 'PNG', 0, pageHeight - footerHeight, pageWidth, footerHeight);
         }
         
         const safeConsecutivo = acta.consecutivo ? acta.consecutivo.replace(/[^a-zA-Z0-9-_]/g, '_') : acta.id;
@@ -321,5 +316,3 @@ export default function DynamicActaPreviewLoader({ acta: serializableActa }: Dyn
     </Button>
   );
 }
-
-    
