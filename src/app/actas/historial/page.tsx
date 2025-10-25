@@ -1,4 +1,3 @@
-
 "use client";
 
 import { getActas, getActa, findActas } from '@/lib/actions';
@@ -52,7 +51,7 @@ export default function ActasHistorialPage() {
     }
   }
 
-  const handleViewClick = async (actaId: string, consecutivo?: string) => {
+  const handleViewClick = async (actaId?: string, consecutivo?: string) => {
     const identifier = actaId || consecutivo;
     if (!identifier) {
       toast({
@@ -72,7 +71,7 @@ export default function ActasHistorialPage() {
         if (actaId) {
             actaDetails = await getActa(actaId);
         }
-        // If not found by ID, try finding by consecutivo
+        
         if (!actaDetails && consecutivo) {
             const results = await findActas(consecutivo);
             if (results.length > 0) {
@@ -81,7 +80,6 @@ export default function ActasHistorialPage() {
         }
         
         if (actaDetails) {
-            // Re-hydrate the object client-side to ensure Date objects are correct
             const actaWithDates: ActaData & { id: string } = {
                 ...actaDetails,
                 fechaCreacion: actaDetails.fechaCreacion ? new Date(actaDetails.fechaCreacion) : new Date(),
@@ -95,7 +93,7 @@ export default function ActasHistorialPage() {
             };
             setSelectedActa(actaWithDates);
         } else {
-            console.error("Acta details not found for ID or Consecutivo:", identifier);
+            console.error("Acta details not found for ID:", identifier);
             toast({
               title: "Error al Cargar",
               description: "No se pudieron encontrar los detalles del acta.",
@@ -249,7 +247,7 @@ export default function ActasHistorialPage() {
                               <Button asChild variant="outline" size="sm">
                                   <Link href={`/actas/${selectedActa.id}/edit`}>
                                       <Edit className="mr-2 h-4 w-4" />
-                                      Crear Nueva
+                                      Crear Nueva Basada en Ésta
                                   </Link>
                               </Button>
                           </div>

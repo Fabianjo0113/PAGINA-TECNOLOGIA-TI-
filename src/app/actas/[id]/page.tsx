@@ -22,7 +22,6 @@ export default async function ActaPage({ params }: ActaPageProps) {
     notFound();
   }
   
-  // The client component expects a serializable object, so we pass it as is.
   const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (
