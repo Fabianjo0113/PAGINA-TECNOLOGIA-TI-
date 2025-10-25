@@ -93,21 +93,21 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 const imgProps = doc.getImageProperties(headerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
                 const pdfWidth = doc.internal.pageSize.getWidth();
-                const pdfHeight = (pdfWidth * aspectRatio) / 1.7; // Adjust divider for size
-                doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                const pdfHeight = pdfWidth * aspectRatio; // Adjust divider for size
+                doc.addImage(headerImgBase64, 'PNG', 0, 0, pdfWidth, pdfHeight / 1.7);
             }
 
             if (footerImgBase64) {
                 const imgProps = doc.getImageProperties(footerImgBase64);
                 const aspectRatio = imgProps.height / imgProps.width;
                 const pdfWidth = doc.internal.pageSize.getWidth();
-                const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
-                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - pdfHeight, pdfWidth, pdfHeight);
+                const pdfHeight = pdfWidth * aspectRatio;
+                doc.addImage(footerImgBase64, 'PNG', 0, pageHeight - (pdfHeight / 3.5), pdfWidth, pdfHeight / 3.5);
             }
         };
         
         addHeaderAndFooter(pdf);
-        let yPos = headerImgBase64 ? (pageWidth / (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
+        let yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).height / pdf.getImageProperties(headerImgBase64).width)) / 1.7 + 5 : margin;
         
         pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
@@ -120,7 +120,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         const rightTableWidth = tableContainerWidth * 0.70;
 
         const cellStyles: UserOptions['styles'] = { fontSize: 8, cellPadding: 1, lineWidth: 0.1, lineColor: 0 };
-        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#E9EDF4', fontStyle: 'bold', halign: 'center' };
+        const headerStyle: UserOptions['styles'] = { ...cellStyles, fillColor: '#F3F4F6', fontStyle: 'bold', halign: 'center' };
         
         // Date Table
         (pdf as any).autoTable({
@@ -203,7 +203,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
                 }
                 pdf.addPage();
                 addHeaderAndFooter(pdf);
-                yPos = headerImgBase64 ? (pageWidth / (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
+                yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
             }
 
             (pdf as any).autoTable({
@@ -226,7 +226,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         generateTaskTable("CAPACITACION Y ORIENTACION", capacitacionTasksList, acta.capacitacionTasks);
 
         if (footerImgBase64) {
-             const imgProps = pdf.getImageProperties(footerImgBase64);
+            const imgProps = pdf.getImageProperties(footerImgBase64);
             const aspectRatio = imgProps.height / imgProps.width;
             const pdfWidth = pdf.internal.pageSize.getWidth();
             const pdfHeight = (pdfWidth * aspectRatio) / 3.5; 
@@ -236,7 +236,7 @@ export default function ActaPreviewClient({ acta: serializableActa }: ActaPrevie
         // --- PAGE 2 ---
         pdf.addPage();
         addHeaderAndFooter(pdf);
-        yPos = headerImgBase64 ? (pageWidth / (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
+        yPos = headerImgBase64 ? (pageWidth * (pdf.getImageProperties(headerImgBase64).width / pdf.getImageProperties(headerImgBase64).height)) / 1.7 + 5 : margin;
 
         generateTaskTable("EVIDENCIAS", evidenciasTasksList, acta.evidenciasTasks);
         

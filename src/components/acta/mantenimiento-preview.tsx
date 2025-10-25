@@ -132,8 +132,8 @@ export function MantenimientoPreview({ acta }: MantenimientoPreviewProps) {
                         </tr>
                     </thead>
                      <tbody>
-                        {equiposRegistrados.length > 0 && equiposRegistrados.map(equipo => (
-                            <tr key={equipo.serial || equipo.tipo}>
+                        {equiposRegistrados.length > 0 && equiposRegistrados.map((equipo, index) => (
+                            <tr key={`${equipo.serial || index}-${equipo.tipo}`}>
                                 <td className="border-r border-b border-black p-1 bg-gray-100 font-bold w-[20%]">{equipo.tipo.replace('_', ' ')}</td>
                                 <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Modelo:</span> {equipo.modelo}</td>
                                 <td className="border-r border-b border-black p-1 w-[30%]"><span className="font-bold">Serial:</span> {equipo.serial}</td>
