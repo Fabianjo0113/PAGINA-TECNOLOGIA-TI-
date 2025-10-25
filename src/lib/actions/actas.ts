@@ -210,11 +210,15 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
         const consecutivoQuery = query(actasCollection, where('consecutivo', '==', trimmedSearchTerm.toUpperCase()));
         const cedulaQuery = query(actasCollection, where('cedula', '==', trimmedSearchTerm));
         const serialQuery = query(actasCollection, where('serials', 'array-contains', lowercasedSearchTerm));
+        const nombreQuery = query(actasCollection, where('nombreUsuario', '>=', trimmedSearchTerm), where('nombreUsuario', '<=', trimmedSearchTerm + '\uf8ff'));
+        const sedeQuery = query(actasCollection, where('sede', '==', trimmedSearchTerm));
 
-        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot] = await Promise.all([
+        const [consecutivoSnapshot, cedulaSnapshot, serialSnapshot, nombreSnapshot, sedeSnapshot] = await Promise.all([
             getDocs(consecutivoQuery),
             getDocs(cedulaQuery),
             getDocs(serialQuery),
+            getDocs(nombreQuery),
+            getDocs(sedeQuery),
         ]);
 
         const processSnapshot = (snapshot: any) => {
@@ -234,6 +238,8 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
         processSnapshot(consecutivoSnapshot);
         processSnapshot(cedulaSnapshot);
         processSnapshot(serialSnapshot);
+        processSnapshot(nombreSnapshot);
+        processSnapshot(sedeSnapshot);
 
     } catch (error) {
         console.error("Error finding in actas:", error);

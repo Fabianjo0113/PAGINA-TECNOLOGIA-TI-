@@ -37,7 +37,12 @@ export default function SearchActasPage() {
     setLoading(false);
   };
   
-  const handleViewClick = async (actaId: string) => {
+  const handleViewClick = async (actaId?: string) => {
+    if (!actaId) {
+        toast({ title: "ID de Acta Inválido", variant: "destructive" });
+        return;
+    }
+    
     setLoadingDialog(true);
     setIsDialogOpen(true);
     setSelectedActa(null);
