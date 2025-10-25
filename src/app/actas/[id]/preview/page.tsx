@@ -20,12 +20,9 @@ export default async function ActaPreviewPage({ params }: ActaPreviewPageProps) 
     notFound();
   }
   
-  const serializableActa = {
-    ...acta,
-    fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion).toISOString() : null,
-    fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento).toISOString() : null,
-  } as unknown as ActaData & { id: string };
-
+  // Directly pass the server component props to the client component.
+  // The client component (DynamicActaPreviewLoader) will handle date serialization if needed.
+  const serializableActa = acta as unknown as ActaData & { id: string };
 
   return (
     <div className="bg-gray-100 p-4">
