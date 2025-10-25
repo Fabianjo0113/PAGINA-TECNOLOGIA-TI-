@@ -53,8 +53,7 @@ export default function EditActaPage() {
         
         setOriginalConsecutivo(acta.consecutivo || id);
         
-        // Selectively copy only the data we want to pre-fill for the new acta.
-        // This prevents carrying over checklist data, observations, and signatures.
+        // Prepare data for the new act, resetting specific fields
         const dataForNewActa: Partial<ActaData> = {
           nombreUsuario: acta.nombreUsuario,
           cedula: acta.cedula,
@@ -65,8 +64,17 @@ export default function EditActaPage() {
           piso: acta.piso,
           tel: acta.tel,
           equipos: acta.equipos,
-          // Convert date strings back to Date objects for the form if they exist
+          // Convert date string back to Date object for the form
           fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : new Date(),
+          componentes: acta.componentes,
+          // Reset checklists, observations, and signatures
+          hardwareSoftwareTasks: undefined,
+          conectividadTasks: undefined,
+          capacitacionTasks: undefined,
+          evidenciasTasks: undefined,
+          observaciones: '',
+          firmaRecibiFirma: '',
+          firmaEntregaFirma: '',
         };
 
         setInitialData(dataForNewActa);
@@ -90,10 +98,11 @@ export default function EditActaPage() {
     // Ensure the new acta doesn't carry over old signatures
     const dataToSave = {
         ...data,
-        firmaRecibiFirma: '',
-        firmaEntregaFirma: '',
+        firmaRecibiFirma: data.firmaRecibiFirma || '',
+        firmaEntregaFirma: data.firmaEntregaFirma || '',
         // Ensure name fields are set from current context if needed
         firmaEntregaNombre: currentUser?.displayName || '',
+        firmaRecibiNombre: data.nombreUsuario || '',
     };
     
     const result = await saveActa(dataToSave);
@@ -135,7 +144,7 @@ export default function EditActaPage() {
             Crear Acta (basada en {originalConsecutivo})
           </h1>
           <p className="text-muted-foreground">
-              Estás creando un nuevo registro a partir de la información de un acta anterior.
+              Estás creando un nuevo registro a partir de la información de un acta anterior. Los checklist, observaciones y firmas han sido reiniciados.
           </p>
         </header>
       <ActaForm
@@ -147,3 +156,5 @@ export default function EditActaPage() {
     </div>
   );
 }
+
+    

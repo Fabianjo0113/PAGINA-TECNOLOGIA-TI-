@@ -217,8 +217,8 @@ export async function findActas(searchTerm: string): Promise<(ActaData & { id: s
             getDocs(consecutivoQuery),
             getDocs(cedulaQuery),
             getDocs(serialQuery),
-            getDocs(nombreQuery),
-            getDocs(sedeQuery),
+            getDocs(nombreSnapshot),
+            getDocs(sedeSnapshot),
         ]);
 
         const processSnapshot = (snapshot: any) => {
@@ -271,3 +271,5 @@ export async function deleteAllActas(): Promise<{ success: boolean; deletedCount
     return { success: false, error: "Failed to delete all maintenance acts." };
   }
 }
+
+    
