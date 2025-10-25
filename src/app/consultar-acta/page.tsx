@@ -1,3 +1,4 @@
+
 "use client";
 
 import { findActas } from '@/lib/actions';
@@ -84,8 +85,8 @@ export default function SearchActasPage() {
                   </TableHeader>
                   <TableBody>
                     {results.length > 0 ? (
-                      results.map((acta) => (
-                        <TableRow key={acta.id}>
+                      results.map((acta, index) => (
+                        <TableRow key={acta.id || acta.consecutivo || index}>
                           <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                           <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                           <TableCell>{acta.nombreUsuario}</TableCell>
