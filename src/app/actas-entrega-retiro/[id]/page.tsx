@@ -4,7 +4,7 @@ import DynamicEntregaRetiroPreviewLoader from '@/components/dynamic-entrega-reti
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Pencil } from 'lucide-react';
+import { Pencil, Download } from 'lucide-react';
 import {
   Card,
   CardContent,
@@ -39,18 +39,22 @@ export default async function ActaEntregaRetiroPreviewPage({ params }: ActaEntre
     <div className="space-y-6">
        <Card className="print-hide">
         <CardHeader>
-          <CardTitle>Detalle del Acta: {acta.consecutivo}</CardTitle>
-          <CardDescription>
-            Visualiza, descarga o edita la información del acta de entrega/retiro.
-          </CardDescription>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <CardTitle>Detalle del Acta: {acta.consecutivo}</CardTitle>
+              <CardDescription>
+                Visualiza, descarga o edita la información del acta de entrega/retiro.
+              </CardDescription>
+            </div>
+             <div className="flex items-center gap-2">
+                <Button asChild variant="outline">
+                  <Link href={`/actas-entrega-retiro/${acta.id}/edit`}>
+                      <Pencil className="mr-2 h-4 w-4" /> Editar Acta
+                  </Link>
+                </Button>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent>
-          <Button asChild>
-              <Link href={`/actas-entrega-retiro/${acta.id}/edit`}>
-                  <Pencil className="mr-2 h-4 w-4" /> Editar Acta
-              </Link>
-          </Button>
-        </CardContent>
       </Card>
       <DynamicEntregaRetiroPreviewLoader acta={serializableActa as EntregaRetiroActaData & { id: string }} />
     </div>
