@@ -1,7 +1,8 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { getActa } from '@/lib/actions';
+import { getActa, saveActa as saveNewActa } from '@/lib/actions';
 import type { ActaData } from '@/lib/schema';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, notFound, useParams } from 'next/navigation';
@@ -9,7 +10,6 @@ import { Loader2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { ActaForm } from '@/components/acta-form';
-import { saveActa as saveNewActa } from '@/lib/actions';
 
 export default function EditActaPage() {
   const { toast } = useToast();
@@ -54,17 +54,18 @@ export default function EditActaPage() {
         setOriginalConsecutivo(acta.consecutivo || id);
         
         // Ensure fechaMantenimiento is a valid Date object before setting it
-        const fechaMantenimientoDate = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : null;
+        const fechaMantenimientoDate = acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento as string) : null;
 
         if (fechaMantenimientoDate && isNaN(fechaMantenimientoDate.getTime())) {
-            console.error("Invalid maintenance date received:", acta.fechaMantenimiento);
-            toast({
-                title: "Error de Datos",
-                description: "La fecha de mantenimiento del acta original es inválida.",
-                variant: "destructive",
+            console.error("Invalid maintenance date received from server:", acta.fechaMantenimiento);
+            // Don't block, just log and maybe fallback
+             toast({
+                title: "Advertencia de Datos",
+                description: "La fecha de mantenimiento original es inválida. Se usará la fecha actual.",
+                variant: "default",
             });
-            router.push('/actas/historial');
-            return;
+            // Set a valid fallback
+            acta.fechaMantenimiento = new Date().toISOString();
         }
         
         const dataForNewActa: Partial<ActaData> = {
@@ -77,7 +78,7 @@ export default function EditActaPage() {
           piso: acta.piso,
           tel: acta.tel,
           equipos: acta.equipos,
-          fechaMantenimiento: fechaMantenimientoDate || new Date(), // Fallback to current date
+          fechaMantenimiento: new Date(acta.fechaMantenimiento as string) || new Date(), // Fallback to current date
           componentes: acta.componentes,
           // Reset task lists, observations, and signatures for the new act
           hardwareSoftwareTasks: undefined,

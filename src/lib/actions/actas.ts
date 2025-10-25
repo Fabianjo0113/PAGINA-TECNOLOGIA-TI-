@@ -151,8 +151,22 @@ export async function getActa(id: string): Promise<(ActaData & { id: string }) |
         fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
       } as unknown as ActaData & { id: string };
     } else {
-      return null;
+        // Fallback to query by consecutivo if not found by ID
+        const q = query(collection(db, 'actas'), where('consecutivo', '==', id), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            const docSnapFallback = querySnapshot.docs[0];
+            const data = docSnapFallback.data();
+            return {
+                id: docSnapFallback.id,
+                ...data,
+                fechaCreacion: toISOStringOrNull(data.fechaCreacion),
+                fechaMantenimiento: toISOStringOrNull(data.fechaMantenimiento),
+            } as unknown as ActaData & { id: string };
+        }
     }
+    
+    return null;
   } catch (error) {
     console.error("Error fetching acta: ", error);
     return null;

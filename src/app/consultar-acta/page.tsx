@@ -51,51 +51,17 @@ export default function SearchActasPage() {
     setLoading(false);
   };
   
- const handleViewClick = async (actaId?: string, consecutivo?: string) => {
-    const identifier = actaId || consecutivo;
-    if (!identifier) {
-        toast({ title: "ID de Acta Inválido", description: "El acta no tiene un identificador válido.", variant: "destructive" });
-        return;
-    }
-    
-    setLoadingDialog(true);
+  const handleViewClick = (acta: ActaData & { id: string }) => {
+    // Directly use the acta object from the search results
+    const actaWithDates: ActaData & { id: string } = {
+        ...acta,
+        fechaCreacion: acta.fechaCreacion ? new Date(acta.fechaCreacion) : undefined,
+        fechaMantenimiento: acta.fechaMantenimiento ? new Date(acta.fechaMantenimiento) : undefined,
+    };
+    setSelectedActa(actaWithDates);
     setIsDialogOpen(true);
-    setSelectedActa(null);
-    try {
-        let actaDetails: (ActaData & { id: string }) | null = null;
-        if(actaId) {
-            actaDetails = await getActa(actaId);
-        }
-        
-        if (!actaDetails && consecutivo) {
-            const searchResult = await findActas(consecutivo);
-            if(searchResult.length > 0) {
-                actaDetails = searchResult[0];
-            }
-        }
-        
-        if (actaDetails) {
-            setSelectedActa(actaDetails as any);
-        } else {
-            toast({
-              title: "Error al Cargar",
-              description: "No se pudieron encontrar los detalles del acta.",
-              variant: "destructive"
-            });
-            setIsDialogOpen(false);
-        }
-    } catch (error) {
-        console.error("Error fetching acta details:", error);
-        toast({
-          title: "Error",
-          description: "Ocurrió un problema al cargar el acta.",
-          variant: "destructive"
-        });
-        setIsDialogOpen(false);
-    } finally {
-        setLoadingDialog(false);
-    }
   };
+
 
   return (
     <div className="w-full space-y-6">
@@ -160,7 +126,7 @@ export default function SearchActasPage() {
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
                           <TableCell className="text-right space-x-2">
-                             <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
+                             <Button size="sm" variant="outline" onClick={() => handleViewClick(acta)}>
                                <Eye className="mr-2 h-4 w-4"/>Ver
                              </Button>
                              <Button asChild size="sm">
