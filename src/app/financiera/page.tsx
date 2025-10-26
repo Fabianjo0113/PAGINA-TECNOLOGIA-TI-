@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -15,7 +14,7 @@ import { viaticosData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { useToast } from "@/hooks/use-toast";
 import { Input } from '@/components/ui/input';
-
+import { PageHeader } from '@/components/page-header';
 
 export default function FinancieraConfigPage() {
   const [ambito, setAmbito] = useState<string>('intermunicipal');
@@ -66,15 +65,10 @@ export default function FinancieraConfigPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">
-          Gestión Estratégica de Viáticos
-        </h1>
-        <p className="text-muted-foreground">
-            Solicita, documenta y valida tus desplazamientos institucionales con eficiencia y claridad
-        </p>
-      </header>
-
+      <PageHeader 
+        title="Gestión Estratégica de Viáticos"
+        description="Solicita, documenta y valida tus desplazamientos institucionales con eficiencia y claridad"
+      />
 
       <Card>
         <CardHeader>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -24,6 +23,7 @@ import { auth } from '@/lib/firebase';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
+import { PageHeader } from '@/components/page-header';
 
 const defaultFormValues: Partial<PrestamoEquipoData> = {
   fechaPrestamo: new Date(),
@@ -137,10 +137,10 @@ export default function SolicitudPrestamoPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Nueva Solicitud</h1>
-        <p className="text-muted-foreground">Completa el formulario para solicitar los equipos que necesitas.</p>
-      </header>
+      <PageHeader 
+        title="Nueva Solicitud de Préstamo"
+        description="Completa el formulario para solicitar los equipos que necesitas."
+      />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">

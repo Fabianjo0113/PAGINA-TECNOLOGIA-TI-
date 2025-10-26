@@ -11,6 +11,7 @@ import { auth } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
 
 export default function CreateEntregaRetiroActaPage() {
   const { toast } = useToast();
@@ -78,10 +79,10 @@ export default function CreateEntregaRetiroActaPage() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Acta de Entrega y Retiro</h1>
-        <p className="text-muted-foreground">Registra la entrega o el retiro de equipos tecnológicos.</p>
-      </header>
+      <PageHeader
+        title="Acta de Entrega y Retiro"
+        description="Registra la entrega o el retiro de equipos tecnológicos."
+      />
       <EntregaRetiroForm onSubmit={handleSubmit} isLoading={isLoading} />
     </div>
   );

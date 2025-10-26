@@ -11,6 +11,7 @@ import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import CreateActaLoading from './loading';
 import type { InventarioEquipoData } from '@/lib/schema';
+import { PageHeader } from '@/components/page-header';
 
 function CreateActaPageContent() {
   const { toast } = useToast();
@@ -134,10 +135,10 @@ function CreateActaPageContent() {
 
   return (
     <div className="space-y-6">
-      <header className="bg-[#003366] text-white p-4 rounded-lg shadow-md -mt-4">
-        <h1 className="text-2xl font-bold">Nueva Acta de Mantenimiento</h1>
-        <p className="text-sm text-gray-300">Dirección Tecnología de la Información</p>
-      </header>
+      <PageHeader 
+        title="Nueva Acta de Mantenimiento"
+        description="Dirección Tecnología de la Información"
+      />
       <ActaForm 
         onSubmit={handleSubmit} 
         isLoading={isLoading} 

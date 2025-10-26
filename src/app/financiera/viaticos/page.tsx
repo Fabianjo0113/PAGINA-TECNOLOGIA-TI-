@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef, Suspense } from 'react';
@@ -20,6 +19,7 @@ import {
   DialogClose,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { PageHeader } from '@/components/page-header';
 
 function ViaticosPageContent() {
   const { toast } = useToast();
@@ -55,29 +55,10 @@ function ViaticosPageContent() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">Nueva Solicitud de Viáticos</h1>
-         <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Info className="h-5 w-5 text-muted-foreground" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Nueva Solicitud</DialogTitle>
-                    <DialogDescription>
-                        Sigue los pasos para completar tu solicitud.
-                    </DialogDescription>
-                </DialogHeader>
-                 <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button">Cerrar</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
-          </Dialog>
-      </header>
+      <PageHeader
+        title="Nueva Solicitud de Viáticos"
+        description="Sigue los pasos para completar tu solicitud."
+      />
       <ViaticosForm 
         onSubmit={handleFinalSubmit} 
         isLoading={isLoading}

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import RemisionesLoading from './loading';
+import { PageHeader } from '@/components/page-header';
 
 function CreateRemisionPageContent() {
   const { toast } = useToast();
@@ -80,10 +81,10 @@ function CreateRemisionPageContent() {
 
   return (
     <div className="space-y-6">
-       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Crear Remisión</h1>
-        <p className="text-muted-foreground">{initialData ? 'Revisa y confirma la información de la remisión generada por la devolución.' : 'Completa la información para registrar un nuevo envío.'}</p>
-      </header>
+      <PageHeader
+        title="Crear Remisión"
+        description={initialData ? 'Revisa y confirma la información de la remisión generada por la devolución.' : 'Completa la información para registrar un nuevo envío.'}
+      />
       <RemisionForm onSubmit={handleSubmit} isLoading={isLoading} initialData={initialData || undefined} />
     </div>
   );

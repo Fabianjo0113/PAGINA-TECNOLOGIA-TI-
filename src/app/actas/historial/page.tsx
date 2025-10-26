@@ -17,6 +17,7 @@ import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from "@/hooks/use-toast";
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import { PageHeader } from '@/components/page-header';
 
 export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
@@ -130,12 +131,10 @@ export default function ActasHistorialPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Gestión de Actas y Mantenimiento</h1>
-        <p className="text-muted-foreground">
-          Consulta el historial de mantenimientos o busca un equipo para iniciar una nueva acta.
-        </p>
-      </header>
+      <PageHeader
+        title="Gestión de Actas y Mantenimiento"
+        description="Consulta el historial de mantenimientos o busca un equipo para iniciar una nueva acta."
+      />
 
       <Card>
         <CardHeader>
