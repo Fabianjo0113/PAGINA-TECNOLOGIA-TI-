@@ -3,11 +3,17 @@
 
 import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Briefcase, Download, Upload, Pencil, Search } from 'lucide-react';
+import { Briefcase, Download, Upload, Pencil, Search, MoreHorizontal } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const lideres = [
   {
@@ -58,7 +64,7 @@ export default function LiderDeProcesoPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Líder de Proceso</h1>
+          <h1 className="text-xl font-bold tracking-tight">Líder de Proceso</h1>
           <p className="text-muted-foreground">Gestiona los líderes de proceso para las aprobaciones.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -105,11 +111,21 @@ export default function LiderDeProcesoPage() {
                   <TableCell>{lider.area}</TableCell>
                   <TableCell>{lider.cargo}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={`/admin/lider-proceso/${index}/edit`}>
-                        <Pencil className="mr-2 h-4 w-4" /> Editar
-                      </Link>
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menú</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                          <Link href={`/admin/lider-proceso/${index}/edit`}>
+                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                          </Link>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}

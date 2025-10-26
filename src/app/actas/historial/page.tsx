@@ -3,7 +3,7 @@
 import { getActas, getActa, findActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
-import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen, Download, Edit } from 'lucide-react';
+import { Eye, Loader2, Search, PlusCircle, Wrench, PackageOpen, Download, Edit, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
@@ -18,6 +18,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from "@/hooks/use-toast";
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 import { PageHeader } from '@/components/page-header';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
@@ -138,7 +144,7 @@ export default function ActasHistorialPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Búsqueda Rápida para Nueva Acta</CardTitle>
+          <CardTitle className="text-xl">Búsqueda Rápida para Nueva Acta</CardTitle>
           <CardDescription>Ingresa la cédula del usuario o el serial del equipo para cargar sus datos en un nuevo formato de acta de mantenimiento.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -173,7 +179,7 @@ export default function ActasHistorialPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Historial de Actas de Mantenimiento</CardTitle>
+          <CardTitle className="text-xl">Historial de Actas de Mantenimiento</CardTitle>
            <div className="relative pt-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
@@ -213,9 +219,20 @@ export default function ActasHistorialPage() {
                         <TableCell>{acta.cedula}</TableCell>
                         <TableCell>{acta.sede}</TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" variant="outline" onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
-                            <Eye className="mr-2 h-4 w-4"/>Ver
-                          </Button>
+                           <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Abrir menú</span>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
+                                <Eye className="mr-2 h-4 w-4" />
+                                <span>Ver</span>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     ))

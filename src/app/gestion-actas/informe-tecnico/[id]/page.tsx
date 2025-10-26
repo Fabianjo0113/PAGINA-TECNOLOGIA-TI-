@@ -1,4 +1,4 @@
-import { getInformeTecnico } from '@/app/actions';
+import { getInformeTecnico } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import DynamicInformeTecnicoLoader from '@/components/dynamic-informe-tecnico-loader';
 import type { InformeTecnicoData } from '@/lib/schema';

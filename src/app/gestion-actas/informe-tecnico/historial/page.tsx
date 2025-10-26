@@ -1,13 +1,13 @@
 
 "use client";
 
-import { getInformesTecnicos } from '@/app/actions';
+import { getInformesTecnicos } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, FilePlus, Search, Info } from 'lucide-react';
+import { Eye, FilePlus, Search, Info, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, useMemo } from 'react';
 import { type InformeTecnicoData } from '@/lib/schema';
@@ -16,6 +16,12 @@ import { type ColumnDef, type SortingState, type ColumnFiltersState, type Visibi
 import { Input } from '@/components/ui/input';
 import { DataTableViewOptions } from '@/components/data-table-view-options';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -61,12 +67,22 @@ export default function HistorialInformesPage() {
       id: 'actions',
       enableHiding: false,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/gestion-actas/informe-tecnico/${row.original.id}`}>
-              <Eye className="mr-2 h-4 w-4" /> Ver
-            </Link>
-          </Button>
+        <div className="text-right">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Abrir menú</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={`/gestion-actas/informe-tecnico/${row.original.id}`}>
+                  <Eye className="mr-2 h-4 w-4" /> Ver
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       ),
     },
@@ -93,7 +109,7 @@ export default function HistorialInformesPage() {
     <div className="w-full space-y-6">
        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">Historial de Informes Técnicos</h1>
+          <h1 className="text-xl font-bold tracking-tight">Historial de Informes Técnicos</h1>
           <Dialog>
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8">

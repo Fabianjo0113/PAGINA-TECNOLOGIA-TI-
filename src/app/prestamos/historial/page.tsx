@@ -5,11 +5,17 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, Package } from 'lucide-react';
+import { Eye, PlusCircle, Package, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { PrestamoEquipoData } from '@/lib/schema';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const statusColors: { [key in PrestamoEquipoData['status']]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -26,7 +32,7 @@ export default async function PrestamosHistorialPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Historial de Préstamos</h1>
+          <h1 className="text-xl font-bold tracking-tight">Historial de Préstamos</h1>
           <p className="text-muted-foreground">Consulta todas las solicitudes de préstamo de equipos.</p>
         </div>
         <Button asChild>
@@ -75,11 +81,21 @@ export default async function PrestamosHistorialPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/prestamos/${prestamo.id}`}>
-                          <Eye className="mr-2 h-4 w-4" /> Ver Detalles
-                        </Link>
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link href={`/prestamos/${prestamo.id}`}>
+                              <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                            </Link>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}

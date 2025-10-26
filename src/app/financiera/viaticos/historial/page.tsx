@@ -5,11 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, Pencil, Info } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, Info, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import type { ViaticoItem, ViaticosData } from '@/lib/schema';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -58,7 +64,7 @@ export default async function ViaticosHistorialPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">Historial de Viáticos</h1>
+          <h1 className="text-xl font-bold tracking-tight">Historial de Viáticos</h1>
           <Dialog>
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -121,19 +127,29 @@ export default async function ViaticosHistorialPage() {
                           {viatico.status || 'Pendiente'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right flex items-center justify-end gap-2">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/financiera/viaticos/${viatico.id}`}>
-                          <Eye className="mr-2 h-4 w-4" /> Ver
-                        </Link>
-                      </Button>
-                       {viatico.status === 'Rechazado' && (
-                        <Button variant="secondary" size="sm" asChild>
-                          <Link href={`/financiera/viaticos/${viatico.id}/edit`}>
-                            <Pencil className="mr-2 h-4 w-4" /> Editar
-                          </Link>
-                        </Button>
-                      )}
+                    <TableCell className="text-right">
+                       <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link href={`/financiera/viaticos/${viatico.id}`}>
+                              <Eye className="mr-2 h-4 w-4" /> Ver
+                            </Link>
+                          </DropdownMenuItem>
+                          {viatico.status === 'Rechazado' && (
+                            <DropdownMenuItem asChild>
+                              <Link href={`/financiera/viaticos/${viatico.id}/edit`}>
+                                <Pencil className="mr-2 h-4 w-4" /> Editar
+                              </Link>
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}

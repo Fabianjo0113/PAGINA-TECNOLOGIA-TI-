@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, ClipboardList, Loader2, Info } from 'lucide-react';
+import { Eye, ClipboardList, Loader2, Info, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,12 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile } from '@/lib/actions';
 import { formatCurrency } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -83,7 +89,7 @@ export default function AdminOrdersPage() {
     <div className="w-full space-y-6">
       <header className="flex justify-between items-center">
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold tracking-tight">Historial de Pedidos</h1>
+          <h1 className="text-xl font-bold tracking-tight">Historial de Pedidos</h1>
           <Dialog>
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -149,11 +155,21 @@ export default function AdminOrdersPage() {
                             </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                            <Button variant="outline" size="sm" asChild>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Abrir menú</span>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem asChild>
                                 <Link href={`/admin/elab/orders/${order.id}`}>
-                                    <Eye className="mr-2 h-4 w-4" /> Ver
+                                  <Eye className="mr-2 h-4 w-4" /> Ver
                                 </Link>
-                            </Button>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                     </TableRow>
                 ))}

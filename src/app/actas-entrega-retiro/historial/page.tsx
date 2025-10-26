@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { Eye, PackageOpenIcon, Pencil, Loader2, Info, Search } from 'lucide-react';
+import { Eye, PackageOpenIcon, Pencil, Loader2, Info, Search, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import type { EntregaRetiroActaData } from '@/lib/schema';
 import { type ColumnDef, type SortingState, getCoreRowModel, getSortedRowModel, getPaginationRowModel, useReactTable, flexRender } from '@tanstack/react-table';
@@ -25,6 +25,12 @@ import {
   DialogClose,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function ActasEntregaRetiroListPage() {
   const [actas, setActas] = useState<(EntregaRetiroActaData & { id: string })[]>([]);
@@ -63,16 +69,26 @@ export default function ActasEntregaRetiroListPage() {
       enableHiding: false,
       cell: ({ row }) => (
         <div className="flex items-center justify-end gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/actas-entrega-retiro/${row.original.id}`}>
-              <Eye className="mr-2 h-4 w-4" /> Ver
-            </Link>
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/actas-entrega-retiro/${row.original.id}/edit`}>
-              <Pencil className="mr-2 h-4 w-4" /> Editar
-            </Link>
-          </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="h-8 w-8 p-0">
+                        <span className="sr-only">Abrir menú</span>
+                        <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild>
+                        <Link href={`/actas-entrega-retiro/${row.original.id}`}>
+                            <Eye className="mr-2 h-4 w-4" /> Ver
+                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                        <Link href={`/actas-entrega-retiro/${row.original.id}/edit`}>
+                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                        </Link>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </div>
       ),
     },
@@ -105,7 +121,7 @@ export default function ActasEntregaRetiroListPage() {
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="text-xl font-bold tracking-tight">
               Historial de Actas (Entrega/Retiro)
             </h1>
             <Dialog>
