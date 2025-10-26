@@ -1,8 +1,7 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { getInventarioEquipos, deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch } from '@/lib/actions';
+import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch } from '@/lib/actions';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -43,7 +42,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from '@/components/ui/textarea';
 import mermaid from 'mermaid';
 import { getColombianHolidays } from '@/lib/holidays';
-import { useInventory } from '@/contexts/inventory-context'; // Import useInventory hook
+import { useInventory } from '@/contexts/inventory-context';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -331,7 +330,7 @@ function CronogramaComponent() {
 
 
 
-export default function InventarioPageComponent() {
+export function InventarioPageComponent() {
   const { products: inventario, loading, refreshProducts } = useInventory(); // Using hook
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegional, setSelectedRegional] = useState('Todos');
