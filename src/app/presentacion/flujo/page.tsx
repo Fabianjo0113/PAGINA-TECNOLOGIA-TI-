@@ -134,18 +134,17 @@ export default function GeneralFlowchartPage() {
     let isMounted = true;
     async function renderDiagram() {
       if (diagramRef.current && isMounted) {
+        diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
         try {
-          if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
-            setLoading(false);
-            return;
-          }
           const { svg } = await mermaid.render('general-flowchart-svg', flowchartDefinition);
           if (isMounted && diagramRef.current) {
             diagramRef.current.innerHTML = svg;
-            diagramRef.current.setAttribute('data-mermaid-rendered', 'true');
           }
         } catch (error) {
           console.error("Error rendering mermaid diagram:", error);
+          if (isMounted && diagramRef.current) {
+            diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
+          }
         } finally {
             if (isMounted) {
               setLoading(false);
@@ -156,10 +155,6 @@ export default function GeneralFlowchartPage() {
     renderDiagram();
     return () => {
         isMounted = false;
-        if(diagramRef.current) {
-            diagramRef.current.innerHTML = '';
-            diagramRef.current.removeAttribute('data-mermaid-rendered');
-        }
     };
   }, []);
 

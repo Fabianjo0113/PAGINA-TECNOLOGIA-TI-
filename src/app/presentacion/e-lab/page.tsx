@@ -59,19 +59,18 @@ export default function ElabPresentationPage() {
     useEffect(() => {
         let isMounted = true;
         async function renderDiagram() {
-          if (diagramRef.current) {
+          if (diagramRef.current && isMounted) {
+            diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
             try {
-              if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
-                setLoadingDiagram(false);
-                return;
-              }
               const { svg } = await mermaid.render('elab-flowchart-svg', flowchartDefinition);
               if (isMounted && diagramRef.current) {
                 diagramRef.current.innerHTML = svg;
-                diagramRef.current.setAttribute('data-mermaid-rendered', 'true');
               }
             } catch (error) {
               console.error("Error rendering mermaid diagram:", error);
+               if (isMounted && diagramRef.current) {
+                diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
+              }
             } finally {
                 if (isMounted) {
                     setLoadingDiagram(false);
@@ -82,10 +81,6 @@ export default function ElabPresentationPage() {
         renderDiagram();
         return () => {
             isMounted = false;
-            if(diagramRef.current) {
-                diagramRef.current.innerHTML = '';
-                diagramRef.current.removeAttribute('data-mermaid-rendered');
-            }
         };
     }, []);
 
@@ -209,5 +204,3 @@ export default function ElabPresentationPage() {
         </div>
     );
 }
-
-    
