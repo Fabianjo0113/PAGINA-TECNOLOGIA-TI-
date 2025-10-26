@@ -54,7 +54,7 @@ export default function RemisionesPresentationPage() {
     useEffect(() => {
         let isMounted = true;
         async function renderDiagram() {
-          if (diagramRef.current) {
+          if (diagramRef.current && isMounted) {
             try {
               if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
                   setLoadingDiagram(false);
@@ -201,5 +201,3 @@ export default function RemisionesPresentationPage() {
         </div>
     );
 }
-
-    

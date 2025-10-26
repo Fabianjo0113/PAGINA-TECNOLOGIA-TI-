@@ -133,7 +133,7 @@ export default function GeneralFlowchartPage() {
   useEffect(() => {
     let isMounted = true;
     async function renderDiagram() {
-      if (diagramRef.current) {
+      if (diagramRef.current && isMounted) {
         try {
           if (diagramRef.current.getAttribute('data-mermaid-rendered')) {
             setLoading(false);

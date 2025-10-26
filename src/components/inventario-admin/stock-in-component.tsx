@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -315,7 +314,7 @@ export default function StockInComponent() {
             </Dialog>
 
             <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
-                <DialogContent className="max-w-2xl bg-[#1c1c1c] border-gray-700 text-white">
+                <DialogContent className="max-w-3xl bg-[#1c1c1c] border-gray-700 text-white">
                     <DialogHeader>
                         <DialogTitle className="text-white">Registrar Nuevo Producto</DialogTitle>
                         <DialogDescription className="text-gray-400">Crea un nuevo producto que no existe en el inventario.</DialogDescription>
