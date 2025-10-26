@@ -1,3 +1,4 @@
+
 'use server';
 
 // This file is the single source of truth for all server actions.
@@ -26,7 +27,8 @@ import {
     updateInventarioEquipo,
     deleteInventarioEquipo,
     importInventarioEquipos,
-    findInventarioByCedula
+    findInventarioByCedula,
+    findInventarioById
 } from './inventory';
 
 import {
@@ -162,6 +164,7 @@ export {
     deleteInventarioEquipo,
     importInventarioEquipos,
     findInventarioByCedula,
+    findInventarioById,
     saveMantenimientosBatch,
     getMantenimientosProgramados,
     updateMantenimientoProgramado,

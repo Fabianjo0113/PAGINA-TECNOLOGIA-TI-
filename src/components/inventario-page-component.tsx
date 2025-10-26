@@ -655,7 +655,7 @@ export function InventarioPageComponent() {
                             <TableHead>Serial</TableHead>
                             <TableHead>Estado</TableHead>
                             <TableHead>Regional</TableHead>
-                            <TableHead className="text-right sticky right-0 bg-card">Acciones</TableHead>
+                            <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -684,13 +684,13 @@ export function InventarioPageComponent() {
                                 <TableCell className="font-mono text-xs">{item.serial}</TableCell>
                                 <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
                                 <TableCell>{item.regional}</TableCell>
-                                <TableCell className="text-right sticky right-0 bg-card">
+                                <TableCell className="text-right sticky right-0 bg-card p-2">
                                     <DropdownMenu>
                                     <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
                                         <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
                                         <DropdownMenuItem asChild>
-                                            <Link href={`/crear-acta?cedula=${item.cedula}`}>
+                                            <Link href={`/crear-acta?inventarioId=${item.id}`}>
                                                 <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
                                             </Link>
                                         </DropdownMenuItem>
@@ -789,4 +789,3 @@ export function InventarioPageComponent() {
     </>
   );
 }
-

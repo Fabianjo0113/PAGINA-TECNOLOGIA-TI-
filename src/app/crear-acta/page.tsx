@@ -4,7 +4,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { ActaForm } from '@/components/acta-form';
 import { type ActaData, hardwareSoftwareTasksList, conectividadTasksList, capacitacionTasksList, evidenciasTasksList, ComponentesEnum, sanitizeTaskKey, EquiposEnum } from '@/lib/schema';
-import { saveActa, findInventarioByCedula } from '@/lib/actions';
+import { saveActa, findInventarioById } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useSearchParams } from 'next/navigation';
 import { auth } from '@/lib/firebase';
@@ -23,17 +23,15 @@ function CreateActaPageContent() {
   const [initialData, setInitialData] = useState<Partial<ActaData> | null>(null);
 
   useEffect(() => {
-    const cedulaParam = searchParams.get('cedula');
+    const inventarioIdParam = searchParams.get('inventarioId');
 
     const unsubscribe = auth.onAuthStateChanged(async (user) => {
       setCurrentUser(user);
 
       let dataForForm: Partial<ActaData> = {};
 
-      if (cedulaParam) {
-        dataForForm.cedula = cedulaParam;
-        
-        const mainInventoryItem = await findInventarioByCedula(cedulaParam);
+      if (inventarioIdParam) {
+        const mainInventoryItem = await findInventarioById(inventarioIdParam);
         
         if (mainInventoryItem) {
             toast({
@@ -69,6 +67,7 @@ function CreateActaPageContent() {
             dataForForm = {
                 ...dataForForm,
                 nombreUsuario: mainInventoryItem.usuarioAsignado,
+                cedula: mainInventoryItem.cedula,
                 cargo: mainInventoryItem.cargo,
                 sede: mainInventoryItem.ubicacion,
                 regional: mainInventoryItem.regional,
@@ -85,7 +84,7 @@ function CreateActaPageContent() {
         } else {
              toast({
                 title: "Equipo no encontrado",
-                description: "No se encontró un equipo principal para esta cédula en el inventario. Cargando formulario vacío.",
+                description: "No se encontró un equipo con ese ID en el inventario. Cargando formulario vacío.",
                 variant: "default"
             });
         }

@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { InventarioEquipoSchema, type InventarioEquipoData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where, limit } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc, deleteDoc, writeBatch, where, limit, getDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
@@ -119,7 +119,6 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
             if (validation.success) {
                 const payload = {
                     ...validation.data,
-                    createdAt: Timestamp.now(), // Always set/update createdAt timestamp
                     fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
                     fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
                 };
@@ -129,11 +128,11 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 if (serial && existingSerials.has(serial)) {
                     const docId = existingSerials.get(serial)!.id;
                     const docRef = doc(db, 'inventario', docId);
-                    batch.update(docRef, payload);
+                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() }); // Add updatedAt timestamp
                     updatedCount++;
                 } else {
                     const newDocRef = doc(collection(db, 'inventario'));
-                    batch.set(newDocRef, payload);
+                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
                     createdCount++;
                 }
                 await batch.commit(); // Commit each operation or small groups
@@ -184,4 +183,28 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
       console.error("Error fetching inventory by cedula: ", error);
       return null;
   }
+}
+
+export async function findInventarioById(id: string): Promise<(InventarioEquipoData & { id: string }) | null> {
+    if (!id) {
+        return null;
+    }
+    try {
+        const docRef = doc(db, 'inventario', id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: (data.createdAt as unknown as Timestamp)?.toDate(),
+                fechaCompra: (data.fechaCompra as unknown as Timestamp)?.toDate(),
+                fechaGarantia: (data.fechaGarantia as unknown as Timestamp)?.toDate(),
+            } as InventarioEquipoData & { id: string };
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching inventory by ID:", error);
+        return null;
+    }
 }
