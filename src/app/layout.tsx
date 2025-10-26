@@ -20,13 +20,6 @@ function AppLayout({ children }: { children: React.ReactNode }) {
     const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
     const isPublicRoute = publicRoutes.includes(pathname);
 
-    // E-lab specific layout check
-    const isElabLayout = useMemo(() => 
-        pathname.startsWith('/elab') || 
-        pathname.startsWith('/cart') || 
-        pathname.startsWith('/checkout'), 
-    [pathname]);
-
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-background">
@@ -39,17 +32,13 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         return <>{children}</>;
     }
 
-    const content = isElabLayout ? (
-        <CartProvider>
-            {children}
-        </CartProvider>
-    ) : children;
-
     return (
         <AuthGuard>
-            <AppShell>
-                {content}
-            </AppShell>
+            <CartProvider>
+                <AppShell>
+                    {children}
+                </AppShell>
+            </CartProvider>
         </AuthGuard>
     );
 }
