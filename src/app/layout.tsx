@@ -7,19 +7,25 @@ import AppShell from '@/components/app-shell';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthGuard } from '@/components/auth-guard';
 import { usePathname } from 'next/navigation';
-import { InventoryProvider } from '@/contexts/inventory-context';
-import { CartProvider } from '@/context/cart-context';
 import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { CartProvider } from '@/context/cart-context';
 
 function AppLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
-    const { user, loading } = useAuth(); // useAuth now works because AuthProvider is a parent
+    const { user, loading } = useAuth();
     
     const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
     const isPublicRoute = publicRoutes.includes(pathname);
+
+    // E-lab specific layout check
+    const isElabLayout = useMemo(() => 
+        pathname.startsWith('/elab') || 
+        pathname.startsWith('/cart') || 
+        pathname.startsWith('/checkout'), 
+    [pathname]);
 
     if (loading) {
         return (
@@ -33,10 +39,16 @@ function AppLayout({ children }: { children: React.ReactNode }) {
         return <>{children}</>;
     }
 
+    const content = isElabLayout ? (
+        <CartProvider>
+            {children}
+        </CartProvider>
+    ) : children;
+
     return (
         <AuthGuard>
             <AppShell>
-                {children}
+                {content}
             </AppShell>
         </AuthGuard>
     );
@@ -62,13 +74,9 @@ export default function RootLayout({
             disableTransitionOnChange
         >
             <FirebaseClientProvider>
-                <CartProvider>
-                    <InventoryProvider>
-                        <AppLayout>
-                            {children}
-                        </AppLayout>
-                    </InventoryProvider>
-                </CartProvider>
+                <AppLayout>
+                    {children}
+                </AppLayout>
                 <Toaster />
             </FirebaseClientProvider>
         </ThemeProvider>
