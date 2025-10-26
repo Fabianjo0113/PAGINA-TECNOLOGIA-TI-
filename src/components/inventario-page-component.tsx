@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -312,7 +313,7 @@ function CronogramaComponent() {
                 <form onSubmit={form.handleSubmit(handleUpdateTask)} className="space-y-4 py-4">
                     <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
                      <FormField control={form.control} name="municipio" render={({ field }) => (<FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                     <FormField control={form.control} name="date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={field.value} setDate={field.onChange} /><FormMessage /></FormItem>)} />
+                     <FormField control={form.control} name="date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Fecha</FormLabel><DatePicker date={new Date(field.value)} setDate={field.onChange} /><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="status" render={({ field }) => (
                        <FormItem><FormLabel>Estado</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent>{mantStatusOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
@@ -643,96 +644,98 @@ export function InventarioPageComponent() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-8"></TableHead>
-                          <TableHead>Usuario Asignado</TableHead>
-                          <TableHead>Nombre del Equipo</TableHead>
-                          <TableHead>Tipo</TableHead>
-                          <TableHead>Serial</TableHead>
-                          <TableHead>Estado</TableHead>
-                          <TableHead>Regional</TableHead>
-                          <TableHead className="text-right">Acciones</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {loading ? (
-                          Array.from({ length: 5 }).map((_, i) => (
-                            <TableRow key={i}><TableCell colSpan={8}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
-                          ))
-                        ) : filteredInventario.length > 0 ? (
-                          filteredInventario.map((item) => (
-                           <React.Fragment key={item.id}>
+                    <div className="overflow-x-auto">
+                        <Table>
+                        <TableHeader>
                             <TableRow>
-                              <TableCell>
-                                {(item.dispositivosAdicionales?.length || 0) > 0 && (
-                                  <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id)}>
-                                    <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id) && "rotate-90")} />
-                                  </Button>
-                                )}
-                              </TableCell>
-                              <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
-                              <TableCell>
-                                <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
-                                    {item.nombreEquipo}
-                                </button>
-                              </TableCell>
-                              <TableCell>{item.tipo}</TableCell>
-                              <TableCell className="font-mono text-xs">{item.serial}</TableCell>
-                              <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
-                               <TableCell>{item.regional}</TableCell>
-                              <TableCell className="text-right">
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                                    <DropdownMenuItem asChild>
-                                        <Link href={`/crear-acta?cedula=${item.cedula}`}>
-                                            <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
-                                        </Link>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </TableCell>
+                            <TableHead className="w-8"></TableHead>
+                            <TableHead>Usuario Asignado</TableHead>
+                            <TableHead>Nombre del Equipo</TableHead>
+                            <TableHead>Tipo</TableHead>
+                            <TableHead>Serial</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead>Regional</TableHead>
+                            <TableHead className="text-right sticky right-0 bg-card">Acciones</TableHead>
                             </TableRow>
-                            {expandedRows.has(item.id) && (
-                                <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                    <TableCell colSpan={8} className="p-0">
-                                        <div className="p-4 pl-14">
-                                            <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow>
-                                                        <TableHead>Tipo</TableHead>
-                                                        <TableHead>Marca</TableHead>
-                                                        <TableHead>Modelo</TableHead>
-                                                        <TableHead>Serial</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {item.dispositivosAdicionales?.map((p, i) => (
-                                                        <TableRow key={i}>
-                                                            <TableCell>{p.tipo}</TableCell>
-                                                            <TableCell>{p.marca}</TableCell>
-                                                            <TableCell>{p.modelo}</TableCell>
-                                                            <TableCell className="font-mono text-xs">{p.serial}</TableCell>
-                                                        </TableRow>
-                                                    ))}
-                                                </TableBody>
-                                            </Table>
-                                        </div>
-                                    </TableCell>
+                        </TableHeader>
+                        <TableBody>
+                            {loading ? (
+                            Array.from({ length: 5 }).map((_, i) => (
+                                <TableRow key={i}><TableCell colSpan={8}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                            ))
+                            ) : filteredInventario.length > 0 ? (
+                            filteredInventario.map((item) => (
+                            <React.Fragment key={item.id}>
+                                <TableRow>
+                                <TableCell>
+                                    {(item.dispositivosAdicionales?.length || 0) > 0 && (
+                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id!)}>
+                                        <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id!) && "rotate-90")} />
+                                    </Button>
+                                    )}
+                                </TableCell>
+                                <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
+                                <TableCell>
+                                    <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
+                                        {item.nombreEquipo}
+                                    </button>
+                                </TableCell>
+                                <TableCell>{item.tipo}</TableCell>
+                                <TableCell className="font-mono text-xs">{item.serial}</TableCell>
+                                <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
+                                <TableCell>{item.regional}</TableCell>
+                                <TableCell className="text-right sticky right-0 bg-card">
+                                    <DropdownMenu>
+                                    <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <Link href={`/crear-acta?cedula=${item.cedula}`}>
+                                                <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
+                                            </Link>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
                                 </TableRow>
+                                {expandedRows.has(item.id!) && (
+                                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                        <TableCell colSpan={8} className="p-0">
+                                            <div className="p-4 pl-14">
+                                                <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead>Tipo</TableHead>
+                                                            <TableHead>Marca</TableHead>
+                                                            <TableHead>Modelo</TableHead>
+                                                            <TableHead>Serial</TableHead>
+                                                        </TableRow>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {item.dispositivosAdicionales?.map((p, i) => (
+                                                            <TableRow key={i}>
+                                                                <TableCell>{p.tipo}</TableCell>
+                                                                <TableCell>{p.marca}</TableCell>
+                                                                <TableCell>{p.modelo}</TableCell>
+                                                                <TableCell className="font-mono text-xs">{p.serial}</TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </React.Fragment>
+                            ))
+                            ) : (
+                            <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
                             )}
-                           </React.Fragment>
-                          ))
-                        ) : (
-                          <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
+                        </TableBody>
+                        </Table>
+                    </div>
                   </CardContent>
                 </Card>
             </TabsContent>
@@ -786,3 +789,4 @@ export function InventarioPageComponent() {
     </>
   );
 }
+
