@@ -12,7 +12,7 @@ export function PageHeader({ title, description, className }: PageHeaderProps) {
   return (
     <header className={cn("bg-[#003366] text-white p-4 rounded-lg shadow-md -mt-4", className)}>
       <h1 className="text-xl font-bold">{title}</h1>
-      {description && <p className="text-sm text-gray-300">{description}</p>}
+      {description && <p className="text-xs text-gray-300">{description}</p>}
     </header>
   );
 }
