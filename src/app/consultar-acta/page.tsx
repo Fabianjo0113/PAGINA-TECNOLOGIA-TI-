@@ -17,6 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
+import { PageHeader } from '@/components/page-header';
 
 export default function SearchActasPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -65,12 +66,14 @@ export default function SearchActasPage() {
 
   return (
     <div className="w-full space-y-6">
+      <PageHeader
+        title="Búsqueda de Actas y Equipos"
+        description="Busca por consecutivo de acta, cédula de usuario o serial de equipo para encontrar un registro específico."
+      />
+
       <Card>
         <CardHeader>
-          <CardTitle>Búsqueda de Actas y Equipos</CardTitle>
-          <CardDescription>
-            Busca por consecutivo de acta, cédula de usuario o serial de equipo para encontrar un registro específico.
-          </CardDescription>
+          <CardTitle className="text-xl">Búsqueda Avanzada</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
@@ -94,7 +97,7 @@ export default function SearchActasPage() {
       {hasSearched && (
         <Card>
           <CardHeader>
-            <CardTitle>Resultados de la Búsqueda</CardTitle>
+            <CardTitle className="text-xl">Resultados de la Búsqueda</CardTitle>
             <CardDescription>Se encontraron {results.length} resultado(s) para "{searchTerm}".</CardDescription>
           </CardHeader>
           <CardContent>
@@ -104,7 +107,7 @@ export default function SearchActasPage() {
                 Buscando...
               </div>
             ) : (
-              <div className="rounded-md border">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -113,7 +116,7 @@ export default function SearchActasPage() {
                       <TableHead>Usuario</TableHead>
                       <TableHead>Cédula</TableHead>
                       <TableHead>Sede</TableHead>
-                      <TableHead className="text-right">Acciones</TableHead>
+                      <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -125,7 +128,7 @@ export default function SearchActasPage() {
                           <TableCell>{acta.nombreUsuario}</TableCell>
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
-                          <TableCell className="text-right space-x-2">
+                          <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
                              <Button size="sm" variant="outline" onClick={() => handleViewClick(acta)}>
                                <Eye className="mr-2 h-4 w-4"/>Ver
                              </Button>
