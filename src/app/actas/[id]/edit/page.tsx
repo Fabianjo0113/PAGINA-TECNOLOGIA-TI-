@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -10,6 +9,7 @@ import { Loader2 } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { ActaForm } from '@/components/acta-form';
+import { PageHeader } from '@/components/page-header';
 
 export default function EditActaPage() {
   const { toast } = useToast();
@@ -149,14 +149,10 @@ export default function EditActaPage() {
 
   return (
     <div className="space-y-6">
-       <header className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Crear Nueva Acta (basada en {originalConsecutivo})
-          </h1>
-          <p className="text-muted-foreground">
-              Estás creando un nuevo registro a partir de un acta anterior. Los checklists, observaciones y firmas han sido reiniciados.
-          </p>
-        </header>
+       <PageHeader 
+        title={`Crear Nueva Acta (basada en ${originalConsecutivo})`}
+        description="Estás creando un nuevo registro a partir de un acta anterior. Los checklists, observaciones y firmas han sido reiniciados."
+       />
       <ActaForm
         onSubmit={handleSubmit}
         isLoading={isLoading}

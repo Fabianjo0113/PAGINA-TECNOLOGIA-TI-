@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { PageHeader } from '@/components/page-header';
 
 export default function NewProductPage() {
   const { toast } = useToast();
@@ -38,10 +39,10 @@ export default function NewProductPage() {
 
   return (
     <div className="space-y-6">
-       <header className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Crear Nuevo Producto</h1>
-          <p className="text-muted-foreground">Añade un nuevo artículo al catálogo de e-lab.</p>
-        </header>
+       <PageHeader
+          title="Crear Nuevo Producto"
+          description="Añade un nuevo artículo al catálogo de e-lab."
+        />
       <ProductForm onSubmit={handleSubmit} isLoading={isLoading} />
     </div>
   );
