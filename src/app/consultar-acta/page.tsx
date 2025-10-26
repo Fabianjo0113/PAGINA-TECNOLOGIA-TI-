@@ -4,7 +4,7 @@
 import { findActas, getActa, getActas } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Eye, Loader2, Search, Pencil } from 'lucide-react';
+import { Eye, Loader2, Search, Pencil, MoreHorizontal } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import type { ActaData } from '@/lib/schema';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
 import { PageHeader } from '@/components/page-header';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 export default function SearchActasPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -129,14 +130,24 @@ export default function SearchActasPage() {
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
                           <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
-                             <Button size="sm" variant="outline" onClick={() => handleViewClick(acta)}>
-                               <Eye className="mr-2 h-4 w-4"/>Ver
-                             </Button>
-                             <Button asChild size="sm">
-                                <Link href={`/actas/${acta.id}/edit`}>
-                                    <Pencil className="mr-2 h-4 w-4" /> Editar
-                                </Link>
-                             </Button>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                        <span className="sr-only">Abrir menú</span>
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handleViewClick(acta)}>
+                                        <Eye className="mr-2 h-4 w-4" /> Ver
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/actas/${acta.id}/edit`}>
+                                            <Pencil className="mr-2 h-4 w-4" /> Editar
+                                        </Link>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                           </TableCell>
                         </TableRow>
                       ))
