@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -94,9 +95,15 @@ const CronogramaDiagrama = () => {
             }
         }
         
-        setTimeout(renderDiagram, 100);
+        const timer = setTimeout(renderDiagram, 100);
 
-        return () => { isMounted = false; };
+        return () => { 
+            isMounted = false; 
+            clearTimeout(timer);
+            if (diagramRef.current) {
+                diagramRef.current.innerHTML = '';
+            }
+        };
     }, [flowchartDefinition]);
 
     return (
