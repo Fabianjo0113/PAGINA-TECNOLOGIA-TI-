@@ -134,7 +134,6 @@ export default function GeneralFlowchartPage() {
     let isMounted = true;
     async function renderDiagram() {
       if (diagramRef.current && isMounted) {
-        diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
         try {
           const { svg } = await mermaid.render('general-flowchart-svg', flowchartDefinition);
           if (isMounted && diagramRef.current) {
@@ -155,6 +154,9 @@ export default function GeneralFlowchartPage() {
     renderDiagram();
     return () => {
         isMounted = false;
+        if (diagramRef.current) {
+            diagramRef.current.innerHTML = '';
+        }
     };
   }, []);
 
@@ -227,7 +229,7 @@ export default function GeneralFlowchartPage() {
   return (
     <div className="w-full">
         <div className="flex justify-between items-center mb-8">
-            <h1 className="text-3xl font-bold">Flujograma General del Portal</h1>
+            <h1 className="text-xl font-bold">Flujograma General del Portal</h1>
              <div className="flex items-center gap-2">
               <Button onClick={handleExportToPdf} variant="outline" disabled={isExporting || loading}>
                 {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}

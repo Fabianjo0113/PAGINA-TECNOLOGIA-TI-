@@ -45,7 +45,7 @@ export default function PrestamoEquipoPage() {
         <div className="w-full space-y-6">
             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div className="space-y-1">
-                  <h1 className="text-2xl font-bold tracking-tight">Presentación: Módulo de Préstamo de Equipos</h1>
+                  <h1 className="text-xl font-bold tracking-tight">Presentación: Módulo de Préstamo de Equipos</h1>
                   <p className="text-muted-foreground">Propuesta para la gestión de solicitudes, aprobaciones y seguimiento de equipos.</p>
               </div>
               <Button asChild variant="outline">

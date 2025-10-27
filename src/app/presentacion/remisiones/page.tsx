@@ -55,7 +55,6 @@ export default function RemisionesPresentationPage() {
         let isMounted = true;
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
-            diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
             try {
               const { svg } = await mermaid.render('remisiones-flowchart-svg', flowchartDefinition);
               if (isMounted && diagramRef.current) {
@@ -76,13 +75,16 @@ export default function RemisionesPresentationPage() {
         renderDiagram();
         return () => {
             isMounted = false;
+            if (diagramRef.current) {
+                diagramRef.current.innerHTML = '';
+            }
         };
     }, []);
 
     return (
         <div className="w-full space-y-6">
             <div className="flex justify-between items-center">
-                <h1 className="text-3xl font-bold">Informe: Módulo de Remisiones</h1>
+                <h1 className="text-xl font-bold">Informe: Módulo de Remisiones</h1>
                 <Button asChild variant="outline">
                     <Link href="/presentacion">
                         <ArrowLeft className="mr-2 h-4 w-4" /> Volver
