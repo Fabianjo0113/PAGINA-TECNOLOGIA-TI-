@@ -84,7 +84,7 @@ const MobileThemeToggleButton = () => {
 }
 
 // Define the recursive menu rendering component
-const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm, onLinkClick }: { items: any[], pathname: string, openMenus: string[], toggleMenu: (label: string) => void, searchTerm: string, onLinkClick?: () => void }) => {
+const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm, onLinkClick }: { items: any[], pathname: string, openMenus: string[], toggleMenu: (label: string) => void, searchTerm: string, onLinkClick: () => void }) => {
   
   const getIsActive = (href: string, exact = false) => {
     if (exact) return pathname === href;
