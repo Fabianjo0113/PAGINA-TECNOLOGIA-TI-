@@ -67,6 +67,14 @@ export default function ActasHistorialPage() {
     }
   }
 
+  const handleRowClick = (acta: ActaData & { id: string }) => {
+    if (acta.status === 'Borrador') {
+      router.push(`/crear-acta?editId=${acta.id}`);
+    } else {
+      handleViewClick(acta.id, acta.consecutivo);
+    }
+  };
+
   const handleViewClick = async (actaId?: string, consecutivo?: string) => {
     const identifier = actaId || consecutivo;
     if (!identifier) {
@@ -222,7 +230,11 @@ export default function ActasHistorialPage() {
                 <TableBody>
                   {filteredData.length > 0 ? (
                     filteredData.map((acta) => (
-                      <TableRow key={acta.id || acta.consecutivo}>
+                      <TableRow 
+                        key={acta.id || acta.consecutivo}
+                        onClick={() => handleRowClick(acta)}
+                        className={acta.status === 'Borrador' ? 'cursor-pointer' : ''}
+                      >
                         <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                         <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
                         <TableCell>{acta.nombreUsuario}</TableCell>
@@ -236,18 +248,18 @@ export default function ActasHistorialPage() {
                         <TableCell className="text-right">
                            <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0">
+                              <Button variant="ghost" className="h-8 w-8 p-0" onClick={(e) => e.stopPropagation()}>
                                 <span className="sr-only">Abrir menú</span>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => handleViewClick(acta.id, acta.consecutivo)}>
+                              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleViewClick(acta.id, acta.consecutivo); }}>
                                 <Eye className="mr-2 h-4 w-4" />
                                 <span>Ver</span>
                               </DropdownMenuItem>
                                {acta.status === 'Borrador' && (
-                                <DropdownMenuItem asChild>
+                                <DropdownMenuItem asChild onClick={(e) => e.stopPropagation()}>
                                   <Link href={`/crear-acta?editId=${acta.id}`}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     <span>Editar Borrador</span>
@@ -310,3 +322,5 @@ export default function ActasHistorialPage() {
     </div>
   );
 }
+
+    
