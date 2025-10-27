@@ -130,7 +130,7 @@ export default function ViaticosPresentationPage() {
         let isMounted = true;
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
-            diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
+            setLoadingDiagram(true);
             try {
               const { svg } = await mermaid.render('viaticos-flowchart-svg', flowchartDefinition);
               if(isMounted && diagramRef.current) {
@@ -148,9 +148,19 @@ export default function ViaticosPresentationPage() {
             }
           }
         }
-        renderDiagram();
+        
+        // Use a small timeout to ensure the DOM element is ready.
+        const timer = setTimeout(() => {
+          renderDiagram();
+        }, 100);
+
         return () => {
             isMounted = false;
+            clearTimeout(timer);
+            // Cleanup function to prevent the "removeChild" error.
+            if (diagramRef.current) {
+                diagramRef.current.innerHTML = '';
+            }
         };
     }, []);
 
@@ -217,5 +227,3 @@ export default function ViaticosPresentationPage() {
         </div>
     );
 }
-
-    
