@@ -3,7 +3,7 @@ import { getActa } from '@/lib/actions';
 import { notFound } from 'next/navigation';
 import type { ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { Edit, Eye, Download } from 'lucide-react';
+import { Edit, Eye, Download, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { ActaPreview } from '@/components/acta-preview';
 import DynamicActaPreviewLoader from '@/components/dynamic-acta-preview-loader';
@@ -23,6 +23,7 @@ export default async function ActaPage({ params }: ActaPageProps) {
   }
   
   const serializableActa = acta as unknown as ActaData & { id: string };
+  const isDraft = acta.status === 'Borrador';
 
   return (
     <div className="space-y-4">
@@ -42,6 +43,14 @@ export default async function ActaPage({ params }: ActaPageProps) {
                         Crear Nueva Acta Basada en Ésta
                     </Link>
                 </Button>
+                 {isDraft && (
+                  <Button asChild>
+                    <Link href={`/crear-acta?editId=${acta.id}`}>
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Editar Borrador
+                    </Link>
+                  </Button>
+                )}
             </div>
         </div>
         
