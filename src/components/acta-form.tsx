@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil } from 'lucide-react';
+import { Eye, Save, Trash2, CalendarIcon, PlusCircle, Loader2, Search, Check, X, Pencil, FileSignature } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -30,7 +30,8 @@ import { MantenimientoPreview } from './acta/mantenimiento-preview';
 interface ActaFormProps {
   initialData?: Partial<ActaData>;
   readOnly?: boolean;
-  onSubmit?: (data: ActaData) => Promise<void>;
+  onSaveDraft?: (data: ActaData, status: 'Borrador') => Promise<void>;
+  onFinalize?: (data: ActaData, status: 'Finalizado') => Promise<void>;
   isLoading?: boolean;
   userNameForSignature?: string;
 }
@@ -121,7 +122,7 @@ const defaultFormValues: Partial<ActaData> = {
   equipos: []
 };
 
-export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = false, userNameForSignature }: ActaFormProps) {
+export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinalize, isLoading = false, userNameForSignature }: ActaFormProps) {
   const form = useForm<ActaData>({
     resolver: zodResolver(ActaDataSchema),
     defaultValues: defaultFormValues,
@@ -231,14 +232,6 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         setIsSearching(false);
     }
   };
-
-  const handleFormSubmit = async (formDataFromHook: ActaData) => {
-    if (onSubmit) { 
-      await onSubmit(formDataFromHook);
-    } else {
-      console.warn("ActaForm: onSubmit prop was not provided.");
-    }
-  };
   
   useEffect(() => {
     const mergedData = { ...defaultFormValues, ...initialData };
@@ -264,7 +257,7 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
   
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
+      <form className="space-y-6">
         <Card>
           <CardHeader>
              {readOnly ? null : (
@@ -461,16 +454,23 @@ export function ActaForm({ initialData, readOnly = false, onSubmit, isLoading = 
         </Card>
 
         {!readOnly && (
-          <div className="flex justify-end mt-6 print-hide">
-              <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
-                   <Button type="button" variant="outline" size="lg" onClick={() => form.reset(defaultFormValues)}>
-                      <X className="mr-2 h-4 w-4" /> Cancelar
-                  </Button>
-                  <Button type="submit" disabled={isLoading} size="lg">
-                      {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4" /> Guardar Acta</>}
-                  </Button>
-              </div>
-          </div>
+            <div className="flex justify-end mt-6 print-hide">
+                <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
+                    <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
+                        <X className="mr-2 h-4 w-4" /> Cancelar
+                    </Button>
+                    {onSaveDraft && (
+                        <Button type="button" variant="secondary" onClick={form.handleSubmit(data => onSaveDraft(data, 'Borrador'))} disabled={isLoading}>
+                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4"/>Guardar Borrador</>}
+                        </Button>
+                    )}
+                    {onFinalize && (
+                         <Button type="button" onClick={form.handleSubmit(data => onFinalize(data, 'Finalizado'))} disabled={isLoading}>
+                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizando...</> : <><FileSignature className="mr-2 h-4 w-4"/>Guardar y Finalizar</>}
+                        </Button>
+                    )}
+                </div>
+            </div>
         )}
       </form>
     </FormProvider>
