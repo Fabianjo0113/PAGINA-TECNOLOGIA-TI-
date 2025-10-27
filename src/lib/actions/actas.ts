@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { ActaDataSchema, type ActaData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch, deleteDoc, limit } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, where, writeBatch, deleteDoc, limit, updateDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { getInventarioEquipos } from './inventory';
@@ -114,6 +114,40 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
     return { error: `Failed to save acta. Details: ${error.message}` };
   }
 }
+
+export async function updateActa(id: string, data: Partial<ActaData>): Promise<{ success: boolean; error?: string; issues?: ZodIssue[] }> {
+    const validation = ActaDataSchema.safeParse(data);
+    if (!validation.success) {
+      return { success: false, error: "Validation failed", issues: validation.error.issues };
+    }
+  
+    const docRef = doc(db, 'actas', id);
+  
+    try {
+        const payloadToUpdate = {
+            ...validation.data,
+            serials: (validation.data.equipos
+              ?.map(eq => eq.serial?.trim())
+              .filter((s): s is string => !!s && s.length > 0) || [])
+              .map(s => s.toLowerCase()),
+            fechaMantenimiento: validation.data.fechaMantenimiento ? Timestamp.fromDate(new Date(validation.data.fechaMantenimiento)) : null,
+        };
+        // Remove consecutivo and fechaCreacion from update payload to prevent overriding
+        delete (payloadToUpdate as any).consecutivo;
+        delete (payloadToUpdate as any).fechaCreacion;
+
+      await updateDoc(docRef, payloadToUpdate as any);
+  
+      revalidatePath('/actas/historial');
+      revalidatePath(`/actas/${id}`);
+  
+      return { success: true };
+    } catch (error: any) {
+      console.error("Error updating acta:", error);
+      return { success: false, error: `Failed to update acta. Details: ${error.message}` };
+    }
+}
+
 
 export async function getActas(): Promise<(ActaData & { id: string })[]> {
   try {

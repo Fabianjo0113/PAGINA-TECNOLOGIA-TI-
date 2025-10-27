@@ -11,7 +11,8 @@ import {
     getActa,
     findLatestActaBySerial,
     findActas,
-    deleteAllActas
+    deleteAllActas,
+    updateActa
 } from './actas';
 
 import {
@@ -154,6 +155,7 @@ export {
     findLatestActaBySerial,
     findActas,
     deleteAllActas,
+    updateActa,
     saveEntregaRetiroActa,
     getEntregaRetiroActas,
     getEntregaRetiroActa,
