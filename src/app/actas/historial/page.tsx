@@ -1,3 +1,4 @@
+
 "use client";
 
 import { getActas, getActa, findActas } from '@/lib/actions';
@@ -24,6 +25,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+
+const statusColors: { [key in NonNullable<ActaData['status']>]: string } = {
+  Borrador: 'bg-yellow-100 text-yellow-800',
+  Finalizado: 'bg-green-100 text-green-800',
+};
+
 
 export default function ActasHistorialPage() {
   const [allActas, setAllActas] = useState<(ActaData & { id: string })[]>([]);
@@ -206,6 +215,7 @@ export default function ActasHistorialPage() {
                     <TableHead>Usuario</TableHead>
                     <TableHead>Cédula</TableHead>
                     <TableHead>Sede</TableHead>
+                    <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -218,6 +228,11 @@ export default function ActasHistorialPage() {
                         <TableCell>{acta.nombreUsuario}</TableCell>
                         <TableCell>{acta.cedula}</TableCell>
                         <TableCell>{acta.sede}</TableCell>
+                         <TableCell>
+                          <Badge variant="outline" className={cn(statusColors[acta.status || 'Borrador'])}>
+                            {acta.status || 'Borrador'}
+                          </Badge>
+                        </TableCell>
                         <TableCell className="text-right">
                            <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -231,6 +246,14 @@ export default function ActasHistorialPage() {
                                 <Eye className="mr-2 h-4 w-4" />
                                 <span>Ver</span>
                               </DropdownMenuItem>
+                               {acta.status === 'Borrador' && (
+                                <DropdownMenuItem asChild>
+                                  <Link href={`/crear-acta?editId=${acta.id}`}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    <span>Editar Borrador</span>
+                                  </Link>
+                                </DropdownMenuItem>
+                              )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </TableCell>
@@ -238,7 +261,7 @@ export default function ActasHistorialPage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center">No se encontraron actas que coincidan con la búsqueda.</TableCell>
+                      <TableCell colSpan={7} className="h-24 text-center">No se encontraron actas que coincidan con la búsqueda.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -261,12 +284,6 @@ export default function ActasHistorialPage() {
                        {selectedActa && (
                           <div className="flex gap-2 print-hide flex-shrink-0">
                               <DynamicActaPreviewLoader acta={selectedActa as ActaData & {id: string}} />
-                              <Button asChild variant="outline" size="sm">
-                                  <Link href={`/actas/${selectedActa.id}/edit`}>
-                                      <Edit className="mr-2 h-4 w-4" />
-                                      Crear Nueva Basada en Ésta
-                                  </Link>
-                              </Button>
                           </div>
                        )}
                   </div>

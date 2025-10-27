@@ -161,6 +161,7 @@ const createTasksSchema = (tasks: string[]) => z.object(
 export const ActaDataSchema = z.object({
   id: z.string().optional().default(''),
   consecutivo: z.string().optional().default(''),
+  status: z.enum(['Borrador', 'Finalizado']).optional().default('Borrador'),
   serials: z.array(z.string()).optional(),
   fechaCreacion: z.union([z.date(), z.string()]).optional(),
   fechaMantenimiento: z.union([z.date(), z.string()]).optional().default(() => new Date().toISOString()),
