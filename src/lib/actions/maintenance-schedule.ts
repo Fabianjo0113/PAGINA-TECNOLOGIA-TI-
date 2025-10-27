@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -6,16 +7,18 @@ import { collection, addDoc, getDocs, doc, Timestamp, orderBy, query, updateDoc,
 import { revalidatePath } from 'next/cache';
 import { getColombianHolidays } from '../holidays';
 import { addMonths, getDay, addDays } from 'date-fns';
+import { nomenclatureData } from '../nomenclatura-data';
 
 /**
  * Schedules the next maintenance for a given equipment.
  * It calculates a date 6 months from the provided base date and adjusts it to the next business day if it falls on a weekend or holiday.
- * @param {string} title - The title of the maintenance task.
- * @param {Date} baseDate - The date from which to calculate the next maintenance (e.g., current maintenance date or purchase date).
+ * The title is formatted as "[municipio] - [cargoAbreviado]".
+ * @param {string} cargo - The full role/position name to be abbreviated.
+ * @param {Date} baseDate - The date from which to calculate the next maintenance.
  * @param {string} municipio - The municipality where the maintenance should occur.
  * @returns {Promise<void>}
  */
-export async function scheduleNextMaintenance(title: string, baseDate: Date, municipio: string) {
+export async function scheduleNextMaintenance(cargo: string, baseDate: Date, municipio: string) {
     let nextMaintenanceDate = addMonths(baseDate, 6);
     const year = nextMaintenanceDate.getFullYear();
     const holidays = getColombianHolidays(year);
@@ -32,6 +35,12 @@ export async function scheduleNextMaintenance(title: string, baseDate: Date, mun
         }
     }
     
+    // Find the abbreviated cargo name
+    const cargoEntry = nomenclatureData.find(c => c.cargo.toUpperCase() === cargo.toUpperCase());
+    const cargoAbreviado = cargoEntry ? cargoEntry.nom.replace(/-/g, '') : 'CARGO';
+
+    const title = `${municipio} - ${cargoAbreviado}`;
+
     await saveMantenimientosBatch([{
         title: title,
         date: nextMaintenanceDate,

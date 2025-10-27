@@ -96,7 +96,7 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
 
         const maintenanceDate = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento as string) : new Date();
         await scheduleNextMaintenance(
-            `Mantenimiento para ${equipo.tipo} - ${equipo.serial}`,
+            validation.data.cargo || 'N/A',
             maintenanceDate,
             validation.data.sede || 'No especificado'
         );

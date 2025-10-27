@@ -26,7 +26,7 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
 
     const maintenanceDate = payload.fechaCompra ? (payload.fechaCompra as Timestamp).toDate() : new Date();
     await scheduleNextMaintenance(
-        `Mantenimiento para ${payload.nombreEquipo}`,
+        payload.cargo || 'N/A',
         maintenanceDate,
         payload.ubicacion || 'No especificado'
     );
