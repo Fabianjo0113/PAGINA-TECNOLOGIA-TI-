@@ -233,7 +233,7 @@ export default function ActasHistorialPage() {
                       <TableRow 
                         key={acta.id || acta.consecutivo}
                         onClick={() => handleRowClick(acta)}
-                        className={acta.status === 'Borrador' ? 'cursor-pointer' : ''}
+                        className={cn(acta.status === 'Borrador' && 'cursor-pointer')}
                       >
                         <TableCell className="font-medium">{acta.consecutivo}</TableCell>
                         <TableCell>{acta.fechaCreacion ? format(new Date(acta.fechaCreacion as string), 'dd/MM/yyyy HH:mm', { locale: es }) : 'N/A'}</TableCell>
@@ -322,5 +322,3 @@ export default function ActasHistorialPage() {
     </div>
   );
 }
-
-    
