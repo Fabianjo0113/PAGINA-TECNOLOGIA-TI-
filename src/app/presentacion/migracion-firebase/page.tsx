@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useRef } from 'react';
 import mermaid from 'mermaid';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { ArrowLeft, Loader2, Workflow, AlertTriangle, ShieldCheck, Database, GitBranch, FileText, Download } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -101,6 +101,10 @@ export default function MigracionFirebasePage() {
     renderDiagram();
     return () => {
         isMounted = false;
+        // Clean up the container when the component unmounts
+        if (diagramRef.current) {
+            diagramRef.current.innerHTML = '';
+        }
     };
   }, []);
 
@@ -228,7 +232,7 @@ export default function MigracionFirebasePage() {
   return (
     <div className="w-full space-y-6">
         <div className="flex justify-between items-center">
-            <h1 className="text-3xl font-bold">Resumen: Migración de Proyecto Firebase</h1>
+            <h1 className="text-xl font-bold">Resumen: Migración de Proyecto Firebase</h1>
             <div className="flex gap-2">
                 <Button variant="outline" onClick={handleExportPdf} disabled={loading || isExporting}>
                     {isExporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4" />}
