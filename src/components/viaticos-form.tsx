@@ -190,7 +190,7 @@ const TotalDisplay = () => {
     }, 0);
   }, [items]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const totalInWords = numberToWords(totalGeneral) + ' PESOS M/CTE';
     setValue('valorEnLetras', totalInWords.toUpperCase());
   }, [totalGeneral, setValue]);
@@ -360,18 +360,12 @@ const handleCalculateTotals = useCallback(() => {
     toast({ title: "Cálculo Completo", description: "Se han actualizado los totales de los viáticos." });
 }, [getValues, setValue, toast, aplicaHotel, alimentacionConfig, transporteUrbanoConfig]);
 
-
-    const handleFormSubmit = (data: ViaticosData) => {
-        if (onSubmit) {
-            onSubmit(data);
-        }
-    };
-    
     const handleAddTramo = () => {
-        const lastItem = fields.length > 0 ? getValues(`items.${fields.length - 1}`) : null;
-        append({ fechaSalida: lastItem?.fechaRetorno ? new Date(lastItem.fechaRetorno) : new Date(), fechaRetorno: lastItem?.fechaRetorno ? addDays(new Date(lastItem.fechaRetorno), 1) : addDays(new Date(), 1), origen: lastItem?.destino || '', destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
+        const lastItem = fields.length > 0 ? fields[fields.length - 1] : null;
+        const newOrigen = lastItem?.destino || '';
+        append({ fechaSalida: new Date(), fechaRetorno: addDays(new Date(), 1), origen: newOrigen, destino: '', transporteIntermunicipal: 0, transporteUrbano: 0, viaticoPernoctado: 0, viaticosSinPernotar: 0, alimentacion: 0 });
     };
-    
+
     useEffect(() => {
         if (!initialData) {
           const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -396,7 +390,7 @@ const handleCalculateTotals = useCallback(() => {
           });
           return () => unsubscribe();
         }
-    }, [initialData, setValue, form]);
+    }, [initialData, setValue]);
     
     const handleFinalSubmit = (data: ViaticosData) => {
         if (onSubmit) {
@@ -505,7 +499,7 @@ const handleCalculateTotals = useCallback(() => {
                                 label="Firma Solicitante:"
                                 nameField={form.register('firmaSolicitanteNombre')}
                                 ccField={null}
-                                signatureField={form.control.getFieldState('firmaSolicitanteFirma')}
+                                signatureFieldName="firmaSolicitanteFirma"
                                 setSignatureValue={(value) => form.setValue('firmaSolicitanteFirma', value)}
                                 isReadOnly={readOnly}
                                 initialSignature={initialData?.firmaSolicitanteFirma}
@@ -527,5 +521,3 @@ const handleCalculateTotals = useCallback(() => {
         </FormProvider>
     );
 }
-
-    
