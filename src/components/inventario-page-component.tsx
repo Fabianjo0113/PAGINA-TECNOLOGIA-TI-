@@ -41,7 +41,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { MantenimientoProgramadoSchema } from '@/lib/schema';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from '@/components/ui/textarea';
-import mermaid from 'mermaid';
 import { getColombianHolidays } from '@/lib/holidays';
 import { useInventory } from '@/contexts/inventory-context';
 
@@ -60,63 +59,6 @@ const mantStatusColors: Record<MantenimientoProgramadoData['status'], string> = 
   Cancelado: 'bg-red-100 text-red-800',
   Reprogramado: 'bg-blue-100 text-blue-800',
 };
-
-
-const CronogramaDiagrama = () => {
-    const [loadingDiagram, setLoadingDiagram] = useState(true);
-    const diagramRef = useRef<HTMLDivElement>(null);
-    const flowchartDefinition = `
-    graph TD
-        A[Inicio] --> B(Crear Tarea);
-        B --> C{Seleccionar Regional y Municipio};
-        C --> D[Establecer Rango de Fechas];
-        D --> E[Agregar al Cronograma];
-        E --> F[Visualizar en Calendario Mensual];
-        F --> G{Marcar como Realizado};
-        G --> H(Acta Generada);
-    `;
-
-    useEffect(() => {
-        mermaid.initialize({ startOnLoad: false, theme: 'base' });
-        let isMounted = true;
-        
-        async function renderDiagram() {
-            if (diagramRef.current && isMounted) {
-                diagramRef.current.innerHTML = ''; // Clean up before rendering
-                try {
-                    const { svg } = await mermaid.render('cronograma-svg', flowchartDefinition);
-                    if (isMounted && diagramRef.current) {
-                        diagramRef.current.innerHTML = svg;
-                    }
-                } catch (error) {
-                    console.error("Error rendering mermaid:", error);
-                } finally {
-                    if(isMounted) setLoadingDiagram(false);
-                }
-            }
-        }
-        
-        const timer = setTimeout(renderDiagram, 100);
-
-        return () => { 
-            isMounted = false; 
-            clearTimeout(timer);
-            if (diagramRef.current) {
-                diagramRef.current.innerHTML = '';
-            }
-        };
-    }, [flowchartDefinition]);
-
-    return (
-        <Card>
-            <CardHeader><CardTitle>Flujo de Programación</CardTitle></CardHeader>
-            <CardContent>
-                {loadingDiagram ? <div className="h-[250px] w-full bg-muted animate-pulse rounded-md" /> : <div ref={diagramRef} className="flex justify-center" />}
-            </CardContent>
-        </Card>
-    );
-};
-
 
 function CronogramaComponent() {
   const [allMunicipios, setAllMunicipios] = useState<string[]>([]);
@@ -273,8 +215,8 @@ function CronogramaComponent() {
             </CardContent>
         </Card>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="md:col-span-2">
+        <div className="grid grid-cols-1 gap-6">
+            <Card>
                 <CardHeader><CardTitle>Vista de Cronograma Mensual</CardTitle><CardDescription>Visualización de los mantenimientos programados para cada mes.</CardDescription></CardHeader>
                 <CardContent>
                     <Tabs defaultValue={currentMonthName} onValueChange={setActiveMonth} className="w-full">
@@ -310,7 +252,6 @@ function CronogramaComponent() {
                     </Tabs>
                 </CardContent>
             </Card>
-            <div className="space-y-6"><CronogramaDiagrama /></div>
         </div>
     </div>
     <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
@@ -829,5 +770,3 @@ export function InventarioPageComponent() {
     </>
   );
 }
-
-    
