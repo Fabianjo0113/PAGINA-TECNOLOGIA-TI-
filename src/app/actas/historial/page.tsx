@@ -161,16 +161,32 @@ export default function ActasHistorialPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Historial de Actas de Mantenimiento</CardTitle>
-           <div className="relative pt-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                placeholder="Filtrar historial..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 h-10 w-full max-w-sm"
-              />
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <CardTitle className="text-xl">Historial de Actas de Mantenimiento</CardTitle>
+            <div className="flex w-full sm:w-auto flex-col sm:flex-row gap-2">
+                <div className="relative flex-grow">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    placeholder="Filtrar historial..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 h-10 w-full"
+                  />
+                </div>
+                <div className="flex gap-2">
+                    <Button asChild variant="outline" className="w-full sm:w-auto">
+                        <Link href="/crear-acta">
+                        <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta
+                        </Link>
+                    </Button>
+                    <Button asChild variant="outline" className="w-full sm:w-auto">
+                        <Link href="/entrega-retiro-equipos">
+                        <PackageOpen className="mr-2 h-4 w-4" /> Entrega/Retiro
+                        </Link>
+                    </Button>
+                </div>
             </div>
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -246,18 +262,6 @@ export default function ActasHistorialPage() {
             </div>
           )}
         </CardContent>
-         <CardFooter className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href="/crear-acta">
-              <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta en Blanco
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/entrega-retiro-equipos">
-              <PackageOpen className="mr-2 h-4 w-4" /> Acta Entrega/Retiro
-            </Link>
-          </Button>
-        </CardFooter>
       </Card>
       
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
