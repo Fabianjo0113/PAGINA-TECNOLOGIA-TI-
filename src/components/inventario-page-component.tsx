@@ -369,23 +369,55 @@ export function InventarioPageComponent() {
   };
 
   const filteredInventario = useMemo(() => {
-    let baseData = inventario;
-    if (searchTerm.trim() !== '') {
-        const lowercasedTerm = searchTerm.toLowerCase();
-        baseData = baseData.filter(item =>
-            item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
-            item.serial?.toLowerCase().includes(lowercasedTerm) ||
-            item.nombreEquipo?.toLowerCase().includes(lowercasedTerm) ||
-            item.dispositivosAdicionales?.some(p => 
-                p.serial?.toLowerCase().includes(lowercasedTerm) ||
-                p.modelo?.toLowerCase().includes(lowercasedTerm)
-            )
-        );
-    }
-     if (selectedRegional !== 'Todos') {
-        baseData = baseData.filter(item => item.regional === selectedRegional);
-    }
-    return baseData;
+      let mainDevices = inventario.filter(item => 
+          item.tipo?.toLowerCase() === 'portátil' || 
+          item.tipo?.toLowerCase() === 'desktop' || 
+          item.tipo?.toLowerCase() === 'todo en uno'
+      );
+      
+      const peripherals = inventario.filter(item => 
+          !(item.tipo?.toLowerCase() === 'portátil' || 
+          item.tipo?.toLowerCase() === 'desktop' || 
+          item.tipo?.toLowerCase() === 'todo en uno')
+      );
+
+      mainDevices.forEach(mainDevice => {
+          mainDevice.dispositivosAdicionales = mainDevice.dispositivosAdicionales || [];
+          peripherals.forEach(peripheral => {
+              if (peripheral.usuarioAsignado === mainDevice.usuarioAsignado && peripheral.cedula === mainDevice.cedula) {
+                  const peripheralData: DispositivoAdicionalData = {
+                      tipo: peripheral.tipo,
+                      marca: peripheral.marca,
+                      modelo: peripheral.modelo,
+                      serial: peripheral.serial,
+                      placa: peripheral.placa,
+                  };
+                  // Avoid adding duplicates if already present
+                  if (!mainDevice.dispositivosAdicionales.some(d => d.serial === peripheral.serial)) {
+                      mainDevice.dispositivosAdicionales.push(peripheralData);
+                  }
+              }
+          });
+      });
+      
+      let baseData = mainDevices;
+
+      if (searchTerm.trim() !== '') {
+          const lowercasedTerm = searchTerm.toLowerCase();
+          baseData = baseData.filter(item =>
+              item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
+              item.serial?.toLowerCase().includes(lowercasedTerm) ||
+              item.nombreEquipo?.toLowerCase().includes(lowercasedTerm) ||
+              item.dispositivosAdicionales?.some(p => 
+                  p.serial?.toLowerCase().includes(lowercasedTerm) ||
+                  p.modelo?.toLowerCase().includes(lowercasedTerm)
+              )
+          );
+      }
+      if (selectedRegional !== 'Todos') {
+          baseData = baseData.filter(item => item.regional === selectedRegional);
+      }
+      return baseData;
   }, [inventario, searchTerm, selectedRegional]);
 
   const handleDelete = async () => {
@@ -628,12 +660,12 @@ export function InventarioPageComponent() {
                   <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
                       <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
-                      <CardDescription>Equipos registrados en el sistema.</CardDescription>
+                      <CardDescription>Equipos principales y sus periféricos asociados.</CardDescription>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                       <div className="relative flex-grow">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Buscar por usuario, serial o equip..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
+                        <Input placeholder="Buscar por usuario, serial o equipo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
                       </div>
                       <Select value={selectedRegional} onValueChange={setSelectedRegional}>
                         <SelectTrigger className="w-full sm:w-[200px]">
