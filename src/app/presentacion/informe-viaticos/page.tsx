@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, useRef } from 'react';
@@ -128,8 +127,10 @@ export default function ViaticosPresentationPage() {
 
     useEffect(() => {
         let isMounted = true;
+        
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
+            diagramRef.current.innerHTML = '';
             setLoadingDiagram(true);
             try {
               const { svg } = await mermaid.render('viaticos-flowchart-svg', flowchartDefinition);
@@ -149,15 +150,11 @@ export default function ViaticosPresentationPage() {
           }
         }
         
-        // Use a small timeout to ensure the DOM element is ready.
-        const timer = setTimeout(() => {
-          renderDiagram();
-        }, 100);
+        const timer = setTimeout(renderDiagram, 100);
 
         return () => {
             isMounted = false;
             clearTimeout(timer);
-            // Cleanup function to prevent the "removeChild" error.
             if (diagramRef.current) {
                 diagramRef.current.innerHTML = '';
             }

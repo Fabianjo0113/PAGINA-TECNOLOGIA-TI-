@@ -65,17 +65,17 @@ export default function AuxiliaresPresentationPage() {
 
         async function renderDiagram() {
             if (diagramRef.current && isMounted) {
-                // Clear previous content to avoid conflicts
-                diagramRef.current.innerHTML = '';
+                diagramRef.current.innerHTML = ''; // Ensure the div is empty before rendering
                 setLoadingDiagram(true);
                 try {
+                    // Make sure mermaid can find the element before rendering
                     const { svg } = await mermaid.render(diagramId, flowchartDefinition);
                     if (diagramRef.current && isMounted) {
                         diagramRef.current.innerHTML = svg;
                     }
                 } catch (error) {
                     console.error("Error rendering mermaid diagram:", error);
-                    if(diagramRef.current) {
+                    if(diagramRef.current && isMounted) {
                         diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
                     }
                 } finally {
@@ -86,15 +86,13 @@ export default function AuxiliaresPresentationPage() {
             }
         }
 
-        // Delay rendering slightly to ensure DOM is ready
-        const timer = setTimeout(() => {
-            renderDiagram();
-        }, 100);
+        // Delay rendering to ensure DOM is ready and to prevent race conditions
+        const timer = setTimeout(renderDiagram, 100);
 
         return () => {
             isMounted = false;
             clearTimeout(timer);
-            // Clean up the rendered SVG to prevent React's removeChild error on unmount
+            // Cleanup on unmount
             if (diagramRef.current) {
                 diagramRef.current.innerHTML = '';
             }
