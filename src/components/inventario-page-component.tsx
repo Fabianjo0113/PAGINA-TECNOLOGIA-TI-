@@ -392,7 +392,6 @@ export function InventarioPageComponent() {
                       serial: peripheral.serial,
                       placa: peripheral.placa,
                   };
-                  // Avoid adding duplicates if already present
                   if (!mainDevice.dispositivosAdicionales.some(d => d.serial === peripheral.serial)) {
                       mainDevice.dispositivosAdicionales.push(peripheralData);
                   }
@@ -408,6 +407,8 @@ export function InventarioPageComponent() {
               item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
               item.serial?.toLowerCase().includes(lowercasedTerm) ||
               item.nombreEquipo?.toLowerCase().includes(lowercasedTerm) ||
+              item.cedula?.toLowerCase().includes(lowercasedTerm) ||
+              item.ubicacion?.toLowerCase().includes(lowercasedTerm) ||
               item.dispositivosAdicionales?.some(p => 
                   p.serial?.toLowerCase().includes(lowercasedTerm) ||
                   p.modelo?.toLowerCase().includes(lowercasedTerm)
@@ -665,7 +666,7 @@ export function InventarioPageComponent() {
                     <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                       <div className="relative flex-grow">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Buscar por usuario, serial o equipo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
+                        <Input placeholder="Buscar por usuario, serial, etc..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
                       </div>
                       <Select value={selectedRegional} onValueChange={setSelectedRegional}>
                         <SelectTrigger className="w-full sm:w-[200px]">
@@ -828,3 +829,5 @@ export function InventarioPageComponent() {
     </>
   );
 }
+
+    
