@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useRef } from 'react';
@@ -129,18 +130,19 @@ export default function ViaticosPresentationPage() {
         let isMounted = true;
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
+            diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
             try {
               const { svg } = await mermaid.render('viaticos-flowchart-svg', flowchartDefinition);
-              if (isMounted && diagramRef.current) {
+              if(isMounted && diagramRef.current) {
                 diagramRef.current.innerHTML = svg;
               }
             } catch (error) {
               console.error("Error rendering mermaid diagram:", error);
-              if (isMounted && diagramRef.current) {
+               if(isMounted && diagramRef.current) {
                 diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
               }
             } finally {
-              if(isMounted) {
+              if (isMounted) {
                 setLoadingDiagram(false);
               }
             }
@@ -149,10 +151,7 @@ export default function ViaticosPresentationPage() {
         renderDiagram();
         return () => {
             isMounted = false;
-            if (diagramRef.current) {
-                diagramRef.current.innerHTML = '';
-            }
-        }
+        };
     }, []);
 
     return (
@@ -218,3 +217,5 @@ export default function ViaticosPresentationPage() {
         </div>
     );
 }
+
+    
