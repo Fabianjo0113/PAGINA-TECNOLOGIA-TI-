@@ -106,7 +106,7 @@ export function SignatureField({
     return (
       <div className="space-y-1">
         <p className="font-semibold text-center text-gray-700 text-sm">{label}</p>
-        {currentSignature ? (
+        {(currentSignature && typeof currentSignature === 'string' && currentSignature.length > 0) ? (
           <div className="border rounded-md p-2 bg-muted flex justify-center h-[100px]">
             <Image src={currentSignature} alt={`Firma de ${label}`} width={200} height={100} className="object-contain" />
           </div>
@@ -136,7 +136,7 @@ export function SignatureField({
       <div className="space-y-2">
         <Label className="text-xs">Firma</Label>
         <div className="border rounded-md p-2 min-h-[70px] flex items-center justify-center bg-muted">
-        {currentSignature ? (
+        {(currentSignature && typeof currentSignature === 'string' && currentSignature.length > 0) ? (
             <div className="relative">
             <Image src={currentSignature} alt="Firma" width={150} height={75} className="object-contain" />
             <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
