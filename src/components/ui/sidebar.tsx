@@ -161,7 +161,8 @@ const Sidebar = React.forwardRef<
   React.ComponentProps<"div"> & {
     side?: "left" | "right"
     variant?: "sidebar" | "floating" | "inset"
-    collapsible?: "offcanvas" | "none"
+    collapsible?: "offcanvas" | "none",
+    onOpenChange?: (open: boolean) => void;
   }
 >(
   (
@@ -171,11 +172,19 @@ const Sidebar = React.forwardRef<
       collapsible = "offcanvas",
       className,
       children,
+      onOpenChange,
       ...props
     },
     ref
   ) => {
     const { isMobile, openMobile, setOpenMobile, state } = useSidebar()
+    
+    const handleOpenChange = (isOpen: boolean) => {
+      setOpenMobile(isOpen);
+      if (onOpenChange) {
+        onOpenChange(isOpen);
+      }
+    };
 
     if (collapsible === "none") {
       return (
@@ -196,7 +205,7 @@ const Sidebar = React.forwardRef<
       return (
         <>
             <SidebarTrigger className="md:hidden fixed top-4 left-4 z-50" />
-            <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+            <Sheet open={openMobile} onOpenChange={handleOpenChange} {...props}>
             <SheetContent
                 data-sidebar="sidebar"
                 data-mobile="true"
@@ -794,4 +803,3 @@ export {
   SidebarTrigger,
   useSidebar,
 }
-

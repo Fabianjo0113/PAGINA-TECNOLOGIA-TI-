@@ -84,7 +84,7 @@ const MobileThemeToggleButton = () => {
 }
 
 // Define the recursive menu rendering component
-const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm }: { items: any[], pathname: string, openMenus: string[], toggleMenu: (label: string) => void, searchTerm: string }) => {
+const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm, onLinkClick }: { items: any[], pathname: string, openMenus: string[], toggleMenu: (label: string) => void, searchTerm: string, onLinkClick?: () => void }) => {
   
   const getIsActive = (href: string, exact = false) => {
     if (exact) return pathname === href;
@@ -123,7 +123,7 @@ const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm }: { items
           if (item.href) {
             return (
               <SidebarMenuItem key={`${item.label}-${index}`}>
-                <Link href={item.href} passHref>
+                <Link href={item.href} passHref onClick={onLinkClick}>
                   <SidebarMenuButton size="sm" isActive={getIsActive(item.href, true)}>
                     {item.icon && <item.icon className="h-4 w-4" />}
                     <span className="text-xs">{item.label}</span>
@@ -142,7 +142,7 @@ const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm }: { items
                           <ChevronDown className={cn("ml-auto h-3 w-3 shrink-0 transition-transform duration-200", openMenus.includes(item.label) && "rotate-180")} />
                       </SidebarMenuSubButton>
                       <SidebarMenuSubItem>
-                        <NavMenu items={filteredSubItems} pathname={pathname} openMenus={openMenus} toggleMenu={toggleMenu} searchTerm={searchTerm} />
+                        <NavMenu items={filteredSubItems} pathname={pathname} openMenus={openMenus} toggleMenu={toggleMenu} searchTerm={searchTerm} onLinkClick={onLinkClick} />
                       </SidebarMenuSubItem>
                   </SidebarMenuSub>
               );
@@ -163,6 +163,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [userRole, setUserRole] = useState<string | null>(null);
   
   const [openMenus, setOpenMenus] = useState<string[]>([]);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   const { cartCount } = useCart();
   
@@ -219,19 +220,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     setOpenMenus(prev => {
       const isParent = navConfig.some(item => item.label === label && item.subItems);
       
-      // If it's a top-level menu that can be opened/closed
       if (isParent) {
-        // If it's already open, close it. Otherwise, open it and close other top-level menus.
         return prev.includes(label) ? [] : [label];
       }
       
-      // If it's a sub-menu item, toggle it, keeping its parent open
       const parentMenu = navConfig.find(item => item.subItems?.some(sub => sub.label === label));
 
       if (prev.includes(label)) {
-        return prev.filter(item => item !== label); // Close the sub-menu
+        return prev.filter(item => item !== label);
       } else {
-        // Open the new sub-menu. If a parent menu is open, keep it open.
         const newOpenMenus = parentMenu ? [parentMenu.label] : [];
         newOpenMenus.push(label);
         return newOpenMenus;
@@ -253,7 +250,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   return (
      <div className="relative flex min-h-svh w-full">
       <SidebarProvider>
-        <Sidebar>
+        <Sidebar onOpenChange={setIsMobileMenuOpen}>
             <SidebarHeader>
               <div className="flex justify-between items-center p-3 text-sidebar-foreground border-b border-sidebar-border">
                 <div className='flex items-center gap-2'>
@@ -282,7 +279,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 
             <SidebarContent>
               <SidebarMenu>
-                 <NavMenu items={navConfig} pathname={pathname} openMenus={openMenus} toggleMenu={toggleMenu} searchTerm={searchTerm} />
+                 <NavMenu items={navConfig} pathname={pathname} openMenus={openMenus} toggleMenu={toggleMenu} searchTerm={searchTerm} onLinkClick={() => setIsMobileMenuOpen(false)} />
               </SidebarMenu>
             </SidebarContent>
              <SidebarFooter className="p-1 border-t border-sidebar-border">
@@ -403,5 +400,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
-
-    
