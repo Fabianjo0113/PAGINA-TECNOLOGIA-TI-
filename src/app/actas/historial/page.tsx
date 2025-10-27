@@ -156,43 +156,8 @@ export default function ActasHistorialPage() {
     <div className="w-full space-y-6">
       <PageHeader
         title="Gestión de Actas y Mantenimiento"
-        description="Consulta el historial de mantenimientos o busca un equipo para iniciar una nueva acta."
+        description="Consulta el historial de mantenimientos y gestiona las actas."
       />
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">Búsqueda Rápida para Nueva Acta</CardTitle>
-          <CardDescription>Ingresa la cédula del usuario o el serial del equipo para cargar sus datos en un nuevo formato de acta de mantenimiento.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleQuickSearch} className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-grow">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por cédula de usuario o serial de equipo..."
-                value={quickSearchTerm}
-                onChange={(e) => setQuickSearchTerm(e.target.value)}
-                className="pl-10 h-11"
-              />
-            </div>
-            <Button type="submit" className="w-full sm:w-auto h-11">
-              <Wrench className="mr-2 h-4 w-4" /> Crear Acta desde Búsqueda
-            </Button>
-          </form>
-        </CardContent>
-        <CardFooter className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href="/crear-acta">
-              <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta en Blanco
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/entrega-retiro-equipos">
-              <PackageOpen className="mr-2 h-4 w-4" /> Acta Entrega/Retiro
-            </Link>
-          </Button>
-        </CardFooter>
-      </Card>
 
       <Card>
         <CardHeader>
@@ -281,6 +246,18 @@ export default function ActasHistorialPage() {
             </div>
           )}
         </CardContent>
+         <CardFooter className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/crear-acta">
+              <PlusCircle className="mr-2 h-4 w-4" /> Nueva Acta en Blanco
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/entrega-retiro-equipos">
+              <PackageOpen className="mr-2 h-4 w-4" /> Acta Entrega/Retiro
+            </Link>
+          </Button>
+        </CardFooter>
       </Card>
       
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
