@@ -46,12 +46,17 @@ export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { 
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => {
       const data = doc.data();
+      // Safe date conversion
+      const createdAt = data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined;
+      const fechaCompra = data.fechaCompra ? (data.fechaCompra as Timestamp).toDate() : undefined;
+      const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as Timestamp).toDate() : undefined;
+
       return {
         id: doc.id,
         ...data,
-        createdAt: (data.createdAt as Timestamp)?.toDate(),
-        fechaCompra: (data.fechaCompra as Timestamp)?.toDate(),
-        fechaGarantia: (data.fechaGarantia as Timestamp)?.toDate(),
+        createdAt,
+        fechaCompra,
+        fechaGarantia,
       } as InventarioEquipoData & { id: string };
     });
   } catch (error) {
@@ -173,11 +178,16 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
 
       if (!foundItem) return null;
       
+      const createdAt = foundItem.createdAt ? (foundItem.createdAt as unknown as Timestamp)?.toDate() : undefined;
+      const fechaCompra = foundItem.fechaCompra ? (foundItem.fechaCompra as unknown as Timestamp)?.toDate() : undefined;
+      const fechaGarantia = foundItem.fechaGarantia ? (foundItem.fechaGarantia as unknown as Timestamp)?.toDate() : undefined;
+
+
       return {
           ...foundItem,
-          createdAt: (foundItem.createdAt as unknown as Timestamp)?.toDate(),
-          fechaCompra: (foundItem.fechaCompra as unknown as Timestamp)?.toDate(),
-          fechaGarantia: (foundItem.fechaGarantia as unknown as Timestamp)?.toDate(),
+          createdAt,
+          fechaCompra,
+          fechaGarantia,
       };
   } catch (error) {
       console.error("Error fetching inventory by cedula: ", error);
@@ -194,12 +204,16 @@ export async function findInventarioById(id: string): Promise<(InventarioEquipoD
         const docSnap = await getDoc(docRef);
         if (docSnap.exists()) {
             const data = docSnap.data();
+            const createdAt = data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined;
+            const fechaCompra = data.fechaCompra ? (data.fechaCompra as Timestamp).toDate() : undefined;
+            const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as Timestamp).toDate() : undefined;
+
             return {
                 id: docSnap.id,
                 ...data,
-                createdAt: (data.createdAt as unknown as Timestamp)?.toDate(),
-                fechaCompra: (data.fechaCompra as unknown as Timestamp)?.toDate(),
-                fechaGarantia: (data.fechaGarantia as unknown as Timestamp)?.toDate(),
+                createdAt,
+                fechaCompra,
+                fechaGarantia,
             } as InventarioEquipoData & { id: string };
         }
         return null;
