@@ -82,6 +82,7 @@ const CronogramaDiagrama = () => {
         
         async function renderDiagram() {
             if (diagramRef.current && isMounted) {
+                diagramRef.current.innerHTML = ''; // Clean up before rendering
                 try {
                     const { svg } = await mermaid.render('cronograma-svg', flowchartDefinition);
                     if (isMounted && diagramRef.current) {
