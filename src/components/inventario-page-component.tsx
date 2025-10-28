@@ -310,56 +310,26 @@ export function InventarioPageComponent() {
   };
 
   const filteredInventario = useMemo(() => {
-      let mainDevices = inventario.filter(item => 
-          item.tipo?.toLowerCase() === 'portátil' || 
-          item.tipo?.toLowerCase() === 'desktop' || 
-          item.tipo?.toLowerCase() === 'todo en uno'
-      );
-      
-      const peripherals = inventario.filter(item => 
-          !(item.tipo?.toLowerCase() === 'portátil' || 
-          item.tipo?.toLowerCase() === 'desktop' || 
-          item.tipo?.toLowerCase() === 'todo en uno')
-      );
+    let baseData = [...inventario];
 
-      mainDevices.forEach(mainDevice => {
-          mainDevice.dispositivosAdicionales = mainDevice.dispositivosAdicionales || [];
-          peripherals.forEach(peripheral => {
-              if (peripheral.usuarioAsignado === mainDevice.usuarioAsignado && peripheral.cedula === mainDevice.cedula) {
-                  const peripheralData: DispositivoAdicionalData = {
-                      tipo: peripheral.tipo,
-                      marca: peripheral.marca,
-                      modelo: peripheral.modelo,
-                      serial: peripheral.serial,
-                      placa: peripheral.placa,
-                  };
-                  if (!mainDevice.dispositivosAdicionales.some(d => d.serial === peripheral.serial)) {
-                      mainDevice.dispositivosAdicionales.push(peripheralData);
-                  }
-              }
-          });
-      });
-      
-      let baseData = mainDevices;
-
-      if (searchTerm.trim() !== '') {
-          const lowercasedTerm = searchTerm.toLowerCase();
-          baseData = baseData.filter(item =>
-              item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
-              item.serial?.toLowerCase().includes(lowercasedTerm) ||
-              item.nombreEquipo?.toLowerCase().includes(lowercasedTerm) ||
-              item.cedula?.toLowerCase().includes(lowercasedTerm) ||
-              item.ubicacion?.toLowerCase().includes(lowercasedTerm) ||
-              item.dispositivosAdicionales?.some(p => 
-                  p.serial?.toLowerCase().includes(lowercasedTerm) ||
-                  p.modelo?.toLowerCase().includes(lowercasedTerm)
-              )
-          );
-      }
-      if (selectedRegional !== 'Todos') {
-          baseData = baseData.filter(item => item.regional === selectedRegional);
-      }
-      return baseData;
+    if (searchTerm.trim() !== '') {
+      const lowercasedTerm = searchTerm.toLowerCase();
+      baseData = baseData.filter(item =>
+        item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
+        item.serial?.toLowerCase().includes(lowercasedTerm) ||
+        item.nombreEquipo?.toLowerCase().includes(lowercasedTerm) ||
+        item.cedula?.toLowerCase().includes(lowercasedTerm) ||
+        item.ubicacion?.toLowerCase().includes(lowercasedTerm) ||
+        item.dispositivosAdicionales?.some(p =>
+          p.serial?.toLowerCase().includes(lowercasedTerm) ||
+          p.modelo?.toLowerCase().includes(lowercasedTerm)
+        )
+      );
+    }
+    if (selectedRegional !== 'Todos') {
+      baseData = baseData.filter(item => item.regional === selectedRegional);
+    }
+    return baseData;
   }, [inventario, searchTerm, selectedRegional]);
 
   const handleDelete = async () => {
