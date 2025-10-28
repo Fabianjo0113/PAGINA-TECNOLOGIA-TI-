@@ -47,6 +47,14 @@ const initialSteps: Step[] = [
         imageAlt: "Descripción de la imagen final.",
         aiHint: "final keyword"
     },
+    {
+        icon: Target,
+        title: "Paso 4: Nuevo Paso Agregado",
+        description: "Este es un nuevo paso que se ha añadido como ejemplo.",
+        imageSrc: "https://picsum.photos/seed/step4/800/500",
+        imageAlt: "Nueva imagen de ejemplo.",
+        aiHint: "new example"
+    }
 ];
 
 export default function PlantillaTutorialPage() {
@@ -133,10 +141,7 @@ export default function PlantillaTutorialPage() {
             <Card>
                 <CardHeader>
                     {isEditing ? (
-                         <Input 
-                            value="Guía de Plantilla"
-                            className="text-2xl font-semibold p-0 border-0 shadow-none focus-visible:ring-0 tracking-tight"
-                        />
+                         <CardTitle>Guía del Tutorial</CardTitle>
                     ) : (
                         <CardTitle>Guía del Tutorial</CardTitle>
                     )}
