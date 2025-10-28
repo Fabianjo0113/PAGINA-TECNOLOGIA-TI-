@@ -3,8 +3,10 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Star, Zap, type LucideIcon } from 'lucide-react';
 import Image from "next/image";
+import { ArrowLeft, BookOpen, Star, Zap, type LucideIcon, Target } from 'lucide-react';
+import { CourseProgressIndicator } from "@/components/course-progress-indicator";
+import { LessonCompletionButton } from "@/components/lesson-completion-button";
 
 // 1. Define aquí los pasos de tu tutorial.
 // Puedes cambiar el ícono, título, descripción y la imagen.
@@ -32,6 +34,14 @@ const steps = [
         imageSrc: "https://picsum.photos/seed/step3/800/500",
         imageAlt: "Descripción de la imagen final.",
         aiHint: "final keyword"
+    },
+    {
+        icon: Target,
+        title: "Paso 4: Nuevo Paso Agregado",
+        description: "Esta es la descripción para el nuevo paso que acabamos de agregar como ejemplo. ¡Puedes crear tantos como necesites!",
+        imageSrc: "https://picsum.photos/seed/step4/800/500",
+        imageAlt: "Descripción de la nueva imagen.",
+        aiHint: "new step"
     }
 ];
 
