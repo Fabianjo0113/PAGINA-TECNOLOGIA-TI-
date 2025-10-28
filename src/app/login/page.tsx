@@ -156,8 +156,7 @@ export default function LoginPage() {
 
         {/* Info Section */}
         <div 
-            className="w-full md:w-1/2 h-[200px] md:h-full flex justify-center items-center text-center p-5 bg-cover bg-center order-1 md:order-2 md:relative"
-            style={{ backgroundImage: "url('https://fireestudio.tech/img/soporte-bg.jpg')" }}
+            className="w-full md:w-1/2 h-[200px] md:h-full flex justify-center items-center text-center p-5 order-1 md:order-2 md:relative"
         >
              <AnimatedParticles />
             <div className="flex flex-col items-center gap-4 z-10">
@@ -177,4 +176,3 @@ export default function LoginPage() {
     </div>
   );
 }
-    

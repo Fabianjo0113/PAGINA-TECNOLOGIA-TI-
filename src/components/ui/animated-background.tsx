@@ -1,12 +1,30 @@
-"use client";
 
-import { cn } from "@/lib/utils";
+"use client";
 
 export function AnimatedBackground() {
   return (
-    <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
-      <div className="w-[200%] h-[200%] absolute top-[-50%] left-[-50%] bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.3),rgba(255,255,255,0))] animate-gradient-move"></div>
+    <div 
+      className="absolute top-0 left-0 w-full h-full overflow-hidden z-0"
+      style={{
+        backgroundImage: `
+          linear-gradient(rgba(5, 5, 16, 1) 1px, transparent 1px),
+          linear-gradient(to right, rgba(5, 5, 16, 1) 1px, transparent 1px),
+          radial-gradient(ellipse at center, rgba(14, 239, 255, 0.2) 0%, rgba(14, 239, 255, 0) 70%)
+        `,
+        backgroundSize: '20px 20px, 20px 20px, 100% 100%',
+        animation: 'move-grid 20s linear infinite',
+      }}
+    >
+      <style jsx>{`
+        @keyframes move-grid {
+          0% {
+            background-position: 0 0, 0 0, center center;
+          }
+          100% {
+            background-position: -20px -20px, -20px -20px, center center;
+          }
+        }
+      `}</style>
     </div>
   );
 }
-    
