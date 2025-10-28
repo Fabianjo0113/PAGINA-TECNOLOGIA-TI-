@@ -152,7 +152,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                         <FormField control={form.control} name="modelo" render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} disabled={readOnly} /></FormControl><Button type="button" variant="outline" size="icon" disabled={readOnly}><QrCode className="h-4 w-4"/></Button></div><FormMessage /></FormItem> )}/>
                         <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} disabled={readOnly} /></FormControl><Button type="button" variant="outline" size="icon" disabled={readOnly}><QrCode className="h-4 w-4"/></Button></div><FormMessage /></FormItem> )}/>
                         <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                        <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
                     </CardContent>
                 </Card>
 
@@ -227,6 +227,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} disabled={readOnly}/></FormControl><Button type="button" variant="outline" size="icon" disabled={readOnly}><QrCode className="h-4 w-4"/></Button></div></FormItem> )}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} disabled={readOnly}/></FormControl><Button type="button" variant="outline" size="icon" disabled={readOnly}><QrCode className="h-4 w-4"/></Button></div></FormItem> )}/>
+                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
                                 </div>
                             </div>
                          ))}
