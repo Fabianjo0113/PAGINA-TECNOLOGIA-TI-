@@ -17,6 +17,7 @@ import { regions } from '@/lib/regional-data';
 import { DatePicker } from './ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { regionalData } from '@/lib/nomenclatura-data';
+import { dependenciaOptions } from '@/lib/options';
 
 interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
@@ -198,7 +199,26 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                            <FormField control={form.control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                            <FormField control={form.control} name="area" render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Área</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                    <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Seleccionar área..." />
+                                    </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                    {dependenciaOptions.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                        </SelectItem>
+                                    ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                                </FormItem>
+                            )} />
                         </div>
                     </CardContent>
                 </Card>
