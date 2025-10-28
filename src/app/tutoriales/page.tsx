@@ -1,9 +1,8 @@
-
 "use client";
 
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowRight, BookOpenText, Wrench, Trash2 } from "lucide-react";
+import { ArrowRight, BookOpenText, Wrench, Trash2, FilePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const tutorials = [
@@ -20,6 +19,13 @@ const tutorials = [
     href: "/tutoriales/eliminar-fondo-oscuro",
     icon: Trash2,
     description: "Guía para cambiar la apariencia del escritorio de Windows a modo claro."
+  },
+  {
+    id: 'plantilla',
+    title: "Plantilla de Tutorial",
+    href: "/tutoriales/plantilla",
+    icon: FilePlus,
+    description: "Usa esta plantilla para crear nuevas guías y tutoriales para el equipo."
   },
 ];
 
