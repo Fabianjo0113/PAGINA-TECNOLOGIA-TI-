@@ -16,6 +16,7 @@ import { Loader2, Save, PlusCircle, Trash2, QrCode } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from './ui/date-picker';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
+import { regionalData } from '@/lib/nomenclatura-data';
 
 interface InventarioFormProps {
     initialData?: Partial<InventarioEquipoData> & { id?: string };
@@ -134,6 +135,11 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         ), 
     []);
 
+    const municipioOptions = useMemo(() => {
+        const uniqueMunicipios = [...new Set(regionalData.map(item => item.municipio.trim()))];
+        return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
+    }, []);
+
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -179,7 +185,18 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                             <FormField control={form.control} name="cedula" render={({ field }) => ( <FormItem><FormLabel>Cédula</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )}/>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <FormField control={form.control} name="ubicacion" render={({ field }) => ( <FormItem><FormLabel>Ubicación (Sede/Municipio)</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
+                             <FormField control={form.control} name="ubicacion" render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Ubicación (Sede/Municipio)</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                        <SelectContent>
+                                            {municipioOptions.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )} />
                             <FormField control={form.control} name="regional" render={({ field }) => ( <FormItem><FormLabel>Regional</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{regionOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                             <FormField control={form.control} name="area" render={({ field }) => ( <FormItem><FormLabel>Área</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
                         </div>
