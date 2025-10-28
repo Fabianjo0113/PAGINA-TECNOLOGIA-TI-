@@ -25,6 +25,13 @@ interface InventarioFormProps {
     readOnly?: boolean;
 }
 
+const deviceModelsByType = {
+    'Monitor': ['DELL E1914HF', 'HP V194', 'LENOVO T22I-10', 'SAMSUNG LS19A330NH', 'DELL P2419H', 'DELL E2220H'],
+    'Impresora': ['EPSON L3110', 'EPSON L5190', 'KYOCERA M2040DN', 'HP LASERJET M111W', 'EPSON L3210', 'KYOCERA P2040DN'],
+    'Escaner': ['CANON DR-C225II', 'EPSON DS-1630', 'HP SCANJET PRO 2500'],
+    'Teléfono IP': ['GRANDSTREAM GXP1610', 'GRANDSTREAM GRP2601', 'YEALINK T31G'],
+};
+
 export function InventarioForm({ initialData, onSuccess, readOnly = false }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
@@ -33,6 +40,8 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
     const [existingModels, setExistingModels] = React.useState<string[]>([]);
     const [showOtherModelInput, setShowOtherModelInput] = useState(false);
     const [otherModelValue, setOtherModelValue] = useState('');
+
+    const [additionalDeviceModels, setAdditionalDeviceModels] = useState<Record<string, string[]>>({});
 
     const isEditing = !!initialData?.id;
 
@@ -133,7 +142,8 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         if (otherModelValue.trim()) {
             const newModel = otherModelValue.trim();
             if (!existingModels.includes(newModel)) {
-                setExistingModels(prev => [...prev, newModel].sort());
+                const updatedModels = [...existingModels, newModel].sort();
+                setExistingModels(updatedModels);
             }
             form.setValue('modelo', newModel, { shouldValidate: true });
             setShowOtherModelInput(false);
@@ -199,7 +209,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                         <SelectItem value="otra">Otro...</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                {showOtherModelInput && (
+                                {showOtherModelInput && !readOnly && (
                                     <div className="flex items-center gap-2 mt-2">
                                         <Input value={otherModelValue} onChange={(e) => setOtherModelValue(e.target.value)} placeholder="Especifique el nuevo modelo" autoFocus />
                                         <Button type="button" size="icon" variant="outline" onClick={handleAddNewModel}>
@@ -285,7 +295,23 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{["Monitor", "Impresora", "Escaner", "Teléfono IP", "Otro"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
+                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => {
+                                        const deviceType = form.watch(`dispositivosAdicionales.${index}.tipo`) as keyof typeof deviceModelsByType;
+                                        const models = deviceModelsByType[deviceType] || [];
+                                        return (
+                                            <FormItem>
+                                                <FormLabel>Modelo</FormLabel>
+                                                {models.length > 0 ? (
+                                                    <Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={readOnly}>
+                                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
+                                                        <SelectContent>{models.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+                                                    </Select>
+                                                ) : (
+                                                    <FormControl><Input {...modeloField} placeholder="Modelo" disabled={readOnly}/></FormControl>
+                                                )}
+                                            </FormItem>
+                                        )
+                                     }}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
                                 </div>
