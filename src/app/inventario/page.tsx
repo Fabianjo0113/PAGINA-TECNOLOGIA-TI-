@@ -6,6 +6,8 @@ import { InventarioPageComponent } from '@/components/inventario-page-component'
 
 export default function InventarioPage() {
     return (
-        <InventarioPageComponent />
+        <InventoryProvider>
+            <InventarioPageComponent />
+        </InventoryProvider>
     );
 }
