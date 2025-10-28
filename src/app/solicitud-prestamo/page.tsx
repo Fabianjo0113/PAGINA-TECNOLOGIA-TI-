@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -50,7 +51,7 @@ const defaultFormValues: Partial<PrestamoEquipoData> = {
 
 const equipoTipos = [
     { id: "Portátil", label: "Portátil", icon: Laptop },
-    { id: "Desktop", label: "Desktop", icon: Monitor },
+    { id: "Escritorio", label: "Escritorio", icon: Monitor },
     { id: "Impresora", label: "Impresora", icon: Printer },
     { id: "Escaner", label: "Escaner", icon: Scan },
     { id: "Video Beam", label: "Video Beam", icon: Projector },
