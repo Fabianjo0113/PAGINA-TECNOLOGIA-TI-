@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch } from '@/lib/actions';
+import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos } from '@/lib/actions';
 import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -43,6 +43,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from '@/components/ui/textarea';
 import { getColombianHolidays } from '@/lib/holidays';
 import { useInventory } from '@/contexts/inventory-context';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const statusColors: Record<string, string> = {
   'Activo': 'bg-green-100 text-green-800',
@@ -280,7 +281,7 @@ function CronogramaComponent() {
 
 
 export function InventarioPageComponent() {
-  const { products: inventario, loading, refreshProducts } = useInventory(); // Using hook
+  const { products: inventario, loading, refreshProducts } = useInventory();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegional, setSelectedRegional] = useState('Todos');
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
@@ -290,6 +291,7 @@ export function InventarioPageComponent() {
   const [editingItem, setEditingItem] = useState<(InventarioEquipoData & { id: string; dispositivosAdicionales: any[] }) | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
@@ -333,6 +335,7 @@ export function InventarioPageComponent() {
     if (result.success) {
       toast({ title: "Éxito", description: "El equipo ha sido eliminado del inventario." });
       refreshProducts();
+      setSelectedRows(new Set());
     } else {
       toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -340,6 +343,20 @@ export function InventarioPageComponent() {
     setItemToDelete(null);
   };
   
+  const handleDeleteMultiple = async () => {
+      setIsDeleting(true);
+      const result = await deleteMultipleInventarioEquipos(Array.from(selectedRows));
+       if (result.success) {
+          toast({ title: "Éxito", description: `${result.deletedCount} equipos han sido eliminados.` });
+          refreshProducts();
+          setSelectedRows(new Set());
+      } else {
+          toast({ title: "Error", description: result.error, variant: "destructive" });
+      }
+      setIsDeleting(false);
+      setItemToDelete(null);
+  };
+
   const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null, mode: 'view' | 'edit' | 'add') => {
     setEditingItem(item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null);
     setModalMode(mode);
@@ -534,6 +551,30 @@ export function InventarioPageComponent() {
         return flattenedRegions.sort((a, b) => a.label.localeCompare(b.label));
     }, []);
 
+  const handleSelectAll = (checked: boolean | 'indeterminate') => {
+    if (checked === true) {
+        const allVisibleIds = new Set(filteredInventario.map(item => item.id!));
+        setSelectedRows(allVisibleIds);
+    } else {
+        setSelectedRows(new Set());
+    }
+  };
+
+  const handleRowSelect = (id: string, checked: boolean) => {
+      setSelectedRows(prev => {
+          const newSet = new Set(prev);
+          if (checked) {
+              newSet.add(id);
+          } else {
+              newSet.delete(id);
+          }
+          return newSet;
+      });
+  };
+
+  const isAllVisibleSelected = filteredInventario.length > 0 && selectedRows.size === filteredInventario.length;
+
+
   return (
     <>
       <div className="w-full space-y-6">
@@ -543,6 +584,12 @@ export function InventarioPageComponent() {
             <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
           </div>
           <div className="flex items-center gap-2">
+            {selectedRows.size > 0 && (
+                <Button variant="destructive" onClick={() => setItemToDelete({ id: 'multiple', nombreEquipo: `${selectedRows.size} equipos` } as any)}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Eliminar ({selectedRows.size})
+                </Button>
+            )}
             <Button onClick={() => handleOpenModal(null, 'add')}>
               <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
             </Button>
@@ -593,6 +640,13 @@ export function InventarioPageComponent() {
                         <Table>
                         <TableHeader>
                             <TableRow>
+                            <TableHead className="w-12 px-4">
+                                <Checkbox 
+                                  checked={isAllVisibleSelected} 
+                                  onCheckedChange={handleSelectAll}
+                                  aria-label="Seleccionar todo"
+                                />
+                            </TableHead>
                             <TableHead className="w-8"></TableHead>
                             <TableHead>Usuario Asignado</TableHead>
                             <TableHead>Nombre del Equipo</TableHead>
@@ -606,12 +660,19 @@ export function InventarioPageComponent() {
                         <TableBody>
                             {loading ? (
                             Array.from({ length: 5 }).map((_, i) => (
-                                <TableRow key={i}><TableCell colSpan={8}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                                <TableRow key={i}><TableCell colSpan={9}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
                             ))
                             ) : filteredInventario.length > 0 ? (
                             filteredInventario.map((item) => (
                             <React.Fragment key={item.id}>
-                                <TableRow>
+                                <TableRow data-state={selectedRows.has(item.id!) && "selected"}>
+                                <TableCell className="px-4">
+                                  <Checkbox
+                                      checked={selectedRows.has(item.id!)}
+                                      onCheckedChange={(checked) => handleRowSelect(item.id!, !!checked)}
+                                      aria-label={`Seleccionar fila ${item.nombreEquipo}`}
+                                  />
+                                </TableCell>
                                 <TableCell>
                                     {(item.dispositivosAdicionales?.length || 0) > 0 && (
                                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id!)}>
@@ -646,7 +707,7 @@ export function InventarioPageComponent() {
                                 </TableRow>
                                 {expandedRows.has(item.id!) && (
                                     <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                        <TableCell colSpan={8} className="p-0">
+                                        <TableCell colSpan={9} className="p-0">
                                             <div className="p-4 pl-14">
                                                 <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
                                                 <Table>
@@ -692,8 +753,23 @@ export function InventarioPageComponent() {
 
       <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>¿Estás seguro de eliminar este registro?</AlertDialogTitle><AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará permanentemente el equipo <strong>{itemToDelete?.nombreEquipo} ({itemToDelete?.serial})</strong>.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel><AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-destructive hover:bg-destructive/90">{isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Eliminar</AlertDialogAction></AlertDialogFooter>
+          <AlertDialogHeader><AlertDialogTitle>¿Estás seguro de eliminar?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {selectedRows.size > 1 
+              ? `Esta acción no se puede deshacer. Se eliminarán permanentemente ${selectedRows.size} equipos.`
+              : `Esta acción no se puede deshacer. Se eliminará permanentemente el equipo ${itemToDelete?.nombreEquipo} (${itemToDelete?.serial}).`
+            }
+          </AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={selectedRows.size > 1 ? handleDeleteMultiple : handleDelete} 
+              disabled={isDeleting} 
+              className="bg-destructive hover:bg-destructive/90"
+            >
+                {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
@@ -734,5 +810,3 @@ export function InventarioPageComponent() {
     </>
   );
 }
-
-    

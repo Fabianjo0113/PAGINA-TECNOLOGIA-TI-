@@ -97,6 +97,27 @@ export async function deleteInventarioEquipo(id: string): Promise<{ success: boo
     }
 }
 
+export async function deleteMultipleInventarioEquipos(ids: string[]): Promise<{ success: boolean; error?: string; deletedCount?: number }> {
+    if (!ids || ids.length === 0) {
+        return { success: false, error: 'No IDs provided' };
+    }
+
+    const batch = writeBatch(db);
+    ids.forEach(id => {
+        const docRef = doc(db, 'inventario', id);
+        batch.delete(docRef);
+    });
+
+    try {
+        await batch.commit();
+        revalidatePath('/inventario');
+        return { success: true, deletedCount: ids.length };
+    } catch (error: any) {
+        console.error("Error deleting multiple inventory items:", error);
+        return { success: false, error: error.message };
+    }
+}
+
 export async function importInventarioEquipos(data: InventarioEquipoData[]): Promise<{ success: boolean; error?: string; createdCount?: number; updatedCount?: number; }> {
     let createdCount = 0;
     let updatedCount = 0;

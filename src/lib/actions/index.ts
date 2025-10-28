@@ -29,7 +29,8 @@ import {
     deleteInventarioEquipo,
     importInventarioEquipos,
     findInventarioByCedula,
-    findInventarioById
+    findInventarioById,
+    deleteMultipleInventarioEquipos
 } from './inventory';
 
 import {
@@ -164,6 +165,7 @@ export {
     getInventarioEquipos,
     updateInventarioEquipo,
     deleteInventarioEquipo,
+    deleteMultipleInventarioEquipos,
     importInventarioEquipos,
     findInventarioByCedula,
     findInventarioById,
