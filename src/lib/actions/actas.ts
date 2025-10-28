@@ -69,11 +69,14 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
       const allInventory = await getInventarioEquipos();
       const inventorySerials = new Set(allInventory.map(item => item.serial?.toLowerCase()));
       const batch = writeBatch(db);
+      
+      const mainDeviceTypes = ["PORTATIL", "ESCRITORIO", "TODO EN UNO"];
 
       for (const equipo of validation.data.equipos) {
         const serial = equipo.serial?.trim().toLowerCase();
-        if (serial && !inventorySerials.has(serial)) {
-          console.log(`Equipment with serial ${serial} not found in inventory. Adding it.`);
+        // Only create new inventory item if it's a main device and doesn't exist
+        if (serial && mainDeviceTypes.includes(equipo.tipo.toUpperCase()) && !inventorySerials.has(serial)) {
+          console.log(`Main device with serial ${serial} not found in inventory. Adding it.`);
           const newInventoryItemRef = doc(collection(db, 'inventario'));
           const newItemPayload = {
               tipo: equipo.tipo,
@@ -94,12 +97,15 @@ export async function saveActa(data: ActaData): Promise<{ id?: string; consecuti
           batch.set(newInventoryItemRef, newItemPayload);
         }
 
-        const maintenanceDate = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento as string) : new Date();
-        await scheduleNextMaintenance(
-            validation.data.cargo || 'N/A',
-            maintenanceDate,
-            validation.data.sede || 'No especificado'
-        );
+        // Schedule next maintenance only for the primary device in the acta
+        if (mainDeviceTypes.includes(equipo.tipo.toUpperCase())) {
+            const maintenanceDate = validation.data.fechaMantenimiento ? new Date(validation.data.fechaMantenimiento as string) : new Date();
+            await scheduleNextMaintenance(
+                validation.data.cargo || 'N/A',
+                maintenanceDate,
+                validation.data.sede || 'No especificado'
+            );
+        }
       }
       await batch.commit();
       revalidatePath('/inventario');
