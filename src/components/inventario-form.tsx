@@ -41,7 +41,10 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
     const [showOtherModelInput, setShowOtherModelInput] = useState(false);
     const [otherModelValue, setOtherModelValue] = useState('');
 
-    const [additionalDeviceModels, setAdditionalDeviceModels] = useState<Record<string, string[]>>({});
+    const [additionalDeviceModels, setAdditionalDeviceModels] = useState<Record<string, string[]>>(deviceModelsByType);
+    const [showOtherModelInputs, setShowOtherModelInputs] = useState<Record<number, boolean>>({});
+    const [otherModelValues, setOtherModelValues] = useState<Record<number, string>>({});
+
 
     const isEditing = !!initialData?.id;
 
@@ -154,6 +157,38 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
             });
         }
     };
+    
+    const handleAdditionalModelChange = (value: string, index: number) => {
+        setShowOtherModelInputs(prev => ({ ...prev, [index]: value === 'otra' }));
+        if (value !== 'otra') {
+            form.setValue(`dispositivosAdicionales.${index}.modelo`, value);
+        } else {
+             form.setValue(`dispositivosAdicionales.${index}.modelo`, '');
+        }
+    };
+
+    const handleAddNewAdditionalModel = (index: number) => {
+        const newModel = otherModelValues[index]?.trim();
+        const deviceType = form.watch(`dispositivosAdicionales.${index}.tipo`) as keyof typeof deviceModelsByType;
+
+        if (newModel && deviceType) {
+            setAdditionalDeviceModels(prev => {
+                const currentModels = prev[deviceType] || [];
+                if (!currentModels.includes(newModel)) {
+                    return { ...prev, [deviceType]: [...currentModels, newModel].sort() };
+                }
+                return prev;
+            });
+            form.setValue(`dispositivosAdicionales.${index}.modelo`, newModel, { shouldValidate: true });
+            setShowOtherModelInputs(prev => ({ ...prev, [index]: false }));
+            setOtherModelValues(prev => ({ ...prev, [index]: '' }));
+            toast({
+                title: "Modelo Agregado",
+                description: `"${newModel}" ha sido seleccionado y añadido a la lista para ${deviceType}.`,
+            });
+        }
+    };
+
 
     const onSubmit = async (data: InventarioEquipoData) => {
         setIsLoading(true);
@@ -297,17 +332,29 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
                                      <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => {
                                         const deviceType = form.watch(`dispositivosAdicionales.${index}.tipo`) as keyof typeof deviceModelsByType;
-                                        const models = deviceModelsByType[deviceType] || [];
+                                        const models = additionalDeviceModels[deviceType] || [];
+                                        const showOther = showOtherModelInputs[index];
                                         return (
                                             <FormItem>
                                                 <FormLabel>Modelo</FormLabel>
-                                                {models.length > 0 ? (
-                                                    <Select onValueChange={modeloField.onChange} value={modeloField.value} disabled={readOnly}>
-                                                        <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
-                                                        <SelectContent>{models.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
-                                                    </Select>
-                                                ) : (
-                                                    <FormControl><Input {...modeloField} placeholder="Modelo" disabled={readOnly}/></FormControl>
+                                                <Select onValueChange={(value) => handleAdditionalModelChange(value, index)} value={modeloField.value} disabled={readOnly || showOther}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        {models.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                                        <SelectItem value="otra">Otro...</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                {showOther && !readOnly && (
+                                                    <div className="flex items-center gap-2 mt-2">
+                                                        <Input 
+                                                            value={otherModelValues[index] || ''} 
+                                                            onChange={(e) => setOtherModelValues(prev => ({...prev, [index]: e.target.value}))} 
+                                                            placeholder="Nuevo modelo" 
+                                                        />
+                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewAdditionalModel(index)}>
+                                                            <PlusCircle className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
                                                 )}
                                             </FormItem>
                                         )
