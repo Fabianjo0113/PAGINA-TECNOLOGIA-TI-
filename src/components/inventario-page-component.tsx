@@ -284,6 +284,8 @@ export function InventarioPageComponent() {
   const { products: inventario, loading, refreshProducts } = useInventory();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegional, setSelectedRegional] = useState('Todos');
+  const [selectedArea, setSelectedArea] = useState('Todos');
+  const [selectedUbicacion, setSelectedUbicacion] = useState('Todos');
   const [itemToDelete, setItemToDelete] = useState<(InventarioEquipoData & { id: string }) | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -298,6 +300,16 @@ export function InventarioPageComponent() {
   const [importFileName, setImportFileName] = useState("");
 
   const { toast } = useToast();
+
+  const uniqueAreas = useMemo(() => {
+    const areas = new Set(inventario.map(item => item.area).filter(Boolean));
+    return ['Todos', ...Array.from(areas).sort()];
+  }, [inventario]);
+
+  const uniqueUbicaciones = useMemo(() => {
+    const ubicaciones = new Set(inventario.map(item => item.ubicacion).filter(Boolean));
+    return ['Todos', ...Array.from(ubicaciones).sort()];
+  }, [inventario]);
   
   const toggleRow = (id: string) => {
     setExpandedRows(prev => {
@@ -312,21 +324,19 @@ export function InventarioPageComponent() {
   };
 
   const filteredInventario = useMemo(() => {
-    let baseData = [...inventario];
+    return inventario.filter(item => {
+        const searchTermMatch = !searchTerm.trim() ||
+            item.usuarioAsignado?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.serial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.nombreEquipo?.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        const regionalMatch = selectedRegional === 'Todos' || item.regional === selectedRegional;
+        const areaMatch = selectedArea === 'Todos' || item.area === selectedArea;
+        const ubicacionMatch = selectedUbicacion === 'Todos' || item.ubicacion === selectedUbicacion;
 
-    if (searchTerm.trim() !== '') {
-      const lowercasedTerm = searchTerm.toLowerCase();
-      baseData = baseData.filter(item =>
-        item.usuarioAsignado?.toLowerCase().includes(lowercasedTerm) ||
-        item.serial?.toLowerCase().includes(lowercasedTerm) ||
-        item.nombreEquipo?.toLowerCase().includes(lowercasedTerm)
-      );
-    }
-    if (selectedRegional !== 'Todos') {
-      baseData = baseData.filter(item => item.regional === selectedRegional);
-    }
-    return baseData;
-  }, [inventario, searchTerm, selectedRegional]);
+        return searchTermMatch && regionalMatch && areaMatch && ubicacionMatch;
+    });
+  }, [inventario, searchTerm, selectedRegional, selectedArea, selectedUbicacion]);
 
   const handleDelete = async () => {
     if (!itemToDelete) return;
@@ -610,29 +620,18 @@ export function InventarioPageComponent() {
             </TabsList>
             <TabsContent value="inventario" className="mt-4">
                 <Card>
-                  <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                      <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
-                      <CardDescription>Equipos principales y sus periféricos asociados.</CardDescription>
-                    </div>
-                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                      <div className="relative flex-grow">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Buscar por usuario, serial o equipo..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8 w-full sm:w-64" />
-                      </div>
-                      <Select value={selectedRegional} onValueChange={setSelectedRegional}>
-                        <SelectTrigger className="w-full sm:w-[200px]">
-                          <SelectValue placeholder="Filtrar por regional..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Todos">Todas las Regionales</SelectItem>
-                            {regionOptions.map(region => (
-                                <SelectItem key={region.value} value={region.value}>
-                                    {region.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
+                  <CardHeader>
+                    <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
+                    <div className="flex flex-col md:flex-row gap-2 justify-between md:items-end pt-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
+                            <div className="relative">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" />
+                            </div>
+                            <Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.map(region => (<SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>))}</SelectContent></Select>
+                            <Select value={selectedArea} onValueChange={setSelectedArea}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Áreas</SelectItem>{uniqueAreas.slice(1).map(area => (<SelectItem key={area} value={area}>{area}</SelectItem>))}</SelectContent></Select>
+                            <Select value={selectedUbicacion} onValueChange={setSelectedUbicacion}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Ubicaciones</SelectItem>{uniqueUbicaciones.slice(1).map(ubicacion => (<SelectItem key={ubicacion} value={ubicacion}>{ubicacion}</SelectItem>))}</SelectContent></Select>
+                        </div>
                     </div>
                   </CardHeader>
                   <CardContent>
