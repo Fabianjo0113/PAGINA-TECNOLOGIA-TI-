@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState } from 'react';
@@ -12,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
+import { PageHeader } from '@/components/page-header';
 
 interface Step {
     icon: LucideIcon;
@@ -66,8 +66,6 @@ export default function PlantillaTutorialPage() {
 
     const handleStepChange = (index: number, field: keyof Step, value: string) => {
         const newSteps = [...steps];
-        // Since icon is not a string, we need to handle it differently.
-        // For this UI, we are not allowing icon changes.
         if (field !== 'icon') {
             (newSteps[index] as any)[field] = value;
         }
@@ -90,7 +88,6 @@ export default function PlantillaTutorialPage() {
     };
 
     const handleSaveChanges = () => {
-        // In a real application, you would save `title`, `description`, and `steps` to a database.
         toast({
             title: "Cambios Guardados (Simulación)",
             description: "El contenido del tutorial ha sido actualizado en la página. En una implementación real, esto se guardaría en la base de datos.",
@@ -100,14 +97,35 @@ export default function PlantillaTutorialPage() {
 
     return (
         <div className="w-full space-y-8">
-            <div className="flex justify-between items-center">
-                <div className="flex-1">
+            <PageHeader title={title} description={description} />
+            
+            <div className="flex items-center justify-between">
+                 <Button asChild variant="outline">
+                    <Link href="/tutoriales">
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver
+                    </Link>
+                </Button>
+                <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-2">
+                        <Switch id="edit-mode" checked={isEditing} onCheckedChange={setIsEditing} />
+                        <Label htmlFor="edit-mode" className="flex items-center gap-2"><Edit className="h-4 w-4"/> Modo Edición</Label>
+                    </div>
+                    {isEditing && (
+                        <Button onClick={handleSaveChanges} size="sm">
+                            <Save className="mr-2 h-4 w-4" /> Guardar Cambios
+                        </Button>
+                    )}
+                </div>
+            </div>
+
+            <Card>
+                <CardHeader>
                     {isEditing ? (
                         <div className="space-y-2">
                              <Input 
                                 value={title} 
                                 onChange={(e) => setTitle(e.target.value)} 
-                                className="text-3xl font-bold h-auto p-0 border-0 shadow-none focus-visible:ring-0"
+                                className="text-2xl font-bold h-auto p-0 border-0 shadow-none focus-visible:ring-0"
                             />
                             <Textarea 
                                 value={description} 
@@ -116,36 +134,8 @@ export default function PlantillaTutorialPage() {
                             />
                         </div>
                     ) : (
-                        <h1 className="text-3xl font-bold">{title}</h1>
-                    )}
-                </div>
-                <Button asChild variant="outline">
-                    <Link href="/tutoriales">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver
-                    </Link>
-                </Button>
-            </div>
-
-             <div className="flex items-center justify-end space-x-4">
-                <div className="flex items-center space-x-2">
-                    <Switch id="edit-mode" checked={isEditing} onCheckedChange={setIsEditing} />
-                    <Label htmlFor="edit-mode" className="flex items-center gap-2"><Edit className="h-4 w-4"/> Modo Edición</Label>
-                </div>
-                {isEditing && (
-                    <Button onClick={handleSaveChanges} size="sm">
-                        <Save className="mr-2 h-4 w-4" /> Guardar Cambios
-                    </Button>
-                )}
-            </div>
-
-            <Card>
-                <CardHeader>
-                    {isEditing ? (
-                         <CardTitle>Guía del Tutorial</CardTitle>
-                    ) : (
                         <CardTitle>Guía del Tutorial</CardTitle>
                     )}
-                     <CardDescription>{description}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-8">
                     {steps.map((step, index) => (
