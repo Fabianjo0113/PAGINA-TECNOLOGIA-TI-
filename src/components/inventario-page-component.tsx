@@ -568,10 +568,10 @@ export function InventarioPageComponent() {
   };
   
     const regionOptions = useMemo(() => {
-        const flattenedRegions = regions.filter(r => r.slug !== 'general').flatMap(region =>
-            region.subRegions ? region.subRegions.map(sub => ({ value: sub.name, label: sub.name })) : [{ value: region.name, label: region.name }]
-        );
-        return flattenedRegions.sort((a, b) => a.label.localeCompare(b.label));
+        const mainRegions = regions.filter(r => r.slug !== 'general' && !r.subRegions).map(r => ({ label: r.name, value: r.name }));
+        const subRegions = regions.flatMap(r => r.subRegions ? r.subRegions.map(sub => ({ label: sub.name, value: sub.name })) : []);
+        const allRegions = [...mainRegions, ...subRegions].sort((a, b) => a.label.localeCompare(b.label));
+        return [{ label: "BOLÍVAR", value: "BOLÍVAR" }, { label: "CÓRDOBA", value: "CÓRDOBA" }, ...allRegions];
     }, []);
 
   const handleSelectAll = (checked: boolean | 'indeterminate') => {
@@ -600,169 +600,170 @@ export function InventarioPageComponent() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-4 pb-2 space-y-4">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div className="space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight">Inventario General de TI</h1>
-                <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
-            </div>
-            <div className="flex items-center gap-2">
-                {selectedRows.size > 0 && (
-                    <Button variant="destructive" onClick={() => setItemToDelete({ id: 'multiple', nombreEquipo: `${selectedRows.size} equipos` } as any)}>
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Eliminar ({selectedRows.size})
+      <div className="flex flex-col h-full">
+        <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-4 pb-2 space-y-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="space-y-1">
+                    <h1 className="text-2xl font-bold tracking-tight">Inventario General de TI</h1>
+                    <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
+                </div>
+                <div className="flex items-center gap-2">
+                    {selectedRows.size > 0 && (
+                        <Button variant="destructive" onClick={() => setItemToDelete({ id: 'multiple', nombreEquipo: `${selectedRows.size} equipos` } as any)}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Eliminar ({selectedRows.size})
+                        </Button>
+                    )}
+                    <Button onClick={() => handleOpenModal(null, 'add')}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
                     </Button>
-                )}
-                <Button onClick={() => handleOpenModal(null, 'add')}>
-                <PlusCircle className="mr-2 h-4 w-4" /> Agregar Equipo
-                </Button>
-                <Button variant="outline" onClick={handleImportClick}>
-                <FileUp className="mr-2 h-4 w-4" /> Importar
-                </Button>
-                <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
-                <Button variant="outline" onClick={handleExport}>
-                <FileDown className="mr-2 h-4 w-4" /> Exportar
-                </Button>
+                    <Button variant="outline" onClick={handleImportClick}>
+                    <FileUp className="mr-2 h-4 w-4" /> Importar
+                    </Button>
+                    <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".csv" />
+                    <Button variant="outline" onClick={handleExport}>
+                    <FileDown className="mr-2 h-4 w-4" /> Exportar
+                    </Button>
+                </div>
             </div>
-        </div>
-      </header>
+        </header>
 
-      <div className="flex-grow overflow-auto">
-        <Tabs defaultValue="inventario">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="inventario">Inventario de Equipos</TabsTrigger>
-                <TabsTrigger value="cronograma">Cronograma de Mantenimiento</TabsTrigger>
-            </TabsList>
-            <TabsContent value="inventario" className="mt-0">
-                <Card className="border-t-0 rounded-t-none">
-                    <CardHeader>
-                        <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
-                        <div className="flex flex-col md:flex-row gap-2 justify-between md:items-end pt-2">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
-                                <div className="relative">
-                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" />
+        <div className="flex-grow overflow-auto">
+            <Tabs defaultValue="inventario">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="inventario">Inventario de Equipos</TabsTrigger>
+                    <TabsTrigger value="cronograma">Cronograma de Mantenimiento</TabsTrigger>
+                </TabsList>
+                <TabsContent value="inventario" className="mt-0">
+                    <Card className="border-t-0 rounded-t-none">
+                        <CardHeader>
+                            <CardTitle>Listado de Equipos ({filteredInventario.length})</CardTitle>
+                            <div className="flex flex-col md:flex-row gap-2 justify-between md:items-end pt-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 w-full">
+                                    <div className="relative">
+                                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                        <Input placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-8" />
+                                    </div>
+                                    <Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.map(region => (<SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>))}</SelectContent></Select>
+                                    <Select value={selectedArea} onValueChange={setSelectedArea}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Áreas</SelectItem>{uniqueAreas.slice(1).map(area => (<SelectItem key={area} value={area}>{area}</SelectItem>))}</SelectContent></Select>
+                                    <Select value={selectedUbicacion} onValueChange={setSelectedUbicacion}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Ubicaciones</SelectItem>{uniqueUbicaciones.slice(1).map(ubicacion => (<SelectItem key={ubicacion} value={ubicacion}>{ubicacion}</SelectItem>))}</SelectContent></Select>
                                 </div>
-                                <Select value={selectedRegional} onValueChange={setSelectedRegional}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Regionales</SelectItem>{regionOptions.map(region => (<SelectItem key={region.value} value={region.value}>{region.label}</SelectItem>))}</SelectContent></Select>
-                                <Select value={selectedArea} onValueChange={setSelectedArea}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Áreas</SelectItem>{uniqueAreas.slice(1).map(area => (<SelectItem key={area} value={area}>{area}</SelectItem>))}</SelectContent></Select>
-                                <Select value={selectedUbicacion} onValueChange={setSelectedUbicacion}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Todos">Todas las Ubicaciones</SelectItem>{uniqueUbicaciones.slice(1).map(ubicacion => (<SelectItem key={ubicacion} value={ubicacion}>{ubicacion}</SelectItem>))}</SelectContent></Select>
                             </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        <div className="overflow-auto flex-grow">
-                            <Table>
-                                <TableHeader className="sticky top-0 bg-background z-10">
-                                <TableRow>
-                                <TableHead className="w-12 px-4">
-                                    <Checkbox 
-                                    checked={isAllVisibleSelected} 
-                                    onCheckedChange={handleSelectAll}
-                                    aria-label="Seleccionar todo"
-                                    />
-                                </TableHead>
-                                <TableHead className="w-8"></TableHead>
-                                <TableHead>Usuario Asignado</TableHead>
-                                <TableHead>Nombre del Equipo</TableHead>
-                                <TableHead>Tipo</TableHead>
-                                <TableHead>Serial</TableHead>
-                                <TableHead>Estado</TableHead>
-                                <TableHead>Regional</TableHead>
-                                <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {loading ? (
-                                Array.from({ length: 5 }).map((_, i) => (
-                                    <TableRow key={i}><TableCell colSpan={9}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
-                                ))
-                                ) : filteredInventario.length > 0 ? (
-                                filteredInventario.map((item) => (
-                                <React.Fragment key={item.id}>
-                                    <TableRow data-state={selectedRows.has(item.id!) && "selected"}>
-                                    <TableCell className="px-4">
-                                    <Checkbox
-                                        checked={selectedRows.has(item.id!)}
-                                        onCheckedChange={(checked) => handleRowSelect(item.id!, !!checked)}
-                                        aria-label={`Seleccionar fila ${item.nombreEquipo}`}
-                                    />
-                                    </TableCell>
-                                    <TableCell>
-                                        {(item.dispositivosAdicionales?.length || 0) > 0 && (
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id!)}>
-                                            <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id!) && "rotate-90")} />
-                                        </Button>
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
-                                    <TableCell>
-                                        <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
-                                            {item.nombreEquipo}
-                                        </button>
-                                    </TableCell>
-                                    <TableCell>{item.tipo}</TableCell>
-                                    <TableCell className="font-mono text-xs">{item.serial}</TableCell>
-                                    <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
-                                    <TableCell>{item.regional}</TableCell>
-                                    <TableCell className="text-right sticky right-0 bg-card p-2">
-                                        <DropdownMenu>
-                                        <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
-                                            <DropdownMenuItem asChild>
-                                                <Link href={`/crear-acta?inventarioId=${item.id}`}>
-                                                    <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
-                                                </Link>
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <div className="overflow-auto flex-grow">
+                                <Table>
+                                    <TableHeader className="sticky top-0 bg-background z-10">
+                                    <TableRow>
+                                    <TableHead className="w-12 px-4">
+                                        <Checkbox 
+                                        checked={isAllVisibleSelected} 
+                                        onCheckedChange={handleSelectAll}
+                                        aria-label="Seleccionar todo"
+                                        />
+                                    </TableHead>
+                                    <TableHead className="w-8"></TableHead>
+                                    <TableHead>Usuario Asignado</TableHead>
+                                    <TableHead>Nombre del Equipo</TableHead>
+                                    <TableHead>Tipo</TableHead>
+                                    <TableHead>Serial</TableHead>
+                                    <TableHead>Estado</TableHead>
+                                    <TableHead>Regional</TableHead>
+                                    <TableHead className="text-right sticky right-0 bg-card p-4">Acciones</TableHead>
                                     </TableRow>
-                                    {expandedRows.has(item.id!) && (
-                                        <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                            <TableCell colSpan={9} className="p-0">
-                                                <div className="p-4 pl-14">
-                                                    <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
-                                                    <Table>
-                                                        <TableHeader>
-                                                            <TableRow>
-                                                                <TableHead>Tipo</TableHead>
-                                                                <TableHead>Marca</TableHead>
-                                                                <TableHead>Modelo</TableHead>
-                                                                <TableHead>Serial</TableHead>
-                                                            </TableRow>
-                                                        </TableHeader>
-                                                        <TableBody>
-                                                            {item.dispositivosAdicionales?.map((p, i) => (
-                                                                <TableRow key={i}>
-                                                                    <TableCell>{p.tipo}</TableCell>
-                                                                    <TableCell>{p.marca}</TableCell>
-                                                                    <TableCell>{p.modelo}</TableCell>
-                                                                    <TableCell className="font-mono text-xs">{p.serial}</TableCell>
-                                                                </TableRow>
-                                                            ))}
-                                                        </TableBody>
-                                                    </Table>
-                                                </div>
-                                            </TableCell>
+                                </TableHeader>
+                                <TableBody>
+                                    {loading ? (
+                                    Array.from({ length: 5 }).map((_, i) => (
+                                        <TableRow key={i}><TableCell colSpan={9}><div className="h-5 bg-gray-200 rounded animate-pulse"></div></TableCell></TableRow>
+                                    ))
+                                    ) : filteredInventario.length > 0 ? (
+                                    filteredInventario.map((item) => (
+                                    <React.Fragment key={item.id}>
+                                        <TableRow data-state={selectedRows.has(item.id!) && "selected"}>
+                                        <TableCell className="px-4">
+                                        <Checkbox
+                                            checked={selectedRows.has(item.id!)}
+                                            onCheckedChange={(checked) => handleRowSelect(item.id!, !!checked)}
+                                            aria-label={`Seleccionar fila ${item.nombreEquipo}`}
+                                        />
+                                        </TableCell>
+                                        <TableCell>
+                                            {(item.dispositivosAdicionales?.length || 0) > 0 && (
+                                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleRow(item.id!)}>
+                                                <ChevronRight className={cn("h-4 w-4 transition-transform", expandedRows.has(item.id!) && "rotate-90")} />
+                                            </Button>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="font-medium">{item.usuarioAsignado}</TableCell>
+                                        <TableCell>
+                                            <button onClick={() => handleOpenModal(item, 'view')} className="hover:underline text-primary">
+                                                {item.nombreEquipo}
+                                            </button>
+                                        </TableCell>
+                                        <TableCell>{item.tipo}</TableCell>
+                                        <TableCell className="font-mono text-xs">{item.serial}</TableCell>
+                                        <TableCell><Badge variant="outline" className={cn(statusColors[item.estado || ''] || 'bg-gray-100')}>{item.estado}</Badge></TableCell>
+                                        <TableCell>{item.regional}</TableCell>
+                                        <TableCell className="text-right sticky right-0 bg-card p-2">
+                                            <DropdownMenu>
+                                            <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><span className="sr-only">Abrir menú</span><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem onClick={() => handleOpenModal(item, 'edit')}><Pencil className="mr-2 h-4 w-4" /> Editar</DropdownMenuItem>
+                                                <DropdownMenuItem asChild>
+                                                    <Link href={`/crear-acta?inventarioId=${item.id}`}>
+                                                        <Wrench className="mr-2 h-4 w-4"/> Crear Acta de Mant.
+                                                    </Link>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => setItemToDelete(item)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Eliminar</DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
                                         </TableRow>
+                                        {expandedRows.has(item.id!) && (
+                                            <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                                <TableCell colSpan={9} className="p-0">
+                                                    <div className="p-4 pl-14">
+                                                        <h4 className="font-semibold text-sm mb-2">Dispositivos Adicionales</h4>
+                                                        <Table>
+                                                            <TableHeader>
+                                                                <TableRow>
+                                                                    <TableHead>Tipo</TableHead>
+                                                                    <TableHead>Marca</TableHead>
+                                                                    <TableHead>Modelo</TableHead>
+                                                                    <TableHead>Serial</TableHead>
+                                                                </TableRow>
+                                                            </TableHeader>
+                                                            <TableBody>
+                                                                {item.dispositivosAdicionales?.map((p, i) => (
+                                                                    <TableRow key={i}>
+                                                                        <TableCell>{p.tipo}</TableCell>
+                                                                        <TableCell>{p.marca}</TableCell>
+                                                                        <TableCell>{p.modelo}</TableCell>
+                                                                        <TableCell className="font-mono text-xs">{p.serial}</TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                            </TableBody>
+                                                        </Table>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </React.Fragment>
+                                    ))
+                                    ) : (
+                                    <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
                                     )}
-                                </React.Fragment>
-                                ))
-                                ) : (
-                                <TableRow><TableCell colSpan={8} className="text-center h-24 text-muted-foreground">No hay equipos que coincidan con los filtros.</TableCell></TableRow>
-                                )}
-                            </TableBody>
-                            </Table>
-                        </div>
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="cronograma" className="mt-0">
-                <CronogramaComponent />
-            </TabsContent>
-        </Tabs>
+                                </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+                <TabsContent value="cronograma" className="mt-0">
+                    <CronogramaComponent />
+                </TabsContent>
+            </Tabs>
       </div>
 
       <AlertDialog open={!!itemToDelete} onOpenChange={(open) => !open && setItemToDelete(null)}>
@@ -854,6 +855,7 @@ export function InventarioPageComponent() {
        <Dialog open={isImporting} onOpenChange={setIsImporting}>
           <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}><DialogHeader><DialogTitle>Importando Equipos</DialogTitle><DialogDescription>Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.</DialogDescription></DialogHeader><div className="space-y-2 py-4"><Progress value={importProgress} className="w-full" /><p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p></div></DialogContent>
       </Dialog>
+    </div>
     </>
   );
 }

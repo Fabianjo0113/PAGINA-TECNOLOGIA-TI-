@@ -45,19 +45,33 @@ export const getRegionalInfoByMunicipio = (municipio?: string): { color: string;
     const municipioUpper = municipio.toUpperCase();
 
     // Check inside subregions for Bolivar
-    if (bolivarSurMunicipios.includes(municipioUpper)) return { ...regions[3].subRegions![2], color: `bg-${regions[3].color}-500`, name: 'Bolívar Sur' };
-    if (bolivarCentroMunicipios.includes(municipioUpper)) return { ...regions[3].subRegions![1], color: `bg-${regions[3].color}-500`, name: 'Bolívar Centro' };
-    if (bolivarNorteMunicipios.includes(municipioUpper)) return { ...regions[3].subRegions![0], color: `bg-${regions[3].color}-500`, name: 'Bolívar Norte' };
+    if (bolivarSurMunicipios.includes(municipioUpper)) return { ...regions.find(r => r.slug === 'bolivar')!.subRegions![2], color: `bg-${regions.find(r => r.slug === 'bolivar')!.color}-500`, name: 'Bolívar Sur' };
+    if (bolivarCentroMunicipios.includes(municipioUpper)) return { ...regions.find(r => r.slug === 'bolivar')!.subRegions![1], color: `bg-${regions.find(r => r.slug === 'bolivar')!.color}-500`, name: 'Bolívar Centro' };
+    if (bolivarNorteMunicipios.includes(municipioUpper)) return { ...regions.find(r => r.slug === 'bolivar')!.subRegions![0], color: `bg-${regions.find(r => r.slug === 'bolivar')!.color}-500`, name: 'Bolívar Norte' };
 
     // Check inside subregions for Cordoba
-    if (cordobaBajoSinuMunicipios.includes(municipioUpper)) return { ...regions[4].subRegions![0], color: `bg-${regions[4].color}-500`, name: 'Córdoba Bajo Sinú' };
-    if (cordobaAltoSinuMunicipios.includes(municipioUpper)) return { ...regions[4].subRegions![1], color: `bg-${regions[4].color}-500`, name: 'Córdoba Alto Sinú' };
+    if (cordobaBajoSinuMunicipios.includes(municipioUpper)) return { ...regions.find(r => r.slug === 'cordoba')!.subRegions![0], color: `bg-${regions.find(r => r.slug === 'cordoba')!.color}-500`, name: 'Córdoba Bajo Sinú' };
+    if (cordobaAltoSinuMunicipios.includes(municipioUpper)) return { ...regions.find(r => r.slug === 'cordoba')!.subRegions![1], color: `bg-${regions.find(r => r.slug === 'cordoba')!.color}-500`, name: 'Córdoba Alto Sinú' };
     
     // Check for other main regions
-    if (atlanticoMunicipios.includes(municipioUpper)) return { ...regions[1], color: `bg-${regions[1].color}-500`, name: regions[1].name };
-    if (magdalenaMunicipios.includes(municipioUpper)) return { ...regions[2], color: `bg-${regions[2].color}-500`, name: regions[2].name };
-    if (centralMunicipios.includes(municipioUpper)) return { ...regions[5], color: `bg-${regions[5].color}-500`, name: regions[5].name };
-    if (sucreMunicipios.includes(municipioUpper)) return { ...regions[6], color: `bg-${regions[6].color}-500`, name: regions[6].name };
+    if (atlanticoMunicipios.includes(municipioUpper)) {
+        const region = regions.find(r => r.slug === 'atlantico');
+        return { ...region!, color: `bg-${region!.color}-500` };
+    }
+    if (magdalenaMunicipios.includes(municipioUpper)) {
+        const region = regions.find(r => r.slug === 'magdalena');
+        return { ...region!, color: `bg-${region!.color}-500` };
+    }
+    if (centralMunicipios.includes(municipioUpper)) {
+        const region = regions.find(r => r.slug === 'central');
+        return { ...region!, color: `bg-${region!.color}-500` };
+    }
+    if (sucreMunicipios.includes(municipioUpper)) {
+        const region = regions.find(r => r.slug === 'sucre');
+        return { ...region!, color: `bg-${region!.color}-500` };
+    }
 
     return { color: 'bg-gray-400', initials: '??', name: 'Indefinido' };
 };
+
+    
