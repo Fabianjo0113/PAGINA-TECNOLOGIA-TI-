@@ -58,10 +58,14 @@ export default function ElabPresentationPage() {
 
     useEffect(() => {
         let isMounted = true;
+        const diagramId = 'elab-flowchart-svg';
+        
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
+            diagramRef.current.innerHTML = ''; // Clear before render
+            setLoadingDiagram(true);
             try {
-              const { svg } = await mermaid.render('elab-flowchart-svg', flowchartDefinition);
+              const { svg } = await mermaid.render(diagramId, flowchartDefinition);
               if (isMounted && diagramRef.current) {
                 diagramRef.current.innerHTML = svg;
               }
@@ -77,12 +81,12 @@ export default function ElabPresentationPage() {
             }
           }
         }
-        renderDiagram();
+
+        const timer = setTimeout(renderDiagram, 100);
+
         return () => {
             isMounted = false;
-            if (diagramRef.current) {
-                diagramRef.current.innerHTML = '';
-            }
+            clearTimeout(timer);
         };
     }, []);
 

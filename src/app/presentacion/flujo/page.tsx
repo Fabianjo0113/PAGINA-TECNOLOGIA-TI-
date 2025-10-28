@@ -132,10 +132,14 @@ export default function GeneralFlowchartPage() {
 
   useEffect(() => {
     let isMounted = true;
+    const diagramId = 'general-flowchart-svg';
+    
     async function renderDiagram() {
       if (diagramRef.current && isMounted) {
+        diagramRef.current.innerHTML = ''; // Clear first
+        setLoading(true);
         try {
-          const { svg } = await mermaid.render('general-flowchart-svg', flowchartDefinition);
+          const { svg } = await mermaid.render(diagramId, flowchartDefinition);
           if (isMounted && diagramRef.current) {
             diagramRef.current.innerHTML = svg;
           }
@@ -151,12 +155,11 @@ export default function GeneralFlowchartPage() {
         }
       }
     }
-    renderDiagram();
+    const timer = setTimeout(renderDiagram, 100);
+    
     return () => {
         isMounted = false;
-        if (diagramRef.current) {
-            diagramRef.current.innerHTML = '';
-        }
+        clearTimeout(timer);
     };
   }, []);
 

@@ -78,11 +78,14 @@ export default function MigracionFirebasePage() {
 
   useEffect(() => {
     let isMounted = true;
+    const diagramId = 'migracion-flowchart-svg';
+    
     async function renderDiagram() {
       if (diagramRef.current && isMounted) {
-        diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
+        diagramRef.current.innerHTML = '';
+        setLoading(true);
         try {
-          const { svg } = await mermaid.render('migracion-flowchart-svg', flowchartDefinition);
+          const { svg } = await mermaid.render(diagramId, flowchartDefinition);
           if (isMounted && diagramRef.current) {
             diagramRef.current.innerHTML = svg;
           }
@@ -98,13 +101,12 @@ export default function MigracionFirebasePage() {
         }
       }
     }
-    renderDiagram();
+
+    const timer = setTimeout(renderDiagram, 100);
+
     return () => {
         isMounted = false;
-        // Clean up the container when the component unmounts
-        if (diagramRef.current) {
-            diagramRef.current.innerHTML = '';
-        }
+        clearTimeout(timer);
     };
   }, []);
 
@@ -255,7 +257,7 @@ export default function MigracionFirebasePage() {
               {loading && (
                  <Skeleton className="h-[500px] w-full" />
               )}
-              <div ref={diagramRef} className={loading ? 'hidden' : 'w-full'} />
+              <div ref={diagramRef} className={loading ? 'hidden' : 'w-full mermaid-container'} />
             </CardContent>
         </Card>
 
@@ -280,7 +282,7 @@ export default function MigracionFirebasePage() {
                            <div className="flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-green-600" /><span>Posibles Soluciones y Estrategias</span></div>
                         </AccordionTrigger>
                         <AccordionContent className="pt-2 pl-4 text-base text-muted-foreground space-y-2">
-                            <p>Se ha sugerido la opción de actualizar la cuenta actual a un plan "Pay As You Go" para superar las limitaciones de almacenamiento y permitir la exportación del proyecto. Sin embargo, el usuario prefiere no usar su cuenta personal con un plan de pago. Otra alternativa explorada es la migración manual, copiando y pegando el código de los módulos individuales del proyecto, lo cual es posible pero consume mucho tiempo, aunque evita el pago adicional.</p>
+                            <p>Se ha sugerido la opción de actualizar la cuenta actual a un plan "Pay As You Go" para superar las limitations de almacenamiento y permitir la exportación del proyecto. Sin embargo, el usuario prefiere no usar su cuenta personal con un plan de pago. Otra alternativa explorada es la migración manual, copiando y pegando el código de los módulos individuales del proyecto, lo cual es posible pero consume mucho tiempo, aunque evita el pago adicional.</p>
                             <p>Se ha creado una cuenta corporativa en Google Cloud y se ha otorgado acceso a los usuarios relevantes. El objetivo es mover el proyecto existente a esta nueva cuenta corporativa sin empezar desde cero, aprovechando el progreso ya logrado.</p>
                         </AccordionContent>
                     </AccordionItem>

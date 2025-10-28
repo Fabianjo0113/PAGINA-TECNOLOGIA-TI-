@@ -127,13 +127,14 @@ export default function ViaticosPresentationPage() {
 
     useEffect(() => {
         let isMounted = true;
+        const diagramId = 'viaticos-flowchart-svg';
         
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
             diagramRef.current.innerHTML = '';
             setLoadingDiagram(true);
             try {
-              const { svg } = await mermaid.render('viaticos-flowchart-svg', flowchartDefinition);
+              const { svg } = await mermaid.render(diagramId, flowchartDefinition);
               if(isMounted && diagramRef.current) {
                 diagramRef.current.innerHTML = svg;
               }
@@ -155,9 +156,6 @@ export default function ViaticosPresentationPage() {
         return () => {
             isMounted = false;
             clearTimeout(timer);
-            if (diagramRef.current) {
-                diagramRef.current.innerHTML = '';
-            }
         };
     }, []);
 
@@ -181,7 +179,7 @@ export default function ViaticosPresentationPage() {
                 </CardHeader>
                 <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
                     {loadingDiagram ? <Skeleton className="h-[400px] w-full max-w-2xl" /> : 
-                        <div ref={diagramRef} className="w-full max-w-2xl" />
+                        <div ref={diagramRef} className="w-full max-w-2xl mermaid-container" />
                     }
                 </CardContent>
             </Card>

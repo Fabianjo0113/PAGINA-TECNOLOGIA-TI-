@@ -92,10 +92,6 @@ export default function AuxiliaresPresentationPage() {
         return () => {
             isMounted = false;
             clearTimeout(timer);
-            // Cleanup on unmount
-            if (diagramRef.current) {
-                diagramRef.current.innerHTML = '';
-            }
         };
     }, []);
 

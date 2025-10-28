@@ -44,11 +44,12 @@ export default function CursoInduccionPresentationPage() {
 
     useEffect(() => {
         let isMounted = true;
+        const diagramId = 'curso-flowchart-svg';
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
             diagramRef.current.innerHTML = ''; // Limpiar antes de renderizar
             try {
-              const { svg } = await mermaid.render('curso-flowchart-svg', flowchartDefinition);
+              const { svg } = await mermaid.render(diagramId, flowchartDefinition);
               if(isMounted && diagramRef.current) {
                 diagramRef.current.innerHTML = svg;
               }
@@ -64,9 +65,10 @@ export default function CursoInduccionPresentationPage() {
             }
           }
         }
-        renderDiagram();
+        const timer = setTimeout(renderDiagram, 100);
         return () => {
             isMounted = false;
+            clearTimeout(timer);
         };
     }, []);
 

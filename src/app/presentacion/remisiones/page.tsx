@@ -53,10 +53,14 @@ export default function RemisionesPresentationPage() {
 
     useEffect(() => {
         let isMounted = true;
+        const diagramId = 'remisiones-flowchart-svg';
+        
         async function renderDiagram() {
           if (diagramRef.current && isMounted) {
+            diagramRef.current.innerHTML = '';
+            setLoadingDiagram(true);
             try {
-              const { svg } = await mermaid.render('remisiones-flowchart-svg', flowchartDefinition);
+              const { svg } = await mermaid.render(diagramId, flowchartDefinition);
               if (isMounted && diagramRef.current) {
                 diagramRef.current.innerHTML = svg;
               }
@@ -72,12 +76,12 @@ export default function RemisionesPresentationPage() {
             }
           }
         }
-        renderDiagram();
+        
+        const timer = setTimeout(renderDiagram, 100);
+
         return () => {
             isMounted = false;
-            if (diagramRef.current) {
-                diagramRef.current.innerHTML = '';
-            }
+            clearTimeout(timer);
         };
     }, []);
 
