@@ -643,3 +643,22 @@ export const SupplierSchema = z.object({
   contacto: z.string().optional(),
 });
 export type SupplierData = z.infer<typeof SupplierSchema>;
+
+export const TutorialStepSchema = z.object({
+  title: z.string().min(1, "El título del paso es requerido."),
+  description: z.string().min(1, "La descripción del paso es requerida."),
+  imageSrc: z.string().url("Debe ser una URL de imagen válida."),
+});
+export type TutorialStepData = z.infer<typeof TutorialStepSchema>;
+
+export const TutorialSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, "El título del tutorial es requerido."),
+  slug: z.string().min(1, "La URL (slug) es requerida.").regex(/^[a-z0-9-]+$/, "La URL solo puede contener letras minúsculas, números y guiones."),
+  description: z.string().min(1, "La descripción es requerida."),
+  steps: z.array(TutorialStepSchema).min(1, "El tutorial debe tener al menos un paso."),
+  createdAt: z.union([z.date(), z.string()]).optional(),
+});
+export type TutorialData = z.infer<typeof TutorialSchema>;
+
+    
