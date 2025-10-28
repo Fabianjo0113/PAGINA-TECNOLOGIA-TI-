@@ -118,6 +118,33 @@ body {
   .animate-subtle-lift {
     animation: subtle-lift 0.5s ease-out forwards;
   }
+  @keyframes gradient-move {
+    0% { transform: translate(-25%, -25%); }
+    50% { transform: translate(25%, 25%); }
+    100% { transform: translate(-25%, -25%); }
+  }
+  .animate-gradient-move {
+      animation: gradient-move 15s ease infinite;
+  }
+  @keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0px); }
+  }
+  .animate-float {
+      animation: float 3s ease-in-out infinite;
+  }
+  @keyframes pulse-shadow {
+    0%, 100% {
+      box-shadow: 0 0 25px #0ef, 0 0 50px #0ef;
+    }
+    50% {
+      box-shadow: 0 0 50px #0ef, 0 0 100px #0ef;
+    }
+  }
+  .animate-pulse-shadow {
+      animation: pulse-shadow 4s infinite;
+  }
 }
 
 @media print {
@@ -158,3 +185,5 @@ body {
      break-inside: avoid;
   }
 }
+
+    
