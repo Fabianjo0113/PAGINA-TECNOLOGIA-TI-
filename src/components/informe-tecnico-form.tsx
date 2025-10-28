@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { CalendarIcon, Search, Loader2, Save, ChevronsUpDown, Check, X, Camera } from "lucide-react";
 import Image from 'next/image';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from "@/app/actions";
+import { findInventarioByCedula, getInventarioEquipos, getUserProfile } from '@/lib/actions';
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
