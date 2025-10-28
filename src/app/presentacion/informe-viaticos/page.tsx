@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, useRef } from 'react';
@@ -5,7 +6,7 @@ import mermaid from 'mermaid';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowLeft, Send, ShieldCheck, Calculator, Plane, FileCheck, Banknote, Landmark, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Send, ShieldCheck, Calculator, Plane, FileCheck, Banknote, Landmark, type LucideIcon, PlayCircle } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -124,6 +125,7 @@ const processSteps: ProcessStep[] = [
 export default function ViaticosPresentationPage() {
     const [loadingDiagram, setLoadingDiagram] = useState(true);
     const diagramRef = useRef<HTMLDivElement>(null);
+    const videoUrl = "https://api.media.atlassian.com/file/0013264a-d024-4bd4-966b-0d6c9fde3fb8/artifact/video_1280.mp4/binary/cdn?client=0ba56815-f35b-44a6-96ba-f5c44011e314&collection=contentId-3392241665&max-age=2592000&token=eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiIwYmE1NjgxNS1mMzViLTQ0YTYtOTZiYS1mNWM0NDAxMWUzMTQiLCJhY2Nlc3MiOnsidXJuOmZpbGVzdG9yZTpjb2xsZWN0aW9uOmNvbnRlbnRJZC0zMzkyMjQxNjY1IjpbInJlYWQiXX0sImV4cCI6MTc1Mjc2MjAyNywibmJmIjoxNzUyNzU5MTQ3LCJhYUlkIjoiNWJmNDE5MzY2N2U0ZDExNzUxNjZjZDNlIn0.Aqgda3Ulpy3tlxA5ZGT5M_27eihHhfbV-oRLpHnJKAo";
 
     useEffect(() => {
         let isMounted = true;
@@ -216,6 +218,30 @@ export default function ViaticosPresentationPage() {
                                 </AccordionContent>
                             </AccordionItem>
                         ))}
+                         <AccordionItem value="item-video">
+                            <AccordionTrigger className="text-lg font-semibold hover:no-underline">
+                                <div className="flex items-center gap-3">
+                                    <div className="bg-primary/10 p-2 rounded-full">
+                                        <PlayCircle className="h-6 w-6 text-primary" />
+                                    </div>
+                                    <span>Video Tutorial</span>
+                                </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="pt-4 pl-12">
+                               <p className="text-base text-muted-foreground mb-4">
+                                   Observa el proceso completo en este video tutorial para una mejor comprensión.
+                               </p>
+                               <div className="bg-gray-100 dark:bg-gray-800 p-2 rounded-lg">
+                                  <video
+                                    className="w-full rounded-md"
+                                    controls
+                                    src={videoUrl}
+                                  >
+                                    Tu navegador no soporta la etiqueta de video.
+                                  </video>
+                                </div>
+                            </AccordionContent>
+                        </AccordionItem>
                     </Accordion>
                 </CardContent>
             </Card>
