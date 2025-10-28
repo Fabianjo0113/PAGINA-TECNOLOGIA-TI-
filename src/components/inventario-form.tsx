@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
-import { saveInventarioEquipo, updateInventarioEquipo } from '@/lib/actions';
+import { saveInventarioEquipo, updateInventarioEquipo, getInventarioEquipos as fetchInventarioEquipos } from '@/lib/actions';
 import { Loader2, Save, PlusCircle, Trash2, QrCode } from 'lucide-react';
 import { regions } from '@/lib/regional-data';
 import { DatePicker } from './ui/date-picker';
@@ -30,6 +30,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
     const [isLoading, setIsLoading] = React.useState(false);
     const [isFechaCompraOpen, setIsFechaCompraOpen] = React.useState(false);
     const [isFechaGarantiaOpen, setIsFechaGarantiaOpen] = React.useState(false);
+    const [existingModels, setExistingModels] = React.useState<string[]>([]);
 
     const isEditing = !!initialData?.id;
 
@@ -66,6 +67,17 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
             fechaGarantia: initialData?.fechaGarantia ? new Date(initialData.fechaGarantia) : undefined,
         },
     });
+
+     useEffect(() => {
+        async function fetchModels() {
+            if (!readOnly) {
+                const equipos = await fetchInventarioEquipos();
+                const uniqueModels = [...new Set(equipos.map(item => item.modelo).filter(Boolean) as string[])];
+                setExistingModels(uniqueModels.sort());
+            }
+        }
+        fetchModels();
+    }, [readOnly]);
 
     const { fields, append, remove } = useFieldArray({
         control: form.control,
@@ -115,7 +127,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         if (result.success || result.id) {
             toast({
                 title: `Equipo ${isEditing ? 'Actualizado' : 'Registrado'}`,
-                description: `El equipo ha sido ${isEditing ? 'actualizado' : 'registrado'} con éxito.`,
+                description: result.message || `El equipo ha sido ${isEditing ? 'actualizado' : 'registrado'} con éxito.`,
             });
             onSuccess();
         } else {
@@ -149,7 +161,17 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                     <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         <FormField control={form.control} name="tipo" render={({ field }) => ( <FormItem><FormLabel>Tipo de Equipo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoTipos.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="marca" render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{equipoMarcas.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                        <FormField control={form.control} name="modelo" render={({ field }) => ( <FormItem><FormLabel>Modelo</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} disabled={readOnly} /></FormControl><Button type="button" variant="outline" size="icon" disabled={readOnly}><QrCode className="h-4 w-4"/></Button></div><FormMessage /></FormItem> )}/>
+                         <FormField control={form.control} name="modelo" render={({ field }) => (
+                            <FormItem><FormLabel>Modelo</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar o escribir..." /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        {existingModels.map(model => <SelectItem key={model} value={model}>{model}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            <FormMessage />
+                            </FormItem>
+                         )}/>
                         <FormField control={form.control} name="serial" render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><div className="flex items-center gap-2"><FormControl><Input {...field} disabled={readOnly} /></FormControl><Button type="button" variant="outline" size="icon" disabled={readOnly}><QrCode className="h-4 w-4"/></Button></div><FormMessage /></FormItem> )}/>
                         <FormField control={form.control} name="nombreEquipo" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Nombre del Equipo</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
                         <FormField control={form.control} name="placa" render={({ field }) => ( <FormItem className="lg:col-span-2"><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly} /></FormControl><FormMessage /></FormItem> )} />
