@@ -1,189 +1,179 @@
+
+
 "use client";
 
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import React, { useState, useEffect, useCallback } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { TutorialStepSchema, type TutorialStepData, type TutorialData, TutorialSchema } from '@/lib/schema';
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import Image from "next/image";
-import { ArrowLeft, BookOpen, Star, Zap, type LucideIcon, Target, Edit, Trash2, PlusCircle, Save } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Save, PlusCircle, Trash2, Edit } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { saveTutorial } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 
-interface Step {
-    icon: LucideIcon;
-    title: string;
-    description: string;
-    imageSrc: string;
-    imageAlt: string;
-    aiHint: string;
-}
-
-const initialSteps: Step[] = [
-    {
-        icon: BookOpen,
-        title: "Paso 1: Título del Paso",
-        description: "Aquí va la descripción detallada de lo que el usuario debe hacer en este primer paso.",
-        imageSrc: "https://picsum.photos/seed/step1/800/500",
-        imageAlt: "Descripción de la imagen para accesibilidad.",
-        aiHint: "keyword for image"
-    },
-    {
-        icon: Star,
-        title: "Paso 2: Siguiente Acción",
-        description: "Continúa con la explicación del siguiente paso del proceso.",
-        imageSrc: "https://picsum.photos/seed/step2/800/500",
-        imageAlt: "Descripción de la segunda imagen.",
-        aiHint: "another keyword"
-    },
-    {
-        icon: Zap,
-        title: "Paso 3: Finalización",
-        description: "Explica cómo concluir el proceso y qué resultados esperar.",
-        imageSrc: "https://picsum.photos/seed/step3/800/500",
-        imageAlt: "Descripción de la imagen final.",
-        aiHint: "final keyword"
-    },
-    {
-        icon: Target,
-        title: "Paso 4: Nuevo Paso Agregado",
-        description: "Este es un nuevo paso que se ha añadido como ejemplo.",
-        imageSrc: "https://picsum.photos/seed/step4/800/500",
-        imageAlt: "Nueva imagen de ejemplo.",
-        aiHint: "new example"
-    }
-];
-
-export default function PlantillaTutorialPage() {
+export default function CreateTutorialPage() {
     const { toast } = useToast();
-    const [isEditing, setIsEditing] = useState(false);
-    const [steps, setSteps] = useState<Step[]>(initialSteps);
-    const [title, setTitle] = useState("Plantilla: Título del Tutorial");
-    const [description, setDescription] = useState("Este es un ejemplo de cómo estructurar un tutorial. Sigue estos pasos para crear tu propia guía.");
+    const router = useRouter();
+    const [isLoading, setIsLoading] = useState(false);
+    
+    const form = useForm<TutorialData>({
+        resolver: zodResolver(TutorialSchema),
+        defaultValues: {
+            title: '',
+            slug: '',
+            description: '',
+            steps: [{
+                title: "Paso 1: Título de Ejemplo",
+                description: "Descripción del primer paso.",
+                imageSrc: "https://picsum.photos/seed/step1/800/500"
+            }]
+        },
+    });
 
-    const handleStepChange = (index: number, field: keyof Step, value: string) => {
-        const newSteps = [...steps];
-        if (field !== 'icon') {
-            (newSteps[index] as any)[field] = value;
+    const { fields, append, remove } = form.control.register('steps');
+
+    const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const title = e.target.value;
+        form.setValue('title', title);
+        const slug = title.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+        form.setValue('slug', slug);
+    };
+
+    const onSubmit = async (data: TutorialData) => {
+        setIsLoading(true);
+        const result = await saveTutorial(data);
+        setIsLoading(false);
+
+        if (result.success && result.id) {
+            toast({
+                title: "Tutorial Guardado",
+                description: "El nuevo tutorial ha sido creado exitosamente.",
+            });
+            router.push(`/tutoriales/${data.slug}`);
+        } else {
+            toast({
+                title: "Error al Guardar",
+                description: result.error || "No se pudo guardar el tutorial.",
+                variant: "destructive",
+            });
         }
-        setSteps(newSteps);
-    };
-
-    const addStep = () => {
-        setSteps([...steps, {
-            icon: Target,
-            title: `Paso ${steps.length + 1}: Nuevo Paso`,
-            description: "Descripción del nuevo paso.",
-            imageSrc: `https://picsum.photos/seed/step${steps.length + 1}/800/500`,
-            imageAlt: "Nueva imagen.",
-            aiHint: "new step"
-        }]);
-    };
-
-    const removeStep = (indexToRemove: number) => {
-        setSteps(steps.filter((_, index) => index !== indexToRemove));
-    };
-
-    const handleSaveChanges = () => {
-        toast({
-            title: "Cambios Guardados (Simulación)",
-            description: "El contenido del tutorial ha sido actualizado en la página. En una implementación real, esto se guardaría en la base de datos.",
-        });
-        setIsEditing(false);
     };
 
     return (
-        <div className="w-full space-y-8">
-            <PageHeader title={title} description={description} />
+        <div className="w-full space-y-6">
+            <PageHeader title="Crear Nuevo Tutorial" description="Rellena la información para crear una nueva guía paso a paso." />
             
-            <div className="flex items-center justify-between">
-                 <Button asChild variant="outline">
-                    <Link href="/tutoriales">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver
-                    </Link>
-                </Button>
-                <div className="flex items-center space-x-4">
-                    <div className="flex items-center space-x-2">
-                        <Switch id="edit-mode" checked={isEditing} onCheckedChange={setIsEditing} />
-                        <Label htmlFor="edit-mode" className="flex items-center gap-2"><Edit className="h-4 w-4"/> Modo Edición</Label>
-                    </div>
-                    {isEditing && (
-                        <Button onClick={handleSaveChanges} size="sm">
-                            <Save className="mr-2 h-4 w-4" /> Guardar Cambios
-                        </Button>
-                    )}
-                </div>
-            </div>
-
-            <Card>
-                <CardHeader>
-                    {isEditing ? (
-                        <div className="space-y-2">
-                             <Input 
-                                value={title} 
-                                onChange={(e) => setTitle(e.target.value)} 
-                                className="text-2xl font-bold h-auto p-0 border-0 shadow-none focus-visible:ring-0"
-                            />
-                            <Textarea 
-                                value={description} 
-                                onChange={(e) => setDescription(e.target.value)}
-                                className="text-base text-muted-foreground p-0 border-0 shadow-none focus-visible:ring-0"
-                            />
-                        </div>
-                    ) : (
-                        <CardTitle>Guía del Tutorial</CardTitle>
-                    )}
-                </CardHeader>
-                <CardContent className="space-y-8">
-                    {steps.map((step, index) => (
-                        <div key={index} className="flex flex-col md:flex-row items-start gap-6 p-4 border rounded-lg bg-muted/20 relative group">
-                            {isEditing && (
-                                <Button variant="destructive" size="icon" className="absolute -top-3 -right-3 h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => removeStep(index)}>
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="title"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Título del Tutorial</FormLabel>
+                                    <FormControl>
+                                        <Input 
+                                            placeholder="Ej: Cómo configurar una VPN" 
+                                            {...field}
+                                            onChange={handleTitleChange} 
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
                             )}
-                            <div className="flex-shrink-0 bg-primary/10 text-primary rounded-full p-3 mt-1">
-                                <step.icon className="h-6 w-6" />
+                        />
+                         <FormField
+                            control={form.control}
+                            name="slug"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>URL (Slug)</FormLabel>
+                                    <FormControl>
+                                        <Input 
+                                            placeholder="Ej: como-configurar-vpn" 
+                                            {...field} 
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                     <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Descripción Corta</FormLabel>
+                                <FormControl>
+                                    <Textarea placeholder="Una breve descripción de lo que trata el tutorial." {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    
+                    <div className="space-y-4">
+                        <h3 className="text-lg font-semibold">Pasos del Tutorial</h3>
+                        {fields.map((field, index) => (
+                             <div key={field.id} className="border p-4 rounded-lg space-y-3 relative">
+                                <FormField
+                                    control={form.control}
+                                    name={`steps.${index}.title`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Título del Paso {index + 1}</FormLabel>
+                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name={`steps.${index}.description`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Descripción del Paso</FormLabel>
+                                            <FormControl><Textarea {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name={`steps.${index}.imageSrc`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>URL de la Imagen</FormLabel>
+                                            <FormControl><Input {...field} /></FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <Button type="button" variant="destructive" size="icon" className="absolute top-2 right-2 h-7 w-7" onClick={() => remove(index)}>
+                                    <Trash2 className="h-4 w-4"/>
+                                </Button>
                             </div>
-                            <div className="flex-1 space-y-2">
-                                {isEditing ? (
-                                    <Input value={step.title} onChange={(e) => handleStepChange(index, 'title', e.target.value)} className="text-xl font-semibold p-0 border-0 shadow-none focus-visible:ring-0"/>
-                                ) : (
-                                    <h3 className="text-xl font-semibold">{step.title}</h3>
-                                )}
-                                {isEditing ? (
-                                    <Textarea value={step.description} onChange={(e) => handleStepChange(index, 'description', e.target.value)} className="text-muted-foreground border-dashed"/>
-                                ) : (
-                                    <p className="text-muted-foreground">{step.description}</p>
-                                )}
-                            </div>
-                            <div className="flex-shrink-0 w-full md:w-1/3 mt-4 md:mt-0 space-y-2">
-                                 {isEditing ? (
-                                    <Input value={step.imageSrc} onChange={(e) => handleStepChange(index, 'imageSrc', e.target.value)} placeholder="URL de la imagen"/>
-                                ) : (
-                                    <Image
-                                        src={step.imageSrc}
-                                        alt={step.imageAlt}
-                                        width={800}
-                                        height={500}
-                                        className="rounded-lg shadow-md border object-cover w-full"
-                                        data-ai-hint={step.aiHint}
-                                        onError={(e) => { e.currentTarget.src = 'https://placehold.co/800x500/eaeaea/333333?text=Imagen+inv%C3%A1lida'; }}
-                                    />
-                                )}
-                            </div>
-                        </div>
-                    ))}
-                    {isEditing && (
-                        <div className="flex justify-center">
-                            <Button variant="outline" onClick={addStep}><PlusCircle className="mr-2 h-4 w-4"/>Añadir Paso</Button>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+                        ))}
+                         <Button type="button" variant="outline" onClick={() => append({ title: '', description: '', imageSrc: '' })}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Añadir Paso
+                        </Button>
+                    </div>
+
+                    <div className="flex justify-end">
+                         <Button type="submit" disabled={isLoading}>
+                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                             Guardar Tutorial
+                        </Button>
+                    </div>
+                </form>
+            </Form>
         </div>
     );
 }
