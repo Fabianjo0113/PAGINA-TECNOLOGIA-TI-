@@ -8,7 +8,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 
-export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[] }> {
+export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
   const validation = InventarioEquipoSchema.safeParse(data);
   if (!validation.success) {
     return { success: false, error: "Validation failed", issues: validation.error.issues };
@@ -17,12 +17,44 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
   try {
     const payload = {
       ...validation.data,
-      createdAt: Timestamp.now(),
       fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
       fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
     };
     
-    const docRef = await addDoc(collection(db, 'inventario'), payload);
+    const serial = payload.serial?.trim().toLowerCase();
+    
+    if (serial) {
+        const existingQuery = query(collection(db, 'inventario'), where('serial', '==', serial));
+        const existingDocs = await getDocs(existingQuery);
+        
+        if (!existingDocs.empty) {
+            const existingDoc = existingDocs.docs[0];
+            const existingData = existingDoc.data() as InventarioEquipoData;
+            
+            // Merge `dispositivosAdicionales`
+            const existingPeripherals = new Map((existingData.dispositivosAdicionales || []).map(p => [p.serial, p]));
+            let updated = false;
+
+            for (const newPeripheral of payload.dispositivosAdicionales || []) {
+                if (newPeripheral.serial && !existingPeripherals.has(newPeripheral.serial)) {
+                    existingPeripherals.set(newPeripheral.serial, newPeripheral);
+                    updated = true;
+                }
+            }
+            
+            if (updated) {
+                 const mergedPeripherals = Array.from(existingPeripherals.values());
+                 await updateDoc(existingDoc.ref, { ...payload, dispositivosAdicionales: mergedPeripherals });
+                 revalidatePath('/inventario');
+                 return { success: true, id: existingDoc.id, message: `Equipo con serial ${serial} ya existía. Se actualizaron sus periféricos.` };
+            } else {
+                 return { success: true, id: existingDoc.id, message: `Equipo con serial ${serial} ya existe. No se encontraron nuevos periféricos para agregar.` };
+            }
+        }
+    }
+
+    // If no serial or serial doesn't exist, create a new document
+    const docRef = await addDoc(collection(db, 'inventario'), { ...payload, createdAt: Timestamp.now() });
 
     const maintenanceDate = payload.fechaCompra ? (payload.fechaCompra as Timestamp).toDate() : new Date();
     await scheduleNextMaintenance(
@@ -33,6 +65,7 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
     
     revalidatePath('/inventario');
     return { success: true, id: docRef.id };
+
   } catch (error: any) {
     console.error("Error saving inventory item: ", error);
     return { success: false, error: `Failed to save item. Details: ${error.message}` };
@@ -125,16 +158,17 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
     try {
         const inventarioCollection = collection(db, 'inventario');
         const allDocsSnapshot = await getDocs(inventarioCollection);
-        const existingSerials = new Map<string, { id: string }>();
+        const existingSerials = new Map<string, { id: string, data: InventarioEquipoData }>();
         allDocsSnapshot.forEach(doc => {
-            const serial = doc.data().serial;
+            const docData = doc.data() as InventarioEquipoData;
+            const serial = docData.serial;
             if (serial) {
-                existingSerials.set(serial.trim().toLowerCase(), { id: doc.id });
+                existingSerials.set(serial.trim().toLowerCase(), { id: doc.id, data: docData });
             }
         });
 
         for (const record of data) {
-            const batch = writeBatch(db); // Create a new batch for each record or group of records
+            const batch = writeBatch(db); 
 
             if (!record || typeof record !== 'object') {
                 console.warn("Skipping invalid record for import (not an object):", record);
@@ -152,16 +186,25 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 const serial = payload.serial?.trim().toLowerCase();
 
                 if (serial && existingSerials.has(serial)) {
-                    const docId = existingSerials.get(serial)!.id;
-                    const docRef = doc(db, 'inventario', docId);
-                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() }); // Add updatedAt timestamp
+                    const existingDoc = existingSerials.get(serial)!;
+                    const docRef = doc(db, 'inventario', existingDoc.id);
+
+                    const existingPeripherals = new Map((existingDoc.data.dispositivosAdicionales || []).map(p => [p.serial, p]));
+                    (payload.dispositivosAdicionales || []).forEach(newP => {
+                        if (newP.serial && !existingPeripherals.has(newP.serial)) {
+                            existingPeripherals.set(newP.serial, newP);
+                        }
+                    });
+                    const mergedPeripherals = Array.from(existingPeripherals.values());
+
+                    batch.update(docRef, { ...payload, dispositivosAdicionales: mergedPeripherals, updatedAt: Timestamp.now() });
                     updatedCount++;
                 } else {
                     const newDocRef = doc(collection(db, 'inventario'));
                     batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
                     createdCount++;
                 }
-                await batch.commit(); // Commit each operation or small groups
+                await batch.commit();
             } else {
                 console.warn("Skipping invalid record for import:", validation.error.format());
             }
@@ -185,14 +228,13 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
       const inventarioCollection = collection(db, 'inventario');
       const querySnapshot = await getDocs(inventarioCollection);
 
-      // Manual filtering for case-insensitivity on `tipo`
       const allItems = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as (InventarioEquipoData & { id: string })));
       
       const foundItem = allItems
           .filter(item => item.cedula === cedula.trim())
           .filter(item => {
               const tipo = item.tipo?.toLowerCase();
-              return tipo === 'portátil' || tipo === 'desktop' || tipo === 'todo en uno';
+              return tipo === 'portátil' || tipo === 'escritorio' || tipo === 'todo en uno';
           })
           .sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime())[0];
 
