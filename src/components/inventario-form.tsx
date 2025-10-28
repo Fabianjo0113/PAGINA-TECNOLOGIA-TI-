@@ -183,9 +183,12 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                     </SelectContent>
                                 </Select>
                                 {showOtherModelInput && (
-                                    <FormControl>
-                                        <Input {...field} placeholder="Especifique el nuevo modelo" autoFocus className="mt-2" />
-                                    </FormControl>
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <FormControl>
+                                            <Input {...field} placeholder="Especifique el nuevo modelo" autoFocus />
+                                        </FormControl>
+                                        <Button type="button" size="icon" variant="outline" onClick={() => toast({title: "Modelo Registrado", description: "El nuevo modelo se guardará con el formulario."})}><PlusCircle className="h-4 w-4" /></Button>
+                                    </div>
                                 )}
                                 <FormMessage />
                             </FormItem>
