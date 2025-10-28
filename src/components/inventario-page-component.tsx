@@ -2,8 +2,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos } from '@/lib/actions';
-import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData } from '@/lib/schema';
+import { deleteInventarioEquipo, importInventarioEquipos, getMantenimientosProgramados, updateMantenimientoProgramado, saveMantenimientosBatch, deleteMultipleInventarioEquipos, findActas } from '@/lib/actions';
+import type { InventarioEquipoData, MantenimientoProgramadoData, DispositivoAdicionalData, ActaData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -52,7 +52,7 @@ const statusColors: Record<string, string> = {
   'Baja': 'bg-red-100 text-red-800',
 };
 
-const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMRE", "OCTUBRE", "NOVIEMBRE", "DICIEMRE"];
 const mantStatusOptions: MantenimientoProgramadoData['status'][] = ["Pendiente", "Realizado", "Cancelado", "Reprogramado"];
 const mantStatusColors: Record<MantenimientoProgramadoData['status'], string> = {
   Pendiente: 'bg-yellow-100 text-yellow-800',
@@ -144,7 +144,7 @@ function CronogramaComponent() {
     setIsSaving(false);
 
     if (result.success) {
-        toast({ title: "Tareas Guardadas", description: `${'result.count'} tarea(s) para ${selectedMunicipio} han sido guardadas exitosamente.` });
+        toast({ title: "Tareas Guardadas", description: `${result.count} tarea(s) para ${selectedMunicipio} han sido guardadas exitosamente.` });
         await fetchData();
     } else {
         toast({ title: "Error al Guardar", description: result.error || "No se pudo guardar el cronograma.", variant: "destructive" });
@@ -299,6 +299,9 @@ export function InventarioPageComponent() {
   const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
 
+  const [maintenanceHistory, setMaintenanceHistory] = useState<ActaData[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
   const { toast } = useToast();
 
   const uniqueAreas = useMemo(() => {
@@ -367,9 +370,19 @@ export function InventarioPageComponent() {
       setItemToDelete(null);
   };
 
-  const handleOpenModal = (item: (InventarioEquipoData & { id: string }) | null, mode: 'view' | 'edit' | 'add') => {
-    setEditingItem(item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null);
+  const handleOpenModal = async (item: (InventarioEquipoData & { id: string }) | null, mode: 'view' | 'edit' | 'add') => {
+    const itemWithExtras = item ? { ...item, dispositivosAdicionales: item.dispositivosAdicionales || [] } : null;
+    setEditingItem(itemWithExtras);
     setModalMode(mode);
+    setMaintenanceHistory([]);
+    
+    if (item && item.serial) {
+      setLoadingHistory(true);
+      const history = await findActas(item.serial);
+      setMaintenanceHistory(history as ActaData[]);
+      setLoadingHistory(false);
+    }
+    
     setIsModalOpen(true);
   };
 
@@ -586,9 +599,9 @@ export function InventarioPageComponent() {
 
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)]">
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pt-4 pb-2 space-y-4">
-        <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <>
+      <header className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm pt-4 pb-2 space-y-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="space-y-1">
                 <h1 className="text-2xl font-bold tracking-tight">Inventario General de TI</h1>
                 <p className="text-muted-foreground">Gestiona todos los activos tecnológicos de la organización.</p>
@@ -611,8 +624,10 @@ export function InventarioPageComponent() {
                 <FileDown className="mr-2 h-4 w-4" /> Exportar
                 </Button>
             </div>
-        </header>
+        </div>
+      </header>
 
+      <div className="flex-grow overflow-auto">
         <Tabs defaultValue="inventario">
             <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="inventario">Inventario de Equipos</TabsTrigger>
@@ -635,7 +650,7 @@ export function InventarioPageComponent() {
                         </div>
                     </CardHeader>
                     <CardContent className="p-0">
-                        <div className="overflow-x-auto">
+                        <div className="overflow-auto flex-grow">
                             <Table>
                                 <TableHeader className="sticky top-0 bg-background z-10">
                                 <TableRow>
@@ -744,7 +759,7 @@ export function InventarioPageComponent() {
                     </CardContent>
                 </Card>
             </TabsContent>
-            <TabsContent value="cronograma" className="mt-4">
+            <TabsContent value="cronograma" className="mt-0">
                 <CronogramaComponent />
             </TabsContent>
         </Tabs>
@@ -792,6 +807,39 @@ export function InventarioPageComponent() {
                   onSuccess={handleFormSuccess} 
                   readOnly={modalMode === 'view'}
                 />
+                 {modalMode !== 'add' && (
+                    <Card className="mt-6">
+                        <CardHeader>
+                            <CardTitle>Historial de Mantenimiento</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {loadingHistory ? (
+                                <Loader2 className="h-6 w-6 animate-spin" />
+                            ) : maintenanceHistory.length > 0 ? (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Fecha</TableHead>
+                                            <TableHead>Consecutivo</TableHead>
+                                            <TableHead>Técnico</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {maintenanceHistory.map(acta => (
+                                            <TableRow key={acta.id}>
+                                                <TableCell>{acta.fechaMantenimiento ? format(new Date(acta.fechaMantenimiento as string), 'dd/MM/yyyy') : 'N/A'}</TableCell>
+                                                <TableCell>{acta.consecutivo}</TableCell>
+                                                <TableCell>{acta.firmaEntregaNombre}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            ) : (
+                                <p className="text-sm text-muted-foreground">No se encontraron mantenimientos para este equipo.</p>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
             </div>
             {modalMode === 'view' && (
                 <DialogFooter>
@@ -806,6 +854,8 @@ export function InventarioPageComponent() {
        <Dialog open={isImporting} onOpenChange={setIsImporting}>
           <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}><DialogHeader><DialogTitle>Importando Equipos</DialogTitle><DialogDescription>Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.</DialogDescription></DialogHeader><div className="space-y-2 py-4"><Progress value={importProgress} className="w-full" /><p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p></div></DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
+
+    
