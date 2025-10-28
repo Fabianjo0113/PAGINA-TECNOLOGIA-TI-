@@ -2,12 +2,13 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { onAuthStateChanged, type User, type Auth } from 'firebase/auth';
 import { useFirebase } from '@/firebase/provider';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  auth: Auth | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -19,8 +20,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!auth) {
-        // Firebase auth instance is not ready yet.
-        // We will wait for it to be available.
         setLoading(true);
         return;
     }
@@ -32,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [auth]);
 
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider value={{ user, auth, loading }}>
       {children}
     </AuthContext.Provider>
   );

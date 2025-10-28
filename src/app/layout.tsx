@@ -7,13 +7,13 @@ import AppShell from '@/components/app-shell';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthGuard } from '@/components/auth-guard';
 import { usePathname } from 'next/navigation';
-import { useAuth } from '@/hooks/use-auth';
+import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { CartProvider } from '@/context/cart-context';
 
-function AppLayout({ children }: { children: React.ReactNode }) {
+function AppContent({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const { user, loading } = useAuth();
     
@@ -63,9 +63,11 @@ export default function RootLayout({
             disableTransitionOnChange
         >
             <FirebaseClientProvider>
-                <AppLayout>
-                    {children}
-                </AppLayout>
+                <AuthProvider>
+                    <AppContent>
+                        {children}
+                    </AppContent>
+                </AuthProvider>
                 <Toaster />
             </FirebaseClientProvider>
         </ThemeProvider>
