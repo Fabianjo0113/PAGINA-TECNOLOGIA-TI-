@@ -350,7 +350,7 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                         <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => (
                                             <FormItem>
                                                 <FormLabel>Modelo</FormLabel>
-                                                <Select onValueChange={(value) => handleAdditionalModelChange(value, index)} value={modeloField.value} disabled={readOnly || showOther}>
+                                                <Select onValueChange={(value) => handleModelChange(value, `dispositivosAdicionales.${index}.modelo`)} value={modeloField.value} disabled={readOnly || showOther}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
                                                         {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}

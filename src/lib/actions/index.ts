@@ -148,6 +148,13 @@ import {
     deleteSupplier
 } from './suppliers';
 
+import {
+    getTutorials,
+    saveTutorial,
+    getTutorialBySlug,
+    deleteTutorial
+} from './tutorials';
+
 // Export all functions
 export {
     saveActa,
@@ -238,5 +245,9 @@ export {
     getUserCourseProgress,
     saveSupplier,
     getSuppliers,
-    deleteSupplier
+    deleteSupplier,
+    getTutorials,
+    saveTutorial,
+    getTutorialBySlug,
+    deleteTutorial
 };
