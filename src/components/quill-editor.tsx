@@ -20,7 +20,6 @@ const ReactQuill = dynamic(
     loading: () => <Skeleton className="h-[200px] w-full rounded-md" />,
   }
 );
-ReactQuill.displayName = 'ReactQuill';
 
 // This component ensures that ReactQuill is only rendered on the client side,
 // after the component has mounted, preventing SSR-related issues like the findDOMNode error.
