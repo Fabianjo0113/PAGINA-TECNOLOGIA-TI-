@@ -1,0 +1,96 @@
+"use client";
+
+import 'react-quill/dist/quill.snow.css';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { TutorialSchema, type TutorialData } from '@/lib/schema';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Save, ArrowLeft, Edit } from 'lucide-react';
+import { useRouter, useParams, notFound } from 'next/navigation';
+import { getTutorialBySlug, saveTutorial } from '@/lib/actions';
+import { PageHeader } from '@/components/page-header';
+import Link from 'next/link';
+import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/hooks/use-auth';
+import { Label } from '@/components/ui/label';
+import Image from 'next/image';
+
+export default function TutorialPage() {
+    const { toast } = useToast();
+    const router = useRouter();
+    const params = useParams<{ slug: string }>();
+    const [tutorial, setTutorial] = useState<(TutorialData & { id: string }) | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isDataLoading, setIsDataLoading] = useState(true);
+    const [isEditMode, setIsEditMode] = useState(false);
+    const { user } = useAuth();
+    const isAdmin = user?.email === 'soporteti.mutualser@gmail.com';
+
+    useEffect(() => {
+        async function fetchTutorial() {
+            if (!params.slug) return;
+            setIsDataLoading(true);
+            const data = await getTutorialBySlug(params.slug as string);
+            if (!data) {
+                notFound();
+                return;
+            }
+            setTutorial(data);
+            setIsDataLoading(false);
+        }
+        fetchTutorial();
+    }, [params.slug]);
+
+    if (isDataLoading) {
+        return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+
+    if (!tutorial) {
+        return null;
+    }
+
+    return (
+        <div className="w-full space-y-6">
+            <div className="flex justify-between items-center">
+                <PageHeader title={tutorial.title} description={tutorial.description} />
+                <div className="flex items-center gap-4">
+                    {isAdmin && (
+                        <div className="flex items-center space-x-2">
+                            <Switch id="edit-mode" checked={isEditMode} onCheckedChange={setIsEditMode} />
+                            <Label htmlFor="edit-mode">Modo Edición</Label>
+                        </div>
+                    )}
+                    <Button asChild variant="outline"><Link href="/tutoriales"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
+                </div>
+            </div>
+
+            <div className="space-y-8">
+                {tutorial.steps.map((step, index) => (
+                    <div key={index} className="flex flex-col md:flex-row items-start gap-6 p-4 border rounded-lg bg-card">
+                         <div className="flex-shrink-0 bg-primary text-primary-foreground rounded-full h-8 w-8 flex items-center justify-center font-bold">
+                            {index + 1}
+                        </div>
+                        <div className="flex-1 space-y-2">
+                            <h3 className="text-xl font-semibold">{step.title}</h3>
+                            <p className="text-muted-foreground whitespace-pre-wrap">{step.description}</p>
+                        </div>
+                        <div className="flex-shrink-0 w-full md:w-2/5 mt-4 md:mt-0 self-center">
+                             <Image
+                                src={step.imageSrc || 'https://placehold.co/800x500.png'}
+                                alt={step.title}
+                                width={800}
+                                height={500}
+                                className="rounded-lg shadow-md border object-cover w-full"
+                             />
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
