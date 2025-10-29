@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useInventory } from "@/contexts/inventory-context";
@@ -20,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import type { ProductData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
 import { saveProduct } from "@/lib/actions";
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 interface SalvagedItem {
     productId: string;
@@ -281,7 +281,9 @@ function SalvageStockComponent() {
 }
 
 export default function SalvageStockPage() {
-    return <SalvageStockComponent />;
+    return (
+        <InventoryProvider>
+            <SalvageStockComponent />
+        </InventoryProvider>
+    );
 }
-
-    
