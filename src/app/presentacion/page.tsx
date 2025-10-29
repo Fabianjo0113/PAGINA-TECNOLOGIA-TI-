@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -18,6 +19,18 @@ interface Presentation {
   description: string;
 }
 
+const defaultPresentations: Presentation[] = [
+    { id: 'remisiones', title: 'Informe: Módulo de Remisiones', slug: 'remisiones', description: 'Formaliza y documenta el traslado de equipos entre sedes.' },
+    { id: 'prestamo-equipo', title: 'Presentación: Préstamo de Equipos', slug: 'prestamo-equipo', description: 'Propuesta para la gestión de solicitudes y seguimiento de equipos.' },
+    { id: 'e-lab', title: 'Informe: Tienda Interna "e-lab"', slug: 'e-lab', description: 'Digitaliza la solicitud de componentes y periféricos de TI.' },
+    { id: 'encuestas', title: 'Informe: Encuestas de Satisfacción', slug: 'encuestas', description: 'Mide la satisfacción del usuario para la mejora continua.' },
+    { id: 'curso-induccion', title: 'Informe: Módulo Curso de Inducción', slug: 'curso-induccion', description: 'Estandariza la capacitación inicial para el equipo de TI.' },
+    { id: 'migracion-firebase', title: 'Resumen: Migración de Firebase', slug: 'migracion-firebase', description: 'Análisis del caso de migración de un proyecto de Firebase.' },
+    { id: 'flujo-general', title: 'Flujograma General del Portal', slug: 'flujo', description: 'Diagrama de la interacción entre módulos y roles de usuario.' },
+    { id: 'informe-viaticos', title: 'Presentación: Flujo de Viáticos', slug: 'informe-viaticos', description: 'Visualización del proceso de solicitud y aprobación de viáticos.' },
+    { id: 'presentacion-auxiliares', title: 'Presentación para Auxiliares de TI', slug: 'auxiliares', description: 'Guía sobre el flujo de trabajo de mantenimiento y gestión de actas.' },
+];
+
 export default function GeneralPresentationPage() {
   const [presentations, setPresentations] = useState<Presentation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,7 +41,9 @@ export default function GeneralPresentationPage() {
   const fetchPresentations = async () => {
     setLoading(true);
     const data = await getPresentations();
-    setPresentations(data);
+    // Combine fetched data with default ones, giving priority to fetched data
+    const combined = [...data, ...defaultPresentations.filter(dp => !data.some(p => p.slug === dp.slug))];
+    setPresentations(combined);
     setLoading(false);
   };
 
