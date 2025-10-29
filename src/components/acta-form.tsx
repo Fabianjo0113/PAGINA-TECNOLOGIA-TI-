@@ -21,7 +21,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { findLatestActaBySerial, findInventarioByCedula } from '@/lib/actions';
+import { findLatestActaBySerial, findInventarioByCedula, getInventarioEquipos } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
 import { MantenimientoPreview } from './acta/mantenimiento-preview';
@@ -136,9 +136,46 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   const [selectedEquipo, setSelectedEquipo] = useState<typeof EquiposEnum[number] | ''>('');
   const [isSearching, setIsSearching] = useState(false);
 
+  // States for dynamic models
+  const [modelsByType, setModelsByType] = useState<Record<string, string[]>>({});
+  const [showOtherModelInput, setShowOtherModelInput] = useState<Record<number, boolean>>({});
+  const [otherModelValue, setOtherModelValue] = useState<Record<number, string>>({});
+
+
   const { watch, setValue, getValues } = form;
   const nombreUsuario = watch('nombreUsuario');
   const router = useRouter();
+
+  useEffect(() => {
+    async function fetchModels() {
+        if (readOnly) return;
+        try {
+            const equipos = await getInventarioEquipos();
+            const groupedModels: Record<string, Set<string>> = {};
+
+            equipos.forEach(equipo => {
+                if (equipo.tipo && equipo.modelo) {
+                    if (!groupedModels[equipo.tipo]) {
+                        groupedModels[equipo.tipo] = new Set();
+                    }
+                    groupedModels[equipo.tipo].add(equipo.modelo);
+                }
+            });
+
+            const finalModels: Record<string, string[]> = {};
+            for (const tipo in groupedModels) {
+                finalModels[tipo] = Array.from(groupedModels[tipo]).sort();
+            }
+            setModelsByType(finalModels);
+
+        } catch (error) {
+            console.error("Failed to fetch inventory for models:", error);
+            toast({ title: "Error", description: "No se pudieron cargar los modelos de equipos existentes.", variant: "destructive" });
+        }
+    }
+    fetchModels();
+  }, [readOnly, toast]);
+
 
   useEffect(() => {
     if(!readOnly) {
@@ -243,6 +280,30 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
     }
   }, [initialData, form, readOnly, userNameForSignature]);
   
+  const handleModelChange = (index: number, value: string) => {
+    setShowOtherModelInput(prev => ({ ...prev, [index]: value === 'otra' }));
+    if (value !== 'otra') {
+      form.setValue(`equipos.${index}.modelo`, value);
+    } else {
+      form.setValue(`equipos.${index}.modelo`, '');
+    }
+  };
+  
+  const handleAddNewModel = (index: number) => {
+    const newModel = otherModelValue[index]?.trim();
+    if (newModel) {
+      const deviceType = form.watch(`equipos.${index}.tipo`);
+      setModelsByType(prev => ({
+        ...prev,
+        [deviceType]: [...(prev[deviceType] || []), newModel].sort()
+      }));
+      form.setValue(`equipos.${index}.modelo`, newModel, { shouldValidate: true });
+      setShowOtherModelInput(prev => ({ ...prev, [index]: false }));
+      setOtherModelValue(prev => ({ ...prev, [index]: '' }));
+    }
+  };
+
+
   // Readonly View
   if (readOnly) {
     const currentActaData = form.getValues() as ActaData;
@@ -331,43 +392,63 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                         <Button type="button" onClick={() => { if (selectedEquipo) { append({ tipo: selectedEquipo, modelo: '', serial: '', placa: '' }); } }} disabled={!selectedEquipo}><PlusCircle className="mr-2 h-4 w-4" /> Agregar</Button>
                     </div>
                 )}
-                {fields.map((field, index) => (
-                    <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Tipo</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Seleccionar tipo..." />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {EquiposEnum.map(tipo => (
-                                                <SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )}/>
-                            <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
-                            <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
-                                <FormItem><FormLabel>Serial</FormLabel>
-                                  {readOnly ? <p className="text-sm pt-2">{formField.value || 'N/A'}</p> : (
-                                    <div className="flex items-center gap-2">
-                                        <FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl>
-                                        <Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
-                                    </div>
-                                  )}
-                                </FormItem>
-                            )}/>
-                            <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
+                {fields.map((field, index) => {
+                    const tipoEquipo = watch(`equipos.${index}.tipo`);
+                    const availableModels = modelsByType[tipoEquipo] || [];
+
+                    return (
+                        <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <FormField control={form.control} name={`equipos.${index}.tipo`} render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Tipo</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value} disabled={readOnly}>
+                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar tipo..." /></SelectTrigger></FormControl>
+                                            <SelectContent>{EquiposEnum.map(tipo => (<SelectItem key={tipo} value={tipo}>{tipo.replace(/_/g, ' ')}</SelectItem>))}</SelectContent>
+                                        </Select>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name={`equipos.${index}.modelo`} render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Modelo</FormLabel>
+                                        {readOnly ? (
+                                            <p className="text-sm pt-2">{field.value || 'N/A'}</p>
+                                        ) : (
+                                            <>
+                                                <Select onValueChange={(value) => handleModelChange(index, value)} value={field.value} disabled={showOtherModelInput[index]}>
+                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
+                                                    <SelectContent>
+                                                        {availableModels.map(model => <SelectItem key={model} value={model}>{model}</SelectItem>)}
+                                                        <SelectItem value="otra">Otro...</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                {showOtherModelInput[index] && (
+                                                    <div className="flex items-center gap-2 mt-2">
+                                                        <Input value={otherModelValue[index] || ''} onChange={(e) => setOtherModelValue(prev => ({...prev, [index]: e.target.value}))} placeholder="Nuevo modelo" />
+                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}><PlusCircle className="h-4 w-4" /></Button>
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name={`equipos.${index}.serial`} render={({ field: formField }) => (
+                                    <FormItem><FormLabel>Serial</FormLabel>
+                                      {readOnly ? <p className="text-sm pt-2">{formField.value || 'N/A'}</p> : (
+                                        <div className="flex items-center gap-2">
+                                            <FormControl><Input {...formField} value={formField.value || ''} disabled={isSearching} onKeyDown={e => e.key === 'Enter' && handleSearchBySerial(index)}/></FormControl>
+                                            <Button type="button" variant="outline" size="icon" onClick={() => handleSearchBySerial(index)} disabled={isSearching}>{isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button>
+                                        </div>
+                                      )}
+                                    </FormItem>
+                                )}/>
+                                <FormField control={form.control} name={`equipos.${index}.placa`} render={({ field }) => (<FormItem><FormLabel>Placa</FormLabel>{readOnly ? <p className="text-sm pt-2">{field.value || 'N/A'}</p> : <FormControl><Input {...field} value={field.value || ''} /></FormControl>}</FormItem>)}/>
+                            </div>
+                            {!readOnly && <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
                         </div>
-                        {!readOnly && <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-destructive" onClick={() => remove(index)}><Trash2 className="h-4 w-4" /></Button>}
-                    </div>
-                ))}
+                    );
+                })}
             </CardContent>
         </Card>
 
