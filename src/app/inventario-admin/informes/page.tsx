@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -11,6 +12,7 @@ import { getMonth, getYear, startOfMonth, format } from "date-fns";
 import { Package, AlertCircle, Download, ArrowDownCircle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { InventarioProductoData } from "@/lib/schema";
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 const destinations: string[] = ["todos", "pivijay", "cienaga", "el banco", "plato", "tenerife", "santa marta"];
 
@@ -327,6 +329,8 @@ function ReportsComponent() {
 
 export default function ReportsPage() {
     return (
+        <InventoryProvider>
             <ReportsComponent />
+        </InventoryProvider>
     );
 }
