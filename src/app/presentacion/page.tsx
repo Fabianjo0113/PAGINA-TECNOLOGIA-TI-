@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon } from 'lucide-react';
+import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { getPresentations, deletePresentation } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';

@@ -1,6 +1,5 @@
-
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Building, Recycle, ArrowLeftCircle
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Building, Recycle, ArrowLeftCircle, PlusCircle
 } from 'lucide-react';
 
 export const navConfig = [
@@ -86,7 +85,14 @@ export const navConfig = [
             { href: '/tutoriales', label: 'Tutoriales', icon: Video },
             { href: '/knowledge-base', label: 'Soporte con IA', icon: Bot },
             { href: '/documentacion', label: 'Documentación Técnica', icon: FileText },
-            { href: '/presentacion', label: 'Presentaciones', icon: Presentation },
+            { 
+                label: 'Presentaciones', 
+                icon: Presentation,
+                subItems: [
+                    { href: '/presentacion', label: 'Ver Presentaciones', icon: List },
+                    { href: '/presentacion/crear', label: 'Crear Presentación', icon: PlusCircle },
+                ]
+            },
         ]
     },
     {
