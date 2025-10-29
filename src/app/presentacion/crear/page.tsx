@@ -140,21 +140,25 @@ export default function CreatePresentationPage() {
                                 <FormField control={form.control} name={`sections.${index}.title`} render={({ field }) => (
                                     <FormItem><FormLabel>Título de la Sección {index + 1}</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                                 )}/>
-                                <FormField control={form.control} name={`sections.${index}.content`} render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Contenido</FormLabel>
-                                        <FormControl>
-                                            <QuillEditor 
-                                                theme="snow" 
-                                                value={field.value} 
-                                                onChange={field.onChange} 
-                                                modules={quillModules}
-                                                className="bg-background"
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}/>
+                                <FormField
+                                    control={form.control}
+                                    name={`sections.${index}.content`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Contenido</FormLabel>
+                                            <FormControl>
+                                                <QuillEditor
+                                                    theme="snow"
+                                                    value={field.value}
+                                                    onChange={field.onChange}
+                                                    modules={quillModules}
+                                                    className="bg-background"
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
                             </div>
                         ))}
                          <Button type="button" variant="outline" onClick={() => append({ title: `Nueva Sección ${fields.length + 1}`, content: '' })}>

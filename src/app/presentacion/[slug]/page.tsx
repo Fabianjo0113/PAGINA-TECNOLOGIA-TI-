@@ -155,20 +155,25 @@ export default function PresentationPage() {
                                 )}
                                 
                                 {isEditMode ? (
-                                     <FormField control={control} name={`sections.${index}.content`} render={({ field }) => (
-                                        <FormItem><FormLabel>Contenido</FormLabel>
-                                            <FormControl>
-                                                <QuillEditor 
-                                                    theme="snow" 
-                                                    value={field.value} 
-                                                    onChange={field.onChange} 
-                                                    modules={quillModules}
-                                                    className="bg-background"
-                                                />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                    )}/>
+                                     <FormField
+                                        control={form.control}
+                                        name={`sections.${index}.content`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Contenido</FormLabel>
+                                                <FormControl>
+                                                    <QuillEditor
+                                                        theme="snow"
+                                                        value={field.value}
+                                                        onChange={field.onChange}
+                                                        modules={quillModules}
+                                                        className="bg-background"
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
                                 ) : (
                                     <div className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: form.getValues(`sections.${index}.content`) }} />
                                 )}
