@@ -1,3 +1,4 @@
+
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -62,7 +63,7 @@ export default function TutorialPage() {
                     {isAdmin && (
                         <div className="flex items-center space-x-2">
                             <Switch id="edit-mode" checked={isEditMode} onCheckedChange={setIsEditMode} />
-                            <Label htmlFor="edit-mode">Modo Edición</Label>
+                            <Label htmlFor="edit-mode">Activar Modo Edición</Label>
                         </div>
                     )}
                     <Button asChild variant="outline"><Link href="/tutoriales"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
