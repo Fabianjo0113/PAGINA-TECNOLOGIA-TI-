@@ -25,23 +25,24 @@ interface InventarioFormProps {
     readOnly?: boolean;
 }
 
-const deviceModelsByType = {
-    'Monitor': ['DELL E1914HF', 'HP V194', 'LENOVO T22I-10', 'SAMSUNG LS19A330NH', 'DELL P2419H', 'DELL E2220H'],
-    'Impresora': ['EPSON L3110', 'EPSON L5190', 'KYOCERA M2040DN', 'HP LASERJET M111W', 'EPSON L3210', 'KYOCERA P2040DN'],
-    'Escaner': ['CANON DR-C225II', 'EPSON DS-1630', 'HP SCANJET PRO 2500'],
-    'Teléfono IP': ['GRANDSTREAM GXP1610', 'GRANDSTREAM GRP2601', 'YEALINK T31G'],
+const deviceModelsByType: Record<string, string[]> = {
+    'MONITOR': ['DELL E1914HF', 'HP V194', 'LENOVO T22I-10', 'SAMSUNG LS19A330NH', 'DELL P2419H', 'DELL E2220H'],
+    'IMPRESORA': ['EPSON L3110', 'EPSON L5190', 'KYOCERA M2040DN', 'HP LASERJET M111W', 'EPSON L3210', 'KYOCERA P2040DN'],
+    'ESCANER': ['CANON DR-C225II', 'EPSON DS-1630', 'HP SCANJET PRO 2500'],
+    'TELÉFONO IP': ['GRANDSTREAM GXP1610', 'GRANDSTREAM GRP2601', 'YEALINK T31G'],
 };
+
 
 export function InventarioForm({ initialData, onSuccess, readOnly = false }: InventarioFormProps) {
     const { toast } = useToast();
     const [isLoading, setIsLoading] = React.useState(false);
     const [isFechaCompraOpen, setIsFechaCompraOpen] = React.useState(false);
     const [isFechaGarantiaOpen, setIsFechaGarantiaOpen] = React.useState(false);
-    const [existingModels, setExistingModels] = React.useState<string[]>([]);
+    
+    const [allModels, setAllModels] = useState<Record<string, string[]>>({});
     const [showOtherModelInput, setShowOtherModelInput] = useState(false);
     const [otherModelValue, setOtherModelValue] = useState('');
 
-    const [additionalDeviceModels, setAdditionalDeviceModels] = useState<Record<string, string[]>>(deviceModelsByType);
     const [showOtherModelInputs, setShowOtherModelInputs] = useState<Record<number, boolean>>({});
     const [otherModelValues, setOtherModelValues] = useState<Record<number, string>>({});
 
@@ -86,8 +87,23 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         async function fetchModels() {
             if (!readOnly) {
                 const equipos = await fetchInventarioEquipos();
-                const uniqueModels = [...new Set(equipos.map(item => item.modelo).filter(Boolean) as string[])];
-                setExistingModels(uniqueModels.sort());
+                const groupedModels: Record<string, Set<string>> = {};
+
+                equipos.forEach(equipo => {
+                    if (equipo.tipo && equipo.modelo) {
+                        const tipoKey = equipo.tipo.toUpperCase();
+                        if (!groupedModels[tipoKey]) {
+                            groupedModels[tipoKey] = new Set();
+                        }
+                        groupedModels[tipoKey].add(equipo.modelo);
+                    }
+                });
+
+                const finalModels: Record<string, string[]> = {};
+                for (const tipo in groupedModels) {
+                    finalModels[tipo] = Array.from(groupedModels[tipo]).sort();
+                }
+                setAllModels(finalModels);
             }
         }
         fetchModels();
@@ -131,60 +147,53 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         });
     }, [initialData, form]);
 
-    const handleModelChange = (value: string) => {
-        if (value === 'otra') {
-            setShowOtherModelInput(true);
-            form.setValue('modelo', '');
-        } else {
-            setShowOtherModelInput(false);
-            form.setValue('modelo', value);
-        }
-    };
-    
-    const handleAddNewModel = () => {
-        if (otherModelValue.trim()) {
-            const newModel = otherModelValue.trim();
-            if (!existingModels.includes(newModel)) {
-                const updatedModels = [...existingModels, newModel].sort();
-                setExistingModels(updatedModels);
-            }
-            form.setValue('modelo', newModel, { shouldValidate: true });
-            setShowOtherModelInput(false);
-            setOtherModelValue('');
-            toast({
-                title: "Modelo Agregado",
-                description: `"${newModel}" ha sido seleccionado y añadido a la lista.`,
-            });
-        }
-    };
-    
-    const handleAdditionalModelChange = (value: string, index: number) => {
-        setShowOtherModelInputs(prev => ({ ...prev, [index]: value === 'otra' }));
-        if (value !== 'otra') {
-            form.setValue(`dispositivosAdicionales.${index}.modelo`, value);
-        } else {
-             form.setValue(`dispositivosAdicionales.${index}.modelo`, '');
-        }
-    };
+    const handleModelChange = (value: string, fieldName: `modelo` | `dispositivosAdicionales.${number}.modelo`) => {
+        const isAdditional = fieldName.includes('dispositivosAdicionales');
+        const index = isAdditional ? parseInt(fieldName.split('.')[1], 10) : -1;
 
-    const handleAddNewAdditionalModel = (index: number) => {
-        const newModel = otherModelValues[index]?.trim();
-        const deviceType = form.watch(`dispositivosAdicionales.${index}.tipo`) as keyof typeof deviceModelsByType;
+        if (value === 'otra') {
+            if (isAdditional) {
+                setShowOtherModelInputs(prev => ({ ...prev, [index]: true }));
+            } else {
+                setShowOtherModelInput(true);
+            }
+            form.setValue(fieldName, '');
+        } else {
+            if (isAdditional) {
+                setShowOtherModelInputs(prev => ({ ...prev, [index]: false }));
+            } else {
+                setShowOtherModelInput(false);
+            }
+            form.setValue(fieldName, value);
+        }
+    };
+    
+    const handleAddNewModel = (index: number = -1) => {
+        const isAdditional = index > -1;
+        const newModel = (isAdditional ? otherModelValues[index] : otherModelValue)?.trim();
+        const deviceType = form.watch(isAdditional ? `dispositivosAdicionales.${index}.tipo` : 'tipo')?.toUpperCase() as keyof typeof deviceModelsByType;
 
         if (newModel && deviceType) {
-            setAdditionalDeviceModels(prev => {
+            setAllModels(prev => {
                 const currentModels = prev[deviceType] || [];
                 if (!currentModels.includes(newModel)) {
                     return { ...prev, [deviceType]: [...currentModels, newModel].sort() };
                 }
                 return prev;
             });
-            form.setValue(`dispositivosAdicionales.${index}.modelo`, newModel, { shouldValidate: true });
-            setShowOtherModelInputs(prev => ({ ...prev, [index]: false }));
-            setOtherModelValues(prev => ({ ...prev, [index]: '' }));
+            form.setValue(isAdditional ? `dispositivosAdicionales.${index}.modelo` : 'modelo', newModel, { shouldValidate: true });
+            
+            if (isAdditional) {
+                setShowOtherModelInputs(prev => ({ ...prev, [index]: false }));
+                setOtherModelValues(prev => ({ ...prev, [index]: '' }));
+            } else {
+                setShowOtherModelInput(false);
+                setOtherModelValue('');
+            }
+            
             toast({
                 title: "Modelo Agregado",
-                description: `"${newModel}" ha sido seleccionado y añadido a la lista para ${deviceType}.`,
+                description: `"${newModel}" ha sido seleccionado y añadido a la lista.`,
             });
         }
     };
@@ -226,6 +235,9 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
         return uniqueMunicipios.sort().map(m => ({ label: m, value: m }));
     }, []);
 
+    const mainDeviceType = form.watch('tipo')?.toUpperCase() || '';
+    const availableMainModels = allModels[mainDeviceType] || [];
+
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -237,17 +249,17 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                          <FormField control={form.control} name="modelo" render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Modelo</FormLabel>
-                                <Select onValueChange={handleModelChange} value={field.value} disabled={readOnly || showOtherModelInput}>
+                                <Select onValueChange={(value) => handleModelChange(value, 'modelo')} value={field.value} disabled={readOnly || showOtherModelInput}>
                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
                                     <SelectContent>
-                                        {existingModels.map(model => <SelectItem key={model} value={model}>{model}</SelectItem>)}
+                                        {availableMainModels.map(model => <SelectItem key={model} value={model}>{model}</SelectItem>)}
                                         <SelectItem value="otra">Otro...</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 {showOtherModelInput && !readOnly && (
                                     <div className="flex items-center gap-2 mt-2">
                                         <Input value={otherModelValue} onChange={(e) => setOtherModelValue(e.target.value)} placeholder="Especifique el nuevo modelo" autoFocus />
-                                        <Button type="button" size="icon" variant="outline" onClick={handleAddNewModel}>
+                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel()}>
                                             <PlusCircle className="h-4 w-4" />
                                         </Button>
                                     </div>
@@ -320,27 +332,28 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                         <CardTitle>Dispositivos Adicionales</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                         {fields.map((field, index) => (
-                            <div key={field.id} className="border p-4 rounded-md space-y-2 relative">
-                                {!readOnly && (
-                                    <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => remove(index)}>
-                                        <Trash2 className="h-4 w-4 text-destructive"/>
-                                    </Button>
-                                )}
-                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{["Monitor", "Impresora", "Escaner", "Teléfono IP", "Otro"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => {
-                                        const deviceType = form.watch(`dispositivosAdicionales.${index}.tipo`) as keyof typeof deviceModelsByType;
-                                        const models = additionalDeviceModels[deviceType] || [];
-                                        const showOther = showOtherModelInputs[index];
-                                        return (
+                         {fields.map((field, index) => {
+                            const deviceType = form.watch(`dispositivosAdicionales.${index}.tipo`)?.toUpperCase() as keyof typeof deviceModelsByType;
+                            const availableModels = allModels[deviceType] || [];
+                            const showOther = showOtherModelInputs[index];
+
+                            return (
+                                <div key={field.id} className="border p-4 rounded-md space-y-2 relative">
+                                    {!readOnly && (
+                                        <Button type="button" variant="ghost" size="icon" className="absolute top-1 right-1 h-7 w-7" onClick={() => remove(index)}>
+                                            <Trash2 className="h-4 w-4 text-destructive"/>
+                                        </Button>
+                                    )}
+                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                        <FormField control={form.control} name={`dispositivosAdicionales.${index}.tipo`} render={({ field }) => ( <FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} value={field.value} disabled={readOnly}><FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl><SelectContent>{["Monitor", "Impresora", "Escaner", "Teléfono IP", "Otro"].map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem> )}/>
+                                        <FormField control={form.control} name={`dispositivosAdicionales.${index}.marca`} render={({ field }) => ( <FormItem><FormLabel>Marca</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
+                                        <FormField control={form.control} name={`dispositivosAdicionales.${index}.modelo`} render={({ field: modeloField }) => (
                                             <FormItem>
                                                 <FormLabel>Modelo</FormLabel>
                                                 <Select onValueChange={(value) => handleAdditionalModelChange(value, index)} value={modeloField.value} disabled={readOnly || showOther}>
                                                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar modelo..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
-                                                        {models.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                                        {availableModels.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                                                         <SelectItem value="otra">Otro...</SelectItem>
                                                     </SelectContent>
                                                 </Select>
@@ -351,19 +364,19 @@ export function InventarioForm({ initialData, onSuccess, readOnly = false }: Inv
                                                             onChange={(e) => setOtherModelValues(prev => ({...prev, [index]: e.target.value}))} 
                                                             placeholder="Nuevo modelo" 
                                                         />
-                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewAdditionalModel(index)}>
+                                                        <Button type="button" size="icon" variant="outline" onClick={() => handleAddNewModel(index)}>
                                                             <PlusCircle className="h-4 w-4" />
                                                         </Button>
                                                     </div>
                                                 )}
                                             </FormItem>
-                                        )
-                                     }}/>
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
-                                     <FormField control={form.control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
+                                        )}/>
+                                        <FormField control={form.control} name={`dispositivosAdicionales.${index}.serial`} render={({ field }) => ( <FormItem><FormLabel>Serial</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
+                                        <FormField control={form.control} name={`dispositivosAdicionales.${index}.placa`} render={({ field }) => ( <FormItem><FormLabel>Placa</FormLabel><FormControl><Input {...field} disabled={readOnly}/></FormControl></FormItem> )}/>
+                                    </div>
                                 </div>
-                            </div>
-                         ))}
+                             )
+                         })}
                          {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => append({ tipo: 'Monitor', marca: '', modelo: '', serial: '', placa: '' })}><PlusCircle className="mr-2 h-4 w-4" /> Agregar Dispositivo</Button>}
                     </CardContent>
                 </Card>
