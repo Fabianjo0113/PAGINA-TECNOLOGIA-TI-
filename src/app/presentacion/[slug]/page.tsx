@@ -158,14 +158,14 @@ export default function PresentationPage() {
                                      <FormField
                                         control={form.control}
                                         name={`sections.${index}.content`}
-                                        render={({ field }) => (
+                                        render={({ field: { onChange, value } }) => (
                                             <FormItem>
                                                 <FormLabel>Contenido</FormLabel>
                                                 <FormControl>
                                                     <QuillEditor
                                                         theme="snow"
-                                                        value={field.value}
-                                                        onChange={field.onChange}
+                                                        value={value}
+                                                        onChange={onChange}
                                                         modules={quillModules}
                                                         className="bg-background"
                                                     />
@@ -199,3 +199,5 @@ export default function PresentationPage() {
         </div>
     );
 }
+
+    
