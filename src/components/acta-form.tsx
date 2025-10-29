@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -155,10 +154,11 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
 
             equipos.forEach(equipo => {
                 if (equipo.tipo && equipo.modelo) {
-                    if (!groupedModels[equipo.tipo]) {
-                        groupedModels[equipo.tipo] = new Set();
+                    const tipoKey = equipo.tipo.toUpperCase();
+                    if (!groupedModels[tipoKey]) {
+                        groupedModels[tipoKey] = new Set();
                     }
-                    groupedModels[equipo.tipo].add(equipo.modelo);
+                    groupedModels[tipoKey].add(equipo.modelo);
                 }
             });
 
@@ -397,7 +397,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
                 )}
                 {fields.map((field, index) => {
                     const tipoEquipo = watch(`equipos.${index}.tipo`);
-                    const availableModels = modelsByType[tipoEquipo] || [];
+                    const availableModels = modelsByType[tipoEquipo?.toUpperCase()] || [];
 
                     return (
                         <div key={field.id} className="border p-4 rounded-lg bg-muted/50 relative">
