@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon, Trash2 } from 'lucide-react';
+import { ArrowRight, PlusCircle, Loader2, Presentation as PresentationIcon, Trash2, Edit } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { getPresentations, deletePresentation } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -41,8 +41,8 @@ export default function GeneralPresentationPage() {
   const fetchPresentations = async () => {
     setLoading(true);
     const data = await getPresentations();
-    // Combine fetched data with default ones, giving priority to fetched data
-    const combined = [...data, ...defaultPresentations.filter(dp => !data.some(p => p.slug === dp.slug))];
+    const fetchedSlugs = new Set(data.map(p => p.slug));
+    const combined = [...data, ...defaultPresentations.filter(dp => !fetchedSlugs.has(dp.slug))];
     setPresentations(combined);
     setLoading(false);
   };
@@ -52,6 +52,11 @@ export default function GeneralPresentationPage() {
   }, []);
 
   const handleDelete = async (id: string, title: string) => {
+    // Prevent deleting default presentations if they don't exist in the database
+    if (defaultPresentations.some(dp => dp.id === id)) {
+        toast({ title: 'Acción no permitida', description: 'Las presentaciones por defecto no se pueden eliminar.', variant: 'destructive' });
+        return;
+    }
     if (confirm(`¿Estás seguro de que quieres eliminar la presentación "${title}"?`)) {
       const result = await deletePresentation(id);
       if (result.success) {
@@ -98,9 +103,18 @@ export default function GeneralPresentationPage() {
                    </Link>
                  </Button>
                  {isAdmin && (
-                    <Button variant="destructive" size="sm" onClick={() => handleDelete(presentation.id, presentation.title)}>
-                      Eliminar
-                    </Button>
+                   <div className="flex gap-2">
+                       <Button asChild variant="secondary" size="sm">
+                          <Link href={`/presentacion/${presentation.slug}`}>
+                              <Edit className="mr-2 h-4 w-4"/> Editar
+                          </Link>
+                       </Button>
+                       {!defaultPresentations.some(dp => dp.id === presentation.id) && (
+                         <Button variant="destructive" size="sm" onClick={() => handleDelete(presentation.id, presentation.title)}>
+                           <Trash2 className="mr-2 h-4 w-4"/> Eliminar
+                         </Button>
+                       )}
+                   </div>
                  )}
               </CardContent>
             </Card>
