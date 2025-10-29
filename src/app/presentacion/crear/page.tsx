@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 import { savePresentation } from '@/lib/actions';
 import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
-import type { ReactQuillProps } from 'react-quill';
+import { QuillEditor } from '@/components/quill-editor';
 
 const PresentationSectionSchema = z.object({
   title: z.string().min(1, "El título de la sección es requerido."),
@@ -32,15 +32,6 @@ const PresentationSchema = z.object({
 });
 
 type PresentationData = z.infer<typeof PresentationSchema>;
-
-const QuillEditor = dynamic(() => import('react-quill'), { 
-    ssr: false,
-    loading: () => <div className="h-[200px] w-full bg-muted rounded-md animate-pulse" />
-});
-
-const QuillEditorWrapper: React.FC<ReactQuillProps> = (props) => {
-    return <QuillEditor {...props} />;
-};
 
 export default function CreatePresentationPage() {
     const { toast } = useToast();
@@ -155,15 +146,13 @@ export default function CreatePresentationPage() {
                                     <FormItem>
                                         <FormLabel>Contenido</FormLabel>
                                         <FormControl>
-                                          <Suspense fallback={<div className="h-[200px] w-full bg-muted rounded-md animate-pulse" />}>
-                                            <QuillEditorWrapper 
+                                            <QuillEditor 
                                                 theme="snow" 
                                                 value={field.value} 
                                                 onChange={field.onChange} 
                                                 modules={quillModules}
                                                 className="bg-background"
                                             />
-                                          </Suspense>
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>

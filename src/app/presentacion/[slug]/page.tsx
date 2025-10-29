@@ -2,8 +2,7 @@
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
-import dynamic from 'next/dynamic';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -19,7 +18,7 @@ import { PageHeader } from '@/components/page-header';
 import Link from 'next/link';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/hooks/use-auth';
-import type { ReactQuillProps } from 'react-quill';
+import { QuillEditor } from '@/components/quill-editor';
 
 const PresentationSectionSchema = z.object({
   title: z.string().min(1, "El título de la sección es requerido."),
@@ -34,16 +33,6 @@ const PresentationSchema = z.object({
 });
 
 type PresentationData = z.infer<typeof PresentationSchema>;
-
-const QuillEditor = dynamic(() => import('react-quill'), { 
-    ssr: false,
-    loading: () => <div className="h-[200px] w-full bg-muted rounded-md animate-pulse" />
-});
-
-const QuillEditorWrapper: React.FC<ReactQuillProps> = (props) => {
-    return <QuillEditor {...props} />;
-};
-
 
 export default function PresentationPage() {
     const { toast } = useToast();
@@ -170,9 +159,13 @@ export default function PresentationPage() {
                                      <FormField control={control} name={`sections.${index}.content`} render={({ field }) => (
                                         <FormItem><FormLabel>Contenido</FormLabel>
                                             <FormControl>
-                                                <Suspense fallback={<div className="h-[200px] w-full bg-muted rounded-md animate-pulse" />}>
-                                                    <QuillEditorWrapper theme="snow" value={field.value} onChange={field.onChange} modules={quillModules} className="bg-background"/>
-                                                </Suspense>
+                                                <QuillEditor 
+                                                    theme="snow" 
+                                                    value={field.value} 
+                                                    onChange={field.onChange} 
+                                                    modules={quillModules}
+                                                    className="bg-background"
+                                                />
                                             </FormControl>
                                             <FormMessage />
                                         </FormItem>
