@@ -1,9 +1,7 @@
-
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
-import React, { useState, useMemo, Suspense } from 'react';
-import dynamic from 'next/dynamic';
+import React, { useState, useMemo } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
