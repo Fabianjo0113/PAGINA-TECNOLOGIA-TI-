@@ -49,12 +49,10 @@ graph TD
         B --> C[Añade elementos a enviar];
         C --> D[Firma digitalmente la entrega];
     end
-
     subgraph "Tránsito"
         D --> E(Remisión guardada como 'Pendiente');
         E --> F[Transporte físico de los elementos];
     end
-    
     subgraph "Recepción"
         G[Usuario busca en 'Gestión de Remisiones'] --> H{Selecciona Remisión Pendiente};
         H --> I[Verifica los elementos recibidos];
@@ -111,7 +109,7 @@ export default function RemisionesPresentationPage() {
                 sections: [
                     {
                         title: 'Justificación y Alcance',
-                        content: `La necesidad de mover activos tecnológicos entre oficinas es constante. Anteriormente, este proceso carecía de un registro formal, lo que dificultaba el seguimiento y aumentaba el riesgo de pérdidas. El módulo de Remisiones establece un protocolo digital que documenta cada envío con firmas de entrega y recepción, creando un historial auditable.`
+                        content: `<p>La necesidad de mover activos tecnológicos entre oficinas es constante. Anteriormente, este proceso carecía de un registro formal, lo que dificultaba el seguimiento y aumentaba el riesgo de pérdidas. El módulo de Remisiones establece un protocolo digital que documenta cada envío con firmas de entrega y recepción, creando un historial auditable.</p>`
                     },
                     {
                         title: 'Flujo del Proceso',
@@ -136,6 +134,9 @@ export default function RemisionesPresentationPage() {
                                 <li>Historial de remisiones con estados.</li>
                                 <li>Módulo de gestión para confirmar recepción.</li>
                                 <li>Captura y visualización de firmas digitales.</li>
+                            </ul>
+                            <h4 style="margin-top: 1rem; font-weight: bold;">Proyección Futura:</h4>
+                             <ul>
                                 <li>Notificaciones automáticas al crear o recibir una remisión.</li>
                                 <li>Integración con inventario para actualizar ubicación de activos.</li>
                                 <li>Reportes de traslados.</li>
@@ -254,7 +255,7 @@ export default function RemisionesPresentationPage() {
                                 
                                 {isEditMode ? (
                                      <FormField
-                                        control={control}
+                                        control={form.control}
                                         name={`sections.${index}.content`}
                                         render={({ field }) => (
                                             <FormItem>
@@ -292,5 +293,3 @@ export default function RemisionesPresentationPage() {
         </div>
     );
 }
-
-    
