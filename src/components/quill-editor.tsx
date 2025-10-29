@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, forwardRef } from 'react';
@@ -6,32 +7,38 @@ import 'react-quill/dist/quill.snow.css';
 import type { ReactQuillProps } from 'react-quill';
 import { Skeleton } from './ui/skeleton';
 
-// Importamos react-quill de forma dinámica para que solo se cargue en el cliente.
+// `react-quill` no es compatible con SSR, por lo que usamos next/dynamic.
+// El uso de `forwardRef` es necesario para que react-hook-form pueda pasar la `ref` correctamente.
 const ReactQuill = dynamic(
-  () => import('react-quill'),
+  async () => {
+    const { default: RQ } = await import('react-quill');
+    // eslint-disable-next-line react/display-name
+    return ({ forwardedRef, ...props }: { forwardedRef: React.Ref<any> } & ReactQuillProps) => <RQ ref={forwardedRef} {...props} />;
+  },
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[200px] w-full rounded-md" />
+    loading: () => <Skeleton className="h-[200px] w-full rounded-md" />,
   }
 );
 
-// Este componente es un wrapper para asegurar que Quill solo se renderice en el cliente.
-const QuillEditor = forwardRef<any, ReactQuillProps>((props, ref) => {
-  const [isClient, setIsClient] = useState(false);
+interface QuillEditorProps extends ReactQuillProps {
+    // No se necesitan props adicionales por ahora
+}
+
+// Este es el componente que se usará en el resto de la aplicación.
+// Maneja el estado de montaje para asegurar que Quill no se renderice en el servidor.
+const QuillEditor = forwardRef<any, QuillEditorProps>((props, ref) => {
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // Este efecto se ejecuta solo en el cliente, después del montaje inicial.
-    setIsClient(true);
+    setIsMounted(true);
   }, []);
 
-  if (!isClient) {
-    // Renderiza un esqueleto en el servidor y durante la hidratación inicial del cliente.
+  if (!isMounted) {
     return <Skeleton className="h-[200px] w-full rounded-md" />;
   }
 
-  // Una vez en el cliente, renderizamos el editor.
-  // Pasamos la ref al componente importado dinámicamente.
-  return <ReactQuill ref={ref} {...props} />;
+  return <ReactQuill forwardedRef={ref} {...props} />;
 });
 
 QuillEditor.displayName = 'QuillEditor';

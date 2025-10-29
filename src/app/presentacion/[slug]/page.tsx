@@ -1,3 +1,4 @@
+
 "use client";
 
 import 'react-quill/dist/quill.snow.css';
@@ -158,14 +159,14 @@ export default function PresentationPage() {
                                      <FormField
                                         control={form.control}
                                         name={`sections.${index}.content`}
-                                        render={({ field: { onChange, value } }) => (
+                                        render={({ field }) => (
                                             <FormItem>
                                                 <FormLabel>Contenido</FormLabel>
                                                 <FormControl>
                                                     <QuillEditor
                                                         theme="snow"
-                                                        value={value}
-                                                        onChange={onChange}
+                                                        value={field.value}
+                                                        onChange={field.onChange}
                                                         modules={quillModules}
                                                         className="bg-background"
                                                     />
@@ -199,5 +200,3 @@ export default function PresentationPage() {
         </div>
     );
 }
-
-    
