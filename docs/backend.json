@@ -95,6 +95,46 @@
         }
       },
       "required": ["productId", "type", "quantity", "date"]
+    },
+    "Presentation": {
+      "title": "Presentation",
+      "type": "object",
+      "description": "Represents a presentation with multiple sections.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The main title of the presentation."
+        },
+        "slug": {
+          "type": "string",
+          "description": "A URL-friendly version of the title."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the presentation."
+        },
+        "sections": {
+          "type": "array",
+          "description": "The sections that make up the presentation.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string",
+                "description": "HTML content for the section."
+              }
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "slug", "description", "sections"]
     }
   },
   "auth": {
@@ -120,6 +160,12 @@
         "$ref": "#/entities/StockMovement"
       },
       "description": "Stores stock movements for a specific user."
+    },
+    "/presentations/{presentationId}": {
+      "schema": {
+        "$ref": "#/entities/Presentation"
+      },
+      "description": "Stores presentation documents."
     }
   }
 }

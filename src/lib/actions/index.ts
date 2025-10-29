@@ -1,4 +1,3 @@
-
 'use server';
 
 // This file is the single source of truth for all server actions.
@@ -155,6 +154,13 @@ import {
     deleteTutorial
 } from './tutorials';
 
+import {
+    getPresentations,
+    savePresentation,
+    getPresentationBySlug,
+    deletePresentation
+} from './presentations';
+
 // Export all functions
 export {
     saveActa,
@@ -249,5 +255,9 @@ export {
     getTutorials,
     saveTutorial,
     getTutorialBySlug,
-    deleteTutorial
+    deleteTutorial,
+    getPresentations,
+    savePresentation,
+    getPresentationBySlug,
+    deletePresentation
 };
