@@ -6,34 +6,32 @@ import 'react-quill/dist/quill.snow.css';
 import type { ReactQuillProps } from 'react-quill';
 import { Skeleton } from './ui/skeleton';
 
-// Use React.useMemo to prevent `dynamic` from being called on every render.
-// This is key for it to work with forwardRef.
-const ReactQuill = React.useMemo(() => dynamic(
+// Importamos react-quill de forma dinámica para que solo se cargue en el cliente.
+const ReactQuill = dynamic(
   () => import('react-quill'),
   {
     ssr: false,
     loading: () => <Skeleton className="h-[200px] w-full rounded-md" />
   }
-), []);
+);
 
-
-// This component wraps ReactQuill to ensure it's loaded correctly.
-// forwardRef is needed to pass the ref from react-hook-form down to the editor.
+// Este componente es un wrapper para asegurar que Quill solo se renderice en el cliente.
 const QuillEditor = forwardRef<any, ReactQuillProps>((props, ref) => {
-    const [isClient, setIsClient] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
-    useEffect(() => {
-        // This effect runs only on the client, after the initial mount.
-        setIsClient(true);
-    }, []);
+  useEffect(() => {
+    // Este efecto se ejecuta solo en el cliente, después del montaje inicial.
+    setIsClient(true);
+  }, []);
 
-    if (!isClient) {
-        // Render a skeleton on the server and during initial client hydration.
-        return <Skeleton className="h-[200px] w-full rounded-md" />;
-    }
+  if (!isClient) {
+    // Renderiza un esqueleto en el servidor y durante la hidratación inicial del cliente.
+    return <Skeleton className="h-[200px] w-full rounded-md" />;
+  }
 
-    // Once we're sure it's the client, render the actual editor.
-    return <ReactQuill ref={ref} {...props} />;
+  // Una vez en el cliente, renderizamos el editor.
+  // Pasamos la ref al componente importado dinámicamente.
+  return <ReactQuill ref={ref} {...props} />;
 });
 
 QuillEditor.displayName = 'QuillEditor';
