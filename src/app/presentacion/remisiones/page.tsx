@@ -44,16 +44,16 @@ const slug = 'remisiones';
 
 const flowchartDefinition = `
 graph TD
-    subgraph "Creación"
+    subgraph creacion["Creación"]
         A[Admin crea Remisión] --> B{Completa Origen y Destino};
         B --> C[Añade elementos a enviar];
         C --> D[Firma digitalmente la entrega];
     end
-    subgraph "Tránsito"
+    subgraph transito["Tránsito"]
         D --> E(Remisión guardada como 'Pendiente');
         E --> F[Transporte físico de los elementos];
     end
-    subgraph "Recepción"
+    subgraph recepcion["Recepción"]
         G[Usuario busca en 'Gestión de Remisiones'] --> H{Selecciona Remisión Pendiente};
         H --> I[Verifica los elementos recibidos];
         I --> J[Completa datos y firma la recepción];
