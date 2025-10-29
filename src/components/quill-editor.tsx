@@ -4,6 +4,7 @@ import React, { useState, useEffect, forwardRef } from 'react';
 import 'react-quill/dist/quill.snow.css';
 import type { ReactQuillProps } from 'react-quill';
 import { Skeleton } from './ui/skeleton';
+import dynamic from 'next/dynamic';
 
 // Quill no es compatible con SSR, por lo que lo cargamos dinámicamente solo en el cliente.
 // Usamos un estado 'isClient' para asegurarnos de que el componente Quill solo se renderice en el navegador.
@@ -30,5 +31,3 @@ const QuillEditor = forwardRef<any, ReactQuillProps>((props, ref) => {
 QuillEditor.displayName = 'QuillEditor';
 
 export { QuillEditor };
-
-    
