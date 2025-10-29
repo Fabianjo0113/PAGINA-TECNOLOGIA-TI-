@@ -7,27 +7,24 @@ import 'react-quill/dist/quill.snow.css';
 import type { ReactQuillProps } from 'react-quill';
 import { Skeleton } from './ui/skeleton';
 
-// `react-quill` no es compatible con SSR, por lo que usamos next/dynamic.
-// El uso de `forwardRef` es necesario para que react-hook-form pueda pasar la `ref` correctamente.
+// `react-quill` is not SSR-compatible. We must load it dynamically only on the client.
 const ReactQuill = dynamic(
   async () => {
     const { default: RQ } = await import('react-quill');
+    // The forwardRef is necessary to pass the ref from react-hook-form to the underlying Quill editor.
     // eslint-disable-next-line react/display-name
-    return ({ forwardedRef, ...props }: { forwardedRef: React.Ref<any> } & ReactQuillProps) => <RQ ref={forwardedRef} {...props} />;
+    return forwardRef<any, ReactQuillProps>((props, ref) => <RQ ref={ref} {...props} />);
   },
   {
     ssr: false,
     loading: () => <Skeleton className="h-[200px] w-full rounded-md" />,
   }
 );
+ReactQuill.displayName = 'ReactQuill';
 
-interface QuillEditorProps extends ReactQuillProps {
-    // No se necesitan props adicionales por ahora
-}
-
-// Este es el componente que se usará en el resto de la aplicación.
-// Maneja el estado de montaje para asegurar que Quill no se renderice en el servidor.
-const QuillEditor = forwardRef<any, QuillEditorProps>((props, ref) => {
+// This component ensures that ReactQuill is only rendered on the client side,
+// after the component has mounted, preventing SSR-related issues like the findDOMNode error.
+const QuillEditor = forwardRef<any, ReactQuillProps>((props, ref) => {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -38,7 +35,9 @@ const QuillEditor = forwardRef<any, QuillEditorProps>((props, ref) => {
     return <Skeleton className="h-[200px] w-full rounded-md" />;
   }
 
-  return <ReactQuill forwardedRef={ref} {...props} />;
+  // Once we're sure it's the client, render the actual editor.
+  // Pass the ref to the dynamically imported component.
+  return <ReactQuill ref={ref} {...props} />;
 });
 
 QuillEditor.displayName = 'QuillEditor';
