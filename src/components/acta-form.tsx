@@ -20,7 +20,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { findLatestActaBySerial, findInventarioByCedula, getInventarioEquipos } from '@/lib/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignatureField } from './signature-field';
@@ -291,15 +291,18 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
   
   const handleAddNewModel = (index: number) => {
     const newModel = otherModelValue[index]?.trim();
-    if (newModel) {
-      const deviceType = form.watch(`equipos.${index}.tipo`);
-      setModelsByType(prev => ({
-        ...prev,
-        [deviceType]: [...(prev[deviceType] || []), newModel].sort()
-      }));
-      form.setValue(`equipos.${index}.modelo`, newModel, { shouldValidate: true });
-      setShowOtherModelInput(prev => ({ ...prev, [index]: false }));
-      setOtherModelValue(prev => ({ ...prev, [index]: '' }));
+    const deviceType = form.watch(`equipos.${index}.tipo`);
+    if (newModel && deviceType) {
+        setModelsByType(prev => {
+            const currentModels = prev[deviceType] || [];
+            if (!currentModels.includes(newModel)) {
+                return { ...prev, [deviceType]: [...currentModels, newModel].sort() };
+            }
+            return prev;
+        });
+        form.setValue(`equipos.${index}.modelo`, newModel, { shouldValidate: true });
+        setShowOtherModelInput(prev => ({ ...prev, [index]: false }));
+        setOtherModelValue(prev => ({ ...prev, [index]: '' }));
     }
   };
 
