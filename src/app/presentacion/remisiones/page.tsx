@@ -1,13 +1,46 @@
+
 "use client";
 
-import { useEffect, useState, useRef } from 'react';
-import mermaid from 'mermaid';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import 'react-quill/dist/quill.snow.css';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useForm, useFieldArray } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { ArrowLeft, Workflow, Truck, CheckCircle, Database, Search, AlertTriangle, Cloud, FileCog, Signature } from 'lucide-react';
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Save, ArrowLeft, Edit, Workflow, Truck, FileCog, Signature, Database, Search } from 'lucide-react';
+import { useRouter, notFound } from 'next/navigation';
+import { getPresentationBySlug, savePresentation } from '@/lib/actions';
+import { PageHeader } from '@/components/page-header';
+import Link from 'next/link';
+import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/hooks/use-auth';
+import { Label } from '@/components/ui/label';
+import { QuillEditor } from '@/components/quill-editor';
+import mermaid from 'mermaid';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
+import { CheckCircle, AlertTriangle, Cloud } from 'lucide-react';
+
+const PresentationSectionSchema = z.object({
+  title: z.string().min(1, "El título de la sección es requerido."),
+  content: z.string().min(1, "El contenido de la sección es requerido."),
+});
+
+const PresentationSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().min(1, "El título es requerido."),
+  slug: z.string().min(1, "La URL (slug) es requerida."),
+  description: z.string().min(1, "La descripción es requerida."),
+  sections: z.array(PresentationSectionSchema).min(1, "Debe haber al menos una sección."),
+});
+
+type PresentationData = z.infer<typeof PresentationSchema>;
+
+const slug = 'remisiones';
 
 const flowchartDefinition = `
 graph TD
@@ -47,158 +80,217 @@ mermaid.initialize({
   }
 });
 
-export default function RemisionesPresentationPage() {
-    const [loadingDiagram, setLoadingDiagram] = useState(true);
-    const diagramRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        let isMounted = true;
-        const diagramId = 'remisiones-flowchart-svg';
-        
-        async function renderDiagram() {
-          if (diagramRef.current && isMounted) {
-            diagramRef.current.innerHTML = '';
-            setLoadingDiagram(true);
-            try {
-              const { svg } = await mermaid.render(diagramId, flowchartDefinition);
-              if (isMounted && diagramRef.current) {
-                diagramRef.current.innerHTML = svg;
-              }
-            } catch (error) {
-              console.error("Error rendering mermaid diagram:", error);
-              if (isMounted && diagramRef.current) {
-                diagramRef.current.innerHTML = '<p class="text-destructive">Error al cargar el diagrama.</p>';
-              }
-            } finally {
-              if (isMounted) {
-                setLoadingDiagram(false);
-              }
+export default function RemisionesPresentationPage() {
+    const { toast } = useToast();
+    const router = useRouter();
+    const [presentationId, setPresentationId] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [isDataLoading, setIsDataLoading] = useState(true);
+    const [isEditMode, setIsEditMode] = useState(false);
+    const { user } = useAuth();
+    const isAdmin = user?.email === 'soporteti.mutualser@gmail.com';
+    const diagramRef = React.useRef<HTMLDivElement>(null);
+    const [loadingDiagram, setLoadingDiagram] = React.useState(true);
+
+    const form = useForm<PresentationData>({
+        resolver: zodResolver(PresentationSchema),
+    });
+
+    const { control, reset, setValue } = form;
+
+    const fetchOrCreatePresentation = React.useCallback(async () => {
+        setIsDataLoading(true);
+        let data = await getPresentationBySlug(slug);
+
+        if (!data) {
+            const defaultContent = {
+                title: 'Informe: Módulo de Remisiones',
+                slug: slug,
+                description: 'Formaliza y documenta el traslado de equipos entre sedes o bodegas, garantizando la trazabilidad.',
+                sections: [
+                    {
+                        title: 'Justificación y Alcance',
+                        content: `La necesidad de mover activos tecnológicos entre oficinas es constante. Anteriormente, este proceso carecía de un registro formal, lo que dificultaba el seguimiento y aumentaba el riesgo de pérdidas. El módulo de Remisiones establece un protocolo digital que documenta cada envío con firmas de entrega y recepción, creando un historial auditable.`
+                    },
+                    {
+                        title: 'Flujo del Proceso',
+                        content: `<div class="mermaid-placeholder" data-definition="${flowchartDefinition}"></div>`
+                    },
+                    {
+                        title: 'Componentes y Funcionalidades',
+                        content: `
+                            <ul>
+                                <li><strong>Formulario de Creación:</strong> Permite detallar origen, destino, y los elementos a enviar.</li>
+                                <li><strong>Firmas Digitales:</strong> Captura las firmas de quien entrega y quien recibe.</li>
+                                <li><strong>Historial y Estados:</strong> Registro de remisiones por estado ('Pendiente', 'Recibido').</li>
+                                <li><strong>Gestión de Recepción:</strong> Interfaz para confirmar la recepción de los elementos.</li>
+                            </ul>`
+                    },
+                    {
+                        title: 'Estado y Proyección',
+                        content: `
+                            <p><strong>Progreso: 100% Funcional</strong></p>
+                            <ul>
+                                <li>Formulario de creación de remisiones.</li>
+                                <li>Historial de remisiones con estados.</li>
+                                <li>Módulo de gestión para confirmar recepción.</li>
+                                <li>Captura y visualización de firmas digitales.</li>
+                                <li>Notificaciones automáticas al crear o recibir una remisión.</li>
+                                <li>Integración con inventario para actualizar ubicación de activos.</li>
+                                <li>Reportes de traslados.</li>
+                            </ul>
+                        `
+                    }
+                ]
+            };
+            const result = await savePresentation(defaultContent);
+            if (result.id) {
+                data = { ...defaultContent, id: result.id };
+            } else {
+                notFound();
+                return;
             }
-          }
         }
         
-        const timer = setTimeout(renderDiagram, 100);
+        reset(data);
+        setPresentationId(data.id);
+        setIsDataLoading(false);
+    }, [reset]);
 
-        return () => {
-            isMounted = false;
-            clearTimeout(timer);
-        };
-    }, []);
+    useEffect(() => {
+        fetchOrCreatePresentation();
+    }, [fetchOrCreatePresentation]);
 
+    useEffect(() => {
+        if (!isDataLoading && !isEditMode) {
+            const placeholders = document.querySelectorAll('.mermaid-placeholder');
+            placeholders.forEach((placeholder, index) => {
+                const definition = placeholder.getAttribute('data-definition');
+                if (definition) {
+                    const diagramId = `mermaid-diagram-${index}`;
+                    mermaid.render(diagramId, definition)
+                        .then(({ svg }) => {
+                            placeholder.innerHTML = svg;
+                        })
+                        .catch(e => {
+                            console.error(e);
+                            placeholder.innerHTML = 'Error al renderizar el diagrama.';
+                        });
+                }
+            });
+        }
+    }, [isDataLoading, isEditMode, form.watch('sections')]);
+
+    const onSubmit = async (data: PresentationData) => {
+        if (!presentationId) return;
+        setIsLoading(true);
+        const result = await savePresentation(data, presentationId);
+        setIsLoading(false);
+
+        if (result.success) {
+            toast({ title: "Presentación Actualizada" });
+            setIsEditMode(false);
+            if (data.slug !== slug) {
+                router.replace(`/presentacion/${data.slug}`);
+            }
+        } else {
+            toast({ title: "Error al Guardar", variant: "destructive" });
+        }
+    };
+
+    const quillModules = useMemo(() => ({
+        toolbar: [
+            [{ 'header': [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike', 'blockquote'],
+            [{'list': 'ordered'}, {'list': 'bullet'}],
+            ['link', 'image'],
+            ['clean']
+        ],
+    }), []);
+
+    if (isDataLoading) {
+        return <div className="flex justify-center items-center h-64"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+    
     return (
         <div className="w-full space-y-6">
             <div className="flex justify-between items-center">
-                <h1 className="text-xl font-bold">Informe: Módulo de Remisiones</h1>
-                <Button asChild variant="outline">
-                    <Link href="/presentacion">
-                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver
-                    </Link>
-                </Button>
-            </div>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Truck className="text-primary"/><span>Justificación y Alcance</span></CardTitle>
-                    <CardDescription>Formaliza y documenta el traslado de equipos y otros elementos entre diferentes sedes o bodegas, garantizando la trazabilidad.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4 text-muted-foreground">
-                    <p>La necesidad de mover activos tecnológicos entre oficinas es constante. Anteriormente, este proceso carecía de un registro formal, lo que dificultaba el seguimiento y aumentaba el riesgo de pérdidas. El módulo de Remisiones establece un protocolo digital que documenta cada envío con firmas de entrega y recepción, creando un historial auditable.</p>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Workflow className="text-primary"/><span>Flujo del Proceso</span></CardTitle>
-                </CardHeader>
-                <CardContent className="flex justify-center items-center p-6 bg-gray-50 rounded-b-lg">
-                    {loadingDiagram ? (
-                        <Skeleton className="h-[500px] w-full" />
-                    ) : (
-                        <div ref={diagramRef} className="w-full mermaid-container" />
+                <PageHeader title={form.getValues('title')} description={form.getValues('description')} />
+                <div className="flex items-center gap-4">
+                    {isAdmin && (
+                        <div className="flex items-center space-x-2">
+                            <Switch id="edit-mode" checked={isEditMode} onCheckedChange={setIsEditMode} />
+                            <Label htmlFor="edit-mode">Modo Edición</Label>
+                        </div>
                     )}
-                </CardContent>
-            </Card>
-
-            <Card>
-                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><FileCog className="text-primary"/><span>Componentes y Funcionalidades</span></CardTitle>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
-                        <FileCog className="h-5 w-5 text-primary mt-1"/>
-                        <div>
-                            <h4 className="font-semibold">Formulario de Creación</h4>
-                            <p className="text-sm text-muted-foreground">Permite detallar origen, destino, y los elementos a enviar con su serial, cantidad y descripción.</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
-                        <Signature className="h-5 w-5 text-primary mt-1"/>
-                        <div>
-                            <h4 className="font-semibold">Firmas Digitales</h4>
-                            <p className="text-sm text-muted-foreground">Captura las firmas tanto de la persona que entrega como de la que recibe, asegurando la conformidad en ambas partes.</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
-                        <Database className="h-5 w-5 text-primary mt-1"/>
-                        <div>
-                            <h4 className="font-semibold">Historial y Estados</h4>
-                            <p className="text-sm text-muted-foreground">Mantiene un registro de todas las remisiones, clasificadas por estado ('Pendiente' o 'Recibido') para un seguimiento fácil.</p>
-                        </div>
-                    </div>
-                     <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
-                        <Search className="h-5 w-5 text-primary mt-1"/>
-                        <div>
-                            <h4 className="font-semibold">Gestión de Recepción</h4>
-                            <p className="text-sm text-muted-foreground">Una interfaz dedicada para que los destinatarios confirmen la recepción de los elementos, actualizando el estado de la remisión.</p>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Estado y Avance</CardTitle>
-                        <CardDescription>Progreso: 100% Funcional</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Progress value={100} className="w-full" indicatorClassName="bg-green-500" />
-                        <ul className="mt-4 space-y-2 text-sm">
-                            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Formulario de creación de remisiones.</li>
-                            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Historial de remisiones con estados.</li>
-                            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Módulo de gestión para confirmar recepción.</li>
-                            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-green-500"/>Captura y visualización de firmas digitales.</li>
-                        </ul>
-                    </CardContent>
-                </Card>
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Proyección Futura y Faltantes</CardTitle>
-                        <CardDescription>Funcionalidades pendientes y mejoras a futuro.</CardDescription>
-                    </CardHeader>
-                     <CardContent className="space-y-4">
-                         <div className="flex items-start gap-3">
-                            <AlertTriangle className="h-5 w-5 text-yellow-500 mt-1 flex-shrink-0"/>
-                            <div>
-                                <h4 className="font-semibold">Faltantes Actuales</h4>
-                                <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                                    <li>Notificaciones automáticas al crear o recibir una remisión.</li>
-                                </ul>
-                            </div>
-                        </div>
-                         <div className="flex items-start gap-3">
-                            <Cloud className="h-5 w-5 text-blue-500 mt-1 flex-shrink-0"/>
-                            <div>
-                                <h4 className="font-semibold">Proyección Futura</h4>
-                                 <ul className="list-disc pl-5 text-sm text-muted-foreground">
-                                    <li>Integración con el módulo de inventario para actualizar automáticamente la ubicación de los activos.</li>
-                                    <li>Generación de reportes de traslados por sedes o por tipo de equipo.</li>
-                                </ul>
-                            </div>
-                        </div>
-                     </CardContent>
-                </Card>
+                    <Button asChild variant="outline"><Link href="/presentacion"><ArrowLeft className="mr-2 h-4 w-4" /> Volver</Link></Button>
+                </div>
             </div>
+            
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    {isEditMode && (
+                        <div className="p-4 border rounded-lg bg-muted/50 space-y-4">
+                            <FormField control={control} name="title" render={({ field }) => (
+                                <FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField control={control} name="description" render={({ field }) => (
+                                <FormItem><FormLabel>Descripción</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </div>
+                    )}
+
+                    <div className="space-y-4">
+                        {form.getValues('sections').map((section, index) => (
+                             <div key={index} className="border p-4 rounded-lg space-y-3 relative bg-card">
+                                {isEditMode ? (
+                                     <FormField control={control} name={`sections.${index}.title`} render={({ field }) => (
+                                        <FormItem><FormLabel>Título de la Sección</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                    )}/>
+                                ) : (
+                                    <h2 className="text-2xl font-bold border-b pb-2">{section.title}</h2>
+                                )}
+                                
+                                {isEditMode ? (
+                                     <FormField
+                                        control={control}
+                                        name={`sections.${index}.content`}
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Contenido</FormLabel>
+                                                <FormControl>
+                                                    <QuillEditor
+                                                        theme="snow"
+                                                        value={field.value}
+                                                        onChange={field.onChange}
+                                                        modules={quillModules}
+                                                        className="bg-background"
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                ) : (
+                                    <div className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: section.content }} />
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    {isEditMode && (
+                        <div className="flex justify-end">
+                             <Button type="submit" disabled={isLoading} size="lg">
+                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                 Guardar Cambios
+                            </Button>
+                        </div>
+                    )}
+                </form>
+            </Form>
         </div>
     );
 }
+
+    
