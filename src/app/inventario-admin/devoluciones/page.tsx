@@ -24,8 +24,6 @@ import { SupplierForm, type SupplierFormValues } from "@/components/supplier-for
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
-import { InventoryProvider } from '@/contexts/inventory-context';
-
 
 interface ReturnItem {
     productId: string;
@@ -345,8 +343,8 @@ function ReturnsComponent() {
 
 export default function DevolucionesPage() {
     return (
-        <InventoryProvider>
-            <ReturnsComponent />
-        </InventoryProvider>
+        <ReturnsComponent />
     );
 }
+
+    

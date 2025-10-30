@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, PackagePlus, Package, Settings, Edit, Trash2 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
-import { saveInventarioProducto, getInventarioProductos } from '@/lib/actions';
+import { saveInventarioProducto, getInventarioEquipos } from '@/lib/actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
 import { initialCategories, setCategories } from '@/lib/inventory-categories';
 import { InventoryProvider } from '@/contexts/inventory-context';
@@ -98,7 +98,7 @@ function ProductosPageComponent() {
 
     const fetchProducts = async () => {
         setLoadingProducts(true);
-        const fetchedProducts = await getInventarioProductos();
+        const fetchedProducts = await getInventarioEquipos();
         setProducts(fetchedProducts);
         setLoadingProducts(false);
     };
@@ -275,7 +275,8 @@ function ProductosPageComponent() {
     );
 }
 
-export default function ProductosPage() {
+
+export default function ProductosPageWrapper() {
     return (
         <InventoryProvider>
             <ProductosPageComponent />
