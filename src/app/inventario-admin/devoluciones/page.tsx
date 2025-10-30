@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useInventory } from "@/contexts/inventory-context";
+import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData, RemisionData } from "@/lib/schema";
-import { getSuppliers, saveSupplier, saveRemision, getUserProfile } from "@/lib/actions";
+import { getSuppliers, saveSupplier, saveRemision, getUserProfile } from '@/lib/actions';
 import { Combobox } from "@/components/ui/combobox";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
 import { onAuthStateChanged, type User } from 'firebase/auth';
@@ -343,7 +343,9 @@ function ReturnsComponent() {
 
 export default function DevolucionesPage() {
     return (
-        <ReturnsComponent />
+        <InventoryProvider>
+            <ReturnsComponent />
+        </InventoryProvider>
     );
 }
 
