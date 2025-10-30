@@ -495,11 +495,6 @@ export const TelepresenciaEventSchema = z.object({
 
 export type TelepresenciaEventData = z.infer<typeof TelepresenciaEventSchema>;
 
-export const UserCourseProgressSchema = z.object({
-    completedLessons: z.array(z.string()).default([]),
-});
-export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;
-
 const EquipoPrestamoSolicitadoSchema = z.object({ 
   tipo: z.string(), 
   selected: z.boolean(),
@@ -661,4 +656,5 @@ export const TutorialSchema = z.object({
 });
 export type TutorialData = z.infer<typeof TutorialSchema>;
 
+    
     
