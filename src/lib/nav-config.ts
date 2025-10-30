@@ -81,7 +81,6 @@ export const navConfig = [
         label: 'Capacitación y Conocimiento',
         icon: BookOpen,
         subItems: [
-            { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen },
             { href: '/tutoriales', label: 'Tutoriales', icon: Video },
             { href: '/knowledge-base', label: 'Soporte con IA', icon: Bot },
             { href: '/documentacion', label: 'Documentación Técnica', icon: FileText },
