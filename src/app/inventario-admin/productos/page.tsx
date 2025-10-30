@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { saveInventarioProducto, getInventarioProductos } from '@/lib/actions';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
 import { initialCategories, setCategories } from '@/lib/inventory-categories';
+import { InventoryProvider } from '@/contexts/inventory-context';
 
 type ProductFormValues = InventarioProductoData;
 
@@ -77,7 +78,7 @@ function CategoryManager({ categories, onSave, onClose }: { categories: string[]
     );
 }
 
-export default function ProductosPage() {
+function ProductosPageComponent() {
     const [products, setProducts] = useState<(InventarioProductoData & { id: string })[]>([]);
     const [categories, setCategories] = useState<string[]>(initialCategories);
     const { toast } = useToast();
@@ -271,5 +272,13 @@ export default function ProductosPage() {
                 </CardContent>
             </Card>
         </div>
+    );
+}
+
+export default function ProductosPage() {
+    return (
+        <InventoryProvider>
+            <ProductosPageComponent />
+        </InventoryProvider>
     );
 }

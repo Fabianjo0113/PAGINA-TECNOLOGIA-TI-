@@ -17,7 +17,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
-import { useInventory } from "@/contexts/inventory-context"
+import { useInventory, InventoryProvider } from "@/contexts/inventory-context"
 
 function DashboardContent() {
   const { products, movements, loading } = useInventory();
@@ -154,6 +154,8 @@ function DashboardContent() {
 
 export default function DashboardPage() {
     return (
-        <DashboardContent />
+        <InventoryProvider>
+          <DashboardContent />
+        </InventoryProvider>
     )
 }
