@@ -184,7 +184,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             setUserRole(profile?.cargo || 'Unknown');
         }
     }
-    fetchUserData();
+    if (user) {
+        fetchUserData();
+    }
   }, [user]);
 
   useEffect(() => {
@@ -331,7 +333,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                                 ) : totalNotifications > 0 ? (
                                     <>
                                         <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                                        <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                        <NotificationItem href="/actas/historial" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
                                         <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
                                     </>
                                 ) : (
@@ -373,7 +375,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                                 ) : totalNotifications > 0 ? (
                                     <>
                                         <NotificationItem href="/admin/elab/orders" icon={ShoppingCart} text="Pedidos Pendientes" count={notificationCounts.pendingOrders} />
-                                        <NotificationItem href="/actas" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
+                                        <NotificationItem href="/actas/historial" icon={Wrench} text="Mantenimientos Próximos" count={notificationCounts.upcomingMaintenance} />
                                         <NotificationItem href="/remisiones/gestion" icon={Truck} text="Remisiones Pendientes" count={notificationCounts.pendingRemisiones} />
                                     </>
                                 ) : (
@@ -400,3 +402,5 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
 };
 
 export default AppShell;
+
+    
