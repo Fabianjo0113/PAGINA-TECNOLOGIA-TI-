@@ -22,9 +22,6 @@ import { navConfig } from '@/lib/nav-config';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/hooks/use-auth';
 
-const ADMIN_EMAIL = 'soporteti.mutualser@gmail.com';
-const COORDINADOR_SOPORTE_ROLE = 'COORDINADOR DE SOPORTE';
-
 const getDisplayName = (user: User | null): string => {
     if (!user) return 'Usuario';
     if (user.displayName) {
@@ -172,37 +169,42 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const [isNotifLoading, setIsNotifLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
-  useEffect(() => {
-    async function fetchInitialData() {
+ useEffect(() => {
+    async function fetchUserData() {
         if (user) {
             setIsNotifLoading(true);
             try {
                 const profile = await getUserProfile(user.uid);
                 setUserRole(profile?.cargo || 'Unknown');
                 setUserDisplayName(profile?.displayName || user.displayName || user.email || 'Usuario');
-                
-                const [pendingOrders, upcomingMaintenance, remisionesCount] = await Promise.all([
-                  getPendingOrdersCount(),
-                  getUpcomingMaintenanceCount(),
-                  getPendingRemisionesCount(),
-                ]);
-                setNotificationCounts({ 
-                  pendingOrders, 
-                  upcomingMaintenance, 
-                  pendingRemisiones: remisionesCount, 
-                });
             } catch (error) {
-                console.error("Failed to fetch initial data:", error);
+                console.error("Failed to fetch user profile:", error);
             } finally {
                 setIsNotifLoading(false);
             }
-        } else {
-            setIsNotifLoading(false);
         }
     }
-    if (user) {
-        fetchInitialData();
+
+    async function fetchNotifications() {
+      if (user) {
+        try {
+          const [pendingOrders, upcomingMaintenance, remisionesCount] = await Promise.all([
+            getPendingOrdersCount(),
+            getUpcomingMaintenanceCount(),
+            getPendingRemisionesCount(),
+          ]);
+          setNotificationCounts({ 
+            pendingOrders, 
+            upcomingMaintenance, 
+            pendingRemisiones: remisionesCount, 
+          });
+        } catch (error) {
+          console.error("Failed to fetch notifications:", error);
+        }
+      }
     }
+    fetchUserData();
+    fetchNotifications();
   }, [user]);
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
