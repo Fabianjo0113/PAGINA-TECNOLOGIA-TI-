@@ -69,17 +69,22 @@ export async function getViaticos(): Promise<(ViaticosData & { id: string })[]> 
     const querySnapshot = await getDocs(q);
     const allViaticos = querySnapshot.docs.map(doc => {
       const data = doc.data();
+      const toISOorNull = (date: any): string | null => {
+        if (!date) return null;
+        const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+        return isNaN(d.getTime()) ? null : d.toISOString();
+      };
       return {
         id: doc.id,
         ...data,
-        fecha: (data.fecha as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: toISOorNull(data.fecha),
+        fechaCreacion: toISOorNull(data.fechaCreacion),
         items: (data.items || []).map((item: any) => ({
           ...item,
-          fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
-          fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
+          fechaSalida: toISOorNull(item.fechaSalida),
+          fechaRetorno: toISOorNull(item.fechaRetorno),
         })),
-      } as ViaticosData & { id: string };
+      } as unknown as ViaticosData & { id: string };
     });
 
     return allViaticos;
@@ -98,20 +103,25 @@ export async function getPendingViaticos(): Promise<(ViaticosData & { id: string
     const querySnapshot = await getDocs(q);
     const viaticos = querySnapshot.docs.map(doc => {
       const data = doc.data();
+      const toISOorNull = (date: any): string | null => {
+          if (!date) return null;
+          const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+          return isNaN(d.getTime()) ? null : d.toISOString();
+      };
       return {
         id: doc.id,
         ...data,
-        fecha: (data.fecha as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: toISOorNull(data.fecha),
+        fechaCreacion: toISOorNull(data.fechaCreacion),
         items: (data.items || []).map((item: any) => ({
           ...item,
-          fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
-          fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
+          fechaSalida: toISOorNull(item.fechaSalida),
+          fechaRetorno: toISOorNull(item.fechaRetorno),
         })),
-      } as ViaticosData & { id: string };
+      } as unknown as ViaticosData & { id: string };
     });
     // Sort manually after fetching
-    return viaticos.sort((a, b) => (b.fechaCreacion?.getTime() ?? 0) - (a.fechaCreacion?.getTime() ?? 0));
+    return viaticos.sort((a, b) => (new Date(b.fechaCreacion as string).getTime() || 0) - (new Date(a.fechaCreacion as string).getTime() || 0));
   } catch (error) {
     console.error("Error fetching pending viaticos:", error);
     return [];
@@ -125,17 +135,22 @@ export async function getViatico(id: string): Promise<(ViaticosData & { id: stri
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       const data = docSnap.data();
+      const toISOorNull = (date: any): string | null => {
+          if (!date) return null;
+          const d = date instanceof Timestamp ? date.toDate() : new Date(date);
+          return isNaN(d.getTime()) ? null : d.toISOString();
+      };
       return {
         id: docSnap.id,
         ...data,
-        fecha: (data.fecha as Timestamp)?.toDate(),
-        fechaCreacion: (data.fechaCreacion as Timestamp)?.toDate(),
+        fecha: toISOorNull(data.fecha),
+        fechaCreacion: toISOorNull(data.fechaCreacion),
         items: (data.items || []).map((item: any) => ({
           ...item,
-          fechaSalida: item.fechaSalida ? (item.fechaSalida as Timestamp).toDate() : null,
-          fechaRetorno: item.fechaRetorno ? (item.fechaRetorno as Timestamp).toDate() : null,
+          fechaSalida: toISOorNull(item.fechaSalida),
+          fechaRetorno: toISOorNull(item.fechaRetorno),
         })),
-      } as ViaticosData & { id: string };
+      } as unknown as ViaticosData & { id: string };
     }
     return null;
   } catch (error) {

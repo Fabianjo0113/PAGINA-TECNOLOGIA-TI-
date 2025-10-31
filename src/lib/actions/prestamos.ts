@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
 const toISOorNull = (date: any): string | null => {
+    if (!date) return null; // Return null if the date is falsy
     if (date instanceof Timestamp) {
         return date.toDate().toISOString();
     }
@@ -16,6 +17,7 @@ const toISOorNull = (date: any): string | null => {
     }
     return null;
 };
+
 
 export async function savePrestamoEquipo(data: PrestamoEquipoData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
     const validation = PrestamoEquipoDataSchema.safeParse(data);
@@ -115,7 +117,7 @@ export async function getPrestamosEntregados(): Promise<(PrestamoEquipoData & { 
           } as unknown as PrestamoEquipoData & { id: string };
       });
       
-      return prestamos.sort((a, b) => new Date(b.fechaSolicitud!).getTime() - new Date(a.fechaSolicitud!).getTime());
+      return prestamos.sort((a, b) => (new Date(b.fechaSolicitud!).getTime() || 0) - (new Date(a.fechaSolicitud!).getTime() || 0));
 
   } catch (error) {
     console.error("Error fetching active loans: ", error);

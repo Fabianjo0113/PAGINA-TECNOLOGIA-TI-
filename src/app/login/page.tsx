@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -88,7 +89,7 @@ export default function LoginPage() {
           )}
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-2">
                <FormField
                 control={form.control}
                 name="email"
