@@ -7,7 +7,7 @@ import AppShell from '@/components/app-shell';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthGuard } from '@/components/auth-guard';
 import { usePathname } from 'next/navigation';
-import { AuthProvider, useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
@@ -63,13 +63,11 @@ export default function RootLayout({
             disableTransitionOnChange
         >
             <FirebaseClientProvider>
-                <AuthProvider>
-                    <AppContent>
-                        {children}
-                    </AppContent>
-                </AuthProvider>
-                <Toaster />
+                <AppContent>
+                    {children}
+                </AppContent>
             </FirebaseClientProvider>
+            <Toaster />
         </ThemeProvider>
       </body>
     </html>
