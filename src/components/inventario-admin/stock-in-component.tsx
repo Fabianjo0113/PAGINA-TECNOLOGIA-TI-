@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ProductForm } from "@/components/product-form";
 import type { ProductData } from "@/lib/schema";
-import { saveProduct } from "@/lib/actions/elab-products";
+import { saveProduct } from '@/lib/actions/elab-products';
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -379,5 +379,3 @@ export default function StockInComponent() {
         </div>
     );
 }
-
-    

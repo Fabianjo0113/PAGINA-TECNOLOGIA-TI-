@@ -206,7 +206,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 }
                 await batch.commit();
             } else {
-                console.warn("Skipping invalid record for import:", validation.error.format());
+                console.warn("Skipping invalid record for import:", validation.error);
             }
         }
 

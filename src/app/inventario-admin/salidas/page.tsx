@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useInventory } from "@/contexts/inventory-context";
+import { useInventory, InventoryProvider } from "@/contexts/inventory-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,8 +19,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData } from "@/lib/schema";
 import { InventarioProductoForm } from "@/components/inventario-producto-form";
-import { saveProduct } from "@/lib/actions";
-import { InventoryProvider } from '@/contexts/inventory-context';
+import { saveProduct } from '@/lib/actions/elab-products';
 
 interface SalvagedItem {
     productId: string;
