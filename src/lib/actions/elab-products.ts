@@ -16,17 +16,18 @@ export async function getProducts(): Promise<(ProductData & { id: string })[]> {
       const data = doc.data();
       return {
         id: doc.id,
-        name: data.name,
-        description: data.description,
-        price: data.price,
-        stock: data.stock,
-        category: data.category,
-        condition: data.condition,
-        imageUrls: data.imageUrls,
+        name: data.name || '',
+        description: data.description || '',
+        price: data.price || 0,
+        stock: data.stock || 0,
+        category: data.category || '',
+        condition: data.condition || 'Nuevo',
+        imageUrls: data.imageUrls || [],
         createdAt: (data.createdAt as Timestamp)?.toDate(),
-        codigo: data.codigo,
-        servitag: data.servitag,
-        numeroActivo: data.numeroActivo,
+        codigo: data.codigo || '',
+        servitag: data.servitag || '',
+        numeroActivo: data.numeroActivo || '',
+        origen: data.origen || 'Compra',
       } as ProductData & { id: string };
     });
   } catch (error) {
