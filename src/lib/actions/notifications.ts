@@ -32,7 +32,7 @@ export async function getUpcomingMaintenanceCount(): Promise<number> {
     const now = new Date();
     return actas.filter(acta => {
       if (!acta.fechaCreacion) return false;
-      const proximoMantenimiento = addMonths(new Date(acta.fechaCreacion), 6);
+      const proximoMantenimiento = addMonths(new Date(acta.fechaCreacion as string), 6);
       return isPast(proximoMantenimiento) || differenceInDays(proximoMantenimiento, now) <= 30;
     }).length;
   } catch (error) {

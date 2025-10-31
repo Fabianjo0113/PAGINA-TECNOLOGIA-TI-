@@ -84,7 +84,7 @@ export async function updateUserProfileByAdmin(uid: string, data: Partial<UserPr
 export async function findUserByCedula(cedula: string): Promise<(UserProfileData & { id: string }) | null> {
     if (!cedula || cedula.trim() === '') return null;
     try {
-        const q = query(collection(db, 'users'), where('documentoIdentidad', '==', cedula.trim()), limit(1));
+        const q = query(collection(db, 'planta-personal'), where('identificacion', '==', cedula.trim()), limit(1));
         const querySnapshot = await getDocs(q);
         if (querySnapshot.empty) return null;
         const userDoc = querySnapshot.docs[0];
@@ -92,8 +92,7 @@ export async function findUserByCedula(cedula: string): Promise<(UserProfileData
         return {
             id: userDoc.id,
             ...data,
-            createdAt: (data.createdAt as Timestamp)?.toDate(),
-        } as UserProfileData & { id: string };
+        } as unknown as UserProfileData & { id: string };
     } catch (error) {
         console.error("Error fetching user by cedula: ", error);
         return null;

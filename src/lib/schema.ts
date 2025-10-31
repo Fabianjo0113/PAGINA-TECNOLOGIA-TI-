@@ -656,3 +656,9 @@ export const TutorialSchema = z.object({
   createdAt: z.union([z.date(), z.string()]).optional(),
 });
 export type TutorialData = z.infer<typeof TutorialSchema>;
+
+export const UserCourseProgressSchema = z.object({
+  userId: z.string(),
+  completedLessons: z.array(z.string()),
+});
+export type UserCourseProgressData = z.infer<typeof UserCourseProgressSchema>;

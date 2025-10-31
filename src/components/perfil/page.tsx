@@ -13,14 +13,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
-import PerfilLoading from './loading';
+import PerfilLoading from '../../app/perfil/loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
-import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
+import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions/users';
 import type { PlantaPersonalData } from '@/lib/schema';
 
 
