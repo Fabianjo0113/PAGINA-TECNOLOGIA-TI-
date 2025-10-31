@@ -161,6 +161,7 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [userDisplayName, setUserDisplayName] = useState('');
   
   const [openMenus, setOpenMenus] = useState<string[]>([]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -173,47 +174,37 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     pendingRemisiones: 0,
   });
   const [isNotifLoading, setIsNotifLoading] = useState(true);
-  const [userDisplayName, setUserDisplayName] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    async function fetchUserData() {
+    async function fetchInitialData() {
         if (user) {
-            setUserDisplayName(user.displayName || user.email || 'Usuario');
-            const profile = await getUserProfile(user.uid);
-            setUserRole(profile?.cargo || 'Unknown');
+            setIsNotifLoading(true);
+            try {
+                const profile = await getUserProfile(user.uid);
+                setUserRole(profile?.cargo || 'Unknown');
+                setUserDisplayName(profile?.displayName || user.displayName || user.email || 'Usuario');
+                
+                const [pendingOrders, upcomingMaintenance, remisionesCount] = await Promise.all([
+                  getPendingOrdersCount(),
+                  getUpcomingMaintenanceCount(),
+                  getPendingRemisionesCount(),
+                ]);
+                setNotificationCounts({ 
+                  pendingOrders, 
+                  upcomingMaintenance, 
+                  pendingRemisiones: remisionesCount, 
+                });
+            } catch (error) {
+                console.error("Failed to fetch initial data:", error);
+            } finally {
+                setIsNotifLoading(false);
+            }
+        } else {
+            setIsNotifLoading(false);
         }
     }
-    if (user) {
-        fetchUserData();
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (user) {
-      const fetchCounts = async () => {
-        setIsNotifLoading(true);
-        try {
-          const [pendingOrders, upcomingMaintenance, remisionesCount] = await Promise.all([
-            getPendingOrdersCount(),
-            getUpcomingMaintenanceCount(),
-            getPendingRemisionesCount(),
-          ]);
-          setNotificationCounts({ 
-            pendingOrders, 
-            upcomingMaintenance, 
-            pendingRemisiones: remisionesCount, 
-          });
-        } catch (error) {
-          console.error("Failed to fetch notification counts:", error);
-        } finally {
-          setIsNotifLoading(false);
-        }
-      };
-      fetchCounts();
-    } else {
-        setIsNotifLoading(false);
-    }
+    fetchInitialData();
   }, [user]);
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
