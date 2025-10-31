@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -381,5 +380,3 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     </SidebarProvider>
   );
 };
-
-export default AppShell;

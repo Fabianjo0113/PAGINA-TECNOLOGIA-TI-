@@ -1,4 +1,3 @@
-
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from '@/components/theme-provider';
@@ -6,7 +5,7 @@ import { AuthGuard } from '@/components/auth-guard';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { Suspense } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { AppLayout } from './layout/app-layout';
 import { CartProvider } from '@/context/cart-context';
@@ -15,7 +14,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const { user, loading } = useAuth();
     
-    const publicRoutes = useMemo(() => ['/login', '/signup', '/forgot-password'], []);
+    const publicRoutes = ['/login', '/signup', '/forgot-password'];
     const isPublicRoute = publicRoutes.includes(pathname);
 
     if (loading) {
@@ -61,9 +60,15 @@ export default function RootLayout({
             disableTransitionOnChange
         >
             <FirebaseClientProvider>
-                <AppContent>
-                    {children}
-                </AppContent>
+                <Suspense fallback={
+                    <div className="flex items-center justify-center min-h-screen bg-background">
+                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                    </div>
+                }>
+                    <AppContent>
+                        {children}
+                    </AppContent>
+                </Suspense>
             </FirebaseClientProvider>
             <Toaster />
         </ThemeProvider>
