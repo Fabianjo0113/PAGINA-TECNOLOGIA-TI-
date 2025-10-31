@@ -2,7 +2,6 @@
 
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
-import AppShell from '@/components/app-shell';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthGuard } from '@/components/auth-guard';
 import { usePathname } from 'next/navigation';
@@ -11,6 +10,7 @@ import { Loader2 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { CartProvider } from '@/context/cart-context';
+import { AppLayout } from './layout/app-layout';
 
 function AppContent({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -33,11 +33,9 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
     return (
         <AuthGuard>
-            <CartProvider>
-                <AppShell>
-                    {children}
-                </AppShell>
-            </CartProvider>
+            <AppLayout>
+                {children}
+            </AppLayout>
         </AuthGuard>
     );
 }
