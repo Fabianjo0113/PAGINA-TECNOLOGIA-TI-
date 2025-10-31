@@ -1,6 +1,6 @@
 
 import {
-    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search, Building, Recycle, ArrowLeftCircle, PlusCircle
+    Home, FileText, FilePlus, List, PackageOpen, Wrench, Package, Truck, KeyRound, User as UserIcon, Users, Settings, Bell, ShoppingCart, Store, ClipboardCheck, Plane, LayoutDashboard, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Archive, LandPlot, Search as SearchIcon, Building, Recycle, ArrowLeftCircle, PlusCircle
 } from 'lucide-react';
 
 export const navConfig = [
@@ -18,7 +18,7 @@ export const navConfig = [
                 icon: FileText,
                 subItems: [
                     { href: '/actas/historial', label: 'Historial Mant.', icon: List },
-                    { href: '/consultar-acta', label: 'Consultar Equipo/Acta', icon: Search },
+                    { href: '/consultar-acta', label: 'Consultar Equipo/Acta', icon: SearchIcon },
                     { href: '/crear-acta', label: 'Nueva Acta en Blanco', icon: FilePlus },
                     { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen },
                     { href: '/actas-entrega-retiro/historial', label: 'Historial Entregas', icon: List },
