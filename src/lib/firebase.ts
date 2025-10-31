@@ -17,14 +17,4 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-// Set auth persistence to 'session' on the client side.
-// This ensures the user is logged out when they close the browser tab.
-if (typeof window !== 'undefined') {
-    setPersistence(auth, browserSessionPersistence)
-    .catch((error) => {
-        console.error("Firebase Auth persistence error:", error);
-    });
-}
-
-
 export { db, auth, storage };
