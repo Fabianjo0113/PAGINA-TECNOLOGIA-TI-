@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { AppLayout } from './layout/app-layout';
+import { CartProvider } from '@/context/cart-context';
 
 function AppContent({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
@@ -31,9 +32,11 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
     return (
         <AuthGuard>
-            <AppLayout>
-                {children}
-            </AppLayout>
+            <CartProvider>
+                <AppLayout>
+                    {children}
+                </AppLayout>
+            </CartProvider>
         </AuthGuard>
     );
 }
@@ -68,4 +71,3 @@ export default function RootLayout({
     </html>
   );
 }
-

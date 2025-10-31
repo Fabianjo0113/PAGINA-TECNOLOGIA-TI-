@@ -204,7 +204,7 @@ const Sidebar = React.forwardRef<
     if (isMobile) {
       return (
         <>
-            <SidebarTrigger className="md:hidden fixed top-4 left-4 z-50" />
+            {/* <SidebarTrigger className="md:hidden fixed top-4 left-4 z-50" /> */}
             <Sheet open={openMobile} onOpenChange={handleOpenChange} {...props}>
             <SheetContent
                 data-sidebar="sidebar"
@@ -217,9 +217,9 @@ const Sidebar = React.forwardRef<
                 }
                 side={side}
             >
-                <SheetHeader className="p-4 border-b border-sidebar-border">
+                {/* <SheetHeader className="p-4 border-b border-sidebar-border">
                     <SheetTitle>Menú Principal</SheetTitle>
-                </SheetHeader>
+                </SheetHeader> */}
                 <div className="flex h-full w-full flex-col">{children}</div>
             </SheetContent>
             </Sheet>

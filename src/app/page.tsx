@@ -1,3 +1,4 @@
+
 "use client";
 
 import { QuickAccessCard } from "@/components/quick-access-card";

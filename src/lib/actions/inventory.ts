@@ -226,12 +226,14 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
   }
   try {
       const inventarioCollection = collection(db, 'inventario');
-      const querySnapshot = await getDocs(inventarioCollection);
+      const q = query(inventarioCollection, where("cedula", "==", cedula.trim()));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) return null;
 
       const allItems = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as (InventarioEquipoData & { id: string })));
       
       const foundItem = allItems
-          .filter(item => item.cedula === cedula.trim())
           .filter(item => {
               const tipo = item.tipo?.toLowerCase();
               return tipo === 'portátil' || tipo === 'escritorio' || tipo === 'todo en uno';

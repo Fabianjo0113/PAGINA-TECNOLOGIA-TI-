@@ -1,15 +1,15 @@
 
 "use client";
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
-import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger, SidebarInset, SidebarMenuButton } from '@/components/ui/sidebar';
-import { LogOut, FilePlus, LayoutDashboard, Loader2, PackageOpen, List, Home, ChevronDown, FileText, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Bell, Layers, ChevronRight, ShoppingCart, Store, Wrench, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Sun, Moon, Search } from 'lucide-react';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger } from '@/components/ui/sidebar';
+import { LogOut, Loader2, ShoppingCart, Bell, Home, ChevronDown, FileText, Search, Wrench, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Layers, ChevronRight, Store, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -53,7 +53,6 @@ const NotificationItem = ({ href, icon: Icon, text, count }: { href: string, ico
 
 const ThemeToggleButton = () => {
     const { theme, setTheme } = useTheme();
-
     return (
         <Button
             variant="ghost"
@@ -83,9 +82,7 @@ const MobileThemeToggleButton = () => {
      )
 }
 
-// Define the recursive menu rendering component
 const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm, onLinkClick }: { items: any[], pathname: string, openMenus: string[], toggleMenu: (label: string) => void, searchTerm: string, onLinkClick: () => void }) => {
-  
   const getIsActive = (href: string, exact = false) => {
     if (exact) return pathname === href;
     if (href === '/') return pathname === href;
@@ -124,10 +121,10 @@ const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm, onLinkCli
             return (
               <SidebarMenuItem key={`${item.label}-${index}`}>
                 <Link href={item.href} passHref onClick={onLinkClick}>
-                  <SidebarMenuButton size="sm" isActive={getIsActive(item.href, true)}>
+                  <SidebarMenuSubButton size="sm" className={cn(getIsActive(item.href, true) && "bg-sidebar-accent")}>
                     {item.icon && <item.icon className="h-4 w-4" />}
                     <span className="text-xs">{item.label}</span>
-                  </SidebarMenuButton>
+                  </SidebarMenuSubButton>
                 </Link>
               </SidebarMenuItem>
             );
@@ -153,7 +150,6 @@ const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm, onLinkCli
     </>
   );
 };
-
 
 const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
@@ -185,18 +181,16 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 setUserRole(profile?.cargo || 'Unknown');
                 setUserDisplayName(profile?.displayName || user.displayName || user.email || 'Usuario');
                 
-                // These actions need to be updated to not use the index file.
-                // For now, let's assume they are not critical for the app to load.
-                // const [pendingOrders, upcomingMaintenance, remisionesCount] = await Promise.all([
-                //   getPendingOrdersCount(),
-                //   getUpcomingMaintenanceCount(),
-                //   getPendingRemisionesCount(),
-                // ]);
-                // setNotificationCounts({ 
-                //   pendingOrders, 
-                //   upcomingMaintenance, 
-                //   pendingRemisiones: remisionesCount, 
-                // });
+                const [pendingOrders, upcomingMaintenance, remisionesCount] = await Promise.all([
+                  getPendingOrdersCount(),
+                  getUpcomingMaintenanceCount(),
+                  getPendingRemisionesCount(),
+                ]);
+                setNotificationCounts({ 
+                  pendingOrders, 
+                  upcomingMaintenance, 
+                  pendingRemisiones: remisionesCount, 
+                });
             } catch (error) {
                 console.error("Failed to fetch initial data:", error);
             } finally {
@@ -206,7 +200,9 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
             setIsNotifLoading(false);
         }
     }
-    fetchInitialData();
+    if (user) {
+        fetchInitialData();
+    }
   }, [user]);
 
   const totalNotifications = Object.values(notificationCounts).reduce((sum, count) => sum + count, 0);
@@ -214,13 +210,10 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
   const toggleMenu = (label: string) => {
     setOpenMenus(prev => {
       const isParent = navConfig.some(item => item.label === label && item.subItems);
-      
       if (isParent) {
         return prev.includes(label) ? [] : [label];
       }
-      
       const parentMenu = navConfig.find(item => item.subItems?.some(sub => sub.label === label));
-
       if (prev.includes(label)) {
         return prev.filter(item => item !== label);
       } else {
@@ -230,7 +223,6 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
       }
     });
   };
-  
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -238,20 +230,15 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
     router.push('/login');
   };
   
-  if (!user) {
-      return null;
-  }
-  
   return (
-     <div className="relative flex min-h-svh w-full">
-      <SidebarProvider>
+    <SidebarProvider>
         <Sidebar onOpenChange={setIsMobileMenuOpen}>
             <SidebarHeader>
               <div className="flex justify-between items-center p-3 text-sidebar-foreground border-b border-sidebar-border">
                 <div className='flex items-center gap-2'>
                     <Link href="/perfil" className="bg-white rounded-full p-0.5 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
                         <Avatar className="h-7 w-7">
-                          <AvatarImage src={user.photoURL ?? undefined} />
+                          <AvatarImage src={user?.photoURL ?? undefined} />
                           <AvatarFallback>{getDisplayName(user).substring(0, 2)}</AvatarFallback>
                         </Avatar>
                     </Link>
@@ -389,10 +376,8 @@ const AppShell = ({ children }: { children: React.ReactNode }) => {
                 {children}
             </main>
         </div>
-      </SidebarProvider>
-    </div>
+    </SidebarProvider>
   );
 };
 
 export default AppShell;
-

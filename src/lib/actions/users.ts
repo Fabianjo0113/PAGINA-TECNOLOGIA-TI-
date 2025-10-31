@@ -162,3 +162,44 @@ export async function deleteUserProfile(uid: string): Promise<{ success: boolean
         return { success: false, error: error.message };
     }
 }
+
+export async function findPersonalByEmail(email: string): Promise<(PlantaPersonalData & { id: string }) | null> {
+    if (!email) return null;
+    try {
+        const q = query(collection(db, 'planta-personal'), where('correo', '==', email.toLowerCase()), limit(1));
+        const querySnapshot = await getDocs(q);
+        if (querySnapshot.empty) return null;
+        const docSnap = querySnapshot.docs[0];
+        const data = docSnap.data();
+        return {
+            id: docSnap.id,
+            ...data,
+            fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
+            fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+        } as PlantaPersonalData & { id: string };
+    } catch (error) {
+        console.error("Error finding personal by email:", error);
+        return null;
+    }
+}
+
+export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: string })[]> {
+    try {
+        const collectionRef = collection(db, 'planta-personal');
+        const q = query(collectionRef, orderBy('nombres', 'asc'));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                fechaContrato: (data.fechaContrato as Timestamp)?.toDate(),
+                fechaVencimiento: (data.fechaVencimiento as Timestamp)?.toDate(),
+                createdAt: (data.createdAt as Timestamp)?.toDate(),
+            } as PlantaPersonalData & { id: string };
+        });
+    } catch (error) {
+        console.error("Error fetching personal list: ", error);
+        return [];
+    }
+}
