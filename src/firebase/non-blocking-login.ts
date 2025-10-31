@@ -1,7 +1,6 @@
 
 import { 
   signInWithEmailAndPassword, 
-  onAuthStateChanged,
   type Auth
 } from 'firebase/auth';
 
@@ -40,5 +39,3 @@ export function initiateEmailSignIn(auth: Auth | null, email: string, password: 
             }
         });
 }
-
-    
