@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { Trash2, ShoppingBag, Plus, Minus } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 
-export default function CartPage() {
+export default function CartPageComponent() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, cartCount, totalPrice } = useCart();
 
   return (
