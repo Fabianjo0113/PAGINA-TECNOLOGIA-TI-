@@ -14,15 +14,7 @@ export function onAuthUIError(callback: ErrorCallback) {
   };
 }
 
-export function initiateEmailSignIn(auth: Auth | null, email: string, password: string) {
-    if (!auth) {
-        console.error("Firebase auth instance is not available.");
-        if (onErrorCallback) {
-            onErrorCallback("Error de configuración. Inténtalo más tarde.");
-        }
-        return;
-    }
-    
+export function initiateEmailSignIn(auth: Auth, email: string, password: string) {
     // We don't await this promise. The UI will react to onAuthStateChanged.
     signInWithEmailAndPassword(auth, email, password)
         .catch(error => {

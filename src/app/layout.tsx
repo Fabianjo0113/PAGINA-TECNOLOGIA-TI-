@@ -9,7 +9,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
-import { CartProvider } from '@/context/cart-context';
 import { AppLayout } from './layout/app-layout';
 
 function AppContent({ children }: { children: React.ReactNode }) {
