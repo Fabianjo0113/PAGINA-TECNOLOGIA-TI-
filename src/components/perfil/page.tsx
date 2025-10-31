@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -21,7 +19,7 @@ import { lideresDeProceso } from '@/lib/viaticos-data';
 import { nomenclatureData } from '@/lib/nomenclatura-data';
 import { regions } from '@/lib/regional-data';
 import { dependenciaOptions } from '@/lib/options';
-import { findPersonalByEmail, getPlantaPersonal } from '@/app/actions';
+import { findPersonalByEmail, getPlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData } from '@/lib/schema';
 
 

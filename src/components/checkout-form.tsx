@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useToast } from "@/hooks/use-toast";
 import { useCart } from '@/context/cart-context';
 import { auth } from '@/lib/firebase';
-import { saveOrder, getUserProfile } from '@/app/actions';
+import { saveOrder, getUserProfile } from '@/lib/actions';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
