@@ -18,7 +18,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import type { ProductData, RemisionData } from "@/lib/schema";
-import { getSuppliers, saveSupplier, saveRemision, getUserProfile } from '@/lib/actions';
+import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
+import { saveRemision } from '@/lib/actions/remisiones';
+import { getUserProfile } from "@/lib/actions/users";
 import { Combobox } from "@/components/ui/combobox";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
 import { onAuthStateChanged, type User } from 'firebase/auth';
@@ -348,5 +350,3 @@ export default function DevolucionesPage() {
         </InventoryProvider>
     );
 }
-
-    
