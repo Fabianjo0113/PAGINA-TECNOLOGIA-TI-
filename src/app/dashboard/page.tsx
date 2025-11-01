@@ -123,7 +123,7 @@ export default function DashboardPage() {
     });
     
     const activity = Array.from({ length: 30 }).map((_, i) => {
-        const date = subDays(new Date(), i);
+        const date = subDays(startOfToday(), i);
         return {
             date: format(date, 'dd MMM', { locale: es }),
             Mantenimiento: (maintenanceData || []).filter(a => a.fechaCreacion && isSameDay(new Date(a.fechaCreacion), date)).length,
