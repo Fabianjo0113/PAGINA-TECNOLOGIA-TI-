@@ -94,26 +94,26 @@ export default function ProveedoresPage() {
             <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-2">
                   <h1 className="text-2xl font-bold tracking-tight">Gestión de Proveedores</h1>
-                  <Dialog>
-                    <DialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Info className="h-5 w-5 text-muted-foreground" />
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Gestión de Proveedores</DialogTitle>
-                            <DialogDescription>
-                                Administra la lista de proveedores para el registro de compras.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter>
-                            <DialogClose asChild>
-                                <Button type="button">Cerrar</Button>
-                            </DialogClose>
-                        </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
+                   <Dialog>
+                        <DialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Info className="h-5 w-5 text-muted-foreground" />
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Gestión de Proveedores</DialogTitle>
+                                <DialogDescription>
+                                    Administra la lista de proveedores para el registro de compras.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button type="button">Cerrar</Button>
+                                </DialogClose>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
                 </div>
                 <Button onClick={() => openDialog(null)}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Proveedor
@@ -170,7 +170,7 @@ export default function ProveedoresPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isDialogOpen} onOpenChange={closeDialog}>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>{editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}</DialogTitle>

@@ -42,6 +42,7 @@ export default function PlantaPersonalPage() {
   
   const [isImporting, setIsImporting] = useState(false);
   const [importFileName, setImportFileName] = useState("");
+  const [importProgress, setImportProgress] = useState(0);
   const [isNewEmployeeModalOpen, setIsNewEmployeeModalOpen] = useState(false);
   const [isSavingNewEmployee, setIsSavingNewEmployee] = useState(false);
 
