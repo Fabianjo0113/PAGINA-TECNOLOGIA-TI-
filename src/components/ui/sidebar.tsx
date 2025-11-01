@@ -380,12 +380,12 @@ const SidebarContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
 >(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    data-sidebar="content"
-    className={cn("flex h-full w-full flex-col", className)}
-    {...props}
-  />
+    <div
+      ref={ref}
+      data-sidebar="content"
+      className={cn("flex h-full w-full flex-col", className)}
+      {...props}
+    />
 ))
 SidebarContent.displayName = "SidebarContent"
 
@@ -460,19 +460,22 @@ const SidebarGroupContent = React.forwardRef<
 SidebarGroupContent.displayName = "SidebarGroupContent"
 
 const SidebarMenu = React.forwardRef<
-  HTMLUListElement,
-  React.ComponentProps<"ul">
->(({ className, ...props }, ref) => (
-  <ScrollArea
-    className="h-full w-full"
-    data-sidebar="menu"
-    ref={ref as any}
-    {...props}
-  >
-    <ul className={cn("flex w-full min-w-0 flex-col gap-1 p-2", className)} />
-  </ScrollArea>
-))
-SidebarMenu.displayName = "SidebarMenu"
+  HTMLDivElement,
+  React.ComponentProps<"div">
+>(({ className, children, ...props }, ref) => (
+    <ScrollArea
+        className="h-full w-full"
+        data-sidebar="menu"
+        ref={ref}
+        {...props}
+    >
+        <ul className={cn("flex w-full min-w-0 flex-col gap-1 p-2", className)}>
+            {children}
+        </ul>
+    </ScrollArea>
+));
+SidebarMenu.displayName = "SidebarMenu";
+
 
 const SidebarMenuItem = React.forwardRef<
   HTMLDivElement,

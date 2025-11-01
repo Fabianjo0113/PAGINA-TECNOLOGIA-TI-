@@ -72,20 +72,14 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   }, []);
 
   useEffect(() => {
-    if (isActive) {
-      setIsOpen(true);
-    }
-  }, [isActive]);
-  
-  const shouldShow = searchTerm.trim() === '' || doesItemMatchSearch(item, searchTerm);
-
-  useEffect(() => {
-    if (searchTerm.trim() !== '' && doesItemMatchSearch(item, searchTerm)) {
-        setIsOpen(true);
-    } else if (searchTerm.trim() === '' && !isActive) {
-        setIsOpen(false);
+    if (searchTerm.trim() !== '') {
+        setIsOpen(doesItemMatchSearch(item, searchTerm));
+    } else {
+        setIsOpen(isActive);
     }
   }, [searchTerm, item, isActive, doesItemMatchSearch]);
+  
+  const shouldShow = searchTerm.trim() === '' || doesItemMatchSearch(item, searchTerm);
 
   if (!shouldShow) {
     return null;
