@@ -3,6 +3,7 @@
 import { useAuth } from '@/hooks/use-auth';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
+import { AppShell } from '@/components/app-shell';
 
 const publicPaths = ['/login', '/signup', '/forgot-password'];
 
@@ -33,16 +34,24 @@ export default function AppContent({ children }: { children: ReactNode }) {
         );
     }
     
-    const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
+    const isPublic = publicPaths.some(path => pathname.startsWith(path));
 
-    if ((!user && !isPublicPath) || (user && isPublicPath)) {
-        // Still loading or redirecting
+    if ((!user && !isPublic) || (user && isPublic)) {
+        // Render loading state while redirecting
         return (
-            <div className="flex h-screen items-center justify-center bg-background">
+             <div className="flex h-screen items-center justify-center bg-background">
                 <p>Redirigiendo...</p>
             </div>
         );
     }
 
-    return <>{children}</>;
+    if (isPublic) {
+        return <>{children}</>;
+    }
+
+    return (
+        <AppShell>
+            {children}
+        </AppShell>
+    );
 }
