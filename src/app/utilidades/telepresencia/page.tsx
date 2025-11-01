@@ -341,7 +341,7 @@ export default function TelepresenciaPage() {
             });
             setIsAvailabilityDialogOpen(true);
         } else {
-            toast({ title: 'Error al Agendar', description: result.error || 'No se pudo agendar la sala.', variant: 'destructive' });
+            toast({ title: 'Error al Agendar', description: result.error || 'No se pudo agendar la sala.', variant: "destructive" });
         }
     };
     
@@ -351,7 +351,7 @@ export default function TelepresenciaPage() {
         toast({ title: 'Éxito', description: 'El agendamiento ha sido eliminado.' });
         fetchEvents();
       } else {
-        toast({ title: 'Error', description: result.error || 'No se pudo eliminar el agendamiento.', variant: 'destructive' });
+        toast({ title: 'Error', description: result.error || 'No se pudo eliminar el agendamiento.', variant: "destructive" });
       }
     };
 
@@ -361,7 +361,7 @@ export default function TelepresenciaPage() {
         const blob = new Blob([result.value], { type: 'text/calendar;charset=utf-8' });
         saveAs(blob, `${event.title.replace(/ /g, '_')}.ics`);
       } else {
-        toast({ title: 'Error', description: result.error, variant: 'destructive' });
+        toast({ title: 'Error', description: result.error, variant: "destructive" });
       }
     };
 
@@ -375,7 +375,7 @@ export default function TelepresenciaPage() {
                 <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
                      <Dialog open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                         <DialogTrigger asChild>
-                            <Button variant="ghost" className="text-lg font-semibold w-full justify-center">
+                            <Button variant="ghost" className="text-lg font-semibold w-full justify-center capitalize">
                                 {format(currentDate, "MMMM 'de' yyyy", { locale: es })}
                             </Button>
                         </DialogTrigger>
@@ -409,8 +409,8 @@ export default function TelepresenciaPage() {
                         holidays={holidays}
                         className="w-full"
                         classNames={{
-                          caption_label: "capitalize hidden",
-                          caption: "relative flex justify-center items-center",
+                          caption_label: "hidden", // Hide the default month/year label
+                           caption: "relative flex justify-center items-center h-0", // Effectively hide the default caption controls
                         }}
                     />
                      <Card>
@@ -437,7 +437,7 @@ export default function TelepresenciaPage() {
                             <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>Hoy</Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(prev => addDays(prev, -7))}><ChevronLeft className="h-4 w-4" /></Button>
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(prev => addDays(prev, 7))}><ChevronRight className="h-4 w-4" /></Button>
-                            <h2 className="text-lg font-semibold">{format(weekDays[0], 'd MMM', {locale: es})} - {format(weekDays[6], 'd MMM, yyyy', {locale: es})}</h2>
+                            <h2 className="text-lg font-semibold capitalize">{format(weekDays[0], 'd MMM', {locale: es})} - {format(weekDays[6], 'd MMM, yyyy', {locale: es})}</h2>
                         </div>
                         <Button onClick={() => handleOpenDialog(null, currentDate)}>
                           <PlusCircle className="mr-2 h-4 w-4"/>
@@ -464,7 +464,7 @@ export default function TelepresenciaPage() {
                                  {weekDays.map((day, dayIndex) => (
                                     <div key={day.toISOString()} className={cn("border-r", (getDay(day) === 0 || isHoliday(day)) ? "bg-red-50/50" : isSameDay(day, new Date()) ? 'bg-blue-50' : '')}>
                                         <div className="text-center py-2 border-b h-[65px]">
-                                            <p className={cn("text-sm font-medium", (getDay(day) === 0 || isHoliday(day)) && 'text-red-600')}>{format(day, 'EEE', {locale: es})}</p>
+                                            <p className={cn("text-sm font-medium capitalize", (getDay(day) === 0 || isHoliday(day)) && 'text-red-600')}>{format(day, 'EEE', {locale: es})}</p>
                                             <p className={`text-2xl font-bold ${isSameDay(day, currentDate) ? 'text-primary' : (getDay(day) === 0 || isHoliday(day)) ? 'text-red-600' : ''}`}>{format(day, 'd')}</p>
                                         </div>
                                         <div className="relative h-full">
@@ -669,3 +669,5 @@ export default function TelepresenciaPage() {
         </>
     );
 }
+
+    
