@@ -669,6 +669,3 @@ export default function TelepresenciaPage() {
         </>
     );
 }
-
-
-    
