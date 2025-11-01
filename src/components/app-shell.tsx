@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -11,6 +10,8 @@ import {
   Settings,
   User,
   Bot,
+  Bell,
+  Search as SearchIcon
 } from "lucide-react"
 
 import {
@@ -38,12 +39,12 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
 import { useAuth } from "@/hooks/use-auth"
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { FloatingChat } from './floating-chat'
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 
-const NavLink = ({ item }: { item: any }) => {
+const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -56,28 +57,43 @@ const NavLink = ({ item }: { item: any }) => {
     }
     return false;
   }, []);
-  
-  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname, checkActive]);
-
-  useEffect(() => {
-    if (isActive) {
-      setIsOpen(true);
-    }
-  }, [isActive]);
-  
 
   const hasSubItems = item.subItems && item.subItems.length > 0;
+  const lowerCaseSearchTerm = searchTerm.toLowerCase();
+
+  const doesItemMatchSearch = (item: any): boolean => {
+    if (item.label.toLowerCase().includes(lowerCaseSearchTerm)) {
+      return true;
+    }
+    if (hasSubItems) {
+      return item.subItems.some(doesItemMatchSearch);
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    if (checkActive(item, pathname) || (searchTerm.trim() !== '' && doesItemMatchSearch(item))) {
+      setIsOpen(true);
+    } else if (searchTerm.trim() === '') {
+      // Optionally close non-active items when search is cleared
+      // setIsOpen(false);
+    }
+  }, [item, pathname, checkActive, searchTerm, doesItemMatchSearch]);
+  
+  if (searchTerm.trim() !== '' && !doesItemMatchSearch(item)) {
+    return null;
+  }
 
   if (hasSubItems) {
     return (
       <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
-        <SidebarMenuSubButton isActive={isActive} className="text-sm font-medium">
+        <SidebarMenuSubButton isActive={checkActive(item, pathname)} className="text-sm font-medium">
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
         <SidebarMenuSubItem>
           {item.subItems.map((subItem: any, subIndex: number) => (
-            <NavLink key={subIndex} item={subItem} />
+            <NavLink key={subIndex} item={subItem} searchTerm={searchTerm} />
           ))}
         </SidebarMenuSubItem>
       </SidebarMenuSub>
@@ -87,7 +103,7 @@ const NavLink = ({ item }: { item: any }) => {
   return (
     <SidebarMenuItem asChild>
       <Link href={item.href || "#"} className="text-base">
-        <SidebarMenuButton isActive={isActive} className="justify-start">
+        <SidebarMenuButton isActive={checkActive(item, pathname)} className="justify-start">
             {item.icon && <item.icon className="h-5 w-5" />}
             {item.label}
         </SidebarMenuButton>
@@ -99,68 +115,9 @@ const NavLink = ({ item }: { item: any }) => {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
-  const pathname = usePathname();
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const getBreadcrumbs = React.useCallback(() => {
-    const breadcrumbs: { href: string; label: string }[] = [];
-    const pathParts = pathname.split('/').filter(part => part);
-
-    const findPath = (items: any[], currentPath: string, parts: string[], depth: number, parentCrumbs: { href: string; label: string }[]): boolean => {
-        if (depth >= parts.length) return false;
-
-        for (const item of items) {
-            const newCrumbs = [...parentCrumbs, { href: item.href || '#', label: item.label }];
-            const itemPath = item.href?.split('/').filter(Boolean).join('/');
-            const currentPathToMatch = parts.slice(0, depth + 1).join('/');
-
-            if (itemPath === currentPathToMatch) {
-                breadcrumbs.push(...newCrumbs);
-                return true;
-            }
-
-            if (item.subItems) {
-                if (findPath(item.subItems, `${currentPath}/${item.label.toLowerCase()}`, parts, depth, newCrumbs)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    if (pathname === '/') {
-        return [{ href: '/', label: 'Inicio' }];
-    }
-    
-    findPath(navConfig, '', pathParts, 0, []);
-
-    // Deduplicate and ensure 'Inicio' is always first if not already there
-    const uniqueBreadcrumbs = breadcrumbs.reduce((acc, current) => {
-        if (!acc.find(item => item.href === current.href)) {
-            acc.push(current);
-        }
-        return acc;
-    }, [] as { href: string; label: string }[]);
-    
-    if (uniqueBreadcrumbs.length === 0 && pathParts.length > 0) {
-        // Fallback for dynamic routes like /actas/[id]
-        const parentPath = `/${pathParts[0]}`;
-        const parentItem = navConfig.flatMap(i => i.subItems || []).flatMap(i => i.subItems || []).find(i => i.href?.startsWith(parentPath));
-        if(parentItem) {
-             return [{ href: '/', label: 'Inicio' }, { href: parentItem.href!, label: parentItem.label }, { href: pathname, label: pathParts[pathParts.length - 1] }];
-        }
-    }
-
-    if(uniqueBreadcrumbs[0]?.href !== '/') {
-        uniqueBreadcrumbs.unshift({ href: '/', label: 'Inicio' });
-    }
-
-    return uniqueBreadcrumbs;
-
-  }, [pathname]);
-
-  const breadcrumbs = getBreadcrumbs();
-  
   const getInitials = (name?: string | null): string => {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
@@ -168,48 +125,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <div className="flex min-h-screen w-full flex-col">
         <Sidebar>
           <SidebarContent>
-            <SidebarHeader className="p-4 border-b border-sidebar-border">
-                <Link href="/" className="flex items-center gap-2 font-semibold">
-                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} />
-                    <span className="text-lg">Portal de Soporte</span>
-                </Link>
+            <SidebarHeader className="p-4 border-b border-sidebar-border/50">
+               <div className="flex items-center gap-3">
+                  <Avatar className="h-12 w-12 border-2 border-primary">
+                    <AvatarImage src={user?.photoURL || undefined} />
+                    <AvatarFallback className="text-xl bg-primary/20 text-primary-foreground">{getInitials(user?.displayName)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h2 className="font-semibold text-sm">{user?.displayName || 'Usuario'}</h2>
+                    <p className="text-xs text-muted-foreground">{user?.email}</p>
+                  </div>
+              </div>
             </SidebarHeader>
+             <div className="p-2 border-b border-sidebar-border/50">
+              <div className="relative">
+                <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar en el menú..."
+                  className="pl-8 h-9 bg-sidebar-accent border-sidebar-border focus:ring-sidebar-ring"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
             <SidebarMenu className="flex-1">
               {navConfig.map((item, index) => (
-                <NavLink key={index} item={item} />
+                <NavLink key={index} item={item} searchTerm={searchTerm} />
               ))}
             </SidebarMenu>
-             <SidebarFooter className="p-4 border-t border-sidebar-border">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="w-full justify-start gap-2">
-                         <Avatar className="h-8 w-8">
-                            <AvatarImage src={user?.photoURL || undefined} />
-                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex flex-col items-start">
-                            <span className="text-sm font-medium truncate">{user?.displayName || 'Usuario'}</span>
-                            <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
-                        </div>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 mb-2">
-                    <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/>Perfil</Link></DropdownMenuItem>
-                    <DropdownMenuItem asChild><Link href="#"><Settings className="mr-2 h-4 w-4"/>Configuración</Link></DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+            <SidebarFooter className="p-4 mt-auto border-t border-sidebar-border/50">
+                <Link href="/" className="flex items-center justify-center gap-2 font-semibold">
+                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={32} height={32} />
+                    <span className="text-sm">Mutual Ser</span>
+                </Link>
             </SidebarFooter>
           </SidebarContent>
         </Sidebar>
-        <div className="flex flex-col sm:pl-14">
-          <header className="flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+        <div className="flex flex-col sm:pl-[var(--sidebar-width)]">
+           <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
             <Sheet>
               <SheetTrigger asChild>
                 <Button size="icon" variant="outline" className="sm:hidden">
@@ -227,29 +183,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <span className="sr-only">Mutual Ser</span>
                     </Link>
                     {navConfig.map((item, index) => (
-                      <NavLink key={index} item={item}/>
+                      <NavLink key={index} item={item} searchTerm={searchTerm}/>
                     ))}
                   </nav>
               </SheetContent>
             </Sheet>
-            <Breadcrumb className="hidden md:flex">
-               <BreadcrumbList>
-                 {breadcrumbs.map((crumb, index) => (
-                   <React.Fragment key={index}>
-                      {index > 0 && <BreadcrumbSeparator />}
-                      <BreadcrumbItem>
-                        <BreadcrumbLink asChild>
-                            <Link href={crumb.href} className={index === breadcrumbs.length - 1 ? "text-foreground" : ""}>
-                                {crumb.label}
-                            </Link>
-                        </BreadcrumbLink>
-                      </BreadcrumbItem>
-                   </React.Fragment>
-                 ))}
-              </BreadcrumbList>
-            </Breadcrumb>
+            <div className="relative ml-auto flex items-center gap-2">
+                <Button variant="ghost" size="icon" className="rounded-full">
+                    <Bell className="h-5 w-5" />
+                    <span className="sr-only">Notificaciones</span>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                     <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                        <Avatar className="h-9 w-9">
+                            <AvatarImage src={user?.photoURL || undefined} />
+                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                        </Avatar>
+                     </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 mt-2">
+                    <DropdownMenuLabel>
+                        <div className="flex flex-col space-y-1">
+                            <p className="text-sm font-medium leading-none">{user?.displayName}</p>
+                            <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                        </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/>Perfil</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="#"><Settings className="mr-2 h-4 w-4"/>Configuración</Link></DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
           </header>
-          <main className="flex-1 p-4 sm:px-6 sm:py-0">
+          <main className="flex-1 p-4 sm:px-6">
             {children}
           </main>
         </div>

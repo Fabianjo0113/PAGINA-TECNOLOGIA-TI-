@@ -6,9 +6,9 @@
   :root {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 224 71% 4%; /* Darker blue, similar to sidebar */
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 224 71% 4%;
     --popover-foreground: 210 40% 98%;
     --primary: 197 90% 50%; /* Cyan */
     --primary-foreground: 222.2 47.4% 11.2%;
@@ -16,7 +16,7 @@
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --accent: 217.2 32.6% 25.5%; /* Slightly lighter blue for hover */
     --accent-foreground: 197 90% 50%; /* Cyan */
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
@@ -31,11 +31,11 @@
     --chart-4: 140 90% 50%; /* green */
     --chart-5: 280 90% 50%; /* violet */
 
-    /* Sidebar specific vars */
-    --sidebar-background: 224 71% 4%; /* Darker blue */
-    --sidebar-foreground: 210 40% 98%; /* Light gray/white */
-    --sidebar-border: 217.2 32.6% 17.5%;
-    --sidebar-accent: 217.2 32.6% 25.5%; /* Slightly lighter blue for hover */
+    /* Sidebar specific vars from image */
+    --sidebar-background: 224 71% 10%; /* Darker blue */
+    --sidebar-foreground: 210 40% 90%; /* Light gray/white */
+    --sidebar-border: 224 71% 15%;
+    --sidebar-accent: 224 71% 20%; /* Slightly lighter blue for hover */
     --sidebar-accent-foreground: 197 90% 50%; /* Cyan for active/hover text */
     --sidebar-ring: 197 90% 50%;
   }
@@ -43,23 +43,30 @@
   .dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 224 71% 4%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 224 71% 4%;
     --popover-foreground: 210 40% 98%;
-    --primary: 197 90% 50%; /* Cyan */
+    --primary: 197 90% 50%;
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 197 90% 50%; /* Cyan */
+    --accent: 217.2 32.6% 25.5%;
+    --accent-foreground: 197 90% 50%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 197 90% 50%;
+
+    --sidebar-background: 224 71% 10%;
+    --sidebar-foreground: 210 40% 90%;
+    --sidebar-border: 224 71% 15%;
+    --sidebar-accent: 224 71% 20%;
+    --sidebar-accent-foreground: 197 90% 50%;
+    --sidebar-ring: 197 90% 50%;
   }
 }
 

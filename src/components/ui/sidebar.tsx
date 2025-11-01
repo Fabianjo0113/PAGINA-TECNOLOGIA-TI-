@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -200,70 +199,40 @@ const Sidebar = React.forwardRef<
         </div>
       )
     }
-
-    if (isMobile) {
+    
+    if(isMobile) {
       return (
-        <>
-            <Sheet open={openMobile} onOpenChange={handleOpenChange} {...props}>
-            <SheetContent
-                data-sidebar="sidebar"
-                data-mobile="true"
-                className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
-                style={
-                {
-                    "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-                } as React.CSSProperties
-                }
-                side={side}
-            >
-                <div className="flex h-full w-full flex-col">{children}</div>
-            </SheetContent>
-            </Sheet>
-        </>
+        <Sheet open={openMobile} onOpenChange={handleOpenChange} {...props}>
+          <SheetContent
+            data-sidebar="sidebar"
+            data-mobile="true"
+            className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+            style={{ "--sidebar-width": SIDEBAR_WIDTH_MOBILE } as React.CSSProperties}
+            side={side}
+          >
+            <div className="flex h-full w-full flex-col">{children}</div>
+          </SheetContent>
+        </Sheet>
       )
     }
 
     return (
       <div
         ref={ref}
-        className="group/sidebar peer hidden h-svh shrink-0 md:block"
+        data-sidebar="sidebar"
         data-state={state}
         data-collapsible={collapsible}
         data-variant={variant}
         data-side={side}
+        className={cn(
+          "fixed inset-y-0 z-40 h-svh w-[--sidebar-width] shrink-0 bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-in-out md:block",
+          "group-data-[state=collapsed]:w-[--sidebar-width-icon]",
+          side === "right" && "right-0",
+          className
+        )}
+        {...props}
       >
-        <div
-          className={cn(
-            "duration-200 relative h-svh w-[--sidebar-width] bg-transparent transition-[width] ease-linear",
-            "group-data-[state=collapsed]:w-[--sidebar-width-icon]",
-            "group-data-[collapsible=offcanvas]:w-0",
-            "group-data-[side=left]:rotate-180",
-            variant === "floating" || variant === "inset"
-              ? "group-data-[state=collapsed]:w-0"
-              : "group-data-[state=collapsed]:w-0 group-data-[side=left]:border-r group-data-[side=right]:border-l",
-            className
-          )}
-        />
-        <div
-          className={cn(
-            "duration-200 fixed inset-y-0 z-10 hidden h-svh w-[--sidebar-width] transition-[left,right,width] ease-linear md:flex",
-            side === "left"
-              ? "left-0 group-data-[state=collapsed]:left-[calc(var(--sidebar-width-icon)*-1)] group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
-              : "right-0 group-data-[state=collapsed]:right-[calc(var(--sidebar-width-icon)*-1)] group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
-            variant === "floating" || variant === "inset"
-              ? "p-2"
-              : "group-data-[state=collapsed]:w-[--sidebar-width-icon] group-data-[side=left]:border-r group-data-[side=right]:border-l",
-            className
-          )}
-          {...props}
-        >
-          <div
-            data-sidebar="sidebar"
-            className="flex h-full w-full flex-col bg-sidebar text-sidebar-foreground group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow"
-          >
-            {children}
-          </div>
-        </div>
+        <div className="flex h-full w-full flex-col">{children}</div>
       </div>
     )
   }
@@ -750,7 +719,7 @@ const SidebarMenuSubItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("my-1 ml-6 list-none space-y-1 border-l-2 border-sidebar-border/50 pl-2", className)}
+    className={cn("my-1 ml-4 list-none space-y-1 border-l-2 border-sidebar-border/50 pl-2", className)}
     {...props}
   />
 ));
