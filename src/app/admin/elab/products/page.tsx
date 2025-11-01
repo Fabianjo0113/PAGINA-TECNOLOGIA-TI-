@@ -154,26 +154,26 @@ export default function AdminProductsPage() {
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold tracking-tight">Gestión de Inventario e-lab</h1>
-          <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Info className="h-5 w-5 text-muted-foreground" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Gestión de Inventario</DialogTitle>
-                    <DialogDescription>
-                        Añade, edita o elimina productos del catálogo de la tienda e-lab.
-                    </DialogDescription>
-                </DialogHeader>
-                 <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button">Cerrar</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
-          </Dialog>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Info className="h-5 w-5 text-muted-foreground" />
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Gestión de Inventario</DialogTitle>
+                        <DialogDescription>
+                            Añade, edita o elimina productos del catálogo de la tienda e-lab.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button">Cerrar</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
         <div className="flex items-center gap-2">
           <Button asChild>
@@ -287,18 +287,18 @@ export default function AdminProductsPage() {
         </Card>
       )}
       <Dialog open={isImporting} onOpenChange={setIsImporting}>
-          <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
-              <DialogHeader>
-                  <DialogTitle>Importando Productos</DialogTitle>
-                  <DialogDescription>
-                      Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
-                  </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-2 py-4">
-                  <Progress value={importProgress} className="w-full" />
-                  <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
-              </div>
-          </DialogContent>
+        <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
+            <DialogHeader>
+                <DialogTitle>Importando Productos</DialogTitle>
+                <DialogDescription>
+                    Cargando <span className="font-semibold text-primary">{importFileName}</span>... por favor espere.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 py-4">
+                <Progress value={importProgress} className="w-full" />
+                <p className="text-sm text-muted-foreground text-center">{Math.round(importProgress)}%</p>
+            </div>
+        </DialogContent>
       </Dialog>
     </div>
   );
