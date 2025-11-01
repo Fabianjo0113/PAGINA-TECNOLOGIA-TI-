@@ -379,18 +379,14 @@ SidebarSeparator.displayName = "SidebarSeparator"
 const SidebarContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div">
->(({ className, children, ...props }, ref) => {
-  return (
-    <div
-      ref={ref}
-      data-sidebar="content"
-      className={cn("flex min-h-0 flex-1 flex-col", className)}
-      {...props}
-    >
-      <ScrollArea className="h-full w-full">{children}</ScrollArea>
-    </div>
-  );
-});
+>(({ className, ...props }, ref) => (
+  <div
+    ref={ref}
+    data-sidebar="content"
+    className={cn("flex h-full w-full flex-col", className)}
+    {...props}
+  />
+))
 SidebarContent.displayName = "SidebarContent"
 
 const SidebarGroup = React.forwardRef<
@@ -467,12 +463,14 @@ const SidebarMenu = React.forwardRef<
   HTMLUListElement,
   React.ComponentProps<"ul">
 >(({ className, ...props }, ref) => (
-  <ul
-    ref={ref}
+  <ScrollArea
+    className="h-full w-full"
     data-sidebar="menu"
-    className={cn("flex w-full min-w-0 flex-col gap-1 p-2", className)}
+    ref={ref as any}
     {...props}
-  />
+  >
+    <ul className={cn("flex w-full min-w-0 flex-col gap-1 p-2", className)} />
+  </ScrollArea>
 ))
 SidebarMenu.displayName = "SidebarMenu"
 

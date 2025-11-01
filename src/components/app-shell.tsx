@@ -142,10 +142,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <p className="text-xs text-muted-foreground">{user?.email}</p>
               </div>
           </div>
-        </SidebarHeader>
-         <div className="p-2 border-b border-sidebar-border/50">
-          <div className="relative">
-            <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+           <div className="relative pt-2">
+            <SearchIcon className="absolute left-2 top-[1.1rem] h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar en el menú..."
               className="pl-8 h-9 bg-sidebar-accent border-sidebar-border focus:ring-sidebar-ring"
@@ -153,16 +151,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-        </div>
-        <SidebarMenu className="flex-1">
+        </SidebarHeader>
+        <SidebarMenu>
           {navConfig.map((item, index) => (
             <NavLink key={index} item={item} searchTerm={searchTerm} />
           ))}
         </SidebarMenu>
         <SidebarFooter className="p-4 mt-auto border-t border-sidebar-border/50">
+            <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                 <Button variant="ghost" className="w-full justify-start gap-2">
+                 <Button variant="ghost" className="w-full justify-start gap-2 mt-2">
                    <LogOut className="h-5 w-5" />
                    Cerrar Sesión
                  </Button>
@@ -205,7 +204,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SheetContent>
             </Sheet>
 
-            <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} className="hidden sm:block"/>
             <h1 className="text-lg font-semibold hidden sm:block">Gerencia de Tecnología</h1>
 
             <div className="relative ml-auto flex items-center gap-2">
