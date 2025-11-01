@@ -182,10 +182,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <NavLink key={index} item={item} />
               ))}
             </SidebarMenu>
+             <SidebarFooter className="p-4 border-t border-sidebar-border">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="w-full justify-start gap-2">
+                         <Avatar className="h-8 w-8">
+                            <AvatarImage src={user?.photoURL || undefined} />
+                            <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col items-start">
+                            <span className="text-sm font-medium truncate">{user?.displayName || 'Usuario'}</span>
+                            <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
+                        </div>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 mb-2">
+                    <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/>Perfil</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="#"><Settings className="mr-2 h-4 w-4"/>Configuración</Link></DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarFooter>
           </SidebarContent>
         </Sidebar>
         <div className="flex flex-col sm:pl-14">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:px-6">
+          <header className="flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
             <Sheet>
               <SheetTrigger asChild>
                 <Button size="icon" variant="outline" className="sm:hidden">
@@ -224,32 +248,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                  ))}
               </BreadcrumbList>
             </Breadcrumb>
-             <div className="relative ml-auto flex items-center gap-2">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="relative h-10 w-auto justify-start gap-2 px-3">
-                             <Avatar className="h-8 w-8">
-                                <AvatarImage src={user?.photoURL || undefined} />
-                                <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                            </Avatar>
-                            <div className="hidden sm:flex flex-col items-start">
-                                <span className="text-sm font-medium truncate">{user?.displayName || 'Usuario'}</span>
-                                <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
-                            </div>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/>Perfil</Link></DropdownMenuItem>
-                        <DropdownMenuItem asChild><Link href="#"><Settings className="mr-2 h-4 w-4"/>Configuración</Link></DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
           </header>
-          <main className="flex-1 p-4 sm:px-6 sm:py-4">
+          <main className="flex-1 p-4 sm:px-6 sm:py-0">
             {children}
           </main>
         </div>
