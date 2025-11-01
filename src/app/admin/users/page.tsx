@@ -61,8 +61,6 @@ const getInitials = (name?: string | null) => {
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserProfileData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedUser, setSelectedUser] = useState<UserProfileData | null>(null);
-  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<UserProfileData | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { toast } = useToast();
@@ -76,11 +74,6 @@ export default function AdminUsersPage() {
   useEffect(() => {
     fetchUsers();
   }, []);
-
-  const handleViewUser = (user: UserProfileData) => {
-    setSelectedUser(user);
-    setIsProfileDialogOpen(true);
-  };
 
   const handleDeleteUser = async () => {
     if (!userToDelete) return;
@@ -107,25 +100,25 @@ export default function AdminUsersPage() {
         <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">Gestionar Usuarios</h1>
-            <Dialog>
-              <DialogTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <Info className="h-5 w-5 text-muted-foreground" />
-                  </Button>
-              </DialogTrigger>
-              <DialogContent>
-                  <DialogHeader>
-                      <DialogTitle>Gestionar Usuarios</DialogTitle>
-                      <DialogDescription>
-                          Administra los usuarios registrados en el portal.
-                      </DialogDescription>
-                  </DialogHeader>
-                   <DialogFooter>
-                      <DialogClose asChild>
-                          <Button type="button">Cerrar</Button>
-                      </DialogClose>
-                  </DialogFooter>
-              </DialogContent>
+             <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Info className="h-5 w-5 text-muted-foreground" />
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Gestionar Usuarios</DialogTitle>
+                        <DialogDescription>
+                            Administra los usuarios registrados en el portal.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button">Cerrar</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
             </Dialog>
           </div>
           <Button asChild>
@@ -168,22 +161,27 @@ export default function AdminUsersPage() {
                     <TableCell>{user.cargo ? <Badge variant="secondary">{user.cargo}</Badge> : 'N/A'}</TableCell>
                     <TableCell>{user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</TableCell>
                     <TableCell className="text-right">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="h-8 w-8 p-0">
-                                    <span className="sr-only">Abrir menú</span>
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => handleViewUser(user)}>
-                                    <Eye className="mr-2 h-4 w-4" /> Ver Perfil
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setUserToDelete(user)} className="text-destructive focus:text-destructive">
-                                    <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Dialog>
+                          <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" className="h-8 w-8 p-0">
+                                      <span className="sr-only">Abrir menú</span>
+                                      <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                  <DialogTrigger asChild>
+                                    <DropdownMenuItem>
+                                        <Eye className="mr-2 h-4 w-4" /> Ver Perfil
+                                    </DropdownMenuItem>
+                                  </DialogTrigger>
+                                  <DropdownMenuItem onClick={() => setUserToDelete(user)} className="text-destructive focus:text-destructive">
+                                      <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                  </DropdownMenuItem>
+                              </DropdownMenuContent>
+                          </DropdownMenu>
+                           <ProfileDialog user={user} isOpen={false} onClose={fetchUsers} />
+                        </Dialog>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -192,18 +190,6 @@ export default function AdminUsersPage() {
           </CardContent>
         </Card>
       </div>
-
-       {selectedUser && (
-        <ProfileDialog 
-            user={selectedUser} 
-            isOpen={isProfileDialogOpen} 
-            onClose={() => {
-                setIsProfileDialogOpen(false);
-                setSelectedUser(null);
-                fetchUsers(); // Re-fetch users after closing dialog in case of edits
-            }} 
-        />
-       )}
 
        <AlertDialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
         <AlertDialogContent>
