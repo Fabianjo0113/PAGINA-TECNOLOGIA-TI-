@@ -128,7 +128,7 @@ function ProductosPageComponent() {
     
     const handleSaveCategories = (newCategories: string[]) => {
         setCategories(newCategories);
-        // This is a mock save
+        setCategories(newCategories); // This is a mock save
         toast({ title: "Categorías Actualizadas", description: "La lista de categorías ha sido guardada." });
     };
 
@@ -141,6 +141,7 @@ function ProductosPageComponent() {
             if (showOtherCategoryInput && !categories.includes(data.categoria)) {
                 const newCategories = [...categories, data.categoria].sort();
                 setCategories(newCategories);
+                setCategories(newCategories); // Mock save
             }
             await fetchProducts(); // Refresh the list
         } else {
@@ -156,12 +157,20 @@ function ProductosPageComponent() {
                         <CardTitle className="flex items-center gap-2 text-[#00cccc]">
                             <PackagePlus /> Registro de Producto
                         </CardTitle>
-                        <CategoryManager
-                            open={isCategoryManagerOpen}
-                            onOpenChange={setIsCategoryManagerOpen}
-                            categories={categories}
-                            onSave={handleSaveCategories}
-                        />
+                        <Dialog open={isCategoryManagerOpen} onOpenChange={setIsCategoryManagerOpen}>
+                           <DialogTrigger asChild>
+                              <Button variant="outline" size="sm" className="text-black">
+                                <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
+                              </Button>
+                           </DialogTrigger>
+                           <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Administrar Categorías</DialogTitle>
+                                <DialogDescription>Edita, elimina o reorganiza tus categorías de productos.</DialogDescription>
+                            </DialogHeader>
+                           
+                           </DialogContent>
+                        </Dialog>
                     </div>
                 </CardHeader>
                 <CardContent>
