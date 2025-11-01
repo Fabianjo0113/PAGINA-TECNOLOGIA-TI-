@@ -74,10 +74,8 @@ const NomenclatureGenerator = () => {
                             </DialogDescription>
                         </DialogHeader>
                          <DialogFooter>
-                            <DialogClose asChild>
-                                <Button type="button">Cerrar</Button>
-                            </DialogClose>
-                        </DialogFooter>
+                            <DialogClose asChild><Button type="button">Cerrar</Button></DialogClose>
+                         </DialogFooter>
                     </DialogContent>
                   </Dialog>
             </header>
