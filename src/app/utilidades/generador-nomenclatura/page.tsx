@@ -206,5 +206,3 @@ const NomenclatureGenerator = () => {
 };
 
 export default NomenclatureGenerator;
-
-    
