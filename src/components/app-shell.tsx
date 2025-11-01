@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -141,77 +142,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <Sheet>
-        <Sidebar>
-            <SidebarHeader>
-                <div className="flex items-center justify-center p-4">
-                  <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={100} height={100} data-ai-hint="logo company" />
-                </div>
-            </SidebarHeader>
-            <SidebarContent>
-              <SidebarMenu>
-                {navConfig.map((item, index) => (
-                  <SidebarMenuItem key={index}>
-                    {item.subItems ? (
-                      <SidebarMenuSub>
-                        <SidebarMenuSubButton>
-                          <item.icon className="h-4 w-4" />
-                          <span>{item.label}</span>
-                        </SidebarMenuSubButton>
-                        <SidebarMenuSubItem>
-                          {item.subItems.map((subItem: any, subIndex: number) => (
-                            <div key={subIndex}>
-                              {subItem.subItems ? (
-                                <SidebarMenuSub>
-                                  <SidebarMenuSubButton size="sm">
-                                      <subItem.icon className="h-4 w-4" />
-                                      <span>{subItem.label}</span>
-                                  </SidebarMenuSubButton>
-                                  <SidebarMenuSubItem>
-                                     {subItem.subItems.map((nestedItem: any, nestedIndex: number) => (
-                                        <Link href={nestedItem.href} key={nestedIndex}>
-                                            <SidebarMenuButton size="sm" variant="ghost" className="w-full justify-start" isActive={pathname === nestedItem.href}>
-                                                <nestedItem.icon className="h-4 w-4" />
-                                                <span>{nestedItem.label}</span>
-                                            </SidebarMenuButton>
-                                        </Link>
-                                     ))}
-                                  </SidebarMenuSubItem>
-                                </SidebarMenuSub>
-                              ) : (
-                                <Link href={subItem.href}>
-                                    <SidebarMenuButton size="sm" variant="ghost" className="w-full justify-start" isActive={pathname === subItem.href}>
-                                        <subItem.icon className="h-4 w-4" />
-                                        <span>{subItem.label}</span>
-                                    </SidebarMenuButton>
-                                </Link>
-                              )}
-                            </div>
-                          ))}
-                        </SidebarMenuSubItem>
-                      </SidebarMenuSub>
-                    ) : (
-                      <Link href={item.href || '#'}>
-                        <SidebarMenuButton isActive={pathname === item.href}>
-                            <item.icon className="h-4 w-4" />
-                            <span>{item.label}</span>
-                        </SidebarMenuButton>
-                      </Link>
-                    )}
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarContent>
-        </Sidebar>
-      </Sheet>
-      <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+      <div className="flex flex-col sm:gap-4 sm:py-4">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-          <SheetTrigger asChild>
-            <Button size="icon" variant="outline" className="sm:hidden">
-              <PanelLeft className="h-5 w-5" />
-              <span className="sr-only">Toggle Menu</span>
-            </Button>
-          </SheetTrigger>
+          <Link href="/">
+              <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} data-ai-hint="logo company" />
+          </Link>
           <Breadcrumb className="hidden md:flex">
              <BreadcrumbList>
                {breadcrumbs.map((crumb, index) => (
@@ -227,7 +162,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </BreadcrumbList>
           </Breadcrumb>
           <div className="relative ml-auto flex-1 md:grow-0">
-            {/* Search functionality removed to fix dialog error */}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

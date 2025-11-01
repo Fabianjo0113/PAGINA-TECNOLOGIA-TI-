@@ -27,13 +27,11 @@ export default function RootLayout({
         <FirebaseProvider>
           <AuthProvider>
             <CartProvider>
-              <SidebarProvider>
-                <AppContent>
-                  <AppShell>
-                    {children}
-                  </AppShell>
-                </AppContent>
-              </SidebarProvider>
+              <AppContent>
+                <AppShell>
+                  {children}
+                </AppShell>
+              </AppContent>
               <Toaster />
             </CartProvider>
           </AuthProvider>
