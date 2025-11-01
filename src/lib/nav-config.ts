@@ -39,7 +39,7 @@ export const navConfig = [
                 label: 'Viáticos',
                 icon: Plane,
                 subItems: [
-                    { href: '/financiera/viaticos', label: 'Nuevo Viático', icon: FilePlus },
+                    { href: '/financiera', label: 'Nuevo Viático', icon: FilePlus },
                     { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
                     { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
                     { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck },

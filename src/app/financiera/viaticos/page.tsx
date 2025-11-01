@@ -55,10 +55,17 @@ function ViaticosPageContent() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Nueva Solicitud de Viáticos"
-        description="Sigue los pasos para completar tu solicitud."
-      />
+      <div className="flex items-center justify-between">
+        <PageHeader
+            title="Nueva Solicitud de Viáticos"
+            description="Sigue los pasos para completar tu solicitud."
+        />
+        <Button asChild variant="outline">
+          <Link href="/financiera">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Paso 1
+          </Link>
+        </Button>
+      </div>
       <ViaticosForm 
         onSubmit={handleFinalSubmit} 
         isLoading={isLoading}
