@@ -11,6 +11,7 @@ import {
   Search,
   Settings,
   User,
+  Bot,
 } from "lucide-react"
 
 import {
@@ -40,24 +41,24 @@ import Image from "next/image"
 import { useAuth } from "@/hooks/use-auth"
 import { usePathname } from 'next/navigation';
 import { FloatingChat } from './floating-chat'
-import { useState } from 'react'
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 
 const NavLink = ({ item }: { item: any }) => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
-  const checkActive = useCallback((currentItem: any): boolean => {
-    if (currentItem.href && currentItem.href === pathname) {
+  const checkActive = useCallback((currentItem: any, path: string): boolean => {
+    if (currentItem.href && (path === currentItem.href || path.startsWith(`${currentItem.href}/`))) {
       return true;
     }
     if (currentItem.subItems) {
-      return currentItem.subItems.some(checkActive);
+      return currentItem.subItems.some((sub: any) => checkActive(sub, path));
     }
     return false;
-  }, [pathname]);
+  }, []);
 
-  const isActive = useMemo(() => checkActive(item), [item, checkActive]);
+  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname, checkActive]);
 
   useEffect(() => {
     if (isActive) {
