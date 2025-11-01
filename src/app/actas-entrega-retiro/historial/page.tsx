@@ -125,24 +125,24 @@ export default function ActasEntregaRetiroListPage() {
               Historial de Actas (Entrega/Retiro)
             </h1>
             <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Info className="h-5 w-5 text-muted-foreground" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Historial de Actas (Entrega/Retiro)</DialogTitle>
-                    <DialogDescription>
-                        Consulta el registro de todos los movimientos de equipos.
-                    </DialogDescription>
-                </DialogHeader>
-                 <DialogModalFooter>
-                    <DialogClose asChild>
-                        <Button type="button">Cerrar</Button>
-                    </DialogClose>
-                </DialogModalFooter>
-            </DialogContent>
+                <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Info className="h-5 w-5 text-muted-foreground" />
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Historial de Actas (Entrega/Retiro)</DialogTitle>
+                        <DialogDescription>
+                            Consulta el registro de todos los movimientos de equipos.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogModalFooter>
+                        <DialogClose asChild>
+                            <Button type="button">Cerrar</Button>
+                        </DialogClose>
+                    </DialogModalFooter>
+                </DialogContent>
           </Dialog>
         </div>
         <Button asChild>
