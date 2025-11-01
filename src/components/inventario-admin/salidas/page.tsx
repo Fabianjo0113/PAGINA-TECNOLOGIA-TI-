@@ -279,13 +279,5 @@ function SalvageStockComponent() {
             </Card>
         </div>
     );
-}
 
-export default function SalvageStockPage() {
-    return (
-        <InventoryProvider>
-            <SalvageStockComponent />
-        </InventoryProvider>
-    );
-}
- 
+    
