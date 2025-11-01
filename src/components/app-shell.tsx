@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -20,6 +21,7 @@ import {
   ShoppingCart,
   Truck,
   Users2,
+  Bot,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
