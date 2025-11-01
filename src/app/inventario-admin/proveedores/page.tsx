@@ -115,9 +115,34 @@ export default function ProveedoresPage() {
                     </DialogContent>
                   </Dialog>
                 </div>
-                <Button onClick={() => openDialog(null)}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Proveedor
-                </Button>
+                 <Dialog open={isDialogOpen} onOpenChange={closeDialog}>
+                    <DialogTrigger asChild>
+                        <Button onClick={() => openDialog(null)}>
+                            <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Proveedor
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>{editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}</DialogTitle>
+                            <DialogDescription>
+                                {editingSupplier ? 'Edita la información del proveedor.' : 'Completa los detalles para el nuevo proveedor.'}
+                            </DialogDescription>
+                        </DialogHeader>
+                        <SupplierForm 
+                            initialData={editingSupplier || undefined}
+                            onSubmit={handleSave}
+                            isLoading={isSaving}
+                            className="py-4"
+                        />
+                         <DialogFooter>
+                           <Button type="button" variant="secondary" onClick={closeDialog}>Cancelar</Button>
+                           <Button type="submit" form="supplier-form-id" disabled={isSaving}>
+                               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                               Guardar
+                           </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </header>
 
             <Card>
@@ -169,30 +194,6 @@ export default function ProveedoresPage() {
                     )}
                 </CardContent>
             </Card>
-
-            <Dialog open={isDialogOpen} onOpenChange={closeDialog}>
-                <DialogContent className="sm:max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>{editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}</DialogTitle>
-                        <DialogDescription>
-                            {editingSupplier ? 'Edita la información del proveedor.' : 'Completa los detalles para el nuevo proveedor.'}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <SupplierForm 
-                        initialData={editingSupplier || undefined}
-                        onSubmit={handleSave}
-                        isLoading={isSaving}
-                        className="py-4"
-                    />
-                     <DialogFooter>
-                       <Button type="button" variant="secondary" onClick={closeDialog}>Cancelar</Button>
-                       <Button type="submit" form="supplier-form-id" disabled={isSaving}>
-                           {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                           Guardar
-                       </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
             
             <AlertDialog open={!!deletingSupplier} onOpenChange={() => setDeletingSupplier(null)}>
               <AlertDialogContent>
