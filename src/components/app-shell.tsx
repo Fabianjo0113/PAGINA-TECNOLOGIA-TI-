@@ -31,9 +31,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
 import { SidebarMenuButton } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
@@ -57,9 +57,10 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
     }
     return false;
   }, []);
+  
+  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname, checkActive]);
 
   const doesItemMatchSearch = useCallback((currentItem: any, term: string): boolean => {
-    if (term === '') return true;
     const lowerCaseTerm = term.toLowerCase();
     if (currentItem.label.toLowerCase().includes(lowerCaseTerm)) {
       return true;
@@ -71,22 +72,31 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   }, []);
 
   useEffect(() => {
-    const isActive = checkActive(item, pathname);
     if (isActive) {
       setIsOpen(true);
     }
-  }, [item, pathname, checkActive]);
+  }, [isActive]);
   
-  if (searchTerm.trim() !== '' && !doesItemMatchSearch(item, searchTerm)) {
+  const shouldShow = searchTerm.trim() === '' || doesItemMatchSearch(item, searchTerm);
+
+  useEffect(() => {
+    if (searchTerm.trim() !== '' && doesItemMatchSearch(item, searchTerm)) {
+        setIsOpen(true);
+    } else if (searchTerm.trim() === '' && !isActive) {
+        setIsOpen(false);
+    }
+  }, [searchTerm, item, isActive, doesItemMatchSearch]);
+
+  if (!shouldShow) {
     return null;
   }
-
+  
   const hasSubItems = item.subItems && item.subItems.length > 0;
 
   if (hasSubItems) {
     return (
       <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
-        <SidebarMenuSubButton isActive={checkActive(item, pathname)} className="text-sm font-medium">
+        <SidebarMenuSubButton isActive={isActive} className="text-sm font-medium">
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
@@ -102,7 +112,7 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   return (
     <SidebarMenuItem asChild>
       <Link href={item.href || "#"} className="text-base">
-        <SidebarMenuButton isActive={checkActive(item, pathname)} className="justify-start">
+        <SidebarMenuButton isActive={isActive} className="justify-start">
             {item.icon && <item.icon className="h-5 w-5" />}
             {item.label}
         </SidebarMenuButton>
@@ -150,9 +160,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <NavLink key={index} item={item} searchTerm={searchTerm} />
           ))}
         </SidebarMenu>
-        <SidebarFooter className="p-4 mt-auto border-t border-sidebar-border/50">
+         <div className="p-4 mt-auto border-t border-sidebar-border/50">
             <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" data-ai-hint="logo company" />
-        </SidebarFooter>
+        </div>
     </>
   );
 
