@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -34,7 +35,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarMenuButton } from "@/components/ui/sidebar"
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
+import { SidebarMenuButton } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
@@ -72,10 +74,14 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   };
 
   useEffect(() => {
-    if (checkActive(item, pathname) || (searchTerm.trim() !== '' && doesItemMatchSearch(item))) {
+    const isActive = checkActive(item, pathname);
+    const matchesSearch = searchTerm.trim() !== '' && doesItemMatchSearch(item);
+    if (isActive || matchesSearch) {
       setIsOpen(true);
     } else if (searchTerm.trim() === '') {
-      // Optionally close non-active items when search is cleared
+      // Si no está activo y la búsqueda está vacía, no lo colapses automáticamente
+      // para permitir que el usuario controle el estado.
+      // Si quieres que se colapsen al borrar la búsqueda, descomenta la siguiente línea:
       // setIsOpen(false);
     }
   }, [item, pathname, checkActive, searchTerm, doesItemMatchSearch]);
@@ -123,49 +129,68 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
 
+  const SidebarNavContent = () => (
+    <>
+       <SidebarHeader className="p-4 border-b border-sidebar-border/50">
+           <div className="flex items-center gap-3">
+              <Avatar className="h-12 w-12 border-2 border-primary">
+                <AvatarImage src={user?.photoURL || undefined} />
+                <AvatarFallback className="text-xl bg-primary/20 text-primary-foreground">{getInitials(user?.displayName)}</AvatarFallback>
+              </Avatar>
+              <div>
+                <h2 className="font-semibold text-sm">{user?.displayName || 'Usuario'}</h2>
+                <p className="text-xs text-muted-foreground">{user?.email}</p>
+              </div>
+          </div>
+        </SidebarHeader>
+         <div className="p-2 border-b border-sidebar-border/50">
+          <div className="relative">
+            <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar en el menú..."
+              className="pl-8 h-9 bg-sidebar-accent border-sidebar-border focus:ring-sidebar-ring"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+        <SidebarMenu className="flex-1">
+          {navConfig.map((item, index) => (
+            <NavLink key={index} item={item} searchTerm={searchTerm} />
+          ))}
+        </SidebarMenu>
+        <SidebarFooter className="p-4 mt-auto border-t border-sidebar-border/50">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                 <Button variant="ghost" className="w-full justify-start gap-2">
+                   <LogOut className="h-5 w-5" />
+                   Cerrar Sesión
+                 </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 mb-2">
+                <DropdownMenuLabel>¿Estás seguro?</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
+                  <LogOut className="mr-2 h-4 w-4"/>
+                  Confirmar Cierre de Sesión
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+        </SidebarFooter>
+    </>
+  );
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full flex-col">
         <Sidebar>
           <SidebarContent>
-            <SidebarHeader className="p-4 border-b border-sidebar-border/50">
-               <div className="flex items-center gap-3">
-                  <Avatar className="h-12 w-12 border-2 border-primary">
-                    <AvatarImage src={user?.photoURL || undefined} />
-                    <AvatarFallback className="text-xl bg-primary/20 text-primary-foreground">{getInitials(user?.displayName)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <h2 className="font-semibold text-sm">{user?.displayName || 'Usuario'}</h2>
-                    <p className="text-xs text-muted-foreground">{user?.email}</p>
-                  </div>
-              </div>
-            </SidebarHeader>
-             <div className="p-2 border-b border-sidebar-border/50">
-              <div className="relative">
-                <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar en el menú..."
-                  className="pl-8 h-9 bg-sidebar-accent border-sidebar-border focus:ring-sidebar-ring"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-            <SidebarMenu className="flex-1">
-              {navConfig.map((item, index) => (
-                <NavLink key={index} item={item} searchTerm={searchTerm} />
-              ))}
-            </SidebarMenu>
-            <SidebarFooter className="p-4 mt-auto border-t border-sidebar-border/50">
-                <Link href="/" className="flex items-center justify-center gap-2 font-semibold">
-                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={32} height={32} />
-                    <span className="text-sm">Mutual Ser</span>
-                </Link>
-            </SidebarFooter>
+            <SidebarNavContent />
           </SidebarContent>
         </Sidebar>
+
         <div className="flex flex-col sm:pl-[var(--sidebar-width)]">
-           <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+           <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
             <Sheet>
               <SheetTrigger asChild>
                 <Button size="icon" variant="outline" className="sm:hidden">
@@ -173,21 +198,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="sm:max-w-xs">
-                 <nav className="grid gap-6 text-lg font-medium">
-                    <Link
-                      href="#"
-                      className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
-                    >
-                      <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} />
-                      <span className="sr-only">Mutual Ser</span>
-                    </Link>
-                    {navConfig.map((item, index) => (
-                      <NavLink key={index} item={item} searchTerm={searchTerm}/>
-                    ))}
-                  </nav>
+              <SheetContent side="left" className="sm:max-w-xs p-0 bg-sidebar text-sidebar-foreground border-sidebar-border">
+                  <SidebarContent>
+                    <SidebarNavContent />
+                  </SidebarContent>
               </SheetContent>
             </Sheet>
+
+            <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} className="hidden sm:block"/>
+            <h1 className="text-lg font-semibold hidden sm:block">Gerencia de Tecnología</h1>
+
             <div className="relative ml-auto flex items-center gap-2">
                 <Button variant="ghost" size="icon" className="rounded-full">
                     <Bell className="h-5 w-5" />

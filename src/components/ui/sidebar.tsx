@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -189,7 +190,7 @@ const Sidebar = React.forwardRef<
       return (
         <div
           className={cn(
-            "flex h-full w-[--sidebar-width] flex-col bg-sidebar text-sidebar-foreground",
+            "hidden sm:flex h-full w-[--sidebar-width] flex-col bg-sidebar text-sidebar-foreground",
             className
           )}
           ref={ref}
@@ -225,7 +226,7 @@ const Sidebar = React.forwardRef<
         data-variant={variant}
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-40 h-svh w-[--sidebar-width] shrink-0 bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-in-out md:block",
+          "hidden fixed inset-y-0 z-40 h-svh w-[--sidebar-width] shrink-0 bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-in-out sm:block",
           "group-data-[state=collapsed]:w-[--sidebar-width-icon]",
           side === "right" && "right-0",
           className
