@@ -40,6 +40,7 @@
     "cmdk": "^1.0.0",
     "react-day-picker": "^8.10.1",
     "react-hook-form": "^7.52.1",
+    "@hookform/resolvers": "^3.9.0",
     "tailwind-merge": "^2.4.0",
     "zod": "^3.23.8",
     "firebase": "^10.12.3",
