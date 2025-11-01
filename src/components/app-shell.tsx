@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -9,7 +8,7 @@ import { signOut, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from "@/hooks/use-toast";
 import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubItem, SidebarMenuSubButton, SidebarTrigger } from '@/components/ui/sidebar';
-import { LogOut, Loader2, ShoppingCart, Bell, Home, ChevronDown, FileText, Search, Wrench, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Layers, ChevronRight, Store, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Sun, Moon } from 'lucide-react';
+import { LogOut, Loader2, ShoppingCart, Bell, Home, ChevronDown, FileText, Search as SearchIcon, Wrench, Package, Truck, KeyRound, User as UserIcon, ChevronsLeft, Users, Settings, Layers, ChevronRight, Store, ClipboardCheck, Archive, Landmark, Plane, Briefcase, Wand2, Video, Presentation, Calendar, PackageCheck, Bot, BookOpen, BarChart, FileDiff, MessageSquare, ListPlus, Phone, ArrowRight, ArrowLeft, FileStack, FileBarChart, Sun, Moon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -251,7 +250,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                 </div>
               </div>
                <div className="p-2 relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sidebar-foreground/50"/>
+                <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-sidebar-foreground/50"/>
                 <Input 
                   placeholder="Buscar en el menú..."
                   className="bg-sidebar-accent border-sidebar-border h-8 pl-8 text-xs placeholder:text-sidebar-foreground/50"

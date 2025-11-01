@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -51,7 +50,7 @@ export default function LoginPage() {
     if (!loading && user && !isRedirecting) {
       setIsRedirecting(true);
       setTimeout(() => {
-        router.push('/dashboard');
+        router.push('/');
       }, 500); // Wait for animation to complete
     }
   }, [user, loading, router, isRedirecting]);
@@ -66,7 +65,9 @@ export default function LoginPage() {
 
   const onSubmit = (data: LoginFormValues) => {
     setAuthError(null);
-    initiateEmailSignIn(auth, data.email, data.password);
+    if(auth) {
+        initiateEmailSignIn(auth, data.email, data.password);
+    }
   };
 
   return (
@@ -125,7 +126,7 @@ export default function LoginPage() {
                 )}
               />
               <div className="text-right">
-                <Link href="#" className="text-xs text-gray-400 hover:text-[#0ef]">
+                <Link href="/forgot-password" className="text-xs text-gray-400 hover:text-[#0ef]">
                   ¿Olvidaste tu contraseña?
                 </Link>
               </div>

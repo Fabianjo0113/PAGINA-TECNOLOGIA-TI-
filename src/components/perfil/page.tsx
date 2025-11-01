@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -98,10 +97,10 @@ export default function PerfilFormComponent() {
         const personalData = await findPersonalByEmail(currentUser.email!);
         
         let profileData = {
-            phoneNumber: personalData?.celular || currentUser.phoneNumber || '',
+            phoneNumber: personalData?.correo || currentUser.phoneNumber || '',
             cargo: personalData?.cargo || '',
             regional: '', // This will be set from user profile doc if exists
-            location: personalData?.ciudad || '',
+            location: '', // This will be set from user profile doc if exists
             firstName: personalData?.nombres || '',
             lastName: personalData?.apellidos || '',
             documentoIdentidad: personalData?.identificacion || '',
@@ -368,7 +367,7 @@ export default function PerfilFormComponent() {
                             </SelectContent>
                         </Select>
                     </div>
-                     <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly disabled className="bg-muted" /></div>
+                     <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                 </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">

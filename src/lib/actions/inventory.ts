@@ -1,4 +1,3 @@
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -180,7 +179,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 const payload = {
                     ...validation.data,
                     fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-                    fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+                    fechaVencimiento: (validation.data as any).fechaVencimiento ? Timestamp.fromDate(new Date((validation.data as any).fechaVencimiento)) : null,
                 };
                 
                 const serial = payload.serial?.trim().toLowerCase();
@@ -238,7 +237,7 @@ export async function findInventarioByCedula(cedula: string): Promise<(Inventari
               const tipo = item.tipo?.toLowerCase();
               return tipo === 'portátil' || tipo === 'escritorio' || tipo === 'todo en uno';
           })
-          .sort((a, b) => (b.createdAt as Date).getTime() - (a.createdAt as Date).getTime())[0];
+          .sort((a, b) => ((b.createdAt as any)?.toDate()?.getTime() || 0) - ((a.createdAt as any)?.toDate()?.getTime() || 0))[0];
 
 
       if (!foundItem) return null;

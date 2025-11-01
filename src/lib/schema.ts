@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 // Schema para Planta de Personal
@@ -106,7 +105,7 @@ export const EquiposEnum = [
 
 
 export const EquipoItemSchema = z.object({
-  tipo: z.enum(EquiposEnum),
+  tipo: z.string(), // Changed from enum to string to allow more flexibility
   modelo: z.string().trim().optional().default(''),
   serial: z.string().trim().optional().default(''),
   placa: z.string().trim().optional().default(''),

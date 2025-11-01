@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState } from 'react';
@@ -17,7 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { UserPlus } from 'lucide-react';
-import { PlantaPersonalData } from '@/lib/schema';
 import { findPersonalByEmail } from '@/lib/actions';
 
 
@@ -95,7 +92,6 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background p-4">
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold flex items-center justify-center">
@@ -160,6 +156,5 @@ export default function SignupPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
   );
 }
