@@ -162,29 +162,29 @@ export default function AdminUsersPage() {
                     <TableCell>{user.cargo ? <Badge variant="secondary">{user.cargo}</Badge> : 'N/A'}</TableCell>
                     <TableCell>{user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMM, yyyy", { locale: es }) : 'N/A'}</TableCell>
                     <TableCell className="text-right">
-                        <Dialog onOpenChange={(isOpen) => !isOpen && setSelectedUserForDialog(null)}>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                        <span className="sr-only">Abrir menú</span>
-                                        <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DialogTrigger asChild onClick={() => setSelectedUserForDialog(user)}>
-                                      <DropdownMenuItem>
-                                          <Eye className="mr-2 h-4 w-4" /> Ver Perfil
-                                      </DropdownMenuItem>
-                                    </DialogTrigger>
-                                    <DropdownMenuItem onClick={() => setUserToDelete(user)} className="text-destructive focus:text-destructive">
-                                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            {selectedUserForDialog && selectedUserForDialog.id === user.id && (
-                               <ProfileDialog user={selectedUserForDialog} onClose={() => { setSelectedUserForDialog(null); fetchUsers(); }} />
-                            )}
-                        </Dialog>
+                       <Dialog onOpenChange={(isOpen) => !isOpen && setSelectedUserForDialog(null)}>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                    <span className="sr-only">Abrir menú</span>
+                                    <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DialogTrigger asChild>
+                                  <DropdownMenuItem onSelect={() => setSelectedUserForDialog(user)}>
+                                      <Eye className="mr-2 h-4 w-4" /> Ver Perfil
+                                  </DropdownMenuItem>
+                                </DialogTrigger>
+                                <DropdownMenuItem onClick={() => setUserToDelete(user)} className="text-destructive focus:text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" /> Eliminar
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        {selectedUserForDialog && selectedUserForDialog.id === user.id && (
+                            <ProfileDialog user={selectedUserForDialog} onClose={() => { setSelectedUserForDialog(null); fetchUsers(); }} />
+                        )}
+                      </Dialog>
                     </TableCell>
                   </TableRow>
                 ))}
