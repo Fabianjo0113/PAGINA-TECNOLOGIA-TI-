@@ -8,6 +8,32 @@ import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 import { scheduleNextMaintenance } from './maintenance-schedule';
 
+export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
+  try {
+    const collectionRef = collection(db, 'inventario');
+    const q = query(collectionRef, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      // Safe date conversion
+      const createdAt = data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined;
+      const fechaCompra = data.fechaCompra ? (data.fechaCompra as Timestamp).toDate() : undefined;
+      const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as Timestamp).toDate() : undefined;
+
+      return {
+        id: doc.id,
+        ...data,
+        createdAt,
+        fechaCompra,
+        fechaGarantia,
+      } as InventarioEquipoData & { id: string };
+    });
+  } catch (error) {
+    console.error("Error fetching inventory items: ", error);
+    return [];
+  }
+}
+
 export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<{ success: boolean; id?: string; error?: string; issues?: ZodIssue[], message?: string }> {
   const validation = InventarioEquipoSchema.safeParse(data);
   if (!validation.success) {
@@ -69,32 +95,6 @@ export async function saveInventarioEquipo(data: InventarioEquipoData): Promise<
   } catch (error: any) {
     console.error("Error saving inventory item: ", error);
     return { success: false, error: `Failed to save item. Details: ${error.message}` };
-  }
-}
-
-export async function getInventarioEquipos(): Promise<(InventarioEquipoData & { id: string })[]> {
-  try {
-    const collectionRef = collection(db, 'inventario');
-    const q = query(collectionRef, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => {
-      const data = doc.data();
-      // Safe date conversion
-      const createdAt = data.createdAt ? (data.createdAt as Timestamp).toDate() : undefined;
-      const fechaCompra = data.fechaCompra ? (data.fechaCompra as Timestamp).toDate() : undefined;
-      const fechaGarantia = data.fechaGarantia ? (data.fechaGarantia as Timestamp).toDate() : undefined;
-
-      return {
-        id: doc.id,
-        ...data,
-        createdAt,
-        fechaCompra,
-        fechaGarantia,
-      } as InventarioEquipoData & { id: string };
-    });
-  } catch (error) {
-    console.error("Error fetching inventory items: ", error);
-    return [];
   }
 }
 

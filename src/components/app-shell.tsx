@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState } from 'react';
@@ -147,7 +148,7 @@ const NavMenu = ({ items, pathname, openMenus, toggleMenu, searchTerm, onLinkCli
   );
 };
 
-const AppShell = ({ children }: { children: React.ReactNode }) => {
+export const AppShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
   const router = useRouter();
   const { toast } = useToast();

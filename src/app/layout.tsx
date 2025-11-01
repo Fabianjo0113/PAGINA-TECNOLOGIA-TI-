@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { Loader2 } from 'lucide-react';
 import React, { Suspense } from 'react';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
-import { AppLayout } from './layout/app-layout';
+import { AppShell } from '@/components/app-shell';
 import { CartProvider } from '@/context/cart-context';
 
 function AppContent({ children }: { children: React.ReactNode }) {
@@ -32,9 +32,9 @@ function AppContent({ children }: { children: React.ReactNode }) {
     return (
         <AuthGuard>
             <CartProvider>
-                <AppLayout>
+                <AppShell>
                     {children}
-                </AppLayout>
+                </AppShell>
             </CartProvider>
         </AuthGuard>
     );
