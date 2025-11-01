@@ -379,7 +379,7 @@ export default function TelepresenciaPage() {
                                 {format(currentDate, "MMMM 'de' yyyy", { locale: es })}
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="w-auto self-center">
+                        <DialogContent className="w-auto">
                             <Calendar
                                 mode="single"
                                 selected={currentDate}
