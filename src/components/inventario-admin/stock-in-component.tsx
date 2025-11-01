@@ -49,7 +49,7 @@ export default function StockInComponent() {
     
     const [isNewPurchaseModalOpen, setIsNewPurchaseModalOpen] = useState(false);
     const [purchaseInfo, setPurchaseInfo] = useState({ supplier: '', numeroFactura: '', date: new Date() as Date | undefined });
-    const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
+    const [purchaseItems, setPurchaseItems = useState<PurchaseItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
     const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number }) | null>(null);
 
@@ -381,3 +381,5 @@ export default function StockInComponent() {
         </div>
     );
 }
+
+    
