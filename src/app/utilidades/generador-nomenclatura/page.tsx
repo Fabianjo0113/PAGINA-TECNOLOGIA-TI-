@@ -23,10 +23,10 @@ import {
 } from "@/components/ui/dialog";
 
 const NomenclatureGenerator = () => {
-    const [atusState, setAtusState = useState({ modulo: 'UNO', ciudad: '', regional: '' });
-    const [gerenciasState, setGerenciasState = useState({ cargo: '', iniciales: '', regional: '' });
-    const [soporteState, setSoporteState = useState({ tipo: 'SOP', consecutivo: '001', ciudad: '', regional: '' });
-    const [copied, setCopied = useState<string | null>(null);
+    const [atusState, setAtusState] = useState({ modulo: 'UNO', ciudad: '', regional: '' });
+    const [gerenciasState, setGerenciasState] = useState({ cargo: '', iniciales: '', regional: '' });
+    const [soporteState, setSoporteState] = useState({ tipo: 'SOP', consecutivo: '001', ciudad: '', regional: '' });
+    const [copied, setCopied] = useState<string | null>(null);
 
     const atusName = useMemo(() => {
         const regionalInfo = regionalData.find(r => r.nom === atusState.regional);
@@ -205,3 +205,5 @@ const NomenclatureGenerator = () => {
 };
 
 export default NomenclatureGenerator;
+
+    
