@@ -34,7 +34,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 
-import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarMenuButton } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
@@ -49,15 +49,15 @@ const NavLink = ({ item }: { item: any }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   const checkActive = useCallback((currentItem: any, path: string): boolean => {
-    if (currentItem.href && (path === currentItem.href || path.startsWith(`${currentItem.href}/`))) {
-      return true;
+    if (currentItem.href && (path === currentItem.href || (currentItem.href !== '/' && path.startsWith(`${currentItem.href}`)))) {
+        return true;
     }
     if (currentItem.subItems) {
-      return currentItem.subItems.some((sub: any) => checkActive(sub, path));
+        return currentItem.subItems.some((sub: any) => checkActive(sub, path));
     }
     return false;
   }, []);
-
+  
   const isActive = useMemo(() => checkActive(item, pathname), [item, pathname, checkActive]);
 
   useEffect(() => {
@@ -87,15 +87,11 @@ const NavLink = ({ item }: { item: any }) => {
 
   return (
     <SidebarMenuItem asChild>
-      <Link href={item.href || "#"} className="text-sm font-normal">
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`w-full justify-start gap-2 ${isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground' : ''}`}
-        >
-          {item.icon && <item.icon className="h-4 w-4" />}
-          {item.label}
-        </Button>
+      <Link href={item.href || "#"}>
+        <SidebarMenuButton isActive={isActive} className="justify-start">
+            {item.icon && <item.icon className="h-5 w-5" />}
+            {item.label}
+        </SidebarMenuButton>
       </Link>
     </SidebarMenuItem>
   );
@@ -182,12 +178,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <span className="text-lg">Portal de Soporte</span>
                 </Link>
             </SidebarHeader>
-            <SidebarMenu>
+            <SidebarMenu className="flex-1">
               {navConfig.map((item, index) => (
                 <NavLink key={index} item={item} />
               ))}
             </SidebarMenu>
-             <div className="mt-auto p-4 border-t border-sidebar-border space-y-2">
+             <SidebarFooter className="p-4 border-t border-sidebar-border">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="w-full justify-start gap-2">
@@ -195,7 +191,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <AvatarImage src={user?.photoURL || undefined} />
                         <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                       </Avatar>
-                      <div className="flex flex-col items-start text-left">
+                      <div className="flex flex-col items-start text-left overflow-hidden">
                         <span className="text-sm font-medium truncate">{user?.displayName || 'Usuario'}</span>
                         <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
                       </div>
@@ -210,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-            </div>
+            </SidebarFooter>
           </SidebarContent>
         </Sidebar>
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
@@ -255,7 +251,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Breadcrumb>
             <div className="relative ml-auto flex-1 md:grow-0">
             </div>
-            {/* User Dropdown moved to sidebar footer for desktop */}
           </header>
           <main className="flex-1 p-4 sm:px-6 sm:py-0">
             {children}
