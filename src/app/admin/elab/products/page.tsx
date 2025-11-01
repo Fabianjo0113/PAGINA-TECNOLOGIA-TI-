@@ -278,7 +278,7 @@ export default function AdminProductsPage() {
                               <Pencil className="mr-2 h-4 w-4" /> Editar
                             </Link>
                           </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
+                          <DropdownMenuItem>
                             <DeleteProductButton productId={product.id!} productName={product.name} />
                           </DropdownMenuItem>
                         </DropdownMenuContent>
