@@ -12,13 +12,15 @@ import { Wrench, Package, Loader2, User, Clock, MapPin, Save } from 'lucide-reac
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from './ui/input';
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from 'react-hook-form';
@@ -27,7 +29,7 @@ import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import { SignatureField } from '@/components/signature-field';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose, DialogTrigger } from '@/components/ui/dialog';
+
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-300',
@@ -155,7 +157,7 @@ export default function GestionRemisionesPage() {
                                         </div>
                                    </CardContent>
                                    <div className="p-2 bg-primary">
-                                        <Dialog open={isDialogOpen && selectedRemision?.id === remision.id} onOpenChange={(open) => { if(!open) setIsDialogOpen(false) }}>
+                                        <Dialog open={isDialogOpen && selectedRemision?.id === remision.id} onOpenChange={(open) => { if (!open) setIsDialogOpen(false); }}>
                                             <DialogTrigger asChild>
                                                 <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => openDialog(remision)}>
                                                     <Wrench className="mr-2 h-4 w-4" />
@@ -163,12 +165,12 @@ export default function GestionRemisionesPage() {
                                                 </Button>
                                             </DialogTrigger>
                                             <DialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
-                                                    <AlertDialogDescription>
+                                                <DialogHeader>
+                                                    <DialogTitle>Confirmar Recepción</DialogTitle>
+                                                    <DialogDescription>
                                                         Por favor, complete los datos de la persona que recibe para confirmar la entrega de la remisión #{selectedRemision?.consecutivo}.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
+                                                    </DialogDescription>
+                                                </DialogHeader>
                                                 <Form {...form}>
                                                     <form id={`reception-form-${selectedRemision?.id}`} onSubmit={form.handleSubmit(handleConfirmUpdate)} className="space-y-4">
                                                     <FormField control={form.control} name="recibeNombre" render={({ field }) => (
@@ -196,7 +198,7 @@ export default function GestionRemisionesPage() {
                                                         )} />
                                                     </form>
                                                 </Form>
-                                                <AlertDialogFooter>
+                                                <DialogFooter>
                                                     <DialogClose asChild>
                                                         <Button variant="outline">Cancelar</Button>
                                                     </DialogClose>
@@ -204,7 +206,7 @@ export default function GestionRemisionesPage() {
                                                         {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                                         Confirmar Recepción
                                                     </Button>
-                                                </AlertDialogFooter>
+                                                </DialogFooter>
                                             </DialogContent>
                                         </Dialog>
                                    </div>
