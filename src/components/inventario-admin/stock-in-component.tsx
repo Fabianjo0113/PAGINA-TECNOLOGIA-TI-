@@ -209,9 +209,27 @@ export default function StockInComponent() {
                                     placeholder="Seleccionar o buscar proveedor..."
                                 />
                             </div>
-                            <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)} className="bg-gray-700 border-gray-600 hover:bg-gray-600">
-                                <Building className="mr-2 h-4 w-4" /> Crear
-                            </Button>
+                             <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
+                                <DialogTrigger asChild>
+                                    <Button type="button" variant="outline" className="bg-gray-700 border-gray-600 hover:bg-gray-600">
+                                        <Building className="mr-2 h-4 w-4" /> Crear
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-[600px] bg-[#1c1c1c] border-gray-700 text-white">
+                                    <DialogHeader>
+                                        <DialogTitle className="text-white">Crear Nuevo Proveedor</DialogTitle>
+                                        <DialogDescription className="text-gray-400">Añade un nuevo proveedor a tu lista.</DialogDescription>
+                                    </DialogHeader>
+                                    <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
+                                    <DialogFooter>
+                                       <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)} className="bg-gray-700 border-gray-600 hover:bg-gray-600">Cancelar</Button>
+                                       <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
+                                           {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                           Guardar
+                                       </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
                         </div>
                         <div className="flex-1 space-y-1">
                             <Label className="text-gray-300">Nº Factura</Label>
@@ -231,10 +249,21 @@ export default function StockInComponent() {
                         <div className="flex flex-col gap-4">
                             <div className="flex justify-between items-center">
                               <h4 className="font-semibold text-[#00cccc]">1. Buscar y Añadir Productos</h4>
-                              <Button variant="outline" size="sm" className="bg-gray-700 border-gray-600 hover:bg-gray-600 h-8" onClick={() => setIsNewProductModalOpen(true)}>
-                                  <PlusCircle className="mr-2 h-4 w-4" />
-                                  Nuevo Producto
-                              </Button>
+                              <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" className="bg-gray-700 border-gray-600 hover:bg-gray-600 h-8">
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        Nuevo Producto
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-3xl bg-[#1c1c1c] border-gray-700 text-white">
+                                    <DialogHeader>
+                                        <DialogTitle className="text-white">Registrar Nuevo Producto</DialogTitle>
+                                        <DialogDescription className="text-gray-400">Crea un nuevo producto que no existe en el inventario.</DialogDescription>
+                                    </DialogHeader>
+                                    <ProductForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
+                                </DialogContent>
+                               </Dialog>
                             </div>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -311,33 +340,6 @@ export default function StockInComponent() {
                     <DialogFooter className="pt-4">
                       <Button variant="outline" onClick={() => setIsNewPurchaseModalOpen(false)} className="bg-gray-700 border-gray-600 hover:bg-gray-600">Cerrar</Button>
                       <Button onClick={handleFinalizePurchase} className="bg-[#00aaaa] hover:bg-[#008888] text-black">Confirmar y Registrar Compra</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
-                <DialogContent className="max-w-3xl bg-[#1c1c1c] border-gray-700 text-white">
-                    <DialogHeader>
-                        <DialogTitle className="text-white">Registrar Nuevo Producto</DialogTitle>
-                        <DialogDescription className="text-gray-400">Crea un nuevo producto que no existe en el inventario.</DialogDescription>
-                    </DialogHeader>
-                    <ProductForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
-                </DialogContent>
-            </Dialog>
-
-            <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
-                <DialogContent className="sm:max-w-[600px] bg-[#1c1c1c] border-gray-700 text-white">
-                    <DialogHeader>
-                        <DialogTitle className="text-white">Crear Nuevo Proveedor</DialogTitle>
-                        <DialogDescription className="text-gray-400">Añade un nuevo proveedor a tu lista.</DialogDescription>
-                    </DialogHeader>
-                    <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
-                    <DialogFooter>
-                       <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)} className="bg-gray-700 border-gray-600 hover:bg-gray-600">Cancelar</Button>
-                       <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
-                           {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                           Guardar
-                       </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
