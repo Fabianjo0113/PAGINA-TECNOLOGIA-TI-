@@ -41,7 +41,6 @@ export default function PlantaPersonalPage() {
   const { toast } = useToast();
   
   const [isImporting, setIsImporting] = useState(false);
-  const [importProgress, setImportProgress] = useState(0);
   const [importFileName, setImportFileName] = useState("");
   const [isNewEmployeeModalOpen, setIsNewEmployeeModalOpen] = useState(false);
   const [isSavingNewEmployee, setIsSavingNewEmployee] = useState(false);
@@ -396,7 +395,7 @@ export default function PlantaPersonalPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={isImporting} onOpenChange={setIsImporting}>
+      <Dialog open={isImporting}>
           <DialogContent onInteractOutside={(e) => e.preventDefault()} hideCloseButton={true}>
               <DialogHeader>
                   <DialogTitle>Importando Personal</DialogTitle>
@@ -414,5 +413,3 @@ export default function PlantaPersonalPage() {
     </>
   );
 }
-
-    
