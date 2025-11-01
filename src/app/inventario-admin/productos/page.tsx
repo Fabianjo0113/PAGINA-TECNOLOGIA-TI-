@@ -38,8 +38,6 @@ function CategoryManager({ categories, onSave, onClose }: { categories: string[]
     const handleSaveChanges = () => {
         setIsSaving(true);
         const newCategoryList = localCategories.map(c => c.value).filter(Boolean);
-        // Here you would typically call a server action to save the categories
-        // For this demo, we'll update it in the mock file.
         console.log("Saving categories:", newCategoryList);
         onSave(newCategoryList);
         setTimeout(() => {
@@ -49,7 +47,7 @@ function CategoryManager({ categories, onSave, onClose }: { categories: string[]
     };
 
     return (
-        <DialogContent>
+        <>
             <DialogHeader>
                 <DialogTitle>Administrar Categorías</DialogTitle>
                 <DialogDescription>Edita, elimina o reorganiza tus categorías de productos.</DialogDescription>
@@ -74,7 +72,7 @@ function CategoryManager({ categories, onSave, onClose }: { categories: string[]
                     Guardar Cambios
                 </Button>
             </DialogFooter>
-        </DialogContent>
+        </>
     );
 }
 
@@ -154,11 +152,13 @@ function ProductosPageComponent() {
                                     <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
                                 </Button>
                             </DialogTrigger>
-                             <CategoryManager 
-                                categories={categories} 
-                                onSave={handleSaveCategories} 
-                                onClose={() => setIsCategoryManagerOpen(false)}
-                            />
+                            <DialogContent>
+                                <CategoryManager 
+                                    categories={categories} 
+                                    onSave={handleSaveCategories} 
+                                    onClose={() => setIsCategoryManagerOpen(false)}
+                                />
+                            </DialogContent>
                         </Dialog>
                     </div>
                 </CardHeader>
@@ -283,3 +283,5 @@ export default function ProductosPageWrapper() {
         </InventoryProvider>
     );
 }
+
+    
