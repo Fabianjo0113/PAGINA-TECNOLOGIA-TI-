@@ -4,8 +4,6 @@
 import * as React from "react"
 import Link from "next/link"
 import {
-  ChevronLeft,
-  ChevronRight,
   LogOut,
   PanelLeft,
   Settings,
@@ -60,15 +58,14 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
     return false;
   }, []);
 
-  const hasSubItems = item.subItems && item.subItems.length > 0;
   const lowerCaseSearchTerm = searchTerm.toLowerCase();
 
-  const doesItemMatchSearch = (item: any): boolean => {
-    if (item.label.toLowerCase().includes(lowerCaseSearchTerm)) {
+  const doesItemMatchSearch = (currentItem: any): boolean => {
+    if (currentItem.label.toLowerCase().includes(lowerCaseSearchTerm)) {
       return true;
     }
-    if (hasSubItems) {
-      return item.subItems.some(doesItemMatchSearch);
+    if (currentItem.subItems) {
+      return currentItem.subItems.some(doesItemMatchSearch);
     }
     return false;
   };
@@ -79,16 +76,16 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
     if (isActive || matchesSearch) {
       setIsOpen(true);
     } else if (searchTerm.trim() === '') {
-      // Si no está activo y la búsqueda está vacía, no lo colapses automáticamente
-      // para permitir que el usuario controle el estado.
-      // Si quieres que se colapsen al borrar la búsqueda, descomenta la siguiente línea:
-      // setIsOpen(false);
+      // If not active and search is empty, don't collapse automatically
+      // to allow user control.
     }
   }, [item, pathname, checkActive, searchTerm, doesItemMatchSearch]);
   
   if (searchTerm.trim() !== '' && !doesItemMatchSearch(item)) {
     return null;
   }
+
+  const hasSubItems = item.subItems && item.subItems.length > 0;
 
   if (hasSubItems) {
     return (
@@ -158,7 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </SidebarMenu>
         <SidebarFooter className="p-4 mt-auto border-t border-sidebar-border/50">
-            <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" />
+            <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" data-ai-hint="logo company" />
         </SidebarFooter>
     </>
   );
