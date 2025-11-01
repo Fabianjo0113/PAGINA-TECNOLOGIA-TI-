@@ -8,7 +8,6 @@ import {
   ChevronRight,
   LogOut,
   PanelLeft,
-  Search,
   Settings,
   User,
   Bot,
@@ -34,7 +33,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarMenuButton } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
@@ -43,7 +42,6 @@ import { usePathname } from 'next/navigation';
 import { FloatingChat } from './floating-chat'
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
-import { SidebarMenuButton } from "./ui/sidebar"
 
 const NavLink = ({ item }: { item: any }) => {
   const pathname = usePathname();
@@ -88,7 +86,7 @@ const NavLink = ({ item }: { item: any }) => {
 
   return (
     <SidebarMenuItem asChild>
-      <Link href={item.href || "#"}>
+      <Link href={item.href || "#"} className="text-base">
         <SidebarMenuButton isActive={isActive} className="justify-start">
             {item.icon && <item.icon className="h-5 w-5" />}
             {item.label}
@@ -186,8 +184,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </SidebarMenu>
           </SidebarContent>
         </Sidebar>
-        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+        <div className="flex flex-col sm:pl-14">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:px-6">
             <Sheet>
               <SheetTrigger asChild>
                 <Button size="icon" variant="outline" className="sm:hidden">
@@ -251,7 +249,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </DropdownMenu>
             </div>
           </header>
-          <main className="flex-1 p-4 sm:px-6 sm:py-0">
+          <main className="flex-1 p-4 sm:px-6 sm:py-4">
             {children}
           </main>
         </div>
