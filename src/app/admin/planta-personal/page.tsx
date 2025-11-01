@@ -1,12 +1,11 @@
 
-
 "use client";
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { getPlantaPersonal, deletePlantaPersonal, importPlantaPersonal, savePlantaPersonal } from '@/lib/actions';
 import type { PlantaPersonalData } from '@/lib/schema';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { MoreHorizontal, PlusCircle, User, FileDown, FileUp, Pencil, Trash2, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -415,3 +414,5 @@ export default function PlantaPersonalPage() {
     </>
   );
 }
+
+    
