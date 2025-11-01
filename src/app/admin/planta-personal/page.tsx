@@ -414,7 +414,3 @@ export default function PlantaPersonalPage() {
     </>
   );
 }
-
-    
-
-    
