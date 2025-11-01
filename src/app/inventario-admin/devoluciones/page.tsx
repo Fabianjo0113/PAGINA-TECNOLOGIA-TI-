@@ -39,7 +39,7 @@ interface ProductWithQuantity extends ProductData {
   quantity: number;
 }
 
-function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: boolean, onOpenChange: (open: boolean) => void, onSupplierCreated: () => void }) {
+function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: boolean, onOpenChange: (open: boolean) => void, onSupplierCreated: (newSupplierId: string) => void }) {
     const [isSavingSupplier, setIsSavingSupplier] = useState(false);
     const { toast } = useToast();
 
@@ -50,7 +50,7 @@ function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: bo
 
         if (result.success && result.id) {
             toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
-            onSupplierCreated();
+            onSupplierCreated(result.id);
             onOpenChange(false);
         } else {
             toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
@@ -59,6 +59,11 @@ function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: bo
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogTrigger asChild>
+                <Button type="button" variant="outline">
+                    <Building className="mr-2 h-4 w-4" /> Crear
+                </Button>
+            </DialogTrigger>
             <DialogContent className="sm:max-w-[600px]">
                 <DialogHeader>
                     <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
@@ -259,9 +264,14 @@ function ReturnsComponent() {
                                     <Label>Proveedor</Label>
                                     <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
                                 </div>
-                                <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
-                                    <Building className="mr-2 h-4 w-4" /> Crear
-                                </Button>
+                                <NewSupplierDialog
+                                    open={isNewSupplierModalOpen}
+                                    onOpenChange={setIsNewSupplierModalOpen}
+                                    onSupplierCreated={async (newSupplierId) => {
+                                        await fetchSuppliers();
+                                        setSelectedSupplier(newSupplierId);
+                                    }}
+                                />
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="general-return-reason">Motivo General de la Devolución</Label>
@@ -343,14 +353,6 @@ function ReturnsComponent() {
                     </Table>
                 </CardContent>
             </Card>
-
-            <NewSupplierDialog 
-                open={isNewSupplierModalOpen}
-                onOpenChange={setIsNewSupplierModalOpen}
-                onSupplierCreated={() => {
-                    fetchSuppliers();
-                }}
-            />
         </div>
     );
 }
