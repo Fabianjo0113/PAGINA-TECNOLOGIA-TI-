@@ -22,12 +22,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Input } from '@/components/ui/input';
+import { Input } from './ui/input';
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
 import { Textarea } from '@/components/ui/textarea';
 import { SignatureField } from '@/components/signature-field';
 
@@ -157,7 +157,7 @@ export default function GestionRemisionesPage() {
                                         </div>
                                    </CardContent>
                                    <div className="p-2 bg-primary">
-                                        <AlertDialog>
+                                        <AlertDialog open={isDialogOpen && selectedRemision?.id === remision.id} onOpenChange={(open) => { if(!open) setIsDialogOpen(false) }}>
                                             <AlertDialogTrigger asChild>
                                                  <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => openDialog(remision)}>
                                                        <Wrench className="mr-2 h-4 w-4" />
