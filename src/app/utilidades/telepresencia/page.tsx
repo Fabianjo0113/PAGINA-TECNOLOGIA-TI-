@@ -373,7 +373,7 @@ export default function TelepresenciaPage() {
         <>
             <div className="flex h-[calc(100vh-10rem)] bg-card rounded-lg border shadow-sm">
                 <div className="w-full max-w-[280px] border-r p-4 flex flex-col gap-4">
-                     <Dialog open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                    <Dialog open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                         <DialogTrigger asChild>
                             <Button variant="ghost" className="text-lg font-semibold w-full justify-center capitalize">
                                 {format(currentDate, "MMMM 'de' yyyy", { locale: es })}
@@ -669,3 +669,5 @@ export default function TelepresenciaPage() {
         </>
     );
 }
+
+    
