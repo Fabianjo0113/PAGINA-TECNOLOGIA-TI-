@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -749,7 +750,7 @@ const SidebarMenuSubItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("my-1 ml-4 list-none space-y-1 rounded-r-md border-l-2 border-sidebar-border pl-2", className)}
+    className={cn("my-1 ml-6 list-none space-y-1 border-l-2 border-sidebar-border/50 pl-2", className)}
     {...props}
   />
 ));

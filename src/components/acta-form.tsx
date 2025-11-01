@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
@@ -504,20 +505,19 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
             <CardHeader>
                 <CardTitle>Observaciones y Firmas</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="flex flex-col">
-                    <FormField control={form.control} name="observaciones" render={({ field }) => (
-                        <FormItem className="flex-grow flex flex-col">
-                            <FormLabel>Observaciones adicionales</FormLabel>
-                             {readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap flex-grow">{field.value || 'N/A'}</p> :
-                                <FormControl><Textarea {...field} rows={4} className="flex-grow resize-none" value={field.value || ''} /></FormControl>
-                             }
-                            <FormMessage />
-                        </FormItem>
-                    )} />
-                </div>
-                <div className="space-y-4">
-                     <SignatureField
+            <CardContent className="space-y-6">
+                <FormField control={form.control} name="observaciones" render={({ field }) => (
+                    <FormItem className="flex-grow flex flex-col">
+                        <FormLabel>Observaciones adicionales</FormLabel>
+                            {readOnly ? <p className="text-sm pt-2 whitespace-pre-wrap flex-grow">{field.value || 'N/A'}</p> :
+                            <FormControl><Textarea {...field} rows={4} className="flex-grow resize-none" value={field.value || ''} /></FormControl>
+                            }
+                        <FormMessage />
+                    </FormItem>
+                )} />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+                    <SignatureField
                         label="Recibí a conformidad:"
                         nameField={form.register('firmaRecibiNombre')}
                         ccField={null}
@@ -538,23 +538,21 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         </Card>
 
         {!readOnly && (
-            <div className="flex justify-end mt-6 print-hide">
-                <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
-                    <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
-                        <X className="mr-2 h-4 w-4" /> Cancelar
+            <CardFooter className="flex justify-end gap-2 mt-6 print-hide sticky bottom-0 bg-background/95 py-4 z-10">
+                <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
+                    <X className="mr-2 h-4 w-4" /> Cancelar
+                </Button>
+                {onSaveDraft && (
+                    <Button type="button" variant="secondary" onClick={form.handleSubmit(data => onSaveDraft(data, 'Borrador'))} disabled={isLoading}>
+                        {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4"/>Guardar Borrador</>}
                     </Button>
-                    {onSaveDraft && (
-                        <Button type="button" variant="secondary" onClick={form.handleSubmit(data => onSaveDraft(data, 'Borrador'))} disabled={isLoading}>
-                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : <><Save className="mr-2 h-4 w-4"/>Guardar Borrador</>}
-                        </Button>
-                    )}
-                    {onFinalize && (
-                         <Button type="button" onClick={form.handleSubmit(data => onFinalize(data, 'Finalizado'))} disabled={isLoading}>
-                            {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizando...</> : <><FileSignature className="mr-2 h-4 w-4"/>Guardar y Finalizar</>}
-                        </Button>
-                    )}
-                </div>
-            </div>
+                )}
+                {onFinalize && (
+                        <Button type="button" onClick={form.handleSubmit(data => onFinalize(data, 'Finalizado'))} disabled={isLoading}>
+                        {isLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Finalizando...</> : <><FileSignature className="mr-2 h-4 w-4"/>Guardar y Finalizar</>}
+                    </Button>
+                )}
+            </CardFooter>
         )}
       </form>
     </FormProvider>

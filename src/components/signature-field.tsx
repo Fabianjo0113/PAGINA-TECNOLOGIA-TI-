@@ -94,7 +94,6 @@ export function SignatureField({
     }
   };
   
-  // Use watch to get the current value of the signature field from the form state
   const watchedSignature = watch ? watch(signatureFieldName) : initialSignature;
 
   useEffect(() => {
@@ -118,35 +117,35 @@ export function SignatureField({
   }
 
   return (
-    <div className="space-y-2">
-      <h3 className="font-semibold text-center text-gray-700 text-sm">{label}</h3>
-        {nameField && control && (
-            <div className="space-y-2">
-                <Label htmlFor={nameFieldNameForWatch} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
-                <Input id={nameFieldNameForWatch} {...nameField} placeholder="Nombre completo" className="h-8 text-xs" />
-                {errors[nameFieldNameForWatch] && <p className="text-xs text-red-500">{(errors[nameFieldNameForWatch] as any).message}</p>}
-            </div>
-        )}
-        {ccField && (
-            <div className="space-y-2">
-            <Label htmlFor={ccFieldNameForWatch} className="text-xs">Cargo/Cédula</Label>
-            <Input id={ccFieldNameForWatch} {...ccField} placeholder="Cargo o C.C." className="h-8 text-xs" />
-            </div>
-        )}
+    <div className="space-y-4 p-4 border rounded-lg bg-background">
+      <h3 className="font-semibold text-center text-foreground text-sm">{label}</h3>
+      {nameField && control && (
+        <div className="space-y-2">
+          <Label htmlFor={nameFieldNameForWatch} className="text-xs">Nombre {isRequired && <span className="text-red-500">*</span>}</Label>
+          <Input id={nameFieldNameForWatch} {...nameField} placeholder="Nombre completo" />
+          {errors[nameFieldNameForWatch] && <p className="text-xs text-red-500">{(errors[nameFieldNameForWatch] as any).message}</p>}
+        </div>
+      )}
+      {ccField && (
+        <div className="space-y-2">
+          <Label htmlFor={ccFieldNameForWatch} className="text-xs">Cargo/Cédula</Label>
+          <Input id={ccFieldNameForWatch} {...ccField} placeholder="Cargo o C.C." />
+        </div>
+      )}
       <div className="space-y-2">
         <Label className="text-xs">Firma</Label>
-        <div className="border rounded-md p-2 min-h-[70px] flex items-center justify-center bg-muted">
-        {(currentSignature && typeof currentSignature === 'string' && currentSignature.length > 0) ? (
+        <div className="border rounded-md p-2 min-h-[120px] flex items-center justify-center bg-muted">
+          {(currentSignature && typeof currentSignature === 'string' && currentSignature.length > 0) ? (
             <div className="relative">
-            <Image src={currentSignature} alt="Firma" width={150} height={75} className="object-contain" />
-            <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
-            <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
+              <Image src={currentSignature} alt="Firma" width={200} height={100} className="object-contain" />
+              <Button type="button" variant="destructive" size="icon" className="absolute -top-2 -right-2 h-6 w-6 rounded-full" onClick={handleClear}><Trash2 className="h-3 w-3" /></Button>
+              <Button type="button" variant="outline" size="icon" className="absolute -bottom-2 -right-2 h-6 w-6 rounded-full" onClick={() => setIsDialogOpen(true)}><Pencil className="h-3 w-3" /></Button>
             </div>
-        ) : (
+          ) : (
             <Button type="button" variant="outline" onClick={() => setIsDialogOpen(true)}>
-            Agregar Firma
+              Agregar Firma
             </Button>
-        )}
+          )}
         </div>
       </div>
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
