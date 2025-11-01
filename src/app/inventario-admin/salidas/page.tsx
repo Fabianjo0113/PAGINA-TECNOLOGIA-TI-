@@ -288,3 +288,5 @@ export default function SalvageStockPage() {
         </InventoryProvider>
     );
 }
+
+    
