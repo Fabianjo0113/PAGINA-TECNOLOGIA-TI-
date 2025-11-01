@@ -82,7 +82,7 @@ import {
   TooltipProvider
 } from "@/components/ui/tooltip"
 
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from "@/components/ui/sidebar"
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
@@ -95,7 +95,7 @@ const NavLink = ({ item, isMobile = false }: { item: any, isMobile?: boolean }) 
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
 
-  const checkActive = (item: any): boolean => {
+  const checkActive = React.useCallback((item: any): boolean => {
     if (item.href && item.href === pathname) {
       return true;
     }
@@ -103,21 +103,26 @@ const NavLink = ({ item, isMobile = false }: { item: any, isMobile?: boolean }) 
       return item.subItems.some(checkActive);
     }
     return false;
-  };
+  }, [pathname]);
   
   const isActive = checkActive(item);
 
-  // For mobile, always open submenus
   React.useEffect(() => {
-    if(isActive) setIsOpen(true)
-  }, [isActive])
+    if (isActive) {
+      setIsOpen(true);
+    }
+  }, [isActive]);
 
   const hasSubItems = item.subItems && item.subItems.length > 0;
+
+  const handleSubMenuToggle = () => {
+    setIsOpen(!isOpen);
+  };
 
   if (hasSubItems) {
     return (
       <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
-        <SidebarMenuSubButton isActive={isActive} className="text-base">
+        <SidebarMenuSubButton isActive={isActive} className="text-base" onClick={handleSubMenuToggle}>
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
