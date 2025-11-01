@@ -49,7 +49,7 @@ export default function StockInComponent() {
     
     const [isNewPurchaseModalOpen, setIsNewPurchaseModalOpen] = useState(false);
     const [purchaseInfo, setPurchaseInfo] = useState({ supplier: '', numeroFactura: '', date: new Date() as Date | undefined });
-    const [purchaseItems, setPurchaseItems = useState<PurchaseItem[]>([]);
+    const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
     const [productSearchTerm, setProductSearchTerm] = useState('');
     const [selectedProduct, setSelectedProduct] = useState<(ProductWithQuantity & { quantityToAdd?: number }) | null>(null);
 
@@ -209,7 +209,7 @@ export default function StockInComponent() {
                                     placeholder="Seleccionar o buscar proveedor..."
                                 />
                             </div>
-                            <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
+                           <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
                                 <DialogTrigger asChild>
                                     <Button type="button" variant="outline" className="bg-gray-700 border-gray-600 hover:bg-gray-600">
                                         <Building className="mr-2 h-4 w-4" /> Crear
@@ -381,5 +381,3 @@ export default function StockInComponent() {
         </div>
     );
 }
-
-    
