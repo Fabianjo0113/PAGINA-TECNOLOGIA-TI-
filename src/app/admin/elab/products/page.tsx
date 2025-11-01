@@ -5,7 +5,7 @@ import { getProducts, deleteProduct } from '@/lib/actions'; // Use unified actio
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download, Tag, Info, Package, Recycle, MoreHorizontal } from 'lucide-react';
+import { Eye, PlusCircle, Pencil, ShoppingCart, Upload, Download, Tag, Info, Package, Recycle, MoreHorizontal, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { DeleteProductButton } from '@/components/delete-product-button';
@@ -197,7 +197,12 @@ export default function AdminProductsPage() {
         </div>
       </header>
 
-      {products.length === 0 && !loading ? (
+       {loading ? (
+        <div className="text-center p-8">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
+          <p className="text-muted-foreground mt-2">Cargando productos...</p>
+        </div>
+      ) : products.length === 0 ? (
         <Card>
             <CardContent className="pt-6 text-center text-muted-foreground">
                 <ShoppingCart className="mx-auto h-12 w-12" />
@@ -303,3 +308,4 @@ export default function AdminProductsPage() {
     </div>
   );
 }
+
