@@ -115,7 +115,7 @@ export default function ProveedoresPage() {
                     </DialogContent>
                   </Dialog>
                 </div>
-                 <Dialog open={isDialogOpen} onOpenChange={closeDialog}>
+                 <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                     <DialogTrigger asChild>
                         <Button onClick={() => openDialog(null)}>
                             <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Proveedor
