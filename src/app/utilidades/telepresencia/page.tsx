@@ -439,10 +439,148 @@ export default function TelepresenciaPage() {
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setCurrentDate(prev => addDays(prev, 7))}><ChevronRight className="h-4 w-4" /></Button>
                             <h2 className="text-lg font-semibold capitalize">{format(weekDays[0], 'd MMM', {locale: es})} - {format(weekDays[6], 'd MMM, yyyy', {locale: es})}</h2>
                         </div>
-                        <Button onClick={() => handleOpenDialog(null, currentDate)}>
-                          <PlusCircle className="mr-2 h-4 w-4"/>
-                          Nuevo Evento
-                        </Button>
+                        <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
+                           <DialogTrigger asChild>
+                              <Button><PlusCircle className="mr-2 h-4 w-4"/>Nuevo Evento</Button>
+                           </DialogTrigger>
+                           <DialogContent>
+                              <DialogHeader>
+                                  <DialogTitle>{editingEvent ? 'Editar Agendamiento' : 'Agendar Sala de Telepresencia'}</DialogTitle>
+                                  <DialogDescription>Para el {format(form.getValues('start'), 'PPP', { locale: es })}</DialogDescription>
+                              </DialogHeader>
+                              <Form {...form}>
+                                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                      <FormField control={form.control} name="title" render={({ field }) => (
+                                          <FormItem><FormLabel>Título de la Reunión</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                      )} />
+                                      <FormField control={form.control} name="observation" render={({ field }) => (
+                                          <FormItem><FormLabel>Observación (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: Requiere proyector, reunión con Gerencia..." /></FormControl><FormMessage /></FormItem>
+                                      )} />
+                                      <FormField
+                                          control={form.control}
+                                          name="rooms"
+                                          render={({ field }) => (
+                                              <FormItem>
+                                                  <div className="mb-4">
+                                                      <FormLabel className="text-base">Salas</FormLabel>
+                                                      <DialogDescription>Selecciona una o más salas para agendar.</DialogDescription>
+                                                  </div>
+                                                  <div className="border p-2 rounded-md space-y-2">
+                                                      <div className="flex items-center space-x-3">
+                                                          <Checkbox
+                                                              id="select-all-rooms"
+                                                              checked={selectedRooms.length === allRooms.length}
+                                                              onCheckedChange={(checked) => {
+                                                                  setValue('rooms', checked ? allRooms : [], { shouldValidate: true });
+                                                              }}
+                                                          />
+                                                          <label
+                                                              htmlFor="select-all-rooms"
+                                                              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                                          >
+                                                              Seleccionar Todas las Salas
+                                                          </label>
+                                                      </div>
+                                                      <div className="grid grid-cols-2 gap-2 pt-2 border-t">
+                                                          {allRooms.map((room) => (
+                                                              <FormField
+                                                                  key={room}
+                                                                  control={form.control}
+                                                                  name="rooms"
+                                                                  render={({ field }) => (
+                                                                      <FormItem key={room} className="flex flex-row items-start space-x-3 space-y-0">
+                                                                          <FormControl>
+                                                                              <Checkbox
+                                                                                  checked={field.value?.includes(room)}
+                                                                                  onCheckedChange={(checked) => {
+                                                                                      return checked
+                                                                                          ? field.onChange([...(field.value || []), room])
+                                                                                          : field.onChange(field.value?.filter((value) => value !== room));
+                                                                                  }}
+                                                                              />
+                                                                          </FormControl>
+                                                                          <FormLabel className="font-normal">{roomTranslations[room]}</FormLabel>
+                                                                      </FormItem>
+                                                                  )}
+                                                              />
+                                                          ))}
+                                                      </div>
+                                                  </div>
+                                                  <FormMessage />
+                                              </FormItem>
+                                          )}
+                                      />
+                                      <div className="grid grid-cols-2 gap-4">
+                                          <FormField
+                                              control={form.control}
+                                              name="start"
+                                              render={({ field }) => (
+                                                  <FormItem>
+                                                      <FormLabel>Hora de Inicio</FormLabel>
+                                                      <Select
+                                                          onValueChange={(value) => {
+                                                              const [hour, minute] = value.split(':').map(Number);
+                                                              field.onChange(setMinutes(setHours(new Date(field.value), hour), minute));
+                                                          }}
+                                                          value={format(new Date(field.value), 'HH:mm')}
+                                                      >
+                                                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                                          <SelectContent>
+                                                              {timeOptions.map((time, i) => (
+                                                                  <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'p', { locale: es })}</SelectItem>
+                                                              ))}
+                                                          </SelectContent>
+                                                      </Select>
+                                                      <FormMessage />
+                                                  </FormItem>
+                                              )}
+                                          />
+                                          <FormField
+                                              control={form.control}
+                                              name="end"
+                                              render={({ field }) => (
+                                                  <FormItem>
+                                                      <FormLabel>Hora de Fin</FormLabel>
+                                                      <Select
+                                                          onValueChange={(value) => {
+                                                              const [hour, minute] = value.split(':').map(Number);
+                                                              field.onChange(setMinutes(setHours(new Date(field.value), hour), minute));
+                                                          }}
+                                                          value={format(new Date(field.value), 'HH:mm')}
+                                                      >
+                                                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                                          <SelectContent>
+                                                              {timeOptions.map((time, i) => (
+                                                                  <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'p', { locale: es })}</SelectItem>
+                                                              ))}
+                                                          </SelectContent>
+                                                      </Select>
+                                                      <FormMessage />
+                                                  </FormItem>
+                                              )}
+                                          />
+                                      </div>
+                                      <FormField control={form.control} name="user" render={({ field }) => (
+                                          <FormItem><FormLabel>Agendado por</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>
+                                      )} />
+                                      <DialogFooter>
+                                          {editingEvent && (
+                                              <>
+                                                  <Button type="button" variant="outline" size="icon" onClick={() => handleDelete(editingEvent.id)} disabled={form.formState.isSubmitting}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                                  <Button type="button" variant="outline" size="icon" onClick={() => handleDownloadIcs(editingEvent)} disabled={form.formState.isSubmitting}><CalendarIconLucide className="h-4 w-4"/></Button>
+                                              </>
+                                          )}
+                                          <div className="flex-grow"></div>
+                                          <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
+                                          <Button type="submit" disabled={form.formState.isSubmitting}>
+                                              {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                              {editingEvent ? 'Actualizar' : 'Agendar'}
+                                          </Button>
+                                      </DialogFooter>
+                                  </form>
+                              </Form>
+                           </DialogContent>
+                        </Dialog>
                     </header>
                     <div className="flex-1 overflow-auto">
                         <div
@@ -509,149 +647,6 @@ export default function TelepresenciaPage() {
                             </div>
                         </div>
                     </div>
-
-
-                    <Dialog open={isFormDialogOpen} onOpenChange={setIsFormDialogOpen}>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>{editingEvent ? 'Editar Agendamiento' : 'Agendar Sala de Telepresencia'}</DialogTitle>
-                                <DialogDescription>Para el {format(form.getValues('start'), 'PPP', { locale: es })}</DialogDescription>
-                            </DialogHeader>
-                            <Form {...form}>
-                                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                                    <FormField control={form.control} name="title" render={({ field }) => (
-                                        <FormItem><FormLabel>Título de la Reunión</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                     <FormField control={form.control} name="observation" render={({ field }) => (
-                                        <FormItem><FormLabel>Observación (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: Requiere proyector, reunión con Gerencia..." /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    
-                                    <FormField
-                                        control={form.control}
-                                        name="rooms"
-                                        render={({ field }) => (
-                                            <FormItem>
-                                                <div className="mb-4">
-                                                    <FormLabel className="text-base">Salas</FormLabel>
-                                                    <DialogDescription>Selecciona una o más salas para agendar.</DialogDescription>
-                                                </div>
-                                                <div className="border p-2 rounded-md space-y-2">
-                                                    <div className="flex items-center space-x-3">
-                                                        <Checkbox
-                                                            id="select-all-rooms"
-                                                            checked={selectedRooms.length === allRooms.length}
-                                                            onCheckedChange={(checked) => {
-                                                                setValue('rooms', checked ? allRooms : [], { shouldValidate: true });
-                                                            }}
-                                                        />
-                                                        <label
-                                                            htmlFor="select-all-rooms"
-                                                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                                                        >
-                                                            Seleccionar Todas las Salas
-                                                        </label>
-                                                    </div>
-                                                    <div className="grid grid-cols-2 gap-2 pt-2 border-t">
-                                                        {allRooms.map((room) => (
-                                                            <FormField
-                                                                key={room}
-                                                                control={form.control}
-                                                                name="rooms"
-                                                                render={({ field }) => (
-                                                                    <FormItem key={room} className="flex flex-row items-start space-x-3 space-y-0">
-                                                                        <FormControl>
-                                                                            <Checkbox
-                                                                                checked={field.value?.includes(room)}
-                                                                                onCheckedChange={(checked) => {
-                                                                                    return checked
-                                                                                        ? field.onChange([...(field.value || []), room])
-                                                                                        : field.onChange(field.value?.filter((value) => value !== room));
-                                                                                }}
-                                                                            />
-                                                                        </FormControl>
-                                                                        <FormLabel className="font-normal">{roomTranslations[room]}</FormLabel>
-                                                                    </FormItem>
-                                                                )}
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                <FormMessage />
-                                            </FormItem>
-                                        )}
-                                    />
-
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <FormField
-                                            control={form.control}
-                                            name="start"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel>Hora de Inicio</FormLabel>
-                                                    <Select
-                                                        onValueChange={(value) => {
-                                                            const [hour, minute] = value.split(':').map(Number);
-                                                            field.onChange(setMinutes(setHours(new Date(field.value), hour), minute));
-                                                        }}
-                                                        value={format(new Date(field.value), 'HH:mm')}
-                                                    >
-                                                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                                                        <SelectContent>
-                                                            {timeOptions.map((time, i) => (
-                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'p', { locale: es })}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
-                                        <FormField
-                                            control={form.control}
-                                            name="end"
-                                            render={({ field }) => (
-                                                <FormItem>
-                                                    <FormLabel>Hora de Fin</FormLabel>
-                                                     <Select
-                                                        onValueChange={(value) => {
-                                                            const [hour, minute] = value.split(':').map(Number);
-                                                            field.onChange(setMinutes(setHours(new Date(field.value), hour), minute));
-                                                        }}
-                                                        value={format(new Date(field.value), 'HH:mm')}
-                                                    >
-                                                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                                                        <SelectContent>
-                                                            {timeOptions.map((time, i) => (
-                                                                <SelectItem key={i} value={format(time, 'HH:mm')}>{format(time, 'p', { locale: es })}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <FormMessage />
-                                                </FormItem>
-                                            )}
-                                        />
-                                    </div>
-                                    <FormField control={form.control} name="user" render={({ field }) => (
-                                        <FormItem><FormLabel>Agendado por</FormLabel><FormControl><Input {...field} disabled /></FormControl><FormMessage /></FormItem>
-                                    )} />
-                                    <DialogFooter>
-                                        {editingEvent && (
-                                            <>
-                                                <Button type="button" variant="outline" size="icon" onClick={() => handleDelete(editingEvent.id)} disabled={form.formState.isSubmitting}><Trash2 className="h-4 w-4 text-destructive"/></Button>
-                                                <Button type="button" variant="outline" size="icon" onClick={() => handleDownloadIcs(editingEvent)} disabled={form.formState.isSubmitting}><CalendarIconLucide className="h-4 w-4"/></Button>
-                                            </>
-                                        )}
-                                        <div className="flex-grow"></div>
-                                        <DialogClose asChild><Button type="button" variant="outline">Cancelar</Button></DialogClose>
-                                        <Button type="submit" disabled={form.formState.isSubmitting}>
-                                            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                            {editingEvent ? 'Actualizar' : 'Agendar'}
-                                        </Button>
-                                    </DialogFooter>
-                                </form>
-                            </Form>
-                        </DialogContent>
-                    </Dialog>
                 </div>
             </div>
             
@@ -669,7 +664,3 @@ export default function TelepresenciaPage() {
         </>
     );
 }
-
-    
-
-    

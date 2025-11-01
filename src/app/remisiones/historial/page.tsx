@@ -1,11 +1,13 @@
 
+"use client";
+
 import { getRemisiones } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Eye, PlusCircle, Info, MoreHorizontal } from 'lucide-react';
+import { Eye, PlusCircle, Info, MoreHorizontal, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -26,41 +28,52 @@ import {
   DialogClose,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useEffect, useState } from 'react';
 
 const statusColors: { [key in NonNullable<RemisionData['estado']>]: string } = {
   Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
   Recibido: 'bg-green-100 text-green-800 border-green-200',
 };
 
-export default async function RemisionesHistorialPage() {
-  const remisiones = await getRemisiones();
+export default function RemisionesHistorialPage() {
+  const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchRemisiones() {
+      const data = await getRemisiones();
+      setRemisiones(data);
+      setLoading(false);
+    }
+    fetchRemisiones();
+  }, []);
 
   return (
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <Dialog>
-            <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight">Historial de Remisiones</h1>
+        <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold tracking-tight">Historial de Remisiones</h1>
+            <Dialog>
                 <DialogTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8">
                         <Info className="h-5 w-5 text-muted-foreground" />
                     </Button>
                 </DialogTrigger>
-            </div>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Historial de Remisiones</DialogTitle>
-                    <DialogDescription>
-                        Consulta y gestiona todas las remisiones generadas.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <DialogClose asChild>
-                        <Button type="button">Cerrar</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Historial de Remisiones</DialogTitle>
+                        <DialogDescription>
+                            Consulta y gestiona todas las remisiones generadas.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button">Cerrar</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
         <Button asChild>
           <Link href="/remisiones">
             <PlusCircle className="mr-2 h-4 w-4" /> Nueva Remisión
@@ -68,7 +81,11 @@ export default async function RemisionesHistorialPage() {
         </Button>
       </header>
 
-      {remisiones.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center items-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+      ) : remisiones.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
             <p className="text-center text-muted-foreground">No hay remisiones guardadas todavía.</p>
