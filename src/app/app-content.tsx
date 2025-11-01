@@ -35,20 +35,11 @@ export default function AppContent({ children }: { children: ReactNode }) {
     
     const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
 
-    if (!user && !isPublicPath) {
+    if ((!user && !isPublicPath) || (user && isPublicPath)) {
         // Still loading or redirecting
         return (
             <div className="flex h-screen items-center justify-center bg-background">
-                <p>Redirigiendo a inicio de sesión...</p>
-            </div>
-        );
-    }
-
-    if (user && isPublicPath) {
-        // Still loading or redirecting
-         return (
-            <div className="flex h-screen items-center justify-center bg-background">
-                <p>Redirigiendo a la aplicación...</p>
+                <p>Redirigiendo...</p>
             </div>
         );
     }
