@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from "@/components/ui/dialog";
 import { ActaPreview } from '@/components/acta-preview';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
@@ -130,24 +130,64 @@ export default function SearchActasPage() {
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
                           <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                        <span className="sr-only">Abrir menú</span>
-                                        <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => handleViewClick(acta)}>
-                                        <Eye className="mr-2 h-4 w-4" /> Ver
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem asChild>
-                                        <Link href={`/actas/${acta.id}/edit`}>
-                                            <Pencil className="mr-2 h-4 w-4" /> Editar
-                                        </Link>
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
+                             <Dialog>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" className="h-8 w-8 p-0">
+                                            <span className="sr-only">Abrir menú</span>
+                                            <MoreHorizontal className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DialogTrigger asChild>
+                                            <DropdownMenuItem onClick={() => handleViewClick(acta)}>
+                                                <Eye className="mr-2 h-4 w-4" /> Ver
+                                            </DropdownMenuItem>
+                                        </DialogTrigger>
+                                        <DropdownMenuItem asChild>
+                                            <Link href={`/actas/${acta.id}/edit`}>
+                                                <Pencil className="mr-2 h-4 w-4" /> Editar
+                                            </Link>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                {selectedActa && selectedActa.id === acta.id && (
+                                     <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
+                                        <DialogHeader>
+                                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                                                <div>
+                                                    <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
+                                                    <DialogDescription>Visualización del acta de mantenimiento para imprimir o revisar.</DialogDescription>
+                                                </div>
+                                                {selectedActa && (
+                                                    <div className="flex gap-2 print-hide flex-shrink-0">
+                                                        <DynamicActaPreviewLoader acta={selectedActa} />
+                                                        <Button asChild variant="outline" size="sm">
+                                                            <Link href={`/actas/${selectedActa.id}/edit`}>
+                                                                <Pencil className="mr-2 h-4 w-4" />Crear Nueva Basada en Ésta
+                                                            </Link>
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </DialogHeader>
+                                        <div className="flex-grow overflow-hidden">
+                                            <ScrollArea className="h-full">
+                                                {loadingDialog ? (
+                                                    <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+                                                ) : selectedActa ? (
+                                                    <ActaPreview acta={selectedActa} />
+                                                ) : (
+                                                    <div className="flex flex-col items-center justify-center h-full text-center text-destructive">
+                                                        <p className="text-lg font-semibold">No se pudo cargar el acta.</p>
+                                                        <p className="text-sm">Por favor, intente de nuevo o contacte a soporte si el problema persiste.</p>
+                                                    </div>
+                                                )}
+                                            </ScrollArea>
+                                        </div>
+                                    </DialogContent>
+                                )}
+                            </Dialog>
                           </TableCell>
                         </TableRow>
                       ))
@@ -163,48 +203,6 @@ export default function SearchActasPage() {
           </CardContent>
         </Card>
       )}
-      
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogContent className="max-w-[90vw] md:max-w-6xl h-[90vh] flex flex-col">
-              <DialogHeader>
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                      <div>
-                        <DialogTitle>Vista Previa del Acta: {selectedActa?.consecutivo}</DialogTitle>
-                        <DialogDescription>
-                            Visualización del acta de mantenimiento para imprimir o revisar.
-                        </DialogDescription>
-                      </div>
-                       {selectedActa && (
-                          <div className="flex gap-2 print-hide flex-shrink-0">
-                              <DynamicActaPreviewLoader acta={selectedActa} />
-                              <Button asChild variant="outline" size="sm">
-                                  <Link href={`/actas/${selectedActa.id}/edit`}>
-                                      <Pencil className="mr-2 h-4 w-4" />
-                                      Crear Nueva Basada en Ésta
-                                  </Link>
-                              </Button>
-                          </div>
-                       )}
-                  </div>
-              </DialogHeader>
-              <div className="flex-grow overflow-hidden">
-                <ScrollArea className="h-full">
-                    {loadingDialog ? (
-                        <div className="flex justify-center items-center h-full">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                        </div>
-                    ) : selectedActa ? (
-                        <ActaPreview acta={selectedActa} />
-                    ) : (
-                        <div className="flex flex-col items-center justify-center h-full text-center text-destructive">
-                            <p className="text-lg font-semibold">No se pudo cargar el acta.</p>
-                            <p className="text-sm">Por favor, intente de nuevo o contacte a soporte si el problema persiste.</p>
-                        </div>
-                    )}
-                </ScrollArea>
-              </div>
-          </DialogContent>
-      </Dialog>
     </div>
   );
 }
