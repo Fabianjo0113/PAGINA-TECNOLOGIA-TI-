@@ -6,25 +6,13 @@ import Link from "next/link"
 import {
   ChevronLeft,
   ChevronRight,
-  Copy,
-  CreditCard,
-  File,
-  Home,
-  LineChart,
-  ListFilter,
-  MoreVertical,
-  Package,
-  Package2,
+  LogOut,
   PanelLeft,
   Search,
   Settings,
-  ShoppingCart,
-  Truck,
-  Users2,
-  Bot,
+  User,
 } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -35,16 +23,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -52,37 +31,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-} from "@/components/ui/pagination"
-
-import { Progress } from "@/components/ui/progress"
-import { Separator } from "@/components/ui/separator"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider
-} from "@/components/ui/tooltip"
 
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarMenuButton } from "@/components/ui/sidebar"
+import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
@@ -90,45 +41,43 @@ import { useAuth } from "@/hooks/use-auth"
 import { usePathname } from 'next/navigation';
 import { FloatingChat } from './floating-chat'
 import { useState } from 'react'
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 
-const NavLink = ({ item, isMobile = false }: { item: any, isMobile?: boolean }) => {
+const NavLink = ({ item }: { item: any }) => {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = React.useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
-  const checkActive = React.useCallback((item: any): boolean => {
-    if (item.href && item.href === pathname) {
+  const checkActive = useCallback((currentItem: any): boolean => {
+    if (currentItem.href && currentItem.href === pathname) {
       return true;
     }
-    if (item.subItems) {
-      return item.subItems.some(checkActive);
+    if (currentItem.subItems) {
+      return currentItem.subItems.some(checkActive);
     }
     return false;
   }, [pathname]);
-  
-  const isActive = checkActive(item);
 
-  React.useEffect(() => {
+  const isActive = useMemo(() => checkActive(item), [item, checkActive]);
+
+  useEffect(() => {
     if (isActive) {
       setIsOpen(true);
     }
   }, [isActive]);
+  
 
   const hasSubItems = item.subItems && item.subItems.length > 0;
-
-  const handleSubMenuToggle = () => {
-    setIsOpen(!isOpen);
-  };
 
   if (hasSubItems) {
     return (
       <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
-        <SidebarMenuSubButton isActive={isActive} className="text-base" onClick={handleSubMenuToggle}>
+        <SidebarMenuSubButton isActive={isActive} className="text-sm font-medium">
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
         <SidebarMenuSubItem>
           {item.subItems.map((subItem: any, subIndex: number) => (
-            <NavLink key={subIndex} item={subItem} isMobile={isMobile} />
+            <NavLink key={subIndex} item={subItem} />
           ))}
         </SidebarMenuSubItem>
       </SidebarMenuSub>
@@ -137,11 +86,15 @@ const NavLink = ({ item, isMobile = false }: { item: any, isMobile?: boolean }) 
 
   return (
     <SidebarMenuItem asChild>
-      <Link href={item.href || "#"} className="text-base">
-        <SidebarMenuButton isActive={isActive} className="justify-start">
-          {item.icon && <item.icon className="h-5 w-5" />}
+      <Link href={item.href || "#"} className="text-sm font-normal">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`w-full justify-start gap-2 ${isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground' : ''}`}
+        >
+          {item.icon && <item.icon className="h-4 w-4" />}
           {item.label}
-        </SidebarMenuButton>
+        </Button>
       </Link>
     </SidebarMenuItem>
   );
@@ -157,86 +110,106 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const breadcrumbs: { href: string; label: string }[] = [];
     const pathParts = pathname.split('/').filter(part => part);
 
-    const findPath = (items: any[], currentPath: string, parts: string[], depth: number): boolean => {
+    const findPath = (items: any[], currentPath: string, parts: string[], depth: number, parentCrumbs: { href: string; label: string }[]): boolean => {
         if (depth >= parts.length) return false;
 
-        const part = parts[depth];
-        const newPath = `${currentPath}/${part}`;
-        
         for (const item of items) {
-            // Check if href matches
-            const itemPathParts = item.href?.split('/').filter(Boolean) || [];
-            if (item.href === newPath || (item.href && itemPathParts.join('/') === parts.slice(0, depth + 1).join('/'))) {
-                breadcrumbs.push({ href: item.href, label: item.label });
-                if (item.subItems) {
-                    findPath(item.subItems, newPath, parts, depth + 1);
-                }
+            const newCrumbs = [...parentCrumbs, { href: item.href || '#', label: item.label }];
+            const itemPath = item.href?.split('/').filter(Boolean).join('/');
+            const currentPathToMatch = parts.slice(0, depth + 1).join('/');
+
+            if (itemPath === currentPathToMatch) {
+                breadcrumbs.push(...newCrumbs);
                 return true;
             }
-             // If no href match, check sub-items recursively
+
             if (item.subItems) {
-                if (findPath(item.subItems, currentPath, parts, depth)) {
-                     // If a path is found in sub-items, we add the current parent
-                     if (!breadcrumbs.some(b => b.label === item.label)) {
-                        breadcrumbs.unshift({ href: item.href || '#', label: item.label });
-                     }
+                if (findPath(item.subItems, `${currentPath}/${item.label.toLowerCase()}`, parts, depth, newCrumbs)) {
                     return true;
                 }
             }
         }
         return false;
     }
-    
-    // Start with a base breadcrumb
-    breadcrumbs.push({ href: '/', label: 'Inicio' });
-    
-    findPath(navConfig, '', pathParts, 0);
 
-    // If only 'Inicio' is present and path is not '/', try to find a direct match
-    if (breadcrumbs.length === 1 && pathname !== '/') {
-        const findNavItem = (items: any[], path: string): any => {
-            for (const item of items) {
-                if (item.href === path) return item;
-                if (item.subItems) {
-                    const found = findNavItem(item.subItems, path);
-                    if (found) return found;
-                }
-            }
-            return null;
-        };
-        const directMatch = findNavItem(navConfig, pathname);
-        if (directMatch) {
-            // Reconstruct path if needed, this is a simplified version
-             breadcrumbs.push({ href: directMatch.href, label: directMatch.label });
-        }
+    if (pathname === '/') {
+        return [{ href: '/', label: 'Inicio' }];
     }
+    
+    findPath(navConfig, '', pathParts, 0, []);
 
-
-    // Remove duplicate breadcrumbs
+    // Deduplicate and ensure 'Inicio' is always first if not already there
     const uniqueBreadcrumbs = breadcrumbs.reduce((acc, current) => {
         if (!acc.find(item => item.href === current.href)) {
             acc.push(current);
         }
         return acc;
     }, [] as { href: string; label: string }[]);
+    
+    if (uniqueBreadcrumbs.length === 0 && pathParts.length > 0) {
+        // Fallback for dynamic routes like /actas/[id]
+        const parentPath = `/${pathParts[0]}`;
+        const parentItem = navConfig.flatMap(i => i.subItems || []).flatMap(i => i.subItems || []).find(i => i.href?.startsWith(parentPath));
+        if(parentItem) {
+             return [{ href: '/', label: 'Inicio' }, { href: parentItem.href!, label: parentItem.label }, { href: pathname, label: pathParts[pathParts.length - 1] }];
+        }
+    }
+
+    if(uniqueBreadcrumbs[0]?.href !== '/') {
+        uniqueBreadcrumbs.unshift({ href: '/', label: 'Inicio' });
+    }
 
     return uniqueBreadcrumbs;
 
-}, [pathname]);
+  }, [pathname]);
 
-  
   const breadcrumbs = getBreadcrumbs();
+  
+  const getInitials = (name?: string | null): string => {
+    if (!name) return 'U';
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  };
 
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full flex-col bg-muted/40">
         <Sidebar>
           <SidebarContent>
+            <SidebarHeader className="p-4 border-b border-sidebar-border">
+                <Link href="/" className="flex items-center gap-2 font-semibold">
+                    <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} />
+                    <span className="text-lg">Portal de Soporte</span>
+                </Link>
+            </SidebarHeader>
             <SidebarMenu>
               {navConfig.map((item, index) => (
                 <NavLink key={index} item={item} />
               ))}
             </SidebarMenu>
+             <div className="mt-auto p-4 border-t border-sidebar-border space-y-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="w-full justify-start gap-2">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={user?.photoURL || undefined} />
+                        <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col items-start text-left">
+                        <span className="text-sm font-medium truncate">{user?.displayName || 'Usuario'}</span>
+                        <span className="text-xs text-muted-foreground truncate">{user?.email}</span>
+                      </div>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 mb-2">
+                    <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild><Link href="/perfil"><User className="mr-2 h-4 w-4"/>Perfil</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href="#"><Settings className="mr-2 h-4 w-4"/>Configuración</Link></DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive"><LogOut className="mr-2 h-4 w-4"/>Cerrar Sesión</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
           </SidebarContent>
         </Sidebar>
         <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
@@ -258,7 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <span className="sr-only">Mutual Ser</span>
                     </Link>
                     {navConfig.map((item, index) => (
-                      <NavLink key={index} item={item} isMobile={true}/>
+                      <NavLink key={index} item={item}/>
                     ))}
                   </nav>
               </SheetContent>
@@ -269,13 +242,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                    <React.Fragment key={index}>
                       {index > 0 && <BreadcrumbSeparator />}
                       <BreadcrumbItem>
-                        {index === breadcrumbs.length - 1 ? (
-                          <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
-                        ) : (
-                          <BreadcrumbLink asChild>
-                              <Link href={crumb.href}>{crumb.label}</Link>
-                          </BreadcrumbLink>
-                        )}
+                        <BreadcrumbLink asChild>
+                            <Link href={crumb.href} className={index === breadcrumbs.length - 1 ? "text-foreground" : ""}>
+                                {crumb.label}
+                            </Link>
+                        </BreadcrumbLink>
                       </BreadcrumbItem>
                    </React.Fragment>
                  ))}
@@ -283,31 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Breadcrumb>
             <div className="relative ml-auto flex-1 md:grow-0">
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="overflow-hidden rounded-full"
-                >
-                  <Image
-                    src={user?.photoURL || "https://i.ibb.co/LQrM2Th/image.png"}
-                    width={36}
-                    height={36}
-                    alt="Avatar"
-                    className="overflow-hidden rounded-full"
-                  />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild><Link href="/perfil">Perfil</Link></DropdownMenuItem>
-                <DropdownMenuItem>Soporte</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout}>Cerrar Sesión</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {/* User Dropdown moved to sidebar footer for desktop */}
           </header>
           <main className="flex-1 p-4 sm:px-6 sm:py-0">
             {children}

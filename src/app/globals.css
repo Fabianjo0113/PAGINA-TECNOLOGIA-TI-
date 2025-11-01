@@ -10,19 +10,19 @@
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
+    --primary: 197 90% 50%; /* Cyan */
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
     --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent-foreground: 197 90% 50%; /* Cyan */
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --ring: 197 90% 50%; /* Cyan */
     --radius: 0.5rem;
 
     --chart-1: 197 90% 50%; /* cyan */
@@ -30,6 +30,14 @@
     --chart-3: 48 90% 50%;  /* yellow */
     --chart-4: 140 90% 50%; /* green */
     --chart-5: 280 90% 50%; /* violet */
+
+    /* Sidebar specific vars */
+    --sidebar-background: 224 71% 4%; /* Darker blue */
+    --sidebar-foreground: 210 40% 98%; /* Light gray/white */
+    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-accent: 217.2 32.6% 25.5%; /* Slightly lighter blue for hover */
+    --sidebar-accent-foreground: 197 90% 50%; /* Cyan for active/hover text */
+    --sidebar-ring: 197 90% 50%;
   }
 
   .dark {
@@ -39,19 +47,19 @@
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
+    --primary: 197 90% 50%; /* Cyan */
     --primary-foreground: 222.2 47.4% 11.2%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
     --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent-foreground: 197 90% 50%; /* Cyan */
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --ring: 197 90% 50%;
   }
 }
 

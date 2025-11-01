@@ -23,7 +23,7 @@ import { ScrollArea } from "./scroll-area"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "16rem"
+const SIDEBAR_WIDTH = "18rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
@@ -204,7 +204,6 @@ const Sidebar = React.forwardRef<
     if (isMobile) {
       return (
         <>
-            {/* <SidebarTrigger className="md:hidden fixed top-4 left-4 z-50" /> */}
             <Sheet open={openMobile} onOpenChange={handleOpenChange} {...props}>
             <SheetContent
                 data-sidebar="sidebar"
@@ -217,9 +216,6 @@ const Sidebar = React.forwardRef<
                 }
                 side={side}
             >
-                {/* <SheetHeader className="p-4 border-b border-sidebar-border">
-                    <SheetTitle>Menú Principal</SheetTitle>
-                </SheetHeader> */}
                 <div className="flex h-full w-full flex-col">{children}</div>
             </SheetContent>
             </Sheet>
@@ -236,7 +232,6 @@ const Sidebar = React.forwardRef<
         data-variant={variant}
         data-side={side}
       >
-        {/* This is what handles the sidebar gap on desktop */}
         <div
           className={cn(
             "duration-200 relative h-svh w-[--sidebar-width] bg-transparent transition-[width] ease-linear",
@@ -255,7 +250,6 @@ const Sidebar = React.forwardRef<
             side === "left"
               ? "left-0 group-data-[state=collapsed]:left-[calc(var(--sidebar-width-icon)*-1)] group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
               : "right-0 group-data-[state=collapsed]:right-[calc(var(--sidebar-width-icon)*-1)] group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
-            // Adjust the padding for floating and inset variants.
             variant === "floating" || variant === "inset"
               ? "p-2"
               : "group-data-[state=collapsed]:w-[--sidebar-width-icon] group-data-[side=left]:border-r group-data-[side=right]:border-l",
@@ -506,7 +500,7 @@ const SidebarMenu = React.forwardRef<
   <ul
     ref={ref}
     data-sidebar="menu"
-    className={cn("flex w-full min-w-0 flex-col gap-0.5 px-1", className)}
+    className={cn("flex w-full min-w-0 flex-col gap-1 p-2", className)}
     {...props}
   />
 ))
@@ -538,8 +532,8 @@ const sidebarMenuButtonVariants = cva(
           "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
       size: {
-        default: "h-8 text-sm",
-        sm: "h-7 text-xs",
+        default: "h-9 text-sm",
+        sm: "h-8 text-xs",
         lg: "h-12 text-sm",
       },
     },
@@ -697,41 +691,56 @@ const SidebarMenuSkeleton = React.forwardRef<
 })
 SidebarMenuSkeleton.displayName = "SidebarMenuSkeleton"
 
+type SidebarMenuSubContext = {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}
+
+const SidebarMenuSubContext = React.createContext<SidebarMenuSubContext | null>(null);
+
 const SidebarMenuSub = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<"div"> & { open?: boolean; children?: React.ReactNode }
->(({ open, className, children, ...props }, ref) => {
-  const subButton = React.Children.toArray(children).find(
-    (child) => React.isValidElement(child) && child.type === SidebarMenuSubButton
-  );
-  const subItem = React.Children.toArray(children).find(
-    (child) => React.isValidElement(child) && child.type === SidebarMenuSubItem
-  );
+  React.ComponentProps<"div"> & { open?: boolean; onOpenChange?: (open: boolean) => void; }
+>(({ open: openProp, onOpenChange: onOpenChangeProp, className, children, ...props }, ref) => {
+    
+    const [open, setOpen] = React.useState(false);
+    const onOpenChange = onOpenChangeProp || setOpen;
 
-  return (
-    <div
-      ref={ref}
-      data-sidebar="menu-sub"
-      data-state={open ? "open" : "closed"}
-      className={cn(
-        "overflow-hidden transition-all",
-        className
-      )}
-      {...props}
-    >
-      {subButton}
-      <div
-        className={cn(
-          "data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
-          "data-[state=closed]:max-h-0",
-          "data-[state=open]:max-h-none",
-        )}
-        data-state={open ? "open" : "closed"}
-      >
-        {subItem}
-      </div>
-    </div>
-  );
+    const subButton = React.Children.toArray(children).find(
+        (child) => React.isValidElement(child) && child.type === SidebarMenuSubButton
+    );
+    const subItem = React.Children.toArray(children).find(
+        (child) => React.isValidElement(child) && child.type === SidebarMenuSubItem
+    );
+
+    const contextValue = React.useMemo(() => ({
+        open: openProp ?? open,
+        onOpenChange
+    }), [openProp, open, onOpenChange]);
+
+    return (
+        <SidebarMenuSubContext.Provider value={contextValue}>
+            <div
+                ref={ref}
+                data-sidebar="menu-sub"
+                data-state={contextValue.open ? "open" : "closed"}
+                className={cn("overflow-hidden transition-all", className)}
+                {...props}
+            >
+                {subButton}
+                <div
+                    className={cn(
+                    "data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
+                    "data-[state=closed]:h-0",
+                    "data-[state=open]:h-auto",
+                    )}
+                    data-state={contextValue.open ? "open" : "closed"}
+                >
+                    {subItem}
+                </div>
+            </div>
+        </SidebarMenuSubContext.Provider>
+    );
 });
 SidebarMenuSub.displayName = "SidebarMenuSub"
 
@@ -741,37 +750,51 @@ const SidebarMenuSubItem = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("my-0.5 ml-3 list-none rounded-r-md border-l-2 border-sidebar-accent", className)}
+    className={cn("my-1 ml-4 list-none space-y-1 rounded-r-md border-l-2 border-sidebar-border pl-2", className)}
     {...props}
   />
 ));
 SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
 
+const useSidebarMenuSub = () => {
+    const context = React.useContext(SidebarMenuSubContext);
+    if (!context) {
+      throw new Error("useSidebarMenuSub must be used within a <SidebarMenuSub />");
+    }
+    return context;
+  };
+
 
 const SidebarMenuSubButton = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & {
     size?: "sm" | "md";
     isActive?: boolean;
     asChild?: boolean;
   }
->(({ size = "sm", isActive, asChild = false, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "div";
+>(({ size = "md", isActive, asChild = false, className, children, ...props }, ref) => {
+    const { onOpenChange, open } = useSidebarMenuSub();
+    const Comp = asChild ? Slot : "button";
+
   return (
     <Comp
       ref={ref}
       data-sidebar="menu-sub-button"
       data-size={size}
       data-active={isActive}
+      onClick={() => onOpenChange(!open)}
       className={cn(
-        "flex h-7 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground/80 outline-none ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+        "flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sidebar-foreground/80 outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
         "data-[active=true]:bg-sidebar-accent/50 data-[active=true]:text-sidebar-accent-foreground data-[active=true]:font-medium",
         size === "sm" && "text-xs",
         size === "md" && "text-sm",
         className
       )}
       {...props}
-    />
+    >
+        {children}
+        <ChevronRight className={cn("ml-auto h-4 w-4 shrink-0 transition-transform", open && "rotate-90")}/>
+    </Comp>
   );
 });
 SidebarMenuSubButton.displayName = "SidebarMenuSubButton"
