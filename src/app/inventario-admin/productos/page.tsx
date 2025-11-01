@@ -20,9 +20,14 @@ import { InventoryProvider } from '@/contexts/inventory-context';
 
 type ProductFormValues = InventarioProductoData;
 
-function CategoryManager({ categories, onSave, onClose }: { categories: string[], onSave: (newCategories: string[]) => void, onClose: () => void }) {
+function CategoryManager({ open, onOpenChange, categories, onSave }: { open: boolean; onOpenChange: (open: boolean) => void; categories: string[], onSave: (newCategories: string[]) => void }) {
     const [localCategories, setLocalCategories] = useState(categories.map(c => ({ id: c, value: c })));
     const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        setLocalCategories(categories.map(c => ({ id: c, value: c })));
+    }, [categories, open]);
+
 
     const handleCategoryChange = (index: number, value: string) => {
         const updated = [...localCategories];
@@ -38,41 +43,47 @@ function CategoryManager({ categories, onSave, onClose }: { categories: string[]
     const handleSaveChanges = () => {
         setIsSaving(true);
         const newCategoryList = localCategories.map(c => c.value).filter(Boolean);
-        console.log("Saving categories:", newCategoryList);
         onSave(newCategoryList);
         setTimeout(() => {
             setIsSaving(false);
-            onClose();
+            onOpenChange(false);
         }, 500);
     };
 
     return (
-        <>
-            <DialogHeader>
-                <DialogTitle>Administrar Categorías</DialogTitle>
-                <DialogDescription>Edita, elimina o reorganiza tus categorías de productos.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-3 max-h-80 overflow-y-auto p-1">
-                {localCategories.map((cat, index) => (
-                    <div key={cat.id} className="flex items-center gap-2">
-                        <Input
-                            value={cat.value}
-                            onChange={(e) => handleCategoryChange(index, e.target.value)}
-                        />
-                        <Button variant="destructive" size="icon" onClick={() => handleRemoveCategory(index)}>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    </div>
-                ))}
-            </div>
-            <DialogFooter>
-                <Button variant="outline" onClick={onClose}>Cancelar</Button>
-                <Button onClick={handleSaveChanges} disabled={isSaving}>
-                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Guardar Cambios
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="text-black">
+                    <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
                 </Button>
-            </DialogFooter>
-        </>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Administrar Categorías</DialogTitle>
+                    <DialogDescription>Edita, elimina o reorganiza tus categorías de productos.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-3 max-h-80 overflow-y-auto p-1">
+                    {localCategories.map((cat, index) => (
+                        <div key={cat.id} className="flex items-center gap-2">
+                            <Input
+                                value={cat.value}
+                                onChange={(e) => handleCategoryChange(index, e.target.value)}
+                            />
+                            <Button variant="destructive" size="icon" onClick={() => handleRemoveCategory(index)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    ))}
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+                    <Button onClick={handleSaveChanges} disabled={isSaving}>
+                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Guardar Cambios
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -122,7 +133,7 @@ function ProductosPageComponent() {
     };
 
     const onSubmit = async (data: ProductFormValues) => {
-        const result = await saveInventarioProducto(data);
+        const result = await saveInventarioEquipo(data);
         if (result.id) {
             toast({ title: "Producto Registrado", description: `${data.nombre} ha sido añadido al inventario.` });
             form.reset();
@@ -146,20 +157,12 @@ function ProductosPageComponent() {
                         <CardTitle className="flex items-center gap-2 text-[#00cccc]">
                             <PackagePlus /> Registro de Producto
                         </CardTitle>
-                        <Dialog open={isCategoryManagerOpen} onOpenChange={setIsCategoryManagerOpen}>
-                            <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" className="text-black">
-                                    <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <CategoryManager 
-                                    categories={categories} 
-                                    onSave={handleSaveCategories} 
-                                    onClose={() => setIsCategoryManagerOpen(false)}
-                                />
-                            </DialogContent>
-                        </Dialog>
+                        <CategoryManager
+                            open={isCategoryManagerOpen}
+                            onOpenChange={setIsCategoryManagerOpen}
+                            categories={categories}
+                            onSave={handleSaveCategories}
+                        />
                     </div>
                 </CardHeader>
                 <CardContent>
@@ -283,5 +286,3 @@ export default function ProductosPageWrapper() {
         </InventoryProvider>
     );
 }
-
-    
