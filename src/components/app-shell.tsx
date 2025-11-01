@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider } from "@/components/ui/sidebar"
 import { SidebarMenuButton } from "@/components/ui/sidebar"
@@ -58,30 +58,26 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
     return false;
   }, []);
 
-  const lowerCaseSearchTerm = searchTerm.toLowerCase();
-
-  const doesItemMatchSearch = (currentItem: any): boolean => {
-    if (currentItem.label.toLowerCase().includes(lowerCaseSearchTerm)) {
+  const doesItemMatchSearch = useCallback((currentItem: any, term: string): boolean => {
+    if (term === '') return true;
+    const lowerCaseTerm = term.toLowerCase();
+    if (currentItem.label.toLowerCase().includes(lowerCaseTerm)) {
       return true;
     }
     if (currentItem.subItems) {
-      return currentItem.subItems.some(doesItemMatchSearch);
+      return currentItem.subItems.some((sub: any) => doesItemMatchSearch(sub, term));
     }
     return false;
-  };
+  }, []);
 
   useEffect(() => {
     const isActive = checkActive(item, pathname);
-    const matchesSearch = searchTerm.trim() !== '' && doesItemMatchSearch(item);
-    if (isActive || matchesSearch) {
+    if (isActive) {
       setIsOpen(true);
-    } else if (searchTerm.trim() === '') {
-      // If not active and search is empty, don't collapse automatically
-      // to allow user control.
     }
-  }, [item, pathname, checkActive, searchTerm, doesItemMatchSearch]);
+  }, [item, pathname, checkActive]);
   
-  if (searchTerm.trim() !== '' && !doesItemMatchSearch(item)) {
+  if (searchTerm.trim() !== '' && !doesItemMatchSearch(item, searchTerm)) {
     return null;
   }
 
