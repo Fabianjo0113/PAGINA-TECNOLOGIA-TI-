@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter as DialogModalFooter,
+  DialogFooter,
   DialogClose,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -137,11 +137,11 @@ export default function ActasEntregaRetiroListPage() {
                   Consulta el registro de todos los movimientos de equipos.
                 </DialogDescription>
               </DialogHeader>
-              <DialogModalFooter>
+              <DialogFooter>
                 <DialogClose asChild>
                   <Button type="button">Cerrar</Button>
                 </DialogClose>
-              </DialogModalFooter>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
