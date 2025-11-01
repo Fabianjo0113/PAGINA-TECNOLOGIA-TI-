@@ -82,18 +82,7 @@ import {
   TooltipProvider
 } from "@/components/ui/tooltip"
 
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
@@ -141,62 +130,106 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const breadcrumbs = getBreadcrumbs();
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-muted/40">
-      <div className="flex flex-col sm:gap-4 sm:py-4">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
-          <Link href="/">
-              <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} data-ai-hint="logo company" />
-          </Link>
-          <Breadcrumb className="hidden md:flex">
-             <BreadcrumbList>
-               {breadcrumbs.map((crumb, index) => (
-                 <React.Fragment key={index}>
-                    <BreadcrumbItem>
-                        <BreadcrumbLink asChild>
-                            <Link href={crumb.href}>{crumb.label}</Link>
-                        </BreadcrumbLink>
-                    </BreadcrumbItem>
-                    {index < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
-                 </React.Fragment>
-               ))}
-            </BreadcrumbList>
-          </Breadcrumb>
-          <div className="relative ml-auto flex-1 md:grow-0">
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="overflow-hidden rounded-full"
-              >
-                <Image
-                  src={user?.photoURL || "https://i.ibb.co/LQrM2Th/image.png"}
-                  width={36}
-                  height={36}
-                  alt="Avatar"
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full flex-col bg-muted/40">
+        <Sidebar>
+          <SidebarContent>
+            <SidebarMenu>
+              {navConfig.map((item, index) => (
+                <SidebarMenuItem key={index} asChild>
+                  <Link href={item.href || "#"}>
+                    <SidebarMenuButton>
+                      <item.icon className="h-4 w-4" />
+                      {item.label}
+                    </SidebarMenuButton>
+                  </Link>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarContent>
+        </Sidebar>
+        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button size="icon" variant="outline" className="sm:hidden">
+                  <PanelLeft className="h-5 w-5" />
+                  <span className="sr-only">Toggle Menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="sm:max-w-xs">
+                 <nav className="grid gap-6 text-lg font-medium">
+                    <Link
+                      href="#"
+                      className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
+                    >
+                      <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} />
+                      <span className="sr-only">Mutual Ser</span>
+                    </Link>
+                    {navConfig.map((item) => (
+                      <Link
+                        key={item.label}
+                        href={item.href || '#'}
+                        className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
+                      >
+                        <item.icon className="h-5 w-5" />
+                        {item.label}
+                      </Link>
+                    ))}
+                  </nav>
+              </SheetContent>
+            </Sheet>
+            <Breadcrumb className="hidden md:flex">
+               <BreadcrumbList>
+                 {breadcrumbs.map((crumb, index) => (
+                   <React.Fragment key={index}>
+                      <BreadcrumbItem>
+                          <BreadcrumbLink asChild>
+                              <Link href={crumb.href}>{crumb.label}</Link>
+                          </BreadcrumbLink>
+                      </BreadcrumbItem>
+                      {index < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
+                   </React.Fragment>
+                 ))}
+              </BreadcrumbList>
+            </Breadcrumb>
+            <div className="relative ml-auto flex-1 md:grow-0">
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
                   className="overflow-hidden rounded-full"
-                />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild><Link href="/perfil">Perfil</Link></DropdownMenuItem>
-              <DropdownMenuItem>Soporte</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={logout}>Cerrar Sesión</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </header>
-        <main className="flex-1 p-4 sm:px-6 sm:py-0">
-          {children}
-        </main>
+                >
+                  <Image
+                    src={user?.photoURL || "https://i.ibb.co/LQrM2Th/image.png"}
+                    width={36}
+                    height={36}
+                    alt="Avatar"
+                    className="overflow-hidden rounded-full"
+                  />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild><Link href="/perfil">Perfil</Link></DropdownMenuItem>
+                <DropdownMenuItem>Soporte</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={logout}>Cerrar Sesión</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </header>
+          <main className="flex-1 p-4 sm:px-6 sm:py-0">
+            {children}
+          </main>
+        </div>
+        <Button className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg" onClick={() => setIsChatOpen(true)}>
+            <Bot className="h-7 w-7"/>
+        </Button>
+        <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
       </div>
-       <Button className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg" onClick={() => setIsChatOpen(true)}>
-          <Bot className="h-7 w-7"/>
-      </Button>
-      <FloatingChat isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
-    </div>
+    </SidebarProvider>
   )
 }
