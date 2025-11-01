@@ -14,6 +14,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+
 
 const lideres = [
   {
@@ -68,12 +70,38 @@ export default function LiderDeProcesoPage() {
           <p className="text-muted-foreground">Gestiona los líderes de proceso para las aprobaciones.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline">
-            <Upload className="mr-2 h-4 w-4" /> Importar
-          </Button>
-          <Button variant="outline">
-            <Download className="mr-2 h-4 w-4" /> Exportar
-          </Button>
+           <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Upload className="mr-2 h-4 w-4" /> Importar
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Función no disponible</DialogTitle>
+                    <DialogDescription>La importación masiva de líderes de proceso aún no está implementada.</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <DialogClose asChild><Button>Cerrar</Button></DialogClose>
+                </DialogFooter>
+            </DialogContent>
+           </Dialog>
+           <Dialog>
+             <DialogTrigger asChild>
+                <Button variant="outline">
+                    <Download className="mr-2 h-4 w-4" /> Exportar
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Función no disponible</DialogTitle>
+                    <DialogDescription>La exportación masiva de líderes de proceso aún no está implementada.</DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <DialogClose asChild><Button>Cerrar</Button></DialogClose>
+                </DialogFooter>
+            </DialogContent>
+           </Dialog>
         </div>
       </header>
       <Card>
