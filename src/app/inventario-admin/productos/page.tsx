@@ -158,7 +158,7 @@ function ProductosPageComponent() {
                                     <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
                                 </Button>
                             </DialogTrigger>
-                            <CategoryManager
+                           <CategoryManager
                                 open={isCategoryManagerOpen}
                                 onOpenChange={setIsCategoryManagerOpen}
                                 categories={categories}
