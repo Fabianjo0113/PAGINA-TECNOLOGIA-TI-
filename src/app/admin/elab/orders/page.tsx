@@ -88,7 +88,7 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="w-full space-y-6">
-      <header className="flex justify-between items-center">
+      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-bold tracking-tight">Historial de Pedidos</h1>
           <Dialog>
