@@ -1,7 +1,6 @@
-
 import { initializeApp, getApps, FirebaseApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth, browserSessionPersistence, inMemoryPersistence, setPersistence } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 import { firebaseConfig } from "@/firebase/config";
 
