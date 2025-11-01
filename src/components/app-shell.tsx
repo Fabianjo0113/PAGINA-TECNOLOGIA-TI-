@@ -82,7 +82,7 @@ import {
   TooltipProvider
 } from "@/components/ui/tooltip"
 
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from "@/components/ui/sidebar"
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarMenuButton } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
