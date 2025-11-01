@@ -1,6 +1,4 @@
 
-'use server';
-
 // This file re-exports all server actions for convenient import.
 
 export * from './actas';
