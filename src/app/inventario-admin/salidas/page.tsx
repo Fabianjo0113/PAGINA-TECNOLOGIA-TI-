@@ -162,10 +162,21 @@ function SalvageStockComponent() {
                             <div className="flex flex-col gap-4 overflow-hidden">
                                 <div className="flex justify-between items-center">
                                     <h4 className="font-semibold text-primary">1. Buscar Producto</h4>
-                                    <Button variant="outline" size="sm" onClick={() => setIsNewProductModalOpen(true)}>
-                                        <PlusCircle className="mr-2 h-4 w-4" />
-                                        Nuevo Producto
-                                    </Button>
+                                    <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
+                                        <DialogTrigger asChild>
+                                            <Button variant="outline" size="sm">
+                                                <PlusCircle className="mr-2 h-4 w-4" />
+                                                Nuevo Producto
+                                            </Button>
+                                        </DialogTrigger>
+                                        <DialogContent className="max-w-3xl">
+                                            <DialogHeader>
+                                                <DialogTitle>Registrar Nuevo Producto Recuperado</DialogTitle>
+                                                <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
+                                            </DialogHeader>
+                                            <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
+                                        </DialogContent>
+                                    </Dialog>
                                 </div>
                                 <div className="relative">
                                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -235,16 +246,6 @@ function SalvageStockComponent() {
                     </DialogContent>
                 </Dialog>
             </header>
-
-            <Dialog open={isNewProductModalOpen} onOpenChange={setIsNewProductModalOpen}>
-                <DialogContent className="max-w-3xl">
-                    <DialogHeader>
-                        <DialogTitle>Registrar Nuevo Producto Recuperado</DialogTitle>
-                        <DialogDescription>Crea un nuevo producto que no existe en el inventario.</DialogDescription>
-                    </DialogHeader>
-                    <InventarioProductoForm onSubmit={handleSaveNewProduct} isLoading={isSavingNewProduct} className="max-h-[70vh] overflow-y-auto p-1" />
-                </DialogContent>
-            </Dialog>
             
             <Card>
                  <CardHeader>
@@ -287,3 +288,5 @@ export default function SalvageStockPage() {
         </InventoryProvider>
     );
 }
+
+    
