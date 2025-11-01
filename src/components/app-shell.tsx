@@ -227,6 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </BreadcrumbList>
           </Breadcrumb>
           <div className="relative ml-auto flex-1 md:grow-0">
+            {/* Search functionality removed to fix dialog error */}
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
