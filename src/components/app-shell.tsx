@@ -82,7 +82,7 @@ import {
   TooltipProvider
 } from "@/components/ui/tooltip"
 
-import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar"
+import { SidebarProvider, Sidebar, SidebarTrigger, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem } from "@/components/ui/sidebar"
 
 import { navConfig } from "@/lib/nav-config"
 import Image from "next/image"
@@ -90,6 +90,44 @@ import { useAuth } from "@/hooks/use-auth"
 import { usePathname } from 'next/navigation';
 import { FloatingChat } from './floating-chat'
 import { useState } from 'react'
+
+const NavLink = ({ item, isMobile = false }: { item: any, isMobile?: boolean }) => {
+  const pathname = usePathname();
+  const [isOpen, setIsOpen] = React.useState(false);
+  const hasSubItems = item.subItems && item.subItems.length > 0;
+
+  const isActive = hasSubItems
+    ? item.subItems.some((subItem: any) => subItem.href === pathname || (subItem.subItems && subItem.subItems.some((s:any) => s.href === pathname)))
+    : item.href === pathname;
+
+  if (hasSubItems) {
+    return (
+      <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
+        <SidebarMenuSubButton isActive={isActive}>
+          <item.icon className="h-4 w-4" />
+          {item.label}
+        </SidebarMenuSubButton>
+        <SidebarMenuSubItem>
+          {item.subItems.map((subItem: any, subIndex: number) => (
+            <NavLink key={subIndex} item={subItem} isMobile={isMobile} />
+          ))}
+        </SidebarMenuSubItem>
+      </SidebarMenuSub>
+    );
+  }
+
+  return (
+    <SidebarMenuItem asChild>
+      <Link href={item.href || "#"}>
+        <SidebarMenuButton isActive={isActive}>
+          {item.icon && <item.icon className="h-4 w-4" />}
+          {item.label}
+        </SidebarMenuButton>
+      </Link>
+    </SidebarMenuItem>
+  );
+};
+
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -136,14 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <SidebarContent>
             <SidebarMenu>
               {navConfig.map((item, index) => (
-                <SidebarMenuItem key={index} asChild>
-                  <Link href={item.href || "#"}>
-                    <SidebarMenuButton>
-                      <item.icon className="h-4 w-4" />
-                      {item.label}
-                    </SidebarMenuButton>
-                  </Link>
-                </SidebarMenuItem>
+                <NavLink key={index} item={item} />
               ))}
             </SidebarMenu>
           </SidebarContent>
@@ -166,15 +197,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={40} height={40} />
                       <span className="sr-only">Mutual Ser</span>
                     </Link>
-                    {navConfig.map((item) => (
-                      <Link
-                        key={item.label}
-                        href={item.href || '#'}
-                        className="flex items-center gap-4 px-2.5 text-muted-foreground hover:text-foreground"
-                      >
-                        <item.icon className="h-5 w-5" />
-                        {item.label}
-                      </Link>
+                    {navConfig.map((item, index) => (
+                      <NavLink key={index} item={item} isMobile={true}/>
                     ))}
                   </nav>
               </SheetContent>
