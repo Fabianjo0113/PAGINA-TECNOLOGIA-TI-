@@ -159,22 +159,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarMenu>
         <SidebarFooter className="p-4 mt-auto border-t border-sidebar-border/50">
             <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                 <Button variant="ghost" className="w-full justify-start gap-2 mt-2">
-                   <LogOut className="h-5 w-5" />
-                   Cerrar Sesión
-                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 mb-2">
-                <DropdownMenuLabel>¿Estás seguro?</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
-                  <LogOut className="mr-2 h-4 w-4"/>
-                  Confirmar Cierre de Sesión
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
         </SidebarFooter>
     </>
   );
