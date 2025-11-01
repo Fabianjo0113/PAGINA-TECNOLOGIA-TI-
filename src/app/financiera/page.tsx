@@ -118,31 +118,31 @@ export default function FinancieraConfigPage() {
           
            <div className={cn("space-y-4 transition-all duration-300 ease-in-out", showTarifasEspeciales ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden')}>
                 <Separator />
-                <div className="flex items-center gap-2">
-                    <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Selección de Medios de Transporte y Aplicabilidad de Tarifas</Label>
-                    <Dialog>
-                      <DialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-6 w-6"><Info className="h-4 w-4 text-muted-foreground" /></Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                          <DialogHeader>
-                              <DialogTitle>Información de Tarifas</DialogTitle>
-                              <DialogDescription>Las tarifas se calculan automáticamente según el municipio seleccionado.</DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                              <Table>
-                                  <TableHeader><TableRow><TableHead>Ciudad</TableHead><TableHead className="text-right">Transporte Urbano Diario</TableHead></TableRow></TableHeader>
-                                  <TableBody>{transporteUrbanoData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
-                              </Table>
-                              <Table>
-                                  <TableHeader><TableRow><TableHead>Ciudad</TableHead><TableHead className="text-right">Alimentación Diaria</TableHead></TableRow></TableHeader>
-                                  <TableBody>{alimentacionData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
-                              </Table>
-                          </div>
-                          <DialogFooter><DialogClose asChild><Button>Cerrar</Button></DialogClose></DialogFooter>
-                      </DialogContent>
-                    </Dialog>
-                </div>
+                <Dialog>
+                    <div className="flex items-center gap-2">
+                        <Label className="text-lg font-semibold flex items-center"><DollarSign className="mr-2 h-5 w-5 text-primary" />Selección de Medios de Transporte y Aplicabilidad de Tarifas</Label>
+                        <DialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-6 w-6"><Info className="h-4 w-4 text-muted-foreground" /></Button>
+                        </DialogTrigger>
+                    </div>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Información de Tarifas</DialogTitle>
+                            <DialogDescription>Las tarifas se calculan automáticamente según el municipio seleccionado.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                            <Table>
+                                <TableHeader><TableRow><TableHead>Ciudad</TableHead><TableHead className="text-right">Transporte Urbano Diario</TableHead></TableRow></TableHeader>
+                                <TableBody>{transporteUrbanoData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
+                            </Table>
+                            <Table>
+                                <TableHeader><TableRow><TableHead>Ciudad</TableHead><TableHead className="text-right">Alimentación Diaria</TableHead></TableRow></TableHeader>
+                                <TableBody>{alimentacionData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
+                            </Table>
+                        </div>
+                        <DialogFooter><DialogClose asChild><Button>Cerrar</Button></DialogClose></DialogFooter>
+                    </DialogContent>
+                </Dialog>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 items-end">
                     <div className="space-y-2">

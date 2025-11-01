@@ -89,14 +89,15 @@ export default function AdminOrdersPage() {
   return (
     <div className="w-full space-y-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight">Historial de Pedidos</h1>
-          <Dialog>
-            <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <Info className="h-5 w-5 text-muted-foreground" />
-                </Button>
-            </DialogTrigger>
+        <Dialog>
+            <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight">Historial de Pedidos</h1>
+                <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Info className="h-5 w-5 text-muted-foreground" />
+                    </Button>
+                </DialogTrigger>
+            </div>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Historial de Pedidos</DialogTitle>
@@ -110,8 +111,7 @@ export default function AdminOrdersPage() {
                     </DialogClose>
                 </DialogFooter>
             </DialogContent>
-          </Dialog>
-        </div>
+        </Dialog>
       </header>
 
       {orders.length === 0 ? (
