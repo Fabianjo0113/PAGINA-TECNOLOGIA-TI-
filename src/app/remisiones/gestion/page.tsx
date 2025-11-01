@@ -156,63 +156,64 @@ export default function GestionRemisionesPage() {
                                            </span>
                                         </div>
                                    </CardContent>
-                                   <div className="p-2 bg-primary">
-                                        <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => openDialog(remision)}>
-                                            <Wrench className="mr-2 h-4 w-4" />
-                                            Gestionar
-                                        </Button>
-                                   </div>
+                                   <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                           <div className="p-2 bg-primary">
+                                                <Button size="sm" className="w-full bg-transparent hover:bg-primary/80 text-white shadow-none" onClick={() => openDialog(remision)}>
+                                                       <Wrench className="mr-2 h-4 w-4" />
+                                                       Gestionar
+                                                </Button>
+                                           </div>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    Por favor, complete los datos de la persona que recibe para confirmar la entrega de la remisión #{selectedRemision?.consecutivo}.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <Form {...form}>
+                                                <form id={`reception-form-${selectedRemision?.id}`} onSubmit={form.handleSubmit(handleConfirmUpdate)} className="space-y-4">
+                                                   <FormField control={form.control} name="recibeNombre" render={({ field }) => (
+                                                        <FormItem><FormLabel>Nombre de quien recibe</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                                    )} />
+                                                    <FormField control={form.control} name="recibeCC" render={({ field }) => (
+                                                        <FormItem><FormLabel>Cédula de quien recibe</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                                                    )} />
+                                                    <FormField control={form.control} name="observaciones" render={({ field }) => (
+                                                        <FormItem><FormLabel>Observaciones (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: El paquete llegó en buen estado."/></FormControl><FormMessage /></FormItem>
+                                                    )} />
+                                                    <FormField control={form.control} name="recibeFirma" render={({ field }) => (
+                                                        <FormItem>
+                                                            <SignatureField
+                                                                label="Firma de quien recibe"
+                                                                nameField={null}
+                                                                ccField={null}
+                                                                signatureFieldName="recibeFirma"
+                                                                setSignatureValue={(value) => form.setValue('recibeFirma', value, { shouldValidate: true })}
+                                                                isReadOnly={false}
+                                                                isRequired
+                                                            />
+                                                            <FormMessage />
+                                                        </FormItem>
+                                                    )} />
+                                                </form>
+                                            </Form>
+                                             <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                <Button form={`reception-form-${selectedRemision?.id}`} type="submit" disabled={form.formState.isSubmitting}>
+                                                    {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                    Confirmar Recepción
+                                                </Button>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
                                </Card>
                            ))}
                        </div>
                     )}
                 </CardContent>
             </Card>
-
-             <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Confirmar Recepción</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Por favor, complete los datos de la persona que recibe para confirmar la entrega de la remisión #{selectedRemision?.consecutivo}.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <Form {...form}>
-                        <form id={`reception-form-${selectedRemision?.id}`} onSubmit={form.handleSubmit(handleConfirmUpdate)} className="space-y-4">
-                           <FormField control={form.control} name="recibeNombre" render={({ field }) => (
-                                <FormItem><FormLabel>Nombre de quien recibe</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="recibeCC" render={({ field }) => (
-                                <FormItem><FormLabel>Cédula de quien recibe</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="observaciones" render={({ field }) => (
-                                <FormItem><FormLabel>Observaciones (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej: El paquete llegó en buen estado."/></FormControl><FormMessage /></FormItem>
-                            )} />
-                            <FormField control={form.control} name="recibeFirma" render={({ field }) => (
-                                <FormItem>
-                                    <SignatureField
-                                        label="Firma de quien recibe"
-                                        nameField={null}
-                                        ccField={null}
-                                        signatureFieldName="recibeFirma"
-                                        setSignatureValue={(value) => form.setValue('recibeFirma', value, { shouldValidate: true })}
-                                        isReadOnly={false}
-                                        isRequired
-                                    />
-                                    <FormMessage />
-                                </FormItem>
-                            )} />
-                        </form>
-                    </Form>
-                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <Button form={`reception-form-${selectedRemision?.id}`} type="submit" disabled={form.formState.isSubmitting}>
-                            {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                            Confirmar Recepción
-                        </Button>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </div>
     );
 }
