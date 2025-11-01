@@ -94,17 +94,31 @@ import { useState } from 'react'
 const NavLink = ({ item, isMobile = false }: { item: any, isMobile?: boolean }) => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(false);
-  const hasSubItems = item.subItems && item.subItems.length > 0;
 
-  const isActive = hasSubItems
-    ? item.subItems.some((subItem: any) => subItem.href === pathname || (subItem.subItems && subItem.subItems.some((s:any) => s.href === pathname)))
-    : item.href === pathname;
+  const checkActive = (item: any): boolean => {
+    if (item.href && item.href === pathname) {
+      return true;
+    }
+    if (item.subItems) {
+      return item.subItems.some(checkActive);
+    }
+    return false;
+  };
+  
+  const isActive = checkActive(item);
+
+  // For mobile, always open submenus
+  React.useEffect(() => {
+    if(isActive) setIsOpen(true)
+  }, [isActive])
+
+  const hasSubItems = item.subItems && item.subItems.length > 0;
 
   if (hasSubItems) {
     return (
       <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
-        <SidebarMenuSubButton isActive={isActive}>
-          <item.icon className="h-4 w-4" />
+        <SidebarMenuSubButton isActive={isActive} className="text-base">
+          <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
         <SidebarMenuSubItem>
@@ -118,9 +132,9 @@ const NavLink = ({ item, isMobile = false }: { item: any, isMobile?: boolean }) 
 
   return (
     <SidebarMenuItem asChild>
-      <Link href={item.href || "#"}>
-        <SidebarMenuButton isActive={isActive}>
-          {item.icon && <item.icon className="h-4 w-4" />}
+      <Link href={item.href || "#"} className="text-base">
+        <SidebarMenuButton isActive={isActive} className="justify-start">
+          {item.icon && <item.icon className="h-5 w-5" />}
           {item.label}
         </SidebarMenuButton>
       </Link>
@@ -134,36 +148,77 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isChatOpen, setIsChatOpen] = useState(false);
 
-  const getBreadcrumbs = () => {
+  const getBreadcrumbs = React.useCallback(() => {
+    const breadcrumbs: { href: string; label: string }[] = [];
     const pathParts = pathname.split('/').filter(part => part);
-    const breadcrumbs = [{ href: '/', label: 'Inicio' }];
-    
-    let currentPath = '';
-    pathParts.forEach(part => {
-        currentPath += `/${part}`;
-        const navItem = findNavItem(navConfig, currentPath);
-        if (navItem && navItem.href) {
-            breadcrumbs.push({ href: navItem.href, label: navItem.label });
-        } else if (!navItem) {
-             breadcrumbs.push({ href: currentPath, label: part.charAt(0).toUpperCase() + part.slice(1).replace(/-/g, ' ') });
-        }
-    });
 
-    return breadcrumbs;
-  }
-  
-  const findNavItem = (items: any[], path: string): any => {
-    for (const item of items) {
-        if (item.href === path) {
-            return item;
+    const findPath = (items: any[], currentPath: string, parts: string[], depth: number): boolean => {
+        if (depth >= parts.length) return false;
+
+        const part = parts[depth];
+        const newPath = `${currentPath}/${part}`;
+        
+        for (const item of items) {
+            // Check if href matches
+            const itemPathParts = item.href?.split('/').filter(Boolean) || [];
+            if (item.href === newPath || (item.href && itemPathParts.join('/') === parts.slice(0, depth + 1).join('/'))) {
+                breadcrumbs.push({ href: item.href, label: item.label });
+                if (item.subItems) {
+                    findPath(item.subItems, newPath, parts, depth + 1);
+                }
+                return true;
+            }
+             // If no href match, check sub-items recursively
+            if (item.subItems) {
+                if (findPath(item.subItems, currentPath, parts, depth)) {
+                     // If a path is found in sub-items, we add the current parent
+                     if (!breadcrumbs.some(b => b.label === item.label)) {
+                        breadcrumbs.unshift({ href: item.href || '#', label: item.label });
+                     }
+                    return true;
+                }
+            }
         }
-        if (item.subItems) {
-            const found = findNavItem(item.subItems, path);
-            if (found) return found;
+        return false;
+    }
+    
+    // Start with a base breadcrumb
+    breadcrumbs.push({ href: '/', label: 'Inicio' });
+    
+    findPath(navConfig, '', pathParts, 0);
+
+    // If only 'Inicio' is present and path is not '/', try to find a direct match
+    if (breadcrumbs.length === 1 && pathname !== '/') {
+        const findNavItem = (items: any[], path: string): any => {
+            for (const item of items) {
+                if (item.href === path) return item;
+                if (item.subItems) {
+                    const found = findNavItem(item.subItems, path);
+                    if (found) return found;
+                }
+            }
+            return null;
+        };
+        const directMatch = findNavItem(navConfig, pathname);
+        if (directMatch) {
+            // Reconstruct path if needed, this is a simplified version
+             breadcrumbs.push({ href: directMatch.href, label: directMatch.label });
         }
     }
-    return null;
-  }
+
+
+    // Remove duplicate breadcrumbs
+    const uniqueBreadcrumbs = breadcrumbs.reduce((acc, current) => {
+        if (!acc.find(item => item.href === current.href)) {
+            acc.push(current);
+        }
+        return acc;
+    }, [] as { href: string; label: string }[]);
+
+    return uniqueBreadcrumbs;
+
+}, [pathname]);
+
   
   const breadcrumbs = getBreadcrumbs();
 
@@ -207,12 +262,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                <BreadcrumbList>
                  {breadcrumbs.map((crumb, index) => (
                    <React.Fragment key={index}>
+                      {index > 0 && <BreadcrumbSeparator />}
                       <BreadcrumbItem>
+                        {index === breadcrumbs.length - 1 ? (
+                          <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                        ) : (
                           <BreadcrumbLink asChild>
                               <Link href={crumb.href}>{crumb.label}</Link>
                           </BreadcrumbLink>
+                        )}
                       </BreadcrumbItem>
-                      {index < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
                    </React.Fragment>
                  ))}
               </BreadcrumbList>
