@@ -7,6 +7,7 @@ import { FirebaseProvider } from '@/firebase/provider';
 import { CartProvider } from '@/context/cart-context';
 import AppContent from './app-content';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { AppShell } from '@/components/app-shell';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -28,7 +29,9 @@ export default function RootLayout({
             <CartProvider>
               <SidebarProvider>
                 <AppContent>
-                  {children}
+                  <AppShell>
+                    {children}
+                  </AppShell>
                 </AppContent>
               </SidebarProvider>
               <Toaster />
