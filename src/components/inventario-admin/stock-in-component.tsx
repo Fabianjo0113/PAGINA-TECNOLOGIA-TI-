@@ -22,7 +22,7 @@ import { saveProduct } from '@/lib/actions/elab-products';
 import { getSuppliers, saveSupplier } from '@/lib/actions/suppliers';
 import { formatCurrency } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "./ui/separator";
 import { Combobox } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
 import { SupplierForm, type SupplierFormValues } from "@/components/supplier-form";
@@ -209,7 +209,7 @@ export default function StockInComponent() {
                                     placeholder="Seleccionar o buscar proveedor..."
                                 />
                             </div>
-                             <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
+                            <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
                                 <DialogTrigger asChild>
                                     <Button type="button" variant="outline" className="bg-gray-700 border-gray-600 hover:bg-gray-600">
                                         <Building className="mr-2 h-4 w-4" /> Crear
@@ -222,11 +222,11 @@ export default function StockInComponent() {
                                     </DialogHeader>
                                     <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
                                     <DialogFooter>
-                                       <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)} className="bg-gray-700 border-gray-600 hover:bg-gray-600">Cancelar</Button>
-                                       <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
-                                           {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                           Guardar
-                                       </Button>
+                                        <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
+                                        <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier} className="bg-[#00aaaa] hover:bg-[#008888] text-black">
+                                            {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Guardar
+                                        </Button>
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>
