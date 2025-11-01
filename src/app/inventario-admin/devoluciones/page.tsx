@@ -39,6 +39,44 @@ interface ProductWithQuantity extends ProductData {
   quantity: number;
 }
 
+function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: boolean, onOpenChange: (open: boolean) => void, onSupplierCreated: () => void }) {
+    const [isSavingSupplier, setIsSavingSupplier] = useState(false);
+    const { toast } = useToast();
+
+    const handleSaveSupplier = async (data: SupplierFormValues) => {
+        setIsSavingSupplier(true);
+        const result = await saveSupplier(data);
+        setIsSavingSupplier(false);
+
+        if (result.success && result.id) {
+            toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
+            onSupplierCreated();
+            onOpenChange(false);
+        } else {
+            toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
+        }
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-[600px]">
+                <DialogHeader>
+                    <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
+                    <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
+                </DialogHeader>
+                <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
+                <DialogFooter>
+                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancelar</Button>
+                    <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier}>
+                        {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Guardar
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function ReturnsComponent() {
     const { products, addStockMovement, movements, refreshProducts } = useInventory();
     const { toast } = useToast();
@@ -54,7 +92,6 @@ function ReturnsComponent() {
     const [currentUserProfile, setCurrentUserProfile] = useState<any>(null);
 
     const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
-    const [isSavingSupplier, setIsSavingSupplier] = useState(false);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -181,22 +218,6 @@ function ReturnsComponent() {
         );
     }, [products, productSearchTerm]);
 
-     const handleSaveSupplier = async (data: SupplierFormValues) => {
-        setIsSavingSupplier(true);
-        const result = await saveSupplier(data);
-        setIsSavingSupplier(false);
-
-        if (result.success && result.id) {
-            await fetchSuppliers();
-            setSelectedSupplier(result.id);
-            setIsNewSupplierModalOpen(false);
-            toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
-        } else {
-            toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
-        }
-    };
-
-
     return (
         <div className="space-y-8">
              <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -238,27 +259,9 @@ function ReturnsComponent() {
                                     <Label>Proveedor</Label>
                                     <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
                                 </div>
-                                <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button type="button" variant="outline">
-                                            <Building className="mr-2 h-4 w-4" /> Crear
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="sm:max-w-[600px]">
-                                        <DialogHeader>
-                                            <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
-                                            <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
-                                        </DialogHeader>
-                                        <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
-                                        <DialogFooter>
-                                           <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
-                                           <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier}>
-                                               {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                               Guardar
-                                           </Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
+                                <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
+                                    <Building className="mr-2 h-4 w-4" /> Crear
+                                </Button>
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="general-return-reason">Motivo General de la Devolución</Label>
@@ -340,6 +343,14 @@ function ReturnsComponent() {
                     </Table>
                 </CardContent>
             </Card>
+
+            <NewSupplierDialog 
+                open={isNewSupplierModalOpen}
+                onOpenChange={setIsNewSupplierModalOpen}
+                onSupplierCreated={() => {
+                    fetchSuppliers();
+                }}
+            />
         </div>
     );
 }
@@ -351,7 +362,5 @@ export default function DevolucionesPage() {
         </InventoryProvider>
     );
 }
-
-    
 
     
