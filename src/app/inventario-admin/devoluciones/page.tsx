@@ -39,7 +39,8 @@ interface ProductWithQuantity extends ProductData {
   quantity: number;
 }
 
-function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: boolean, onOpenChange: (open: boolean) => void, onSupplierCreated: (newSupplierId: string) => void }) {
+function NewSupplierDialog({ onSupplierCreated }: { onSupplierCreated: (newSupplierId: string) => void }) {
+    const [open, setOpen] = useState(false);
     const [isSavingSupplier, setIsSavingSupplier] = useState(false);
     const { toast } = useToast();
 
@@ -51,14 +52,14 @@ function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: bo
         if (result.success && result.id) {
             toast({ title: "Proveedor Creado", description: `El proveedor "${data.nombre}" ha sido añadido.` });
             onSupplierCreated(result.id);
-            onOpenChange(false);
+            setOpen(false);
         } else {
             toast({ title: "Error al crear proveedor", description: result.error || "No se pudo guardar el proveedor.", variant: "destructive" });
         }
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button type="button" variant="outline">
                     <Building className="mr-2 h-4 w-4" /> Crear
@@ -71,7 +72,7 @@ function NewSupplierDialog({ open, onOpenChange, onSupplierCreated }: { open: bo
                 </DialogHeader>
                 <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
                 <DialogFooter>
-                    <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancelar</Button>
+                    <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button>
                     <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier}>
                         {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Guardar
@@ -95,8 +96,6 @@ function ReturnsComponent() {
     const [suppliers, setSuppliers] = useState<{ label: string, value: string }[]>([]);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [currentUserProfile, setCurrentUserProfile] = useState<any>(null);
-
-    const [isNewSupplierModalOpen, setIsNewSupplierModalOpen] = useState(false);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -269,8 +268,6 @@ function ReturnsComponent() {
                                     <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
                                 </div>
                                 <NewSupplierDialog
-                                    open={isNewSupplierModalOpen}
-                                    onOpenChange={setIsNewSupplierModalOpen}
                                     onSupplierCreated={async (newSupplierId) => {
                                         await fetchSuppliers();
                                         setSelectedSupplier(newSupplierId);
@@ -369,3 +366,4 @@ export default function DevolucionesPage() {
     );
 }
 
+    
