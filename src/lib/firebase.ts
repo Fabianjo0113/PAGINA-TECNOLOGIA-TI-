@@ -1,8 +1,9 @@
+
 import { initializeApp, getApps, FirebaseApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
+import { getAuth, browserSessionPersistence, inMemoryPersistence, setPersistence } from "firebase/auth";
 import { getStorage } from "firebase/storage";
-import { firebaseConfig } from "@/firebase/config"; // Import from the new location
+import { firebaseConfig } from "@/firebase/config";
 
 let app: FirebaseApp;
 

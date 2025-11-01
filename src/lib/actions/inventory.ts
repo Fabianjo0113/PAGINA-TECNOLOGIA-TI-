@@ -180,7 +180,7 @@ export async function importInventarioEquipos(data: InventarioEquipoData[]): Pro
                 const payload = {
                     ...validation.data,
                     fechaCompra: validation.data.fechaCompra ? Timestamp.fromDate(new Date(validation.data.fechaCompra)) : null,
-                    fechaGarantia: validation.data.fechaGarantia ? Timestamp.fromDate(new Date(validation.data.fechaGarantia)) : null,
+                    fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
                 };
                 
                 const serial = payload.serial?.trim().toLowerCase();
