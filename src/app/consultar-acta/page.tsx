@@ -129,7 +129,7 @@ export default function SearchActasPage() {
                           <TableCell>{acta.cedula}</TableCell>
                           <TableCell>{acta.sede}</TableCell>
                           <TableCell className="text-right space-x-2 sticky right-0 bg-card p-4">
-                             <Dialog open={isDialogOpen && selectedActa?.id === acta.id} onOpenChange={(isOpen) => { if(!isOpen) { setIsDialogOpen(false); setSelectedActa(null); } }}>
+                             <Dialog onOpenChange={setIsDialogOpen}>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <Button variant="ghost" className="h-8 w-8 p-0">
