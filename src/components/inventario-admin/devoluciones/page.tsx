@@ -238,9 +238,27 @@ function ReturnsComponent() {
                                     <Label>Proveedor</Label>
                                     <Combobox options={suppliers} value={selectedSupplier} onChange={setSelectedSupplier} placeholder="Seleccionar proveedor..." />
                                 </div>
-                                <Button type="button" variant="outline" onClick={() => setIsNewSupplierModalOpen(true)}>
-                                    <Building className="mr-2 h-4 w-4" /> Crear
-                                </Button>
+                                <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button type="button" variant="outline">
+                                            <Building className="mr-2 h-4 w-4" /> Crear
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="sm:max-w-[600px]">
+                                        <DialogHeader>
+                                            <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
+                                            <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
+                                        </DialogHeader>
+                                        <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
+                                        <DialogFooter>
+                                           <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
+                                           <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier}>
+                                               {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                               Guardar
+                                           </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="general-return-reason">Motivo General de la Devolución</Label>
@@ -301,23 +319,6 @@ function ReturnsComponent() {
                 </Dialog>
             </header>
             
-            <Dialog open={isNewSupplierModalOpen} onOpenChange={setIsNewSupplierModalOpen}>
-                <DialogContent className="sm:max-w-[600px]">
-                    <DialogHeader>
-                        <DialogTitle>Crear Nuevo Proveedor</DialogTitle>
-                        <DialogDescription>Añade un nuevo proveedor a tu lista.</DialogDescription>
-                    </DialogHeader>
-                    <SupplierForm onSubmit={handleSaveSupplier} isLoading={isSavingSupplier} className="py-4"/>
-                    <DialogFooter>
-                       <Button type="button" variant="secondary" onClick={() => setIsNewSupplierModalOpen(false)}>Cancelar</Button>
-                       <Button type="submit" form="supplier-form-id" disabled={isSavingSupplier}>
-                           {isSavingSupplier && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                           Guardar
-                       </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
             <Card>
                  <CardHeader><CardTitle>Historial de Devoluciones</CardTitle><CardDescription>Lista de todas las devoluciones a proveedores.</CardDescription></CardHeader>
                 <CardContent>
@@ -350,3 +351,5 @@ export default function DevolucionesPage() {
         </InventoryProvider>
     );
 }
+
+    
