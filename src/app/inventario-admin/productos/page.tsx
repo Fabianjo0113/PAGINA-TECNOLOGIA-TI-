@@ -52,6 +52,11 @@ function CategoryManager({ open, onOpenChange, categories, onSave }: { open: boo
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="text-black">
+                    <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
+                </Button>
+            </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Administrar Categorías</DialogTitle>
@@ -152,19 +157,12 @@ function ProductosPageComponent() {
                         <CardTitle className="flex items-center gap-2 text-[#00cccc]">
                             <PackagePlus /> Registro de Producto
                         </CardTitle>
-                        <Dialog open={isCategoryManagerOpen} onOpenChange={setIsCategoryManagerOpen}>
-                            <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" className="text-black">
-                                    <Settings className="mr-2 h-4 w-4" /> Administrar Categorías
-                                </Button>
-                            </DialogTrigger>
-                           <CategoryManager
-                                open={isCategoryManagerOpen}
-                                onOpenChange={setIsCategoryManagerOpen}
-                                categories={categories}
-                                onSave={handleSaveCategories}
-                            />
-                        </Dialog>
+                        <CategoryManager
+                            open={isCategoryManagerOpen}
+                            onOpenChange={setIsCategoryManagerOpen}
+                            categories={categories}
+                            onSave={handleSaveCategories}
+                        />
                     </div>
                 </CardHeader>
                 <CardContent>
@@ -288,3 +286,5 @@ export default function ProductosPageWrapper() {
         </InventoryProvider>
     );
 }
+
+    
