@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -14,7 +15,6 @@ import { useForm, Controller } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
@@ -26,7 +26,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
@@ -103,7 +102,7 @@ export default function TablaViaticosPage() {
         }
     } else if (isNew) {
         setEditingMunicipio(null);
-        form.reset({ municipio: 'otro', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
+        form.reset({ id: undefined, municipio: 'otro', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     }
   }, [watchedMunicipio, data, form]);
 
@@ -117,15 +116,7 @@ export default function TablaViaticosPage() {
   const fetchData = async () => {
     setLoading(true);
     const dynamicData = await getViaticosData();
-    
-    const combinedDataMap = new Map();
-    [...staticViaticosData, ...dynamicData].forEach(item => {
-        const key = item.municipio.trim().toUpperCase();
-        combinedDataMap.set(key, { ...combinedDataMap.get(key), ...item });
-    });
-    
-    const combinedData = Array.from(combinedDataMap.values());
-    setData(combinedData);
+    setData(dynamicData);
     setLoading(false);
   };
 
@@ -194,7 +185,7 @@ export default function TablaViaticosPage() {
             title: "Municipio Eliminado",
             description: `El municipio "${municipioToDelete?.municipio || 'seleccionado'}" ha sido eliminado.`,
         });
-        fetchData();
+        await fetchData();
         setEditingMunicipio(null);
         form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     } else {
@@ -313,12 +304,12 @@ export default function TablaViaticosPage() {
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => {if(editingMunicipio?.id) setDeletingId(editingMunicipio.id)}} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                                    <AlertDialogAction onClick={() => {if(editingMunicipio?.id) {setDeletingId(editingMunicipio.id); handleDeleteMunicipio();}}} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
                                      )}
-                                     {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
+                                     {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{form.getValues('id') ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
                             </form>
@@ -379,7 +370,7 @@ export default function TablaViaticosPage() {
             </CardContent>
         </Card>
       </div>
-       <AlertDialog open={deletingId !== null} onOpenChange={() => setDeletingId(null)}>
+       <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
@@ -478,6 +469,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
