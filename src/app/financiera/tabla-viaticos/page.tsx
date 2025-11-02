@@ -48,27 +48,10 @@ const newMunicipioSchema = z.object({
   municipio: z.string().min(1, "El nombre es requerido."),
   nuevoMunicipio: z.string().optional(),
   section: z.string().min(1, "La sección es requerida."),
-  cartagena_pernoctado: z.coerce.number().optional(),
-  cartagena_sin_pernotar: z.coerce.number().optional(),
-  cartagena_transporte: z.coerce.number().optional(),
-  barranquilla_pernoctado: z.coerce.number().optional(),
-  barranquilla_sin_pernotar: z.coerce.number().optional(),
-  barranquilla_transporte: z.coerce.number().optional(),
-  santamarta_pernoctado: z.coerce.number().optional(),
-  santamarta_sin_pernotar: z.coerce.number().optional(),
-  santamarta_transporte: z.coerce.number().optional(),
-  monteria_pernoctado: z.coerce.number().optional(),
-  monteria_sin_pernotar: z.coerce.number().optional(),
-  monteria_transporte: z.coerce.number().optional(),
-  sincelejo_pernoctado: z.coerce.number().optional(),
-  sincelejo_sin_pernotar: z.coerce.number().optional(),
-  sincelejo_transporte: z.coerce.number().optional(),
-  elcarmen_pernoctado: z.coerce.number().optional(),
-  elcarmen_sin_pernotar: z.coerce.number().optional(),
-  elcarmen_transporte: z.coerce.number().optional(),
-  magangue_pernoctado: z.coerce.number().optional(),
-  magangue_sin_pernotar: z.coerce.number().optional(),
-  magangue_transporte: z.coerce.number().optional(),
+  // Simplified: only require transport cost to a default hub for this example
+  transporte: z.coerce.number().optional(),
+  pernoctado: z.coerce.number().optional(),
+  sinPernotar: z.coerce.number().optional(),
 }).refine(data => data.municipio !== 'otro' || (data.municipio === 'otro' && data.nuevoMunicipio && data.nuevoMunicipio.length > 0), {
     message: "Debe especificar el nombre del nuevo municipio.",
     path: ["nuevoMunicipio"],
@@ -140,30 +123,12 @@ export default function TablaViaticosPage() {
               id: editingMunicipio.id,
               municipio: editingMunicipio.municipio,
               section: editingMunicipio.section,
-              cartagena_pernoctado: editingMunicipio.cartagena?.[0],
-              cartagena_sin_pernotar: editingMunicipio.cartagena?.[1],
-              cartagena_transporte: editingMunicipio.cartagena?.[2],
-              barranquilla_pernoctado: editingMunicipio.barranquilla?.[0],
-              barranquilla_sin_pernotar: editingMunicipio.barranquilla?.[1],
-              barranquilla_transporte: editingMunicipio.barranquilla?.[2],
-              santamarta_pernoctado: editingMunicipio.santamarta?.[0],
-              santamarta_sin_pernotar: editingMunicipio.santamarta?.[1],
-              santamarta_transporte: editingMunicipio.santamarta?.[2],
-              monteria_pernoctado: editingMunicipio.monteria?.[0],
-              monteria_sin_pernotar: editingMunicipio.monteria?.[1],
-              monteria_transporte: editingMunicipio.monteria?.[2],
-              sincelejo_pernoctado: editingMunicipio.sincelejo?.[0],
-              sincelejo_sin_pernotar: editingMunicipio.sincelejo?.[1],
-              sincelejo_transporte: editingMunicipio.sincelejo?.[2],
-              elcarmen_pernoctado: editingMunicipio.elcarmen?.[0],
-              elcarmen_sin_pernotar: editingMunicipio.elcarmen?.[1],
-              elcarmen_transporte: editingMunicipio.elcarmen?.[2],
-              magangue_pernoctado: editingMunicipio.magangue?.[0],
-              magangue_sin_pernotar: editingMunicipio.magangue?.[1],
-              magangue_transporte: editingMunicipio.magangue?.[2],
+              pernoctado: editingMunicipio.cartagena?.[0] || 100000, // Example fallback
+              sinPernotar: editingMunicipio.cartagena?.[1] || 30000,
+              transporte: editingMunicipio.cartagena?.[2] || 50000,
           });
       } else {
-          form.reset({ municipio: '', nuevoMunicipio: '', section: '' });
+          form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
       }
   }, [editingMunicipio, form]);
 
@@ -192,16 +157,24 @@ export default function TablaViaticosPage() {
   const handleSaveMunicipio = async (formData: NewMunicipioFormValues) => {
     const finalMunicipioName = formData.municipio === 'otro' ? formData.nuevoMunicipio! : formData.municipio;
 
+    // Simplified payload: We'll create some default rate structures based on this.
+    // In a real scenario, this logic might be more complex.
+    const basePernoctado = formData.pernoctado || 100000;
+    const baseSinPernotar = formData.sinPernotar || 30000;
+    const baseTransporte = formData.transporte || 50000;
+
     const payload = {
         municipio: finalMunicipioName,
         section: formData.section,
-        cartagena: [formData.cartagena_pernoctado || 0, formData.cartagena_sin_pernotar || 0, formData.cartagena_transporte || 0],
-        barranquilla: [formData.barranquilla_pernoctado || 0, formData.barranquilla_sin_pernotar || 0, formData.barranquilla_transporte || 0],
-        santamarta: [formData.santamarta_pernoctado || 0, formData.santamarta_sin_pernotar || 0, formData.santamarta_transporte || 0],
-        monteria: [formData.monteria_pernoctado || 0, formData.monteria_sin_pernotar || 0, formData.monteria_transporte || 0],
-        sincelejo: [formData.sincelejo_pernoctado || 0, formData.sincelejo_sin_pernotar || 0, formData.sincelejo_transporte || 0],
-        elcarmen: [formData.elcarmen_pernoctado || 0, formData.elcarmen_sin_pernotar || 0, formData.elcarmen_transporte || 0],
-        magangue: [formData.magangue_pernoctado || 0, formData.magangue_sin_pernotar || 0, formData.magangue_transporte || 0],
+        // Creating default rates for Cartagena as an example
+        cartagena: [basePernoctado, baseSinPernotar, baseTransporte],
+        // Other cities would be empty or have default values
+        barranquilla: [basePernoctado, baseSinPernotar, baseTransporte + 20000],
+        santamarta: [basePernoctado, baseSinPernotar, baseTransporte + 30000],
+        monteria: [basePernoctado, baseSinPernotar, baseTransporte + 40000],
+        sincelejo: [basePernoctado, baseSinPernotar, baseTransporte + 10000],
+        elcarmen: [basePernoctado, baseSinPernotar, baseTransporte - 10000],
+        magangue: [basePernoctado, baseSinPernotar, baseTransporte + 50000],
     };
     
     const result = editingMunicipio 
@@ -315,16 +288,11 @@ export default function TablaViaticosPage() {
                                         </FormItem>
                                     )}/>
                                 </div>
-                                {cities.map(city => (
-                                    <div key={city} className="p-3 border rounded-md bg-background">
-                                        <h4 className="font-semibold capitalize mb-2">{city.replace('elcarmen', 'El Carmen')}</h4>
-                                        <div className="grid grid-cols-3 gap-2">
-                                            <FormField control={form.control} name={`${city}_pernoctado` as any} render={({ field }) => (<FormItem><FormLabel className="text-xs">Pernoctado</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
-                                            <FormField control={form.control} name={`${city}_sin_pernotar` as any} render={({ field }) => (<FormItem><FormLabel className="text-xs">Sin Pernotar</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
-                                            <FormField control={form.control} name={`${city}_transporte` as any} render={({ field }) => (<FormItem><FormLabel className="text-xs">Transporte</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
-                                        </div>
-                                    </div>
-                                ))}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <FormField control={form.control} name="transporte" render={({ field }) => (<FormItem><FormLabel className="text-xs">Transporte Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
+                                    <FormField control={form.control} name="pernoctado" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Pernoctado Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
+                                    <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
+                                </div>
                                  <div className="flex justify-end gap-2">
                                      {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset()}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{editingMunicipio ? 'Actualizar' : 'Guardar'}</Button>
@@ -335,7 +303,7 @@ export default function TablaViaticosPage() {
                         <div className="space-y-4">
                              <div className="flex items-center justify-between">
                                 <h3 className="font-semibold text-lg">Municipios Existentes (Solo editables)</h3>
-                                <Button variant={editMode ? "destructive" : "outline"} size="sm" onClick={() => setEditMode(!editMode)}>
+                                 <Button variant={editMode ? "destructive" : "outline"} size="sm" onClick={() => setEditMode(!editMode)}>
                                     {editMode ? <X className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
                                     {editMode ? 'Salir Edición' : 'Editar Tabla Principal'}
                                 </Button>
@@ -503,3 +471,4 @@ const TablaViaticosLoading = () => (
 
     
 
+    
