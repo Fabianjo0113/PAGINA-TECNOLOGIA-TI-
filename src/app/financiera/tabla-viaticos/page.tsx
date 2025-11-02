@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -27,6 +26,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
@@ -170,12 +170,12 @@ export default function TablaViaticosPage() {
         magangue: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
     };
     
-    const result = editingMunicipio?.id
-      ? await updateViaticoData(editingMunicipio.id, payload)
+    const result = formData.id
+      ? await updateViaticoData(formData.id, payload)
       : await addViaticoMunicipio(payload);
 
     if (result.success) {
-        toast({ title: `Municipio ${editingMunicipio ? 'Actualizado' : 'Agregado'}`, description: `${finalMunicipioName} ha sido ${editingMunicipio ? 'actualizado' : 'añadido'}.` });
+        toast({ title: `Municipio ${formData.id ? 'Actualizado' : 'Agregado'}`, description: `${finalMunicipioName} ha sido ${formData.id ? 'actualizado' : 'añadido'}.` });
         fetchData();
         setEditingMunicipio(null);
         form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
@@ -313,13 +313,13 @@ export default function TablaViaticosPage() {
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => {if(editingMunicipio?.id) handleDeleteMunicipio()}} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                                    <AlertDialogAction onClick={() => {if(editingMunicipio?.id) setDeletingId(editingMunicipio.id)}} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
                                      )}
                                      {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
-                                     <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{editingMunicipio ? 'Actualizar' : 'Guardar'}</Button>
+                                     <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{form.getValues('id') ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
                             </form>
                         </Form>
@@ -478,6 +478,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
