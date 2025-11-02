@@ -27,6 +27,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { regionalData } from '@/lib/nomenclatura-data';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -42,6 +44,7 @@ const formatCurrency = (value: number | undefined | null) => {
 const newMunicipioSchema = z.object({
   id: z.string().optional(),
   municipio: z.string().min(1, "El nombre es requerido."),
+  nuevoMunicipio: z.string().optional(),
   section: z.string().min(1, "La sección es requerida."),
   cartagena_pernoctado: z.coerce.number().optional(),
   cartagena_sin_pernotar: z.coerce.number().optional(),
@@ -64,6 +67,9 @@ const newMunicipioSchema = z.object({
   magangue_pernoctado: z.coerce.number().optional(),
   magangue_sin_pernotar: z.coerce.number().optional(),
   magangue_transporte: z.coerce.number().optional(),
+}).refine(data => data.municipio !== 'otro' || (data.municipio === 'otro' && data.nuevoMunicipio && data.nuevoMunicipio.length > 0), {
+    message: "Debe especificar el nombre del nuevo municipio.",
+    path: ["nuevoMunicipio"],
 });
 type NewMunicipioFormValues = z.infer<typeof newMunicipioSchema>;
 
@@ -78,16 +84,30 @@ export default function TablaViaticosPage() {
   const [municipioSearch, setMunicipioSearch] = useState('');
   const [editingMunicipio, setEditingMunicipio] = useState<any | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showNewMunicipioInput, setShowNewMunicipioInput] = useState(false);
 
 
   const { toast } = useToast();
 
   const cities = ['cartagena', 'barranquilla', 'santamarta', 'monteria', 'sincelejo', 'elcarmen', 'magangue'];
+  const uniqueRegionalSections = [...new Set(regionalData.map(item => item.departamento))].sort();
 
   const form = useForm<NewMunicipioFormValues>({
     resolver: zodResolver(newMunicipioSchema),
     defaultValues: { municipio: '', section: '' },
   });
+  
+  const watchedMunicipio = form.watch('municipio');
+  useEffect(() => {
+    setShowNewMunicipioInput(watchedMunicipio === 'otro');
+  }, [watchedMunicipio]);
+
+  const allMunicipiosOptions = useMemo(() => 
+      [...new Set(data.map(item => item.municipio.trim()))]
+      .sort()
+      .map(m => ({ label: m, value: m })),
+    [data]
+  );
 
   const fetchData = async () => {
     setLoading(true);
@@ -139,7 +159,7 @@ export default function TablaViaticosPage() {
               magangue_transporte: editingMunicipio.magangue?.[2],
           });
       } else {
-          form.reset({ municipio: '', section: '' });
+          form.reset({ municipio: '', nuevoMunicipio: '', section: '' });
       }
   }, [editingMunicipio, form]);
 
@@ -166,8 +186,10 @@ export default function TablaViaticosPage() {
   };
 
   const handleSaveMunicipio = async (formData: NewMunicipioFormValues) => {
+    const finalMunicipioName = formData.municipio === 'otro' ? formData.nuevoMunicipio! : formData.municipio;
+
     const payload = {
-        municipio: formData.municipio,
+        municipio: finalMunicipioName,
         section: formData.section,
         cartagena: [formData.cartagena_pernoctado || 0, formData.cartagena_sin_pernotar || 0, formData.cartagena_transporte || 0],
         barranquilla: [formData.barranquilla_pernoctado || 0, formData.barranquilla_sin_pernotar || 0, formData.barranquilla_transporte || 0],
@@ -183,7 +205,7 @@ export default function TablaViaticosPage() {
       : await addViaticoMunicipio(payload);
 
     if (result.success) {
-        toast({ title: `Municipio ${editingMunicipio ? 'Actualizado' : 'Agregado'}`, description: `${formData.municipio} ha sido ${editingMunicipio ? 'actualizado' : 'añadido'}.` });
+        toast({ title: `Municipio ${editingMunicipio ? 'Actualizado' : 'Agregado'}`, description: `${finalMunicipioName} ha sido ${editingMunicipio ? 'actualizado' : 'añadido'}.` });
         fetchData();
         setEditingMunicipio(null);
         form.reset();
@@ -249,9 +271,49 @@ export default function TablaViaticosPage() {
                         <Form {...form}>
                             <form id="new-municipio-form" onSubmit={form.handleSubmit(handleSaveMunicipio)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
                                 <h3 className="font-semibold text-lg">{editingMunicipio ? `Editando: ${editingMunicipio.municipio}` : 'Agregar Nuevo Municipio'}</h3>
-                                <div className="grid grid-cols-2 gap-4">
-                                  <FormField control={form.control} name="municipio" render={({ field }) => (<FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
-                                  <FormField control={form.control} name="section" render={({ field }) => (<FormItem><FormLabel>Sección</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <FormField control={form.control} name="municipio" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Municipio</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value}>
+                                                <FormControl>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Seleccionar municipio..." />
+                                                    </SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="otro">Otro (Crear Nuevo)</SelectItem>
+                                                    {allMunicipiosOptions.map(option => (
+                                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}/>
+                                    {showNewMunicipioInput && (
+                                        <FormField control={form.control} name="nuevoMunicipio" render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Nombre del Nuevo Municipio</FormLabel>
+                                                <FormControl><Input {...field} placeholder="Ej: Plato" /></FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )} />
+                                    )}
+                                    <FormField control={form.control} name="section" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Regional / Sección</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value}>
+                                                <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar..." /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    {uniqueRegionalSections.map(section => (
+                                                        <SelectItem key={section} value={section}>{section}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}/>
                                 </div>
                                 {cities.map(city => (
                                     <div key={city} className="p-3 border rounded-md bg-background">
@@ -435,3 +497,4 @@ const TablaViaticosLoading = () => (
 
     
 
+    
