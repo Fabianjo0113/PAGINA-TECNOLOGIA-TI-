@@ -54,7 +54,8 @@
     "react-quill": "^2.0.0",
     "genkit": "^1.0.0",
     "@genkit-ai/googleai": "^1.0.0",
-    "@tanstack/react-table": "^8.17.3"
+    "@tanstack/react-table": "^8.17.3",
+    "next-themes": "^0.3.0"
   },
   "devDependencies": {
     "typescript": "5.5.4",

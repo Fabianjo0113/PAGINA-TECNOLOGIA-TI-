@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseProvider } from '@/firebase/provider';
 import { CartProvider } from '@/context/cart-context';
 import AppContent from './app-content';
+import { ThemeProvider } from '@/components/theme-provider';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -22,16 +23,23 @@ export default function RootLayout({
   return (
     <html lang="es" suppressHydrationWarning>
       <body className={inter.className}>
-        <FirebaseProvider>
-          <AuthProvider>
-            <CartProvider>
-              <AppContent>
-                {children}
-              </AppContent>
-              <Toaster />
-            </CartProvider>
-          </AuthProvider>
-        </FirebaseProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <FirebaseProvider>
+            <AuthProvider>
+              <CartProvider>
+                <AppContent>
+                  {children}
+                </AppContent>
+                <Toaster />
+              </CartProvider>
+            </AuthProvider>
+          </FirebaseProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

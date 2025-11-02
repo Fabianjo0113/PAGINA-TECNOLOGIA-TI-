@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -43,11 +42,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { FloatingChat } from './floating-chat'
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
+import { ThemeToggle } from "./theme-toggle"
 
 const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = useState(false);
-
+  
   const checkActive = useCallback((currentItem: any, path: string): boolean => {
     if (currentItem.href && (path === currentItem.href || (currentItem.href !== '/' && path.startsWith(`${currentItem.href}`)))) {
         return true;
@@ -59,6 +58,8 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   }, []);
   
   const isActive = useMemo(() => checkActive(item, pathname), [item, pathname, checkActive]);
+  
+  const [isOpen, setIsOpen] = useState(isActive);
 
   const doesItemMatchSearch = useCallback((currentItem: any, term: string): boolean => {
     const lowerCaseTerm = term.toLowerCase();
@@ -188,6 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <h1 className="text-lg font-semibold hidden sm:block">Gerencia de Tecnología</h1>
 
             <div className="relative ml-auto flex items-center gap-2">
+                <ThemeToggle />
                 <Button variant="ghost" size="icon" className="rounded-full">
                     <Bell className="h-5 w-5" />
                     <span className="sr-only">Notificaciones</span>
