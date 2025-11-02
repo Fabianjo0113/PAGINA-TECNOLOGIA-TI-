@@ -14,8 +14,9 @@ import { useForm, Controller } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Skeleton } from '@/components/ui/skeleton';
 import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
+import { Skeleton } from '@/components/ui/skeleton';
+
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -205,7 +206,7 @@ export default function TablaViaticosPage() {
       <div>
         <Card>
             <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="space-y-1"><CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardTitle><CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
+                <div className="space-y-1"><CardTitle>Tarifas de Transporte y Viáticos Intermunicipales</CardDescription>Valores de referencia para los desplazamientos entre municipios.</CardDescription></div>
                 <div className="relative w-full sm:w-auto sm:min-w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
             </CardHeader>
             <CardContent>
@@ -228,7 +229,7 @@ export default function TablaViaticosPage() {
                                         return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
                                             {[0, 1, 2].map(index => (
                                                 <TableCell key={index} className="border p-0 text-right" onClick={() => editMode && item.id && setEditingCell({ id: item.id, city, index })}>
-                                                    {editingCell?.id === item.id && editingCell.city === city && editingCell.index === index ? (
+                                                    {editingCell?.id === item.id && editingCell?.city === city && editingCell?.index === index ? (
                                                         <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
                                                     ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
                                                 </TableCell>
@@ -317,4 +318,6 @@ const TablaViaticosLoading = () => (
       </div>
     </div>
 );
+    
+
     
