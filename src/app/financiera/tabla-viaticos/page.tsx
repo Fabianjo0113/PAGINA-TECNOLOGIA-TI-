@@ -97,7 +97,6 @@ export default function TablaViaticosPage() {
                 id: selectedData.id,
                 municipio: selectedData.municipio,
                 section: selectedData.section,
-                // Assuming 'cartagena' is the base rate source for simplicity
                 pernoctado: selectedData.cartagena?.[0] || 0,
                 sinPernotar: selectedData.cartagena?.[1] || 0,
                 transporte: selectedData.cartagena?.[2] || 0,
@@ -303,6 +302,7 @@ export default function TablaViaticosPage() {
                                     <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
                                 </div>
                                  <div className="flex justify-end gap-2">
+                                     {editingMunicipio && <Button type="button" variant="destructive" onClick={() => setDeletingId(editingMunicipio.id)}>Eliminar</Button>}
                                      {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{editingMunicipio ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
