@@ -48,7 +48,6 @@ const newMunicipioSchema = z.object({
   municipio: z.string().min(1, "El nombre es requerido."),
   nuevoMunicipio: z.string().optional(),
   section: z.string().min(1, "La sección es requerida."),
-  // Simplified: only require transport cost to a default hub for this example
   transporte: z.coerce.number().optional(),
   pernoctado: z.coerce.number().optional(),
   sinPernotar: z.coerce.number().optional(),
@@ -119,10 +118,8 @@ export default function TablaViaticosPage() {
     setLoading(true);
     const dynamicData = await getViaticosData();
     
-    // Combine static and dynamic data, giving precedence to dynamic data
     const combinedDataMap = new Map();
     [...staticViaticosData, ...dynamicData].forEach(item => {
-        // Normalize the key to handle potential inconsistencies
         const key = item.municipio.trim().toUpperCase();
         combinedDataMap.set(key, { ...combinedDataMap.get(key), ...item });
     });
@@ -161,20 +158,10 @@ export default function TablaViaticosPage() {
   const handleSaveMunicipio = async (formData: NewMunicipioFormValues) => {
     const finalMunicipioName = formData.municipio === 'otro' ? formData.nuevoMunicipio! : formData.municipio;
 
-    const basePernoctado = formData.pernoctado || 0;
-    const baseSinPernotar = formData.sinPernotar || 0;
-    const baseTransporte = formData.transporte || 0;
-
     const payload = {
         municipio: finalMunicipioName,
         section: formData.section,
-        cartagena: [basePernoctado, baseSinPernotar, baseTransporte],
-        barranquilla: [basePernoctado, baseSinPernotar, baseTransporte + 20000],
-        santamarta: [basePernoctado, baseSinPernotar, baseTransporte + 30000],
-        monteria: [basePernoctado, baseSinPernotar, baseTransporte + 40000],
-        sincelejo: [basePernoctado, baseSinPernotar, baseTransporte + 10000],
-        elcarmen: [basePernoctado, baseSinPernotar, baseTransporte - 10000],
-        magangue: [basePernoctado, baseSinPernotar, baseTransporte + 50000],
+        cartagena: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
     };
     
     const result = editingMunicipio 
@@ -193,10 +180,14 @@ export default function TablaViaticosPage() {
 
   const handleDeleteMunicipio = async () => {
     if (!deletingId) return;
+    const municipioToDelete = data.find(m => m.id === deletingId);
 
     const result = await deleteViaticoMunicipio(deletingId);
     if (result.success) {
-        toast({ title: "Municipio Eliminado" });
+        toast({ 
+            title: "Municipio Eliminado",
+            description: `El municipio "${municipioToDelete?.municipio || 'seleccionado'}" ha sido eliminado.`,
+        });
         fetchData();
     } else {
         toast({ title: "Error", description: result.error, variant: "destructive" });
@@ -308,31 +299,11 @@ export default function TablaViaticosPage() {
                                  </div>
                             </form>
                         </Form>
-
-                        <div className="space-y-4">
-                             <div className="flex items-center justify-between">
-                                <h3 className="font-semibold text-lg">Municipios Existentes (Solo editables)</h3>
-                                 <Button variant={editMode ? "destructive" : "outline"} size="sm" onClick={() => setEditMode(!editMode)}>
-                                    {editMode ? <X className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
-                                    {editMode ? 'Salir Edición' : 'Editar Tabla Principal'}
-                                </Button>
-                            </div>
-                            <div className="relative">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Buscar municipio para eliminar..." value={municipioSearch} onChange={(e) => setMunicipioSearch(e.target.value)} className="pl-8"/>
-                            </div>
-                            <ScrollArea className="h-64 border rounded-md">
-                                <div className="p-2 space-y-1">
-                                    {filteredModalMunicipios.length > 0 ? filteredModalMunicipios.map(m => (
-                                        <div key={m.id} className="flex justify-between items-center p-2 rounded hover:bg-muted">
-                                            <span>{m.municipio}</span>
-                                            <div className="flex gap-2">
-                                                <Button size="sm" variant="destructive" onClick={() => setDeletingId(m.id)}><Trash2 className="h-4 w-4"/></Button>
-                                            </div>
-                                        </div>
-                                    )) : <p className="text-center text-sm text-muted-foreground p-4">No se encontraron municipios.</p>}
-                                </div>
-                            </ScrollArea>
+                         <div className="flex items-center justify-end">
+                            <Button variant="outline" size="sm" onClick={() => setEditMode(!editMode)}>
+                                {editMode ? <X className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
+                                {editMode ? 'Salir Edición' : 'Editar Tarifas de Tabla Principal'}
+                            </Button>
                         </div>
                     </div>
                     
@@ -395,7 +366,7 @@ export default function TablaViaticosPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteMunicipio}>Eliminar</AlertDialogAction>
+            <AlertDialogAction onClick={handleDeleteMunicipio} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -469,6 +440,8 @@ const TablaViaticosLoading = () => (
       </div>
     </div>
 );
+    
+
     
 
     
