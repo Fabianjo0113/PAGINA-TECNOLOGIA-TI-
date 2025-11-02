@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
+import { Combobox } from '@/components/ui/combobox';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -103,9 +104,9 @@ export default function TablaViaticosPage() {
   }, [watchedMunicipio]);
 
   const allMunicipiosOptions = useMemo(() => 
-      [...new Set(data.map(item => item.municipio.trim()))]
+      [{ label: 'Otro (Crear Nuevo)', value: 'otro' }, ...[...new Set(data.map(item => item.municipio.trim()))]
       .sort()
-      .map(m => ({ label: m, value: m })),
+      .map(m => ({ label: m, value: m }))],
     [data]
   );
 
@@ -272,22 +273,18 @@ export default function TablaViaticosPage() {
                             <form id="new-municipio-form" onSubmit={form.handleSubmit(handleSaveMunicipio)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
                                 <h3 className="font-semibold text-lg">{editingMunicipio ? `Editando: ${editingMunicipio.municipio}` : 'Agregar Nuevo Municipio'}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <FormField control={form.control} name="municipio" render={({ field }) => (
+                                     <FormField
+                                        control={form.control}
+                                        name="municipio"
+                                        render={({ field }) => (
                                         <FormItem>
                                             <FormLabel>Municipio</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value}>
-                                                <FormControl>
-                                                    <SelectTrigger>
-                                                        <SelectValue placeholder="Seleccionar municipio..." />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent>
-                                                    <SelectItem value="otro">Otro (Crear Nuevo)</SelectItem>
-                                                    {allMunicipiosOptions.map(option => (
-                                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
+                                            <Combobox
+                                                options={allMunicipiosOptions}
+                                                value={field.value}
+                                                onChange={field.onChange}
+                                                placeholder="Seleccionar municipio..."
+                                            />
                                             <FormMessage />
                                         </FormItem>
                                     )}/>
