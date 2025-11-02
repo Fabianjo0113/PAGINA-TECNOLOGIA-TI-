@@ -45,60 +45,96 @@ import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 import { ThemeToggle } from "./theme-toggle"
 
-const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
-  const pathname = usePathname();
-  
-  const checkActive = useCallback((currentItem: any, path: string): boolean => {
-    if (currentItem.href && (path === currentItem.href || (currentItem.href !== '/' && path.startsWith(`${currentItem.href}`)))) {
-        return true;
-    }
-    if (currentItem.subItems) {
-        return currentItem.subItems.some((sub: any) => checkActive(sub, path));
-    }
-    return false;
-  }, []);
-  
-  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname, checkActive]);
-  
-  const [isOpen, setIsOpen] = useState(isActive);
-
-  const doesItemMatchSearch = useCallback((currentItem: any, term: string): boolean => {
-    const lowerCaseTerm = term.toLowerCase();
-    if (currentItem.label.toLowerCase().includes(lowerCaseTerm)) {
+const checkActive = (item: any, path: string): boolean => {
+  if (item.href && (path === item.href || (item.href !== '/' && path.startsWith(`${item.href}`)))) {
       return true;
-    }
-    if (currentItem.subItems) {
-      return currentItem.subItems.some((sub: any) => doesItemMatchSearch(sub, term));
-    }
-    return false;
-  }, []);
+  }
+  if (item.subItems) {
+      return item.subItems.some((sub: any) => checkActive(sub, path));
+  }
+  return false;
+};
 
-  useEffect(() => {
-    if (searchTerm.trim() !== '') {
-        setIsOpen(doesItemMatchSearch(item, searchTerm));
-    } else {
-        setIsOpen(isActive);
-    }
-  }, [searchTerm, item, isActive, doesItemMatchSearch]);
+const doesItemMatchSearch = (currentItem: any, term: string): boolean => {
+  const lowerCaseTerm = term.toLowerCase();
+  if (currentItem.label.toLowerCase().includes(lowerCaseTerm)) {
+    return true;
+  }
+  if (currentItem.subItems) {
+    return currentItem.subItems.some((sub: any) => doesItemMatchSearch(sub, term));
+  }
+  return false;
+};
+
+const NavLink = ({ 
+  item, 
+  searchTerm, 
+  openMenus, 
+  setOpenMenus, 
+  level = 0
+}: { 
+  item: any, 
+  searchTerm: string, 
+  openMenus: string[], 
+  setOpenMenus: React.Dispatch<React.SetStateAction<string[]>>,
+  level?: number
+}) => {
+  const pathname = usePathname();
+  const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
+  const hasSubItems = item.subItems && item.subItems.length > 0;
+  const isSearchActive = searchTerm.trim() !== '';
+
+  const isOpen = openMenus.includes(item.label);
   
-  const shouldShow = searchTerm.trim() === '' || doesItemMatchSearch(item, searchTerm);
+  useEffect(() => {
+    if (isActive && !isSearchActive) {
+      if (!openMenus.includes(item.label)) {
+        setOpenMenus(prev => {
+          if (level === 0) return [item.label];
+          return [...prev, item.label];
+        });
+      }
+    } else if (!isActive && !isSearchActive && level === 0 && openMenus.includes(item.label)) {
+        // This case would close menus when navigating away, which might not be desired. Let's keep them open unless another is clicked.
+    }
+    
+    if (isSearchActive && doesItemMatchSearch(item, searchTerm) && !openMenus.includes(item.label)) {
+        setOpenMenus(prev => [...prev, item.label]);
+    }
 
-  if (!shouldShow) {
+  }, [isActive, item.label, setOpenMenus, level, isSearchActive, searchTerm, openMenus]);
+
+  const handleToggle = () => {
+    setOpenMenus(prev => {
+      const isOpen = prev.includes(item.label);
+      if (level === 0) {
+        return isOpen ? [] : [item.label];
+      }
+      return isOpen ? prev.filter(m => m !== item.label) : [...prev, item.label];
+    });
+  };
+
+  if (isSearchActive && !doesItemMatchSearch(item, searchTerm)) {
     return null;
   }
   
-  const hasSubItems = item.subItems && item.subItems.length > 0;
-
   if (hasSubItems) {
     return (
-      <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
+      <SidebarMenuSub open={isOpen} onOpenChange={handleToggle}>
         <SidebarMenuSubButton isActive={isActive} className="text-xs font-medium">
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
         <SidebarMenuSubItem>
           {item.subItems.map((subItem: any, subIndex: number) => (
-            <NavLink key={subIndex} item={subItem} searchTerm={searchTerm} />
+            <NavLink 
+              key={subIndex} 
+              item={subItem} 
+              searchTerm={searchTerm}
+              openMenus={openMenus}
+              setOpenMenus={setOpenMenus}
+              level={level + 1}
+            />
           ))}
         </SidebarMenuSubItem>
       </SidebarMenuSub>
@@ -122,6 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [openMenus, setOpenMenus] = useState<string[]>([]);
 
   const getInitials = (name?: string | null): string => {
     if (!name) return 'U';
@@ -153,7 +190,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarMenu>
           {navConfig.map((item, index) => (
-            <NavLink key={index} item={item} searchTerm={searchTerm} />
+            <NavLink key={index} item={item} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} />
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">
