@@ -442,9 +442,6 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
         return null;
     };
     
-    // This is a placeholder for the actual data fetching logic.
-    const viaticosData: any[] = []; // In a real scenario, this would be fetched from Firestore.
-
     // --- 1. Direct Route Check (A is a Hub) ---
     const hubKeyA = cityMap[aUpper];
     if (hubKeyA) {
@@ -466,6 +463,8 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
     }
     
     // --- 3. Indirect Route through a Primary Hub (e.g., Magangué) ---
+    // If no direct route is found, assume the travel is via a main hub.
+    // The transport cost is based on the destination's connection to the hub.
     const hubKeyMagangue = cityMap[HUB_MUNICIPIO];
     const entryA_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === aUpper);
     const entryB_fromHub = viaticosData.find(item => item.municipio.toUpperCase() === bUpper);
@@ -474,14 +473,17 @@ export function getViaticoRates(municipioA: string, municipioB: string): RateTup
         const ratesA = getRatesFromEntry(entryA_fromHub, hubKeyMagangue);
         const ratesB = getRatesFromEntry(entryB_fromHub, hubKeyMagangue);
         
+        // Take the transport cost of the destination from the hub
         if (ratesB && ratesB[2] !== undefined) {
             return [ratesB[0], ratesB[1], ratesB[2]];
         }
+         // Fallback to origin's transport cost if destination is not connected
         if (ratesA && ratesA[2] !== undefined) {
              return [ratesA[0], ratesA[1], ratesA[2]];
         }
     }
     
+    // Fallback if no direct or indirect route is found
     return null;
 }
 
@@ -588,17 +590,3 @@ export const viaticosData = [
   { municipio: "PLANETA RICA", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 60000] },
   { municipio: "AYAPEL", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 120000] },
 ];
-
-];
-
-export const auxiliaresPorRegional: { [key: string]: string } = {
-    'ATLANTICO': 'Rafael Ricardo Buelvas Canoles',
-    'MAGDALENA': 'Elkin Damian Gomez Fuentes',
-    'BOLIVAR NORTE': 'Luis Angel Chiquillo Ruiz',
-    'BOLIVAR CENTRO': 'Kevin Andres Julio Ramos',
-    'BOLIVAR SUR': 'Fabian Jose Carbal Gonzalez',
-    'CORDOBA BAJO SINU': 'Jairo David Ayala Parra',
-    'CORDOBA ALTO SINU': 'Jose David Velasquez Anaya',
-    'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
-    'SUCRE': 'Jose Gregorio Dominguez Madera',
-};
