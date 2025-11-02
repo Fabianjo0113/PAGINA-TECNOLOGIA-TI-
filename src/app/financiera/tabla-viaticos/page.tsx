@@ -85,9 +85,29 @@ export default function TablaViaticosPage() {
   });
   
   const watchedMunicipio = form.watch('municipio');
+
   useEffect(() => {
-    setShowNewMunicipioInput(watchedMunicipio === 'otro');
-  }, [watchedMunicipio]);
+    const isNew = watchedMunicipio === 'otro';
+    setShowNewMunicipioInput(isNew);
+    if (!isNew && watchedMunicipio) {
+        const selectedData = data.find(item => item.municipio === watchedMunicipio);
+        if (selectedData) {
+            setEditingMunicipio(selectedData);
+            form.reset({
+                id: selectedData.id,
+                municipio: selectedData.municipio,
+                section: selectedData.section,
+                // Assuming 'cartagena' is the base rate source for simplicity
+                pernoctado: selectedData.cartagena?.[0] || 0,
+                sinPernotar: selectedData.cartagena?.[1] || 0,
+                transporte: selectedData.cartagena?.[2] || 0,
+            });
+        }
+    } else if (isNew) {
+        setEditingMunicipio(null);
+        form.reset({ municipio: 'otro', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
+    }
+  }, [watchedMunicipio, data, form]);
 
   const allMunicipiosOptions = useMemo(() => 
       [{ label: 'Otro (Crear Nuevo)', value: 'otro' }, ...[...new Set(data.map(item => item.municipio.trim()))]
@@ -116,21 +136,6 @@ export default function TablaViaticosPage() {
   useEffect(() => {
     fetchData();
   }, []);
-  
-  useEffect(() => {
-      if (editingMunicipio) {
-          form.reset({
-              id: editingMunicipio.id,
-              municipio: editingMunicipio.municipio,
-              section: editingMunicipio.section,
-              pernoctado: editingMunicipio.cartagena?.[0] || 100000, // Example fallback
-              sinPernotar: editingMunicipio.cartagena?.[1] || 30000,
-              transporte: editingMunicipio.cartagena?.[2] || 50000,
-          });
-      } else {
-          form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
-      }
-  }, [editingMunicipio, form]);
 
   const handleCellUpdate = async (id: string, city: string, index: number, value: string) => {
     const numericValue = parseInt(value, 10);
@@ -157,18 +162,14 @@ export default function TablaViaticosPage() {
   const handleSaveMunicipio = async (formData: NewMunicipioFormValues) => {
     const finalMunicipioName = formData.municipio === 'otro' ? formData.nuevoMunicipio! : formData.municipio;
 
-    // Simplified payload: We'll create some default rate structures based on this.
-    // In a real scenario, this logic might be more complex.
-    const basePernoctado = formData.pernoctado || 100000;
-    const baseSinPernotar = formData.sinPernotar || 30000;
-    const baseTransporte = formData.transporte || 50000;
+    const basePernoctado = formData.pernoctado || 0;
+    const baseSinPernotar = formData.sinPernotar || 0;
+    const baseTransporte = formData.transporte || 0;
 
     const payload = {
         municipio: finalMunicipioName,
         section: formData.section,
-        // Creating default rates for Cartagena as an example
         cartagena: [basePernoctado, baseSinPernotar, baseTransporte],
-        // Other cities would be empty or have default values
         barranquilla: [basePernoctado, baseSinPernotar, baseTransporte + 20000],
         santamarta: [basePernoctado, baseSinPernotar, baseTransporte + 30000],
         monteria: [basePernoctado, baseSinPernotar, baseTransporte + 40000],
@@ -185,7 +186,7 @@ export default function TablaViaticosPage() {
         toast({ title: `Municipio ${editingMunicipio ? 'Actualizado' : 'Agregado'}`, description: `${finalMunicipioName} ha sido ${editingMunicipio ? 'actualizado' : 'añadido'}.` });
         fetchData();
         setEditingMunicipio(null);
-        form.reset();
+        form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     } else {
         toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -247,7 +248,7 @@ export default function TablaViaticosPage() {
                     <div className="max-h-[70vh] overflow-y-auto p-1 pr-4 space-y-6">
                         <Form {...form}>
                             <form id="new-municipio-form" onSubmit={form.handleSubmit(handleSaveMunicipio)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
-                                <h3 className="font-semibold text-lg">{editingMunicipio ? `Editando: ${editingMunicipio.municipio}` : 'Agregar Nuevo Municipio'}</h3>
+                                <h3 className="font-semibold text-lg">{editingMunicipio ? `Editando: ${editingMunicipio.municipio}` : 'Agregar o Editar Municipio'}</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                      <FormField
                                         control={form.control}
@@ -258,8 +259,16 @@ export default function TablaViaticosPage() {
                                             <Combobox
                                                 options={allMunicipiosOptions}
                                                 value={field.value}
-                                                onChange={field.onChange}
-                                                placeholder="Seleccionar municipio..."
+                                                onChange={(value) => {
+                                                    field.onChange(value);
+                                                    if(value !== 'otro') {
+                                                        const selected = data.find(d => d.municipio === value);
+                                                        setEditingMunicipio(selected || null);
+                                                    } else {
+                                                        setEditingMunicipio(null);
+                                                    }
+                                                }}
+                                                placeholder="Seleccionar o crear..."
                                             />
                                             <FormMessage />
                                         </FormItem>
@@ -294,7 +303,7 @@ export default function TablaViaticosPage() {
                                     <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
                                 </div>
                                  <div className="flex justify-end gap-2">
-                                     {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset()}}>Cancelar Edición</Button>}
+                                     {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{editingMunicipio ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
                             </form>
@@ -310,7 +319,7 @@ export default function TablaViaticosPage() {
                             </div>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Buscar municipio para editar/eliminar..." value={municipioSearch} onChange={(e) => setMunicipioSearch(e.target.value)} className="pl-8"/>
+                                <Input placeholder="Buscar municipio para eliminar..." value={municipioSearch} onChange={(e) => setMunicipioSearch(e.target.value)} className="pl-8"/>
                             </div>
                             <ScrollArea className="h-64 border rounded-md">
                                 <div className="p-2 space-y-1">
@@ -318,7 +327,6 @@ export default function TablaViaticosPage() {
                                         <div key={m.id} className="flex justify-between items-center p-2 rounded hover:bg-muted">
                                             <span>{m.municipio}</span>
                                             <div className="flex gap-2">
-                                                <Button size="sm" variant="outline" onClick={() => setEditingMunicipio(m)}><Edit className="h-4 w-4"/></Button>
                                                 <Button size="sm" variant="destructive" onClick={() => setDeletingId(m.id)}><Trash2 className="h-4 w-4"/></Button>
                                             </div>
                                         </div>
