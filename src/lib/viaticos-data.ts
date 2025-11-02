@@ -468,6 +468,11 @@ export const viaticosData = [
   { municipio: "TOLU", section: "SUCRE", sincelejo: [100000, 30000, 50000] },
   { municipio: "SAN ONOFRE", section: "SUCRE", sincelejo: [100000, 30000, 60000] },
   { municipio: "SAN MARCOS", section: "SUCRE", sincelejo: [100000, 30000, 90000] },
+  { municipio: "COLOSO", section: "SUCRE", sincelejo: [100000, 30000, 45000] },
+  { municipio: "SAN PEDRO", section: "SUCRE", sincelejo: [100000, 30000, 35000] },
+  { municipio: "MAJAGUAL", section: "SUCRE", sincelejo: [100000, 30000, 150000] },
+  { municipio: "SAN BENITO ABAD", section: "SUCRE", sincelejo: [100000, 30000, 110000] },
+  { municipio: "GUARANDA", section: "SUCRE", sincelejo: [100000, 30000, 170000] },
 
   // CORDOBA ALTO SINÚ
   { municipio: "MONTERIA", section: "CORDOBA ALTO SINÚ", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 150000], santaMarta: [150000, 110000, 200000], monteria: [], sincelejo: [150000, 110000, 60000], elCarmen: [150000, 110000, 100000], magangue: [150000, 110000, 100000] },
@@ -481,8 +486,12 @@ export const viaticosData = [
   // CORDOBA BAJO SINÚ
   { municipio: "LORICA", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 70000] },
   { municipio: "SAN ANTERO", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 80000] },
-  { municipio: "COVEÑAS", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 90000] }
-
+  { municipio: "COVEÑAS", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 90000] },
+  { municipio: "MOÑITOS", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 95000] },
+  { municipio: "PURISIMA", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 65000] },
+  { municipio: "MOMIL", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 60000] },
+  { municipio: "CHINU", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 75000] },
+  { municipio: "SAN ANDRES SOTAVENTO", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 90000] }
 ];
 
 export const transporteUrbanoData = [
