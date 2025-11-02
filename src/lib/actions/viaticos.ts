@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { db } from '@/lib/firebase';
@@ -7,6 +6,7 @@ import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
 import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
+import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
 
 
 export async function saveViatico(data: ViaticosData): Promise<{ id?: string; consecutivoPlaceholder?: string; error?: string; issues?: ZodIssue[] }> {
@@ -220,10 +220,21 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
 export async function getViaticosData(): Promise<any[]> {
     try {
         const querySnapshot = await getDocs(collection(db, 'viaticosData'));
-        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const dynamicData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+        const dynamicMunicipios = new Set(dynamicData.map(d => d.municipio.toUpperCase()));
+
+        // Combine static data for municipios that are not in the dynamic data
+        const combinedData = [
+            ...dynamicData,
+            ...staticViaticosData.filter(staticItem => !dynamicMunicipios.has(staticItem.municipio.toUpperCase()))
+        ];
+        
+        return combinedData;
     } catch (error) {
         console.error("Error getting viaticos data:", error);
-        return [];
+        // Fallback to static data if firestore fails
+        return staticViaticosData;
     }
 }
 
@@ -261,4 +272,3 @@ export async function deleteViaticoMunicipio(id: string): Promise<{ success: boo
         return { success: false, error: error.message };
     }
 }
-
