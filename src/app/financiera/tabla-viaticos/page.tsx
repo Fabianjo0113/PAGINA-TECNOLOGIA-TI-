@@ -333,7 +333,13 @@ export default function TablaViaticosPage() {
                         </Form>
 
                         <div className="space-y-4">
-                            <h3 className="font-semibold text-lg">Municipios Existentes (Solo editables)</h3>
+                             <div className="flex items-center justify-between">
+                                <h3 className="font-semibold text-lg">Municipios Existentes (Solo editables)</h3>
+                                <Button variant={editMode ? "destructive" : "outline"} size="sm" onClick={() => setEditMode(!editMode)}>
+                                    {editMode ? <X className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
+                                    {editMode ? 'Salir Edición' : 'Editar Tabla Principal'}
+                                </Button>
+                            </div>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Buscar municipio para editar/eliminar..." value={municipioSearch} onChange={(e) => setMunicipioSearch(e.target.value)} className="pl-8"/>
@@ -357,10 +363,6 @@ export default function TablaViaticosPage() {
                     <DialogFooter><Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cerrar</Button></DialogFooter>
                 </DialogContent>
             </Dialog>
-            <Button variant={editMode ? "destructive" : "outline"} onClick={() => setEditMode(!editMode)}>
-              {editMode ? <X className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
-              {editMode ? 'Salir Edición' : 'Editar Tarifas'}
-            </Button>
         </div>
       </header>
       <div>
@@ -491,6 +493,8 @@ const TablaViaticosLoading = () => (
       </div>
     </div>
 );
+    
+
     
 
     
