@@ -151,7 +151,8 @@
             "sincelejo": {"type": "array", "items": {"type": "number"}},
             "elcarmen": {"type": "array", "items": {"type": "number"}},
             "magangue": {"type": "array", "items": {"type": "number"}}
-        }
+        },
+        "required": ["municipio", "section"]
     }
   },
   "auth": {

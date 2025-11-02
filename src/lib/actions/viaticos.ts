@@ -239,19 +239,9 @@ export async function updateViaticoData(id: string, city: string, rates: number[
     }
 }
 
-export async function addViaticoMunicipio(data: { municipio: string, section: string }): Promise<{ success: boolean, error?: string }> {
+export async function addViaticoMunicipio(data: any): Promise<{ success: boolean, error?: string }> {
      try {
-        await addDoc(collection(db, 'viaticosData'), {
-            municipio: data.municipio,
-            section: data.section,
-            cartagena: [0, 0, 0],
-            barranquilla: [0, 0, 0],
-            santamarta: [0, 0, 0],
-            monteria: [0, 0, 0],
-            sincelejo: [0, 0, 0],
-            elcarmen: [0, 0, 0],
-            magangue: [0, 0, 0],
-        });
+        await addDoc(collection(db, 'viaticosData'), data);
         revalidatePath('/financiera/tabla-viaticos');
         return { success: true };
     } catch (error: any) {
