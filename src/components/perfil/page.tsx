@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -12,7 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Camera, Pencil, X } from 'lucide-react';
+import { Loader2, Save, Camera, Pencil, X, ArrowLeft } from 'lucide-react';
 import PerfilLoading from '../../app/perfil/loading';
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -393,10 +394,16 @@ export default function PerfilFormComponent() {
           </CardContent>
           <CardFooter className="flex justify-end pt-4 gap-2">
             {!isEditing ? (
-              <Button type="button" onClick={() => setIsEditing(true)}>
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Editar Perfil
-              </Button>
+              <>
+                <Button type="button" variant="outline" onClick={() => router.back()}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Salir
+                </Button>
+                <Button type="button" onClick={() => setIsEditing(true)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editar Perfil
+                </Button>
+              </>
             ) : (
               <>
                 <Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}>
