@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { getOrders, type OrderData } from '@/lib/actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn, formatCurrency } from '@/lib/utils';
-import { PageHeader } from '@/components/page-header';
 import AdminOrdersLoading from './loading';
 
 const statusColors: { [key: string]: string } = {
@@ -56,68 +55,60 @@ export default function AdminOrdersPage() {
 
     return (
         <div className="w-full">
-            <PageHeader
-                title="Gestión de Pedidos e-lab"
-                description="Visualiza y gestiona todos los pedidos realizados en la tienda."
-            />
-            <Card className="mt-6">
-                <CardContent className="p-0">
-                    {orders.length === 0 ? (
-                        <div className="text-center p-12">
-                            <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground" />
-                            <h3 className="mt-4 text-lg font-semibold">No hay pedidos todavía</h3>
-                            <p className="mt-1 text-sm text-muted-foreground">Cuando los usuarios hagan pedidos, aparecerán aquí.</p>
-                        </div>
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Pedido</TableHead>
-                                    <TableHead>Fecha</TableHead>
-                                    <TableHead>Cliente</TableHead>
-                                    <TableHead>Nº Caso Zonatic</TableHead>
-                                    <TableHead>Total</TableHead>
-                                    <TableHead>Estado</TableHead>
-                                    <TableHead className="text-right">Acciones</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {orders.map(order => (
-                                    <TableRow key={order.id}>
-                                        <TableCell className="font-medium">{order.orderNumber}</TableCell>
-                                        <TableCell>{format(new Date(order.createdAt!), "dd 'de' MMM, yyyy", { locale: es })}</TableCell>
-                                        <TableCell>{order.userEmail}</TableCell>
-                                        <TableCell>{order.zonaticCaseNumber}</TableCell>
-                                        <TableCell>{formatCurrency(order.totalPrice)}</TableCell>
-                                        <TableCell>
-                                            <Badge variant="outline" className={cn("text-xs", statusColors[order.status])}>
-                                                {statusTranslations[order.status]}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" className="h-8 w-8 p-0">
-                                                        <span className="sr-only">Abrir menú</span>
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link href={`/admin/elab/orders/${order.id}`}>
-                                                            <Eye className="mr-2 h-4 w-4" /> Ver Detalles
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
+            {orders.length === 0 ? (
+                <div className="text-center p-12">
+                    <ShoppingCart className="mx-auto h-12 w-12 text-muted-foreground" />
+                    <h3 className="mt-4 text-lg font-semibold">No hay pedidos todavía</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">Cuando los usuarios hagan pedidos, aparecerán aquí.</p>
+                </div>
+            ) : (
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Pedido</TableHead>
+                            <TableHead>Fecha</TableHead>
+                            <TableHead>Cliente</TableHead>
+                            <TableHead>Nº Caso Zonatic</TableHead>
+                            <TableHead>Total</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead className="text-right">Acciones</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {orders.map(order => (
+                            <TableRow key={order.id}>
+                                <TableCell className="font-medium">{order.orderNumber}</TableCell>
+                                <TableCell>{format(new Date(order.createdAt!), "dd 'de' MMM, yyyy", { locale: es })}</TableCell>
+                                <TableCell>{order.userEmail}</TableCell>
+                                <TableCell>{order.zonaticCaseNumber}</TableCell>
+                                <TableCell>{formatCurrency(order.totalPrice)}</TableCell>
+                                <TableCell>
+                                    <Badge variant="outline" className={cn("text-xs", statusColors[order.status])}>
+                                        {statusTranslations[order.status]}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <span className="sr-only">Abrir menú</span>
+                                                <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem asChild>
+                                                <Link href={`/admin/elab/orders/${order.id}`}>
+                                                    <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                                                </Link>
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            )}
         </div>
     );
 }
