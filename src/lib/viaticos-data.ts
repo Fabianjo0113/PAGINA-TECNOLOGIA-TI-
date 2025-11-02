@@ -446,6 +446,42 @@ export const viaticosData = [
   { municipio: "BARANOA", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
   { municipio: "SUAN", section: "ATLANTICO", barranquilla: [100000, 30000, 80000] },
   { municipio: "SANTO TOMAS", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
+  
+  // MAGDALENA
+  { municipio: "SANTA MARTA", section: "MAGDALENA", cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 50000], santaMarta: [], monteria: [150000, 110000, 200000], sincelejo: [150000, 110000, 150000], elCarmen: [150000, 110000, 150000], magangue: [150000, 110000, 200000] },
+  { municipio: "CIENAGA", section: "MAGDALENA", santaMarta: [100000, 30000, 40000] },
+  { municipio: "PUEBLOVIEJO", section: "MAGDALENA", santaMarta: [100000, 30000, 45000] },
+  { municipio: "SITIONUEVO", section: "MAGDALENA", santaMarta: [100000, 30000, 70000] },
+  { municipio: "REMOLINO", section: "MAGDALENA", santaMarta: [100000, 30000, 100000] },
+  { municipio: "ARACATACA", section: "MAGDALENA", santaMarta: [100000, 30000, 80000] },
+  { municipio: "FUNDACION", section: "MAGDALENA", santaMarta: [100000, 30000, 90000] },
+  { municipio: "EL RETEN", section: "MAGDALENA", santaMarta: [100000, 30000, 100000] },
+  { municipio: "PIVIJAY", section: "MAGDALENA", santaMarta: [100000, 30000, 120000] },
+  { municipio: "PLATO", section: "MAGDALENA", santaMarta: [100000, 30000, 150000] },
+  { municipio: "EL BANCO", section: "MAGDALENA", santaMarta: [100000, 30000, 200000] },
+
+  // SUCRE
+  { municipio: "SINCELEJO", section: "SUCRE", cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 110000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 60000], sincelejo: [], elCarmen: [150000, 110000, 80000], magangue: [150000, 110000, 70000] },
+  { municipio: "COROZAL", section: "SUCRE", sincelejo: [100000, 30000, 25000] },
+  { municipio: "SAMPUES", section: "SUCRE", sincelejo: [100000, 30000, 30000] },
+  { municipio: "OVEJAS", section: "SUCRE", sincelejo: [100000, 30000, 50000] },
+  { municipio: "TOLU", section: "SUCRE", sincelejo: [100000, 30000, 50000] },
+  { municipio: "SAN ONOFRE", section: "SUCRE", sincelejo: [100000, 30000, 60000] },
+  { municipio: "SAN MARCOS", section: "SUCRE", sincelejo: [100000, 30000, 90000] },
+
+  // CORDOBA ALTO SINÚ
+  { municipio: "MONTERIA", section: "CORDOBA ALTO SINÚ", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 150000], santaMarta: [150000, 110000, 200000], monteria: [], sincelejo: [150000, 110000, 60000], elCarmen: [150000, 110000, 100000], magangue: [150000, 110000, 100000] },
+  { municipio: "CERETE", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 30000] },
+  { municipio: "SAN PELAYO", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 40000] },
+  { municipio: "CIENAGA DE ORO", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 50000] },
+  { municipio: "SAHAGUN", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 80000] },
+  { municipio: "TIERRALTA", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 90000] },
+  { municipio: "MONTELIBANO", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 120000] },
+
+  // CORDOBA BAJO SINÚ
+  { municipio: "LORICA", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 70000] },
+  { municipio: "SAN ANTERO", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 80000] },
+  { municipio: "COVEÑAS", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 90000] }
 
 ];
 
@@ -559,3 +595,14 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
+
+
+
+
+
+
+
+
+
+
+    
