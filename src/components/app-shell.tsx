@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Sidebar>
 
         <div className="flex flex-col sm:pl-[var(--sidebar-width)]">
-           <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 sm:px-6">
+           <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-sidebar border-sidebar-border text-sidebar-foreground px-4 sm:px-6">
             <Sheet>
               <SheetTrigger asChild>
                 <Button size="icon" variant="outline" className="sm:hidden">
