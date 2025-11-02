@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -190,7 +189,7 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen?: b
     }));
 
     return (
-        <DialogContent className="sm:max-w-3xl">
+        <DialogContent className="sm:max-w-4xl">
              <DialogHeader>
                 <DialogTitle>{isEditing ? 'Editar Perfil' : 'Detalles del Usuario'}</DialogTitle>
                 <DialogDescription>
@@ -212,16 +211,14 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen?: b
                           <div><h2 className="text-xl font-bold">{getDisplayName() || 'Usuario'}</h2><p className="text-sm text-muted-foreground">{user.email}</p></div>
                         </div>
                         <div className="space-y-4">
-                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                             <div className="space-y-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
-                             <div className="space-y-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
+                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                             <div className="space-y-2 lg:col-span-2"><Label htmlFor="firstName">Nombres</Label><Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
+                             <div className="space-y-2 lg:col-span-2"><Label htmlFor="lastName">Apellidos</Label><Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento de Identidad</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
+                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div className="space-y-2"><Label htmlFor="documentoIdentidad">Documento</Label><Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento"/></div>
                                 <div className="space-y-2"><Label htmlFor="email">Correo Electrónico</Label><Input id="email" type="email" value={user.email || ''} disabled /></div>
-                            </div>
-                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
+                                 <div className="space-y-2">
                                   <Label htmlFor="cargo">Cargo</Label>
                                   {isAdmin ? (
                                     <Select value={cargo} onValueChange={setCargo}>
@@ -230,13 +227,13 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen?: b
                                     </Select>
                                    ) : ( <Input id="cargo" value={cargo} readOnly className="bg-muted"/> )}
                                 </div>
-                                <div className="space-y-2">
+                                 <div className="space-y-2">
                                    <Label htmlFor="dependencia">Dependencia</Label>
                                    <Input id="dependencia" value={dependencia} readOnly className="bg-muted" />
                                 </div>
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div className="space-y-2 lg:col-span-2">
                                     <Label htmlFor="nombreSuperior">Nombre Superior</Label>
                                     <Select value={nombreSuperior} onValueChange={setNombreSuperior}>
                                         <SelectTrigger id="nombreSuperior"><SelectValue placeholder="Seleccionar..." /></SelectTrigger>
@@ -247,15 +244,15 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen?: b
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                 <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
+                                <div className="space-y-2 lg:col-span-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                             </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
-                            <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
-                          </div>
-                           <div className="space-y-2">
-                                <Label htmlFor="regional">Regional</Label>
-                                <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div className="space-y-2"><Label htmlFor="telefono">Teléfono</Label><Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número"/></div>
+                                <div className="space-y-2"><Label htmlFor="ubicacion">Ubicación</Label><Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección"/></div>
+                                <div className="space-y-2 lg:col-span-2">
+                                    <Label htmlFor="regional">Regional</Label>
+                                    <Combobox options={regionOptions} value={regional} onChange={setRegional} placeholder="Seleccionar regional..." />
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -273,8 +270,9 @@ export function ProfileDialog({ user, isOpen, onClose }: { user: any; isOpen?: b
                         <div className="flex items-center gap-3"><Briefcase className="h-5 w-5 text-muted-foreground" /><span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span></div>
                         <div className="flex items-center gap-3 col-span-2"><Calendar className="h-5 w-5 text-muted-foreground" /><span>Miembro desde {formatDate(user.createdAt)}</span></div>
                     </div>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setIsEditing(true)}>
+                    <DialogFooter className="gap-2">
+                        <Button type="button" variant="outline" onClick={onClose}>Cerrar</Button>
+                        <Button type="button" variant="default" onClick={() => setIsEditing(true)}>
                             <Pencil className="mr-2 h-4 w-4" /> Editar Perfil
                         </Button>
                         <Button asChild>
