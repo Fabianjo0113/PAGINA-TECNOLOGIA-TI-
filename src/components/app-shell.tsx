@@ -189,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link href="/" className="hidden sm:block">
                 <Image
-                    src="https://i.ibb.co/B5RZSgdC/logo-mutualser-lineal.png"
+                    src="https://i.ibb.co/4wfyS71N/Recurso-6.png"
                     width={150}
                     height={40}
                     alt="Mutual SER"
