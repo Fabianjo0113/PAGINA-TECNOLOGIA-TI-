@@ -66,20 +66,16 @@ const doesItemMatchSearch = (currentItem: any, term: string): boolean => {
   return false;
 };
 
-const NavLink = ({ 
+const NavLink = ({
   item,
-  parent,
-  searchTerm, 
-  openMenus, 
-  setOpenMenus, 
-  level = 0
-}: { 
-  item: any,
-  parent: any,
-  searchTerm: string, 
-  openMenus: string[], 
-  setOpenMenus: React.Dispatch<React.SetStateAction<string[]>>,
-  level?: number
+  searchTerm,
+  openMenus,
+  setOpenMenus,
+}: {
+  item: any;
+  searchTerm: string;
+  openMenus: string[];
+  setOpenMenus: React.Dispatch<React.SetStateAction<string[]>>;
 }) => {
   const pathname = usePathname();
   const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
@@ -87,55 +83,41 @@ const NavLink = ({
   const isSearchActive = searchTerm.trim() !== '';
 
   const isOpen = openMenus.includes(item.label);
-  
+
   useEffect(() => {
     if (isActive && !isSearchActive) {
       if (!openMenus.includes(item.label)) {
-        setOpenMenus(prev => {
-          let newMenus = [...prev];
-          if(parent && parent.subItems) {
-              const siblings = parent.subItems.map((i: any) => i.label);
-              newMenus = newMenus.filter((m: string) => !siblings.includes(m) || m === item.label);
-          }
-           if (level === 0) {
-                newMenus = [item.label];
-            } else {
-                if (!newMenus.includes(item.label)) {
-                    newMenus.push(item.label);
-                }
-            }
-          return newMenus;
-        });
-      }
-    }
-    
-    if (isSearchActive && doesItemMatchSearch(item, searchTerm) && !openMenus.includes(item.label)) {
         setOpenMenus(prev => [...prev, item.label]);
+      }
     }
+  }, [isActive, item.label, isSearchActive, setOpenMenus, openMenus]);
 
-  }, [isActive, item.label, setOpenMenus, level, isSearchActive, searchTerm, openMenus, parent]);
+  useEffect(() => {
+    if (isSearchActive) {
+      const shouldOpen = doesItemMatchSearch(item, searchTerm);
+      setOpenMenus(prev => {
+        const hasItem = prev.includes(item.label);
+        if (shouldOpen && !hasItem) {
+          return [...prev, item.label];
+        }
+        if (!shouldOpen && hasItem) {
+            // Do not close items if they are active, let user control it
+            // return prev.filter(m => m !== item.label);
+        }
+        return prev;
+      });
+    }
+  }, [searchTerm, item, isSearchActive, setOpenMenus]);
 
-  const handleToggle = () => {
-    setOpenMenus(prev => {
-      const isOpen = prev.includes(item.label);
-      let newMenus = [...prev];
-      
-      // Close sibling menus at the same level
-      if (parent && parent.subItems) {
-        const siblings = parent.subItems.map((i: any) => i.label);
-        newMenus = newMenus.filter(m => !siblings.includes(m));
-      }
-      
-      if (level === 0) {
-          return isOpen ? [] : [item.label];
-      }
 
-      if (!isOpen) {
-        newMenus.push(item.label);
-      }
-      
-      return newMenus;
-    });
+  const handleToggle = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setOpenMenus(prev =>
+      prev.includes(item.label)
+        ? prev.filter(m => m !== item.label)
+        : [...prev, item.label]
+    );
   };
 
   if (isSearchActive && !doesItemMatchSearch(item, searchTerm)) {
@@ -144,8 +126,12 @@ const NavLink = ({
   
   if (hasSubItems) {
     return (
-      <SidebarMenuSub open={isOpen} onOpenChange={handleToggle}>
-        <SidebarMenuSubButton isActive={isActive} className="text-xs font-medium">
+      <SidebarMenuSub open={isOpen} onOpenChange={(open) => {
+        setOpenMenus(prev =>
+          open ? [...prev, item.label] : prev.filter(m => m !== item.label)
+        );
+      }}>
+        <SidebarMenuSubButton isActive={isActive} className="text-xs font-medium" onClick={handleToggle}>
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
@@ -154,11 +140,9 @@ const NavLink = ({
             <NavLink 
               key={subIndex} 
               item={subItem}
-              parent={item}
               searchTerm={searchTerm}
               openMenus={openMenus}
               setOpenMenus={setOpenMenus}
-              level={level + 1}
             />
           ))}
         </SidebarMenuSubItem>
@@ -190,8 +174,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
   
-  const navTree = { subItems: navConfig };
-
   const SidebarNavContent = () => (
     <>
        <SidebarHeader className="p-4 border-b border-sidebar-border/50">
@@ -217,7 +199,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarMenu>
           {navConfig.map((item, index) => (
-            <NavLink key={index} item={item} parent={navTree} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} />
+            <NavLink key={index} item={item} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} />
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">
@@ -305,5 +287,3 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   )
 }
-
-    
