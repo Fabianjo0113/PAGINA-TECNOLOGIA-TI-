@@ -52,11 +52,11 @@ export default function ViaticosStartPage() {
                         Elige el ámbito y el medio de transporte para tu solicitud de viáticos.
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-8">
-                     <div className="space-y-4">
+                <CardContent className="space-y-6">
+                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
                              <Globe className="h-5 w-5 text-primary" />
-                             <Label className="text-lg font-semibold">Ámbito del Viaje</Label>
+                             <Label className="font-semibold">Ámbito del Viaje</Label>
                         </div>
                         <RadioGroup value={ambito} onValueChange={setAmbito} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Label htmlFor="intermunicipal" className={cn("flex flex-col p-4 border rounded-lg cursor-pointer transition-all", ambito === 'intermunicipal' && "border-primary ring-2 ring-primary")}>
@@ -64,7 +64,7 @@ export default function ViaticosStartPage() {
                                     <RadioGroupItem value="intermunicipal" id="intermunicipal" />
                                     <div className="flex-1 space-y-1">
                                         <p className="text-sm font-medium leading-none">Intermunicipal</p>
-                                        <p className="text-sm text-muted-foreground">Viajes entre municipios de la misma regional.</p>
+                                        <p className="text-xs text-muted-foreground">Viajes entre municipios de la misma regional.</p>
                                     </div>
                                 </div>
                             </Label>
@@ -73,28 +73,28 @@ export default function ViaticosStartPage() {
                                     <RadioGroupItem value="ciudad_principal" id="ciudad-principal" />
                                     <div className="flex-1 space-y-1">
                                         <p className="text-sm font-medium leading-none">CIUDAD PRINCIPAL</p>
-                                        <p className="text-sm text-muted-foreground">Viajes que cruzan los límites de las regionales.</p>
+                                        <p className="text-xs text-muted-foreground">Viajes que cruzan los límites de las regionales.</p>
                                     </div>
                                 </div>
                             </Label>
                         </RadioGroup>
                     </div>
 
-                     <div className="space-y-4">
+                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
                             <DollarSign className="h-5 w-5 text-primary" />
-                            <Label className="text-lg font-semibold">Tarifas Especiales</Label>
+                            <Label className="font-semibold">Tarifas Especiales</Label>
                         </div>
                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 items-end">
-                            <div className="space-y-2">
-                                <Label htmlFor="transporte-urbano" className="flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano</Label>
+                            <div className="space-y-1">
+                                <Label htmlFor="transporte-urbano" className="text-sm flex items-center gap-1.5"><Bus className="h-4 w-4"/>Transporte Urbano</Label>
                                 <Select value={transporteUrbano} onValueChange={setTransporteUrbano}>
                                     <SelectTrigger id="transporte-urbano"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
                                     <SelectContent>{ciudadesPrincipales.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                                 </Select>
                             </div>
-                             <div className="space-y-2">
-                                <Label htmlFor="alimentacion" className="flex items-center gap-1.5"><Utensils className="h-4 w-4"/>Alimentación</Label>
+                             <div className="space-y-1">
+                                <Label htmlFor="alimentacion" className="text-sm flex items-center gap-1.5"><Utensils className="h-4 w-4"/>Alimentación</Label>
                                 <Select value={alimentacion} onValueChange={setAlimentacion} disabled={!aplicaAlimentacion}>
                                      <SelectTrigger id="alimentacion"><SelectValue placeholder="Seleccionar ciudad..." /></SelectTrigger>
                                      <SelectContent>{ciudadesPrincipales.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
@@ -102,24 +102,24 @@ export default function ViaticosStartPage() {
                             </div>
                             <div className="flex items-center space-x-2">
                                 <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
-                                <Label htmlFor="aplica-alimentacion" className="flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica alimentación?</Label>
+                                <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica alimentación?</Label>
                             </div>
                             <div className="flex items-center space-x-2">
                                 <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
-                                <Label htmlFor="aplica-hotel" className="flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
+                                <Label htmlFor="aplica-hotel" className="text-sm flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
                             </div>
                          </div>
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                          <div className="flex items-center gap-2">
                              <Bus className="h-5 w-5 text-primary" />
-                             <Label className="text-lg font-semibold">Medio de Transporte Principal</Label>
+                             <Label className="font-semibold">Medio de Transporte Principal</Label>
                         </div>
                         <RadioGroup value={transportePrincipal} onValueChange={setTransportePrincipal}>
                             <Label htmlFor="terrestre" className={cn("flex items-center space-x-2 border p-4 rounded-lg cursor-pointer transition-colors", transportePrincipal === 'terrestre' && "border-primary ring-2 ring-primary")}>
                                 <RadioGroupItem value="terrestre" id="terrestre" />
-                                <span className="font-medium">Terrestre</span>
+                                <span className="font-medium text-sm">Terrestre</span>
                             </Label>
                         </RadioGroup>
                     </div>
