@@ -77,7 +77,7 @@ export default function LoginPage() {
         <AnimatedBackground />
         <AnimatedParticles />
         <div className={cn(
-          "w-full max-w-4xl bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10 rounded-lg flex",
+          "w-full max-w-3xl bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10 rounded-lg flex",
            isRedirecting && "opacity-0 scale-95"
         )}>
           <div className="w-1/2 p-8 flex-col justify-center items-center text-center text-white hidden md:flex">
@@ -178,4 +178,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
