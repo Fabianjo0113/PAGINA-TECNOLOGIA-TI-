@@ -10,39 +10,18 @@ export const navConfig = [
         icon: Home,
     },
     {
-        label: 'Gestión y Soporte',
+        label: 'Gestión de Operaciones',
         icon: Wrench,
         subItems: [
             {
-                label: 'Actas',
+                label: 'Actas y Mantenimiento',
                 icon: FileText,
                 subItems: [
-                    { href: '/actas/historial', label: 'Historial Mant.', icon: List },
-                    { href: '/consultar-acta', label: 'Consultar Equipo/Acta', icon: Search },
-                    { href: '/crear-acta', label: 'Nueva Acta en Blanco', icon: FilePlus },
+                    { href: '/crear-acta', label: 'Nueva Acta de Mant.', icon: FilePlus },
                     { href: '/entrega-retiro-equipos', label: 'Acta Entrega/Retiro', icon: PackageOpen },
-                    { href: '/actas-entrega-retiro/historial', label: 'Historial Entregas', icon: List },
                     { href: '/gestion-actas/informe-tecnico', label: 'Crear Informe Técnico', icon: FilePlus },
-                    { href: '/gestion-actas/informe-tecnico/historial', label: 'Historial Informes', icon: List },
-                ]
-            },
-            {
-                label: 'Remisiones',
-                icon: Truck,
-                subItems: [
-                    { href: '/remisiones', label: 'Crear Remisión', icon: FilePlus },
-                    { href: '/remisiones/historial', label: 'Consultar Historial', icon: List },
-                    { href: '/remisiones/gestion', label: 'Gestión de Remisiones', icon: Wrench },
-                ]
-            },
-            {
-                label: 'Viáticos',
-                icon: Plane,
-                subItems: [
-                    { href: '/financiera', label: 'Nuevo Viático', icon: FilePlus },
-                    { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
-                    { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
-                    { href: '/financiera/tabla-viaticos', label: 'Tabla de Viáticos', icon: ClipboardCheck },
+                    { href: '/actas/historial', label: 'Historial de Actas', icon: List },
+                    { href: '/consultar-acta', label: 'Búsqueda Avanzada', icon: Search },
                 ]
             },
             {
@@ -55,10 +34,29 @@ export const navConfig = [
                     { href: '/prestamos/entregas', label: 'Gestión de Entregas', icon: PackageCheck },
                 ]
             },
+            {
+                label: 'Remisiones',
+                icon: Truck,
+                subItems: [
+                    { href: '/remisiones', label: 'Crear Remisión', icon: FilePlus },
+                    { href: '/remisiones/historial', label: 'Historial de Remisiones', icon: List },
+                    { href: '/remisiones/gestion', label: 'Gestión de Remisiones', icon: Wrench },
+                ]
+            },
+            {
+                label: 'Viáticos',
+                icon: Plane,
+                subItems: [
+                    { href: '/financiera', label: 'Solicitud de Viáticos', icon: FilePlus },
+                    { href: '/financiera/viaticos/gestion', label: 'Gestión de Viáticos', icon: Wrench },
+                    { href: '/financiera/viaticos/historial', label: 'Historial de Viáticos', icon: List },
+                    { href: '/financiera/tabla-viaticos', label: 'Maestro de Tarifas', icon: ClipboardCheck },
+                ]
+            },
         ]
     },
     {
-        label: 'Activos y Adquisiciones',
+        label: 'Activos e Inventario',
         icon: Archive,
         subItems: [
             {
@@ -66,57 +64,61 @@ export const navConfig = [
                 icon: Briefcase,
                 subItems: [
                     { href: '/inventario', label: 'Inventario General', icon: List },
-                    { href: '/inventario', label: 'Programación Mant.', icon: Calendar },
                 ]
             },
             {
-                label: 'e-lab Tienda',
+                label: 'Tienda e-lab',
                 icon: ShoppingCart,
                 subItems: [
-                    { href: '/elab', label: 'Tienda Virtual', icon: Store },
-                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
+                    { href: '/elab', label: 'Catálogo de Productos', icon: Store },
                     { href: '/admin/elab/orders', label: 'Historial de Pedidos', icon: List },
-                    { href: '/admin/elab/reports', label: 'Informes de Ventas', icon: BarChart },
-                    { href: '/inventario-admin/entradas', label: 'Registrar Compra', icon: ShoppingCart },
+                ]
+            },
+             {
+                label: 'Admin. de Inventario',
+                icon: PackageCheck,
+                subItems: [
+                    { href: '/admin/elab/products', label: 'Gestión de Productos', icon: Wrench },
+                    { href: '/inventario-admin/entradas', label: 'Registrar Compras', icon: ShoppingCart },
                     { href: '/inventario-admin/salidas', label: 'Salida de Repuestos', icon: ArrowLeft },
-                    { href: '/inventario-admin/stock', label: 'Stock Final', icon: FileStack },
-                    { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
+                     { href: '/inventario-admin/devoluciones', label: 'Devoluciones', icon: ArrowRight },
+                    { href: '/inventario-admin/stock', label: 'Dashboard de Stock', icon: FileStack },
+                    { href: '/inventario-admin/proveedores', label: 'Proveedores', icon: LandPlot },
                 ]
             },
         ]
     },
      {
-        label: 'Capacitación y Conocimiento',
+        label: 'Base de Conocimiento',
         icon: BookOpen,
         subItems: [
-            { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen },
-            { href: '/tutoriales', label: 'Tutoriales', icon: Video },
-            { href: '/knowledge-base', label: 'Soporte con IA', icon: Bot },
-            { href: '/documentacion', label: 'Documentación Técnica', icon: FileText },
+            { href: '/knowledge-base', label: 'Asistente IA', icon: Bot },
+            { href: '/tutoriales', label: 'Tutoriales y Guías', icon: Video },
             { href: '/presentacion', label: 'Presentaciones', icon: Presentation },
+            { href: '/curso-induccion', label: 'Curso de Inducción', icon: BookOpen },
         ]
     },
     {
-        label: 'Administración',
+        label: 'Administración del Portal',
         icon: Settings,
         subItems: [
-            { href: '/dashboard', label: 'Dashboard y Reportes', icon: LayoutDashboard },
+            { href: '/dashboard', label: 'Dashboard General', icon: LayoutDashboard },
             {
-                label: 'Encuestas',
-                icon: ClipboardCheck,
-                subItems: [
-                    { href: '/satisfaccion', label: 'Encuesta', icon: FilePlus },
-                    { href: '/admin/reportes/encuestas-satisfaccion', label: 'Resultados', icon: BarChart },
-                    { href: '/satisfaccion/administracion', label: 'Admin. Encuestas', icon: Settings },
-                ]
-            },
-            {
-                label: 'Gestión de Personal',
+                label: 'Usuarios y Personal',
                 icon: Users,
                 subItems: [
                     { href: '/admin/users', label: 'Usuarios del Portal', icon: Users },
                     { href: '/admin/planta-personal', label: 'Planta de Personal', icon: Briefcase },
-                    { href: '/admin/lider-proceso', label: 'Líder de Proceso', icon: UserIcon },
+                    { href: '/admin/lider-proceso', label: 'Líderes de Proceso', icon: UserIcon },
+                ]
+            },
+             {
+                label: 'Reportes y Analíticas',
+                icon: BarChart,
+                subItems: [
+                    { href: '/admin/elab/reports', label: 'Informe de Ventas e-lab', icon: BarChart },
+                    { href: '/admin/reportes/encuestas-satisfaccion', label: 'Resultados Encuestas', icon: ClipboardCheck },
+                     { href: '/inventario-admin/informes', label: 'Informes de Inventario', icon: FileBarChart },
                 ]
             },
             {
@@ -125,8 +127,7 @@ export const navConfig = [
                 subItems: [
                     { href: '/utilidades/telepresencia', label: 'Agenda Telepresencia', icon: Video },
                     { href: '/directorio-interno', label: 'Directorio Interno', icon: Phone },
-                    { href: '/utilidades/generador-nomenclatura', label: 'Generador Nomenclatura', icon: Wand2 },
-                    { href: '/utilidades/nomenclatura', label: 'Ver Nomenclatura', icon: BookOpen },
+                    { href: '/utilidades/nomenclatura', label: 'Nomenclatura Equipos', icon: BookOpen },
                 ]
             },
         ]
