@@ -146,10 +146,10 @@
             "section": {"type": "string"},
             "cartagena": {"type": "array", "items": {"type": "number"}},
             "barranquilla": {"type": "array", "items": {"type": "number"}},
-            "santaMarta": {"type": "array", "items": {"type": "number"}},
+            "santamarta": {"type": "array", "items": {"type": "number"}},
             "monteria": {"type": "array", "items": {"type": "number"}},
             "sincelejo": {"type": "array", "items": {"type": "number"}},
-            "elCarmen": {"type": "array", "items": {"type": "number"}},
+            "elcarmen": {"type": "array", "items": {"type": "number"}},
             "magangue": {"type": "array", "items": {"type": "number"}}
         }
     }

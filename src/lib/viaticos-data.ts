@@ -388,7 +388,7 @@ export const regionalData = [
   { departamento: 'SUCRE', municipio: 'TOLUVIEJO', nom: 'TVJ' },
 ];
 
-export const viaticosData = [];
+export const viaticosData: any[] = [];
 
 export const transporteUrbanoData = [
   { ciudad: 'CARTAGENA', valorDiario: 30000, trasladoAeropuerto: 40000 },

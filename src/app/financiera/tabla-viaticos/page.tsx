@@ -4,12 +4,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plane, Bus, Utensils, Search, Edit, Trash2, PlusCircle, Check, X, Loader2 } from 'lucide-react';
+import { Edit, Trash2, PlusCircle, Check, X, Loader2 } from 'lucide-react';
 import { getViaticosData, updateViaticoData, addViaticoMunicipio, deleteViaticoMunicipio } from '@/lib/actions';
+import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { Search } from 'lucide-react';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -26,7 +28,6 @@ export default function TablaViaticosPage() {
   const [viaticosData, setViaticosData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedRow, setSelectedRow] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editingCell, setEditingCell] = useState<{ id: string, city: string, index: number } | null>(null);
   const [editingValue, setEditingValue] = useState<string>("");
@@ -36,8 +37,24 @@ export default function TablaViaticosPage() {
 
   const fetchData = async () => {
       setLoading(true);
-      const data = await getViaticosData();
-      setViaticosData(data);
+      const dynamicData = await getViaticosData();
+      
+      // Combine static and dynamic data, giving precedence to dynamic data
+      const combinedData = [...staticViaticosData];
+      const dynamicMunicipios = new Set(dynamicData.map(d => d.municipio.toUpperCase()));
+
+      dynamicData.forEach(dynamicItem => {
+          const staticIndex = combinedData.findIndex(staticItem => staticItem.municipio.toUpperCase() === dynamicItem.municipio.toUpperCase());
+          if (staticIndex > -1) {
+              // If municipio exists in static data, replace it with dynamic data
+              combinedData[staticIndex] = { ...combinedData[staticIndex], ...dynamicItem };
+          } else {
+              // If it's a new municipio from the DB, add it
+              combinedData.push(dynamicItem);
+          }
+      });
+      
+      setViaticosData(combinedData);
       setLoading(false);
   }
 
@@ -48,6 +65,17 @@ export default function TablaViaticosPage() {
   const handleUpdateCell = async () => {
     if (!editingCell) return;
     const { id, city, index } = editingCell;
+    
+    // ID might not exist for static data, so we can't rely on it.
+    // Let's find the item by municipio name if ID is missing.
+    const itemToUpdate = viaticosData.find(item => item.id === id || item.municipio.toUpperCase() === editingCell.city.toUpperCase());
+    
+    if (!itemToUpdate?.id) {
+         toast({ title: "Error", description: "No se puede editar un registro estático que aún no ha sido guardado en la base de datos.", variant: "destructive" });
+         setEditingCell(null);
+         return;
+    }
+
     const numericValue = parseFloat(editingValue);
 
     if (isNaN(numericValue)) {
@@ -55,11 +83,11 @@ export default function TablaViaticosPage() {
         return;
     }
 
-    const currentRates = viaticosData.find(item => item.id === id)?.[city.toLowerCase()] || [0, 0, 0];
+    const currentRates = itemToUpdate[city.toLowerCase()] || [0, 0, 0];
     const newRates = [...currentRates];
     newRates[index] = numericValue;
 
-    const result = await updateViaticoData(id, city.toLowerCase(), newRates);
+    const result = await updateViaticoData(itemToUpdate.id, city.toLowerCase(), newRates);
     if (result.success) {
         toast({ title: "Tarifa actualizada", description: "El valor ha sido guardado." });
         await fetchData();
@@ -68,7 +96,6 @@ export default function TablaViaticosPage() {
     }
     setEditingCell(null);
 };
-
 
   const handleAddMunicipio = async () => {
       if (!newMunicipio.municipio.trim()) {
@@ -86,6 +113,10 @@ export default function TablaViaticosPage() {
   };
 
   const handleDeleteMunicipio = async (id: string, name: string) => {
+    if (!id) {
+         toast({ title: "Acción no permitida", description: "No se puede eliminar un municipio que solo existe localmente.", variant: "destructive" });
+         return;
+    }
     if (confirm(`¿Estás seguro de que quieres eliminar el municipio "${name}"?`)) {
         const result = await deleteViaticoMunicipio(id);
         if (result.success) {
@@ -164,18 +195,18 @@ export default function TablaViaticosPage() {
             <div className="overflow-auto relative">
                 <Table className="border border-collapse min-w-full">
                 <TableHeader>
-                    <TableRow className="bg-gray-100">
-                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black p-1 min-w-[200px]">MUNICIPIO</TableHead>
+                    <TableRow className="bg-gray-100 dark:bg-gray-800">
+                    <TableHead rowSpan={2} className="border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>
                     {cities.map(city => (
-                        <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black p-1 bg-gray-100">{city}</TableHead>
+                        <TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 bg-gray-100 dark:bg-gray-800">{city}</TableHead>
                     ))}
                     </TableRow>
-                    <TableRow className="bg-gray-100">
+                    <TableRow className="bg-gray-100 dark:bg-gray-800">
                     {cities.map(city => (
                         <React.Fragment key={`${city}-cols`}>
-                        <TableHead className="border text-center font-semibold text-black text-xs p-1 bg-gray-100">VIATICOS PERNOCTADOS</TableHead>
-                        <TableHead className="border text-center font-semibold text-black text-xs p-1 bg-gray-100">VIATICO SIN PERNOCTAR</TableHead>
-                        <TableHead className="border text-center font-semibold text-black text-xs p-1 bg-gray-100">TRANSPORTE</TableHead>
+                        <TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">VIATICOS PERNOCTADOS</TableHead>
+                        <TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">VIATICO SIN PERNOCTAR</TableHead>
+                        <TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">TRANSPORTE</TableHead>
                         </React.Fragment>
                     ))}
                     </TableRow>
@@ -185,7 +216,7 @@ export default function TablaViaticosPage() {
                         Object.entries(filteredGroupedData).map(([sectionName, items]) => (
                             <React.Fragment key={sectionName}>
                                 <TableRow>
-                                    <TableCell className="font-bold border p-2 bg-gray-50 flex items-center justify-between">
+                                    <TableCell className="font-bold border p-2 bg-gray-50 dark:bg-gray-700 flex items-center justify-between">
                                       {sectionName}
                                        {isEditing && (
                                             <Button size="sm" variant="ghost" onClick={() => setNewMunicipio({ section: sectionName, municipio: '' })}>
@@ -193,33 +224,31 @@ export default function TablaViaticosPage() {
                                             </Button>
                                        )}
                                     </TableCell>
-                                    <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50"></TableCell>
+                                    <TableCell colSpan={cities.length * 3} className="border p-2 bg-gray-50 dark:bg-gray-700"></TableCell>
                                 </TableRow>
                                 {items.map((item) => (
-                                <TableRow 
-                                  key={item.id} 
-                                >
+                                <TableRow key={item.id || item.municipio}>
                                     <TableCell className="border p-2 font-medium flex items-center justify-between">
                                         {item.municipio}
                                         {isEditing && <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteMunicipio(item.id, item.municipio)}><Trash2 className="h-4 w-4 text-destructive"/></Button>}
                                     </TableCell>
                                     {cities.map(city => {
-                                        const cityKey = city.toLowerCase();
+                                        const cityKey = city.toLowerCase().replace(/ /g, '');
                                         const rates = item[cityKey] || [0, 0, 0];
                                         return (
-                                          <React.Fragment key={`${item.id}-${city}`}>
+                                          <React.Fragment key={`${item.id || item.municipio}-${city}`}>
                                             {rates.map((rate: number, index: number) => (
                                                 <TableCell 
                                                   key={index}
                                                   className="border p-2 text-right" 
                                                   onClick={() => {
                                                       if(isEditing) {
-                                                          setEditingCell({ id: item.id, city: city, index: index });
+                                                          setEditingCell({ id: item.id, city: cityKey, index: index });
                                                           setEditingValue(String(rate || ''));
                                                       }
                                                   }}
                                                 >
-                                                  {editingCell?.id === item.id && editingCell?.city === city && editingCell?.index === index ? (
+                                                  {editingCell?.id === item.id && editingCell?.city === cityKey && editingCell?.index === index ? (
                                                       <div className="flex items-center gap-1">
                                                         <Input type="number" value={editingValue} onChange={e => setEditingValue(e.target.value)} className="h-8 text-right"/>
                                                         <Button size="icon" variant="ghost" className="h-7 w-7" onClick={handleUpdateCell}><Check className="h-4 w-4 text-green-600"/></Button>

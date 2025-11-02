@@ -227,6 +227,7 @@ export async function getViaticosData(): Promise<any[]> {
 }
 
 export async function updateViaticoData(id: string, city: string, rates: number[]): Promise<{ success: boolean, error?: string }> {
+    if (!id) return { success: false, error: "ID is required to update viatico data."};
     try {
         const docRef = doc(db, 'viaticosData', id);
         await updateDoc(docRef, { [city]: rates });
@@ -245,10 +246,10 @@ export async function addViaticoMunicipio(data: { municipio: string, section: st
             section: data.section,
             cartagena: [0, 0, 0],
             barranquilla: [0, 0, 0],
-            santaMarta: [0, 0, 0],
+            santamarta: [0, 0, 0],
             monteria: [0, 0, 0],
             sincelejo: [0, 0, 0],
-            elCarmen: [0, 0, 0],
+            elcarmen: [0, 0, 0],
             magangue: [0, 0, 0],
         });
         revalidatePath('/financiera/tabla-viaticos');
