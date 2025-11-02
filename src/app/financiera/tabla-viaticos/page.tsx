@@ -299,7 +299,11 @@ export default function TablaViaticosPage() {
                                     <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
                                 </div>
                                  <div className="flex justify-end gap-2">
-                                     {editingMunicipio && <Button type="button" variant="destructive" onClick={() => setDeletingId(editingMunicipio.id)}>Eliminar</Button>}
+                                     {editingMunicipio && (
+                                        <Button type="button" variant="destructive" onClick={() => setDeletingId(editingMunicipio.id)}>
+                                            Eliminar
+                                        </Button>
+                                     )}
                                      {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{editingMunicipio ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
@@ -460,5 +464,6 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
