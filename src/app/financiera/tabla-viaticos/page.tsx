@@ -170,7 +170,7 @@ export default function TablaViaticosPage() {
         magangue: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
     };
     
-    const result = editingMunicipio 
+    const result = editingMunicipio?.id
       ? await updateViaticoData(editingMunicipio.id, payload)
       : await addViaticoMunicipio(payload);
 
@@ -195,6 +195,8 @@ export default function TablaViaticosPage() {
             description: `El municipio "${municipioToDelete?.municipio || 'seleccionado'}" ha sido eliminado.`,
         });
         fetchData();
+        setEditingMunicipio(null);
+        form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     } else {
         toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -299,10 +301,22 @@ export default function TablaViaticosPage() {
                                     <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
                                 </div>
                                  <div className="flex justify-end gap-2">
-                                     {editingMunicipio && (
-                                        <Button type="button" variant="destructive" onClick={() => setDeletingId(editingMunicipio.id)}>
-                                            Eliminar
-                                        </Button>
+                                     {editingMunicipio?.id && (
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button type="button" variant="destructive">Eliminar</Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
+                                                    <AlertDialogDescription>Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?</AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => {if(editingMunicipio?.id) handleDeleteMunicipio()}} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
                                      )}
                                      {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 })}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{editingMunicipio ? 'Actualizar' : 'Guardar'}</Button>
@@ -365,7 +379,7 @@ export default function TablaViaticosPage() {
             </CardContent>
         </Card>
       </div>
-       <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
+       <AlertDialog open={deletingId !== null} onOpenChange={() => setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
@@ -464,6 +478,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
