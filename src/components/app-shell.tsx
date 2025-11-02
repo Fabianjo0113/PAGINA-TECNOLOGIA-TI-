@@ -46,9 +46,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 import { ThemeToggle } from "./theme-toggle"
 
 const checkActive = (item: any, path: string): boolean => {
-  if (item.href && (path === item.href || (item.href !== '/' && path.startsWith(`${item.href}`)))) {
-      return true;
+  if (item.href) {
+    // Exact match or prefix match for non-root paths
+    if (path === item.href) return true;
+    if (item.href !== '/' && path.startsWith(item.href)) return true;
   }
+  // If it has sub-items, check if any of them are active, but only for the current page, not for keeping the accordion open.
+  // This part is crucial for correctly identifying the *current* active link, not the whole active trail.
   if (item.subItems) {
       return item.subItems.some((sub: any) => checkActive(sub, path));
   }
@@ -72,12 +76,14 @@ const NavLink = ({
   searchTerm,
   openMenus,
   setOpenMenus,
+  parentIsActive,
 }: {
   item: any;
   siblings: any[];
   searchTerm: string;
   openMenus: string[];
   setOpenMenus: React.Dispatch<React.SetStateAction<string[]>>;
+  parentIsActive: boolean;
 }) => {
   const pathname = usePathname();
   const isActive = useMemo(() => checkActive(item, pathname), [item, pathname]);
@@ -87,6 +93,7 @@ const NavLink = ({
   const isOpen = openMenus.includes(item.label);
 
   useEffect(() => {
+    // Automatically open the menu if it's active on page load and not in search mode
     if (isActive && !isSearchActive) {
       if (!openMenus.includes(item.label)) {
         setOpenMenus(prev => [...prev, item.label]);
@@ -95,6 +102,7 @@ const NavLink = ({
   }, [isActive, item.label, isSearchActive, setOpenMenus, openMenus]);
 
   useEffect(() => {
+    // Open menus based on search term
     if (isSearchActive) {
       const shouldOpen = doesItemMatchSearch(item, searchTerm);
       if (shouldOpen && !isOpen) {
@@ -109,24 +117,17 @@ const NavLink = ({
     e.stopPropagation();
 
     setOpenMenus(prev => {
-      const isCurrentlyOpen = prev.includes(item.label);
-      // Get the labels of all sibling items to close them
-      const siblingLabels = siblings.map(s => s.label);
-      
-      // Start with the previous state
-      let nextState = [...prev];
-
-      // If we are opening this item, first close all its siblings.
-      if (!isCurrentlyOpen) {
-        nextState = nextState.filter(menuLabel => !siblingLabels.includes(menuLabel));
-        // Then, add the current item to open it.
-        nextState.push(item.label);
-      } else {
-        // If we are closing this item, just remove it.
-        nextState = nextState.filter(menuLabel => menuLabel !== item.label);
-      }
-      
-      return nextState;
+        const isCurrentlyOpen = prev.includes(item.label);
+        
+        // Filter out all siblings from the open menus list
+        const newOpenMenus = prev.filter(menuLabel => !siblings.some(s => s.label === menuLabel));
+        
+        // If it wasn't open, add it to the list to open it.
+        if (!isCurrentlyOpen) {
+            newOpenMenus.push(item.label);
+        }
+        
+        return newOpenMenus;
     });
   };
 
@@ -137,7 +138,7 @@ const NavLink = ({
   if (hasSubItems) {
     return (
       <SidebarMenuSub open={isOpen}>
-        <SidebarMenuSubButton isActive={isActive} className="text-xs font-medium" onClick={handleToggle}>
+        <SidebarMenuSubButton isActive={isActive && parentIsActive} className="text-xs font-medium" onClick={handleToggle}>
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
@@ -146,10 +147,11 @@ const NavLink = ({
             <NavLink 
               key={subIndex} 
               item={subItem}
-              siblings={item.subItems} // Pass its own subitems as siblings for the next level
+              siblings={item.subItems} 
               searchTerm={searchTerm}
               openMenus={openMenus}
               setOpenMenus={setOpenMenus}
+              parentIsActive={isActive}
             />
           ))}
         </SidebarMenuSubItem>
@@ -206,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarMenu>
           {navConfig.map((item, index) => (
-            <NavLink key={index} item={item} siblings={navConfig} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} />
+            <NavLink key={index} item={item} siblings={navConfig} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} parentIsActive={true}/>
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">
