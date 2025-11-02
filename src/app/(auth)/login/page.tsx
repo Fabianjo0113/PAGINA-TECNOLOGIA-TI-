@@ -17,6 +17,7 @@ import Image from 'next/image';
 import { AnimatedParticles } from '@/components/ui/animated-particles';
 import { AnimatedBackground } from '@/components/ui/animated-background';
 import { cn } from '@/lib/utils';
+import { Card, CardContent, CardHeader, CardFooter, CardTitle, CardDescription } from '@/components/ui/card';
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: "El usuario es requerido." }),
@@ -73,108 +74,98 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#050510] font-sans p-4 overflow-hidden relative">
         <AnimatedBackground />
-        <div className={cn(
-          "relative flex w-full max-w-[750px] h-auto md:h-[550px] bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] overflow-hidden flex-col md:flex-row animate-pulse-shadow z-10 transition-all duration-500 ease-in-out",
-          isRedirecting && "opacity-0 scale-95"
+        <AnimatedParticles />
+        <Card className={cn(
+          "w-full max-w-md bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10",
+           isRedirecting && "opacity-0 scale-95"
         )}>
-        
-        {/* Form Section */}
-        <div className="w-full md:w-1/2 h-full flex flex-col justify-center items-center p-6 sm:p-10 bg-[rgba(10,10,30,0.85)] z-10 order-2 md:order-1">
-          <h2 className="text-[#0ef] text-2xl font-bold mb-5 flex items-center gap-2"><Shield /> Iniciar Sesión</h2>
-          
-          {authError && (
+          <CardHeader className="items-center text-center">
+             <Image 
+                src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" 
+                alt="Logo" 
+                width={120} 
+                height={120} 
+                className="animate-float"
+            />
+            <CardTitle className="text-[#0ef] text-2xl font-bold flex items-center gap-2 pt-4">
+              <Shield /> Iniciar Sesión
+            </CardTitle>
+             <CardDescription className="text-gray-400 text-sm">
+                Bienvenido al centro de soporte técnico.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6">
+            {authError && (
               <Alert variant="destructive" className="mb-4 bg-transparent border-red-500/50 text-red-500">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>{authError}</AlertDescription>
               </Alert>
-          )}
-
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-2">
-               <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input 
-                        type="email" 
-                        placeholder="Correo electrónico" 
-                        className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage className="text-red-400 text-xs" />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                       <Input 
-                        type="password" 
-                        placeholder="Contraseña"
-                        className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                        {...field}
-                       />
-                    </FormControl>
-                     <FormMessage className="text-red-400 text-xs" />
-                  </FormItem>
-                )}
-              />
-              <div className="text-right">
-                <Link href="/forgot-password" className="text-xs text-gray-400 hover:text-[#0ef]">
-                  ¿Olvidaste tu contraseña?
-                </Link>
-              </div>
-              <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]">
-                <LogIn className="mr-2 h-4 w-4"/> Ingresar
-              </Button>
-            </form>
-          </Form>
-
-           <div className="flex items-center w-full my-4">
+            )}
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
+                 <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input 
+                          type="email" 
+                          placeholder="Correo electrónico" 
+                          className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage className="text-red-400 text-xs" />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                         <Input 
+                          type="password" 
+                          placeholder="Contraseña"
+                          className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                          {...field}
+                         />
+                      </FormControl>
+                       <FormMessage className="text-red-400 text-xs" />
+                    </FormItem>
+                  )}
+                />
+                <div className="text-right">
+                  <Link href="/forgot-password" className="text-xs text-gray-400 hover:text-[#0ef]">
+                    ¿Olvidaste tu contraseña?
+                  </Link>
+                </div>
+                <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]">
+                  <LogIn className="mr-2 h-4 w-4"/> Ingresar
+                </Button>
+              </form>
+            </Form>
+             <div className="flex items-center w-full my-4">
                 <div className="flex-grow border-t border-gray-600"></div>
-                <span className="px-2 text-gray-400 text-xs">Oh</span>
+                <span className="px-2 text-gray-400 text-xs">O</span>
                 <div className="flex-grow border-t border-gray-600"></div>
             </div>
-            
             <Button variant="outline" className="w-full bg-transparent border-gray-600 text-white hover:bg-gray-800 hover:text-white">
                 <MicrosoftLogo />
                 Ingresar con Microsoft
             </Button>
-
-            <p className="text-xs text-gray-400 mt-4">
+          </CardContent>
+          <CardFooter>
+             <p className="text-xs text-gray-400 mt-4 w-full text-center">
                 ¿No tienes cuenta?{' '}
                 <Link href="/signup" className="font-medium text-[#0ef] hover:underline">
                   Regístrate aquí
                 </Link>
               </p>
-
-        </div>
-
-        {/* Info Section */}
-        <div 
-            className="w-full md:w-1/2 h-[200px] md:h-full flex justify-center items-center text-center p-5 order-1 md:order-2 md:relative"
-        >
-             <AnimatedParticles />
-            <div className="flex flex-col items-center gap-4 z-10">
-                <Image 
-                    src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" 
-                    alt="Logo" 
-                    width={180} 
-                    height={180} 
-                    className="animate-float"
-                />
-                <p className="text-[#0ef] text-xl font-bold">
-                    Bienvenido al centro de soporte Técnico la innovación a tu alcance.
-                </p>
-            </div>
-        </div>
-      </div>
+          </CardFooter>
+        </Card>
     </div>
   );
 }
