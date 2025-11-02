@@ -76,12 +76,12 @@ export default function TablaViaticosPage() {
 
   const cities = ['cartagena', 'barranquilla', 'santamarta', 'monteria', 'sincelejo', 'elcarmen', 'magangue'];
   const uniqueRegionalSections = [
-    "BOLIVAR CENTRO", "BOLIVAR NORTE", "MAGDALENA", "ATLANTICO", "SUCRE", "CORDOBA"
+    "BOLIVAR CENTRO", "BOLIVAR NORTE", "BOLIVAR SUR", "MAGDALENA", "ATLANTICO", "SUCRE", "CORDOBA"
   ];
 
   const form = useForm<NewMunicipioFormValues>({
     resolver: zodResolver(newMunicipioSchema),
-    defaultValues: { municipio: '', nuevoMunicipio: '', section: '' },
+    defaultValues: { municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 },
   });
   
   const watchedMunicipio = form.watch('municipio');
@@ -461,6 +461,8 @@ const TablaViaticosLoading = () => (
       </div>
     </div>
 );
+    
+
     
 
     
