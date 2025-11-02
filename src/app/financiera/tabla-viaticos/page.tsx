@@ -15,6 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Skeleton } from '@/components/ui/skeleton';
+import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -72,8 +73,18 @@ export default function TablaViaticosPage() {
 
   const fetchData = async () => {
     setLoading(true);
-    const result = await getViaticosData();
-    setData(result);
+    const dynamicData = await getViaticosData();
+    
+    // Combine static and dynamic data, giving precedence to dynamic data
+    const combinedDataMap = new Map();
+    [...staticViaticosData, ...dynamicData].forEach(item => {
+        // Normalize the key to handle potential inconsistencies
+        const key = item.municipio.trim().toUpperCase();
+        combinedDataMap.set(key, { ...combinedDataMap.get(key), ...item });
+    });
+    
+    const combinedData = Array.from(combinedDataMap.values());
+    setData(combinedData);
     setLoading(false);
   };
 
@@ -207,16 +218,16 @@ export default function TablaViaticosPage() {
                                 <React.Fragment key={sectionName}>
                                     <TableRow><TableCell colSpan={cities.length * 3 + 1} className="font-bold border p-2 bg-gray-50 dark:bg-gray-700">{sectionName}</TableCell></TableRow>
                                     {items.map(item => (
-                                    <TableRow key={item.id}>
+                                    <TableRow key={item.id || item.municipio}>
                                         <TableCell className="border p-2 font-medium relative group">
                                           {item.municipio}
-                                          {editMode && <Button variant="ghost" size="icon" className="absolute right-0 top-1/2 -translate-y-1/2 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleDeleteMunicipio(item.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button>}
+                                          {editMode && item.id && <Button variant="ghost" size="icon" className="absolute right-0 top-1/2 -translate-y-1/2 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleDeleteMunicipio(item.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button>}
                                         </TableCell>
                                         {cities.map(city => {
                                         const rates = item[city] || [0,0,0];
-                                        return (<React.Fragment key={`${item.id}-${city}`}>
+                                        return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
                                             {[0, 1, 2].map(index => (
-                                                <TableCell key={index} className="border p-0 text-right" onClick={() => editMode && setEditingCell({ id: item.id, city, index })}>
+                                                <TableCell key={index} className="border p-0 text-right" onClick={() => editMode && item.id && setEditingCell({ id: item.id, city, index })}>
                                                     {editingCell?.id === item.id && editingCell.city === city && editingCell.index === index ? (
                                                         <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-blue-100 focus-visible:ring-1 focus-visible:ring-blue-500" />
                                                     ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
@@ -236,10 +247,6 @@ export default function TablaViaticosPage() {
         </Card>
       </div>
 
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card><CardHeader><CardTitle>Transporte Urbano</CardTitle></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Ciudad</TableHead><TableHead>Valor Diario</TableHead><TableHead>Traslado Aeropuerto</TableHead></TableRow></TableHeader><TableBody>{transporteUrbanoData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell>{formatCurrency(item.valorDiario)}</TableCell><TableCell>{formatCurrency(item.trasladoAeropuerto)}</TableCell></TableRow>))}</TableBody></Table></CardContent></Card>
-        <Card><CardHeader><CardTitle>Alimentación</CardTitle></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Ciudad</TableHead><TableHead>Valor Diario</TableHead></TableRow></TableHeader><TableBody>{alimentacionData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell>{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody></Table></CardContent></Card>
-      </div>
     </div>
   );
 }
@@ -310,29 +317,4 @@ const TablaViaticosLoading = () => (
       </div>
     </div>
 );
-
-const transporteUrbanoData = [
-    { ciudad: 'CARTAGENA', valorDiario: 30000, trasladoAeropuerto: 40000 },
-    { ciudad: 'BARRANQUILLA', valorDiario: 30000, trasladoAeropuerto: null },
-    { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 15000, trasladoAeropuerto: null },
-    { ciudad: 'MAGANGUE', valorDiario: 15000, trasladoAeropuerto: null },
-    { ciudad: 'SINCELEJO', valorDiario: 20000, trasladoAeropuerto: null },
-    { ciudad: 'SANTA MARTA', valorDiario: 20000, trasladoAeropuerto: null },
-    { ciudad: 'MONTERIA', valorDiario: 20000, trasladoAeropuerto: 40000 },
-    { ciudad: 'BOGOTA', valorDiario: 50000, trasladoAeropuerto: 50000 },
-    { ciudad: 'MUNICIPIOS', valorDiario: 10000, trasladoAeropuerto: null },
-];
-  
-const alimentacionData = [
-    { ciudad: 'CARTAGENA', valorDiario: 20000 },
-    { ciudad: 'BARRANQUILLA', valorDiario: 20000 },
-    { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 20000 },
-    { ciudad: 'MAGANGUE', valorDiario: 20000 },
-    { ciudad: 'SINCELEJO', valorDiario: 20000 },
-    { ciudad: 'SANTA MARTA', valorDiario: 20000 },
-    { ciudad: 'MONTERIA', valorDiario: 20000 },
-    { ciudad: 'BOGOTA', valorDiario: 60000 },
-    { ciudad: 'MUNICIPIOS', valorDiario: 30000 },
-];
-
     
