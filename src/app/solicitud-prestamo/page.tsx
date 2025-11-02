@@ -150,9 +150,9 @@ export default function SolicitudPrestamoPage() {
               <CardTitle>Información del Solicitante</CardTitle>
               <CardDescription>Tus datos se cargan automáticamente desde tu perfil.</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {isUserLoading ? (
-                Array.from({ length: 8 }).map((_, i) => (
+                Array.from({ length: 9 }).map((_, i) => (
                     <div key={i} className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
                 ))
               ) : (
