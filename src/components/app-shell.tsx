@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">
-            <Image src="https://i.ibb.co/LQrM2Th/image.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" data-ai-hint="logo company" />
+            <Image src="https://i.ibb.co/G4j2bVB5/logo-mutualser-lineal.png" alt="Mutual Ser Logo" width={150} height={40} className="mx-auto" data-ai-hint="logo company" />
         </div>
     </>
   );
@@ -189,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link href="/" className="hidden sm:block">
                 <Image
-                    src="https://i.ibb.co/4wfyS71N/Recurso-6.png"
+                    src="https://i.ibb.co/B5RZSgdC/logo-mutualser-lineal.png"
                     width={150}
                     height={40}
                     alt="Mutual SER"
