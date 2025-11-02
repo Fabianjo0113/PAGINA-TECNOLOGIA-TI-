@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar, Pencil, Building } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar, Pencil, Building, User as UserIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +30,14 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
 
     return (
         <div className="w-full">
-            <Card className="w-full max-w-3xl mx-auto">
+            <div className="mb-4">
+                <Button asChild variant="outline">
+                    <Link href="/admin/users">
+                        <ArrowLeft className="mr-2 h-4 w-4" /> Volver al Listado
+                    </Link>
+                </Button>
+            </div>
+            <Card className="w-full max-w-4xl mx-auto">
                 <CardHeader>
                     <div className="flex items-start gap-6">
                         <Avatar className="h-24 w-24 border-2 border-primary">
@@ -40,36 +47,80 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
                         <div className="pt-2">
                             <CardTitle className="text-3xl">{user.displayName || 'Usuario sin nombre'}</CardTitle>
                             <CardDescription className="text-base text-muted-foreground">{user.email}</CardDescription>
-                            {user.cargo && <Badge variant="secondary" className="mt-2">{user.cargo}</Badge>}
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6 text-sm">
-                    <div className="flex items-center gap-3">
-                        <Phone className="h-5 w-5 text-muted-foreground" />
-                        <span>{user.phoneNumber || <span className="text-muted-foreground italic">No especificado</span>}</span>
+                <CardContent className="mt-4 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                       <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <UserIcon className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Documento</p>
+                                <p className="truncate">{user.documentoIdentidad || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
+                       <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <Phone className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Teléfono</p>
+                                <p className="truncate">{user.phoneNumber || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
+                        <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <Briefcase className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Cargo</p>
+                                <p className="truncate">{user.cargo || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
+                       <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <Building className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Dependencia</p>
+                                <p className="truncate">{user.dependencia || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
+                       <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <MapPin className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Ubicación</p>
+                                <p className="truncate">{user.location || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
+                        <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <Building className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Regional</p>
+                                <p className="truncate">{user.regional || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
+                        <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <UserIcon className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Superior</p>
+                                <p className="truncate">{user.nombreSuperior || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
+                         <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
+                           <Briefcase className="h-5 w-5 text-muted-foreground" />
+                           <div className="truncate">
+                                <p className="font-semibold text-muted-foreground text-xs">Cargo Superior</p>
+                                <p className="truncate">{user.cargoSuperior || <span className="italic">No especificado</span>}</p>
+                           </div>
+                       </div>
                     </div>
-                     <div className="flex items-center gap-3">
-                        <MapPin className="h-5 w-5 text-muted-foreground" />
-                        <span>{user.location || <span className="text-muted-foreground italic">No especificado</span>}</span>
-                    </div>
-                     <div className="flex items-center gap-3">
-                        <Building className="h-5 w-5 text-muted-foreground" />
-                        <span>{user.regional || <span className="text-muted-foreground italic">No especificado</span>}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <Briefcase className="h-5 w-5 text-muted-foreground" />
-                        <span>{user.cargo || <span className="text-muted-foreground italic">No especificado</span>}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 p-2 rounded-md bg-muted/50">
                        <Calendar className="h-5 w-5 text-muted-foreground" />
-                       <span>Miembro desde {user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</span>
+                        <div className="truncate">
+                            <p className="font-semibold text-muted-foreground text-xs">Miembro desde</p>
+                            <p>{user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</p>
+                        </div>
                     </div>
                 </CardContent>
-                <CardFooter className="pt-6 flex gap-2">
+                <CardFooter className="pt-6 flex flex-wrap gap-2">
                     <Button asChild>
                        <a href={`mailto:${user.email}`}>
-                           <Mail className="mr-2 h-4 w-4" /> Contactar por Correo
+                           <Mail className="mr-2 h-4 w-4" /> Contactar
                        </a>
                     </Button>
                      <Button asChild variant="outline">
