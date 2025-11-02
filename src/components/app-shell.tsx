@@ -92,7 +92,7 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
   if (hasSubItems) {
     return (
       <SidebarMenuSub open={isOpen} onOpenChange={setIsOpen}>
-        <SidebarMenuSubButton isActive={isActive} className="text-sm font-medium">
+        <SidebarMenuSubButton isActive={isActive} className="text-xs font-medium">
           <item.icon className="h-5 w-5" />
           {item.label}
         </SidebarMenuSubButton>
@@ -107,7 +107,7 @@ const NavLink = ({ item, searchTerm }: { item: any, searchTerm: string }) => {
 
   return (
     <SidebarMenuItem asChild>
-      <Link href={item.href || "#"} className="text-base">
+      <Link href={item.href || "#"} className="text-xs">
         <SidebarMenuButton isActive={isActive} className="justify-start">
             {item.icon && <item.icon className="h-5 w-5" />}
             {item.label}
