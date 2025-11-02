@@ -3,7 +3,7 @@
 
 import { db } from '@/lib/firebase';
 import { ViaticosDataSchema, type ViaticosData } from '@/lib/schema';
-import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, Timestamp, orderBy, query, runTransaction, updateDoc, where, deleteDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import type { ZodIssue } from 'zod';
 
@@ -212,5 +212,60 @@ export async function updateViatico(id: string, data: ViaticosData): Promise<{ s
     } catch (error: any) {
         console.error("Error updating viatico:", error);
         return { success: false, error: `Failed to update viatico. Details: ${error.message}` };
+    }
+}
+
+// Actions for viaticos data table
+export async function getViaticosData(): Promise<any[]> {
+    try {
+        const querySnapshot = await getDocs(collection(db, 'viaticosData'));
+        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+        console.error("Error getting viaticos data:", error);
+        return [];
+    }
+}
+
+export async function updateViaticoData(id: string, city: string, rates: number[]): Promise<{ success: boolean, error?: string }> {
+    try {
+        const docRef = doc(db, 'viaticosData', id);
+        await updateDoc(docRef, { [city]: rates });
+        revalidatePath('/financiera/tabla-viaticos');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error updating viatico data:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function addViaticoMunicipio(data: { municipio: string, section: string }): Promise<{ success: boolean, error?: string }> {
+     try {
+        await addDoc(collection(db, 'viaticosData'), {
+            municipio: data.municipio,
+            section: data.section,
+            cartagena: [0, 0, 0],
+            barranquilla: [0, 0, 0],
+            santaMarta: [0, 0, 0],
+            monteria: [0, 0, 0],
+            sincelejo: [0, 0, 0],
+            elCarmen: [0, 0, 0],
+            magangue: [0, 0, 0],
+        });
+        revalidatePath('/financiera/tabla-viaticos');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error adding viatico municipio:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function deleteViaticoMunicipio(id: string): Promise<{ success: boolean, error?: string }> {
+     try {
+        await deleteDoc(doc(db, 'viaticosData', id));
+        revalidatePath('/financiera/tabla-viaticos');
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error deleting viatico municipio:", error);
+        return { success: false, error: error.message };
     }
 }

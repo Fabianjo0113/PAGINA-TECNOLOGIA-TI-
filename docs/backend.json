@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -135,6 +136,22 @@
         }
       },
       "required": ["title", "slug", "description", "sections"]
+    },
+    "ViaticoRate": {
+        "title": "Viatico Rate",
+        "type": "object",
+        "description": "Stores the rates for travel expenses between municipalities.",
+        "properties": {
+            "municipio": {"type": "string"},
+            "section": {"type": "string"},
+            "cartagena": {"type": "array", "items": {"type": "number"}},
+            "barranquilla": {"type": "array", "items": {"type": "number"}},
+            "santaMarta": {"type": "array", "items": {"type": "number"}},
+            "monteria": {"type": "array", "items": {"type": "number"}},
+            "sincelejo": {"type": "array", "items": {"type": "number"}},
+            "elCarmen": {"type": "array", "items": {"type": "number"}},
+            "magangue": {"type": "array", "items": {"type": "number"}}
+        }
     }
   },
   "auth": {
@@ -166,6 +183,12 @@
         "$ref": "#/entities/Presentation"
       },
       "description": "Stores presentation documents."
+    },
+    "/viaticosData/{viaticoId}": {
+      "schema": {
+        "$ref": "#/entities/ViaticoRate"
+      },
+      "description": "Stores travel expense rates between municipalities."
     }
   }
 }
