@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -75,97 +76,106 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-[#050510] font-sans p-4 overflow-hidden relative">
         <AnimatedBackground />
         <AnimatedParticles />
-        <Card className={cn(
-          "w-full max-w-md bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10",
+        <div className={cn(
+          "w-full max-w-4xl bg-transparent border-2 border-[#0ef] shadow-[0_0_25px_#0ef] transition-all duration-500 ease-in-out z-10 rounded-lg flex",
            isRedirecting && "opacity-0 scale-95"
         )}>
-          <CardHeader className="items-center text-center">
+          <div className="w-1/2 p-8 flex-col justify-center items-center text-center text-white hidden md:flex">
              <Image 
                 src="https://i.ibb.co/vCGfnpGW/Recurso-7.png" 
                 alt="Logo" 
-                width={120} 
-                height={120} 
+                width={150} 
+                height={150} 
                 className="animate-float"
             />
-            <CardTitle className="text-[#0ef] text-2xl font-bold flex items-center gap-2 pt-4">
-              <Shield /> Iniciar Sesión
-            </CardTitle>
-             <CardDescription className="text-gray-400 text-sm">
-                Bienvenido al centro de soporte técnico.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6">
-            {authError && (
-              <Alert variant="destructive" className="mb-4 bg-transparent border-red-500/50 text-red-500">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{authError}</AlertDescription>
-              </Alert>
-            )}
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
-                 <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input 
-                          type="email" 
-                          placeholder="Correo electrónico" 
-                          className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-400 text-xs" />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                         <Input 
-                          type="password" 
-                          placeholder="Contraseña"
-                          className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
-                          {...field}
-                         />
-                      </FormControl>
-                       <FormMessage className="text-red-400 text-xs" />
-                    </FormItem>
-                  )}
-                />
-                <div className="text-right">
-                  <Link href="/forgot-password" className="text-xs text-gray-400 hover:text-[#0ef]">
-                    ¿Olvidaste tu contraseña?
-                  </Link>
+            <h2 className="text-3xl font-bold text-[#0ef] mt-4">Bienvenido</h2>
+            <p className="text-gray-300 mt-2">al centro de soporte técnico de Mutualser.</p>
+          </div>
+          <div className="w-full md:w-1/2 p-6 md:p-8 bg-gray-900/20 rounded-r-lg">
+            <Card className="bg-transparent border-none shadow-none">
+              <CardHeader className="items-center text-center p-0 mb-4">
+                <CardTitle className="text-[#0ef] text-2xl font-bold flex items-center gap-2">
+                  <Shield /> Iniciar Sesión
+                </CardTitle>
+                <CardDescription className="text-gray-400 text-sm pt-2">
+                    Ingresa tus credenciales para acceder.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                {authError && (
+                  <Alert variant="destructive" className="mb-4 bg-transparent border-red-500/50 text-red-500">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{authError}</AlertDescription>
+                  </Alert>
+                )}
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input 
+                              type="email" 
+                              placeholder="Correo electrónico" 
+                              className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage className="text-red-400 text-xs" />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input 
+                              type="password" 
+                              placeholder="Contraseña"
+                              className="w-full p-3 bg-transparent border border-[#0ef] rounded-md text-white placeholder:text-gray-400 text-sm"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage className="text-red-400 text-xs" />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="text-right">
+                      <Link href="/forgot-password" className="text-xs text-gray-400 hover:text-[#0ef]">
+                        ¿Olvidaste tu contraseña?
+                      </Link>
+                    </div>
+                    <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]">
+                      <LogIn className="mr-2 h-4 w-4"/> Ingresar
+                    </Button>
+                  </form>
+                </Form>
+                <div className="flex items-center w-full my-4">
+                    <div className="flex-grow border-t border-gray-600"></div>
+                    <span className="px-2 text-gray-400 text-xs">O</span>
+                    <div className="flex-grow border-t border-gray-600"></div>
                 </div>
-                <Button type="submit" className="w-full p-3 bg-[#0ef] text-black font-bold rounded-md cursor-pointer transition-colors hover:bg-[#00c0cc]">
-                  <LogIn className="mr-2 h-4 w-4"/> Ingresar
+                <Button variant="outline" className="w-full bg-transparent border-gray-600 text-white hover:bg-gray-800 hover:text-white">
+                    <MicrosoftLogo />
+                    Ingresar con Microsoft
                 </Button>
-              </form>
-            </Form>
-             <div className="flex items-center w-full my-4">
-                <div className="flex-grow border-t border-gray-600"></div>
-                <span className="px-2 text-gray-400 text-xs">O</span>
-                <div className="flex-grow border-t border-gray-600"></div>
-            </div>
-            <Button variant="outline" className="w-full bg-transparent border-gray-600 text-white hover:bg-gray-800 hover:text-white">
-                <MicrosoftLogo />
-                Ingresar con Microsoft
-            </Button>
-          </CardContent>
-          <CardFooter>
-             <p className="text-xs text-gray-400 mt-4 w-full text-center">
-                ¿No tienes cuenta?{' '}
-                <Link href="/signup" className="font-medium text-[#0ef] hover:underline">
-                  Regístrate aquí
-                </Link>
-              </p>
-          </CardFooter>
-        </Card>
+              </CardContent>
+              <CardFooter className="p-0 mt-4">
+                <p className="text-xs text-gray-400 w-full text-center">
+                    ¿No tienes cuenta?{' '}
+                    <Link href="/signup" className="font-medium text-[#0ef] hover:underline">
+                      Regístrate aquí
+                    </Link>
+                  </p>
+              </CardFooter>
+            </Card>
+          </div>
+        </div>
     </div>
   );
 }
+
