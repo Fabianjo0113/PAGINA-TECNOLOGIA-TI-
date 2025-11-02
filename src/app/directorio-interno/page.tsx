@@ -66,16 +66,20 @@ export default function DirectorioInternoPage() {
     setSelectedDepartment(value);
   };
 
-  const regionalGroups: Regional[] = [
-    'ATLANTICO',
-    'MAGDALENA',
-    'Bolívar Norte',
-    'Bolívar Centro',
-    'Bolívar Sur',
-    'Córdoba Bajo Sinú',
-    'Córdoba Alto Sinú',
-    'CENTRAL',
-    'SUCRE',
+  const regionalGroups = [
+    'Cartagena',
+    'Barranquilla',
+    'Santa Marta',
+    'El Carmen de Bolivar',
+    'Magangue',
+    'Sincelejo',
+    'Monteria',
+    'Bolivar Norte',
+    'Bolivar Centro',
+    'Bolivar Sur',
+    'Atlantico',
+    'Magdalena',
+    'Cordoba',
   ];
 
   const filteredExtensions = useMemo(() => {
@@ -92,14 +96,21 @@ export default function DirectorioInternoPage() {
             'ATLANTICO': 'REGIONAL ATLANTICO',
             'MAGDALENA': 'REGIONAL MAGDALENA',
             'SUCRE': 'REGIONAL SUCRE',
-            'CENTRAL': 'CENTRAL'
+            'CENTRAL': 'CENTRAL',
+            'Cartagena': 'CARTAGENA',
+            'Barranquilla': 'BARRANQUILLA',
+            'Santa Marta': 'SANTA MARTA',
+            'El Carmen de Bolivar': 'EL CARMEN DE BOLIVAR',
+            'Magangue': 'MAGANGUE',
+            'Sincelejo': 'SINCELEJO',
+            'Monteria': 'MONTERIA',
+            'Atlantico': 'ATLANTICO',
+            'Magdalena': 'MAGDALENA',
+            'Cordoba': 'CORDOBA',
         };
-        const mappedRegional = regionalMap[selectedDepartment] || selectedDepartment;
+        const mappedRegional = regionalMap[selectedDepartment] || selectedDepartment.toUpperCase();
         
-        if(selectedDepartment.includes('Bolívar') || selectedDepartment.includes('Córdoba')){
-           return ext.regional === mappedRegional || ext.regional.includes(mappedRegional);
-        }
-        return ext.regional === mappedRegional;
+        return ext.regional.toUpperCase() === mappedRegional || ext.location?.toUpperCase() === mappedRegional;
       });
     }
 
