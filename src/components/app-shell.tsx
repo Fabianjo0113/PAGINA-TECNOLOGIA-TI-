@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -186,7 +187,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SheetContent>
             </Sheet>
 
-            <h1 className="text-lg font-semibold hidden sm:block">Gerencia de Tecnología</h1>
+            <Link href="/" className="hidden sm:block">
+                <Image
+                    src="https://i.ibb.co/4wfyS71N/Recurso-6.png"
+                    width={150}
+                    height={40}
+                    alt="Mutual SER"
+                    className="object-contain"
+                />
+            </Link>
+
 
             <div className="relative ml-auto flex items-center gap-2">
                 <ThemeToggle />
