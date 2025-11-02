@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -91,11 +92,13 @@ export default function TablaViaticosPage() {
   const { toast } = useToast();
 
   const cities = ['cartagena', 'barranquilla', 'santamarta', 'monteria', 'sincelejo', 'elcarmen', 'magangue'];
-  const uniqueRegionalSections = [...new Set(regionalData.map(item => item.departamento))].sort();
+  const uniqueRegionalSections = [
+    "BOLIVAR CENTRO", "BOLIVAR NORTE", "MAGDALENA", "ATLANTICO", "SUCRE", "CORDOBA"
+  ];
 
   const form = useForm<NewMunicipioFormValues>({
     resolver: zodResolver(newMunicipioSchema),
-    defaultValues: { municipio: '', section: '' },
+    defaultValues: { municipio: '', nuevoMunicipio: '', section: '' },
   });
   
   const watchedMunicipio = form.watch('municipio');
@@ -499,3 +502,4 @@ const TablaViaticosLoading = () => (
     
 
     
+
