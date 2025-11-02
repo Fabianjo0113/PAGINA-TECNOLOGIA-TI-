@@ -475,6 +475,22 @@ export const viaticosData = [
     { municipio: "EL BANCO", section: "MAGDALENA", santaMarta: [100000, 30000, 200000] },
     { municipio: "ZAPAYAN", section: "MAGDALENA", santaMarta: [100000, 30000, 130000] },
     { municipio: "TENERIFE", section: "MAGDALENA", santaMarta: [100000, 30000, 160000] },
+    { municipio: "ALGARROBO", section: "MAGDALENA", santaMarta: [100000, 30000, 110000] },
+    { municipio: "ARIGUANI", section: "MAGDALENA", santaMarta: [100000, 30000, 130000] },
+    { municipio: "CERRO SAN ANTONIO", section: "MAGDALENA", santaMarta: [100000, 30000, 115000] },
+    { municipio: "CHIVOLO", section: "MAGDALENA", santaMarta: [100000, 30000, 140000] },
+    { municipio: "CONCORDIA", section: "MAGDALENA", santaMarta: [100000, 30000, 125000] },
+    { municipio: "EL PIÑON", section: "MAGDALENA", santaMarta: [100000, 30000, 120000] },
+    { municipio: "GUAMAL", section: "MAGDALENA", santaMarta: [100000, 30000, 180000] },
+    { municipio: "NUEVA GRANADA", section: "MAGDALENA", santaMarta: [100000, 30000, 140000] },
+    { municipio: "PEDRAZA", section: "MAGDALENA", santaMarta: [100000, 30000, 135000] },
+    { municipio: "PIJIÑO DEL CARMEN", section: "MAGDALENA", santaMarta: [100000, 30000, 160000] },
+    { municipio: "SABANAS DE SAN ANGEL", section: "MAGDALENA", santaMarta: [100000, 30000, 145000] },
+    { municipio: "SALAMINA", section: "MAGDALENA", santaMarta: [100000, 30000, 110000] },
+    { municipio: "SAN SEBASTIAN DE BUENAVISTA", section: "MAGDALENA", santaMarta: [100000, 30000, 170000] },
+    { municipio: "SAN ZENON", section: "MAGDALENA", santaMarta: [100000, 30000, 155000] },
+    { municipio: "SANTA ANA", section: "MAGDALENA", santaMarta: [100000, 30000, 165000] },
+    { municipio: "SANTA BARBARA DE PINTO", section: "MAGDALENA", santaMarta: [100000, 30000, 175000] },
   
     // SUCRE
     { municipio: "SINCELEJO", section: "SUCRE", cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 110000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 60000], sincelejo: [], elCarmen: [150000, 110000, 80000], magangue: [150000, 110000, 70000] },
@@ -514,6 +530,10 @@ export const viaticosData = [
     { municipio: "PLANETA RICA", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 70000] },
     { municipio: "PUEBLO NUEVO", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 85000] },
     { municipio: "BUENAVISTA", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 95000] },
+    { municipio: "CANALETE", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 120000] },
+    { municipio: "LA APARTADA", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 110000] },
+    { municipio: "PUERTO LIBERTADOR", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 130000] },
+    { municipio: "VALENCIA", section: "CORDOBA ALTO SINÚ", monteria: [100000, 30000, 100000] },
   
     // CORDOBA BAJO SINÚ
     { municipio: "LORICA", section: "CORDOBA BAJO SINÚ", monteria: [100000, 30000, 70000] },
