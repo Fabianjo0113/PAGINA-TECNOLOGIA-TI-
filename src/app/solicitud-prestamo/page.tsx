@@ -144,45 +144,45 @@ export default function SolicitudPrestamoPage() {
       />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Información del Solicitante</CardTitle>
               <CardDescription>Tus datos se cargan automáticamente desde tu perfil.</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-2">
               {isUserLoading ? (
                 Array.from({ length: 9 }).map((_, i) => (
-                    <div key={i} className="space-y-2"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-10 w-full bg-gray-200 rounded animate-pulse"></div></div>
+                    <div key={i} className="space-y-1"><div className="h-3 w-20 bg-gray-200 rounded animate-pulse"></div><div className="h-9 w-full bg-gray-200 rounded animate-pulse"></div></div>
                 ))
               ) : (
                 <>
                   <FormField control={form.control} name="usuarioSolicitante" render={({ field }) => (
-                    <FormItem><FormLabel>Usuario Solicitante</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Usuario Solicitante</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="cargo" render={({ field }) => (
-                    <FormItem><FormLabel>Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Cargo</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                   <FormField control={form.control} name="usuarioResponsable" render={({ field }) => (
-                    <FormItem><FormLabel>Usuario Responsable</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Usuario Responsable</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="area" render={({ field }) => (
-                    <FormItem><FormLabel>Área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Área</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="sede" render={({ field }) => (
-                    <FormItem><FormLabel>Sede</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Sede</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="regional" render={({ field }) => (
-                    <FormItem><FormLabel>Regional</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Regional</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="puesto" render={({ field }) => (
-                    <FormItem><FormLabel>Puesto</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Puesto</FormLabel><FormControl><Input {...field} className="h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="piso" render={({ field }) => (
-                    <FormItem><FormLabel>Piso</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Piso</FormLabel><FormControl><Input {...field} className="h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                    <FormField control={form.control} name="tel" render={({ field }) => (
-                    <FormItem><FormLabel>Teléfono</FormLabel><FormControl><Input {...field} readOnly className="bg-muted" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs">Teléfono</FormLabel><FormControl><Input {...field} readOnly className="bg-muted h-9" /></FormControl><FormMessage /></FormItem>
                   )} />
                 </>
               )}
