@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
@@ -272,7 +273,7 @@ export default function PerfilFormComponent() {
 
   return (
     <div className="flex justify-center items-start pt-8">
-      <Card className="w-full max-w-2xl">
+      <Card className="w-full max-w-4xl">
         <form onSubmit={handleSaveChanges}>
           <CardHeader>
             <CardTitle>Mi Perfil</CardTitle>
@@ -314,7 +315,7 @@ export default function PerfilFormComponent() {
             </div>
             
             <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="documentoIdentidad">Documento de Identidad</Label>
                         <Input id="documentoIdentidad" value={documentoIdentidad} onChange={(e) => setDocumentoIdentidad(e.target.value)} placeholder="Tu documento" disabled={!isEditing}/>
@@ -323,18 +324,16 @@ export default function PerfilFormComponent() {
                         <Label htmlFor="email">Correo Electrónico</Label>
                         <Input id="email" type="email" value={user.email || ''} disabled />
                     </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="firstName">Nombres</Label>
+                      <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">Apellidos</Label>
+                      <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} />
+                    </div>
                 </div>
-               <div className="grid grid-cols-2 gap-4">
-                 <div className="space-y-2">
-                   <Label htmlFor="firstName">Nombres</Label>
-                   <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} disabled={!isEditing} />
-                 </div>
-                 <div className="space-y-2">
-                   <Label htmlFor="lastName">Apellidos</Label>
-                   <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} disabled={!isEditing} />
-                 </div>
-               </div>
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="cargo">Cargo</Label>
                       {isAdmin ? (
@@ -352,9 +351,7 @@ export default function PerfilFormComponent() {
                        <Label htmlFor="dependencia">Gerencia / Dependencia</Label>
                        <Input id="dependencia" value={dependencia} readOnly disabled className="bg-muted" />
                     </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                     <div className="space-y-2">
                         <Label htmlFor="nombreSuperior">Nombre Superior</Label>
                          <Select value={nombreSuperior} onValueChange={setNombreSuperior} disabled={!isEditing}>
                             <SelectTrigger id="nombreSuperior">
@@ -369,7 +366,7 @@ export default function PerfilFormComponent() {
                     </div>
                      <div className="space-y-2"><Label htmlFor="cargoSuperior">Cargo Superior</Label><Input id="cargoSuperior" value={cargoSuperior} readOnly className="bg-muted" /></div>
                 </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="telefono">Teléfono</Label>
                   <Input id="telefono" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Añade tu número de teléfono" disabled={!isEditing}/>
@@ -378,8 +375,7 @@ export default function PerfilFormComponent() {
                   <Label htmlFor="ubicacion">Localización (Ciudad/Municipio)</Label>
                   <Input id="ubicacion" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Tu dirección" disabled={!isEditing}/>
                 </div>
-              </div>
-                <div className="space-y-2">
+                <div className="space-y-2 lg:col-span-2">
                     <Label htmlFor="regional">Regional</Label>
                     <Select value={regional} onValueChange={setRegional} disabled={!isEditing}>
                         <SelectTrigger id="regional">
@@ -392,6 +388,7 @@ export default function PerfilFormComponent() {
                         </SelectContent>
                     </Select>
                 </div>
+              </div>
             </div>
           </CardContent>
           <CardFooter className="flex justify-end pt-4 gap-2">
