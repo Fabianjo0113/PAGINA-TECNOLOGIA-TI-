@@ -226,11 +226,11 @@ export async function getViaticosData(): Promise<any[]> {
     }
 }
 
-export async function updateViaticoData(id: string, city: string, rates: number[]): Promise<{ success: boolean, error?: string }> {
+export async function updateViaticoData(id: string, data: any): Promise<{ success: boolean; error?: string }> {
     if (!id) return { success: false, error: "ID is required to update viatico data."};
     try {
         const docRef = doc(db, 'viaticosData', id);
-        await updateDoc(docRef, { [city]: rates });
+        await updateDoc(docRef, data);
         revalidatePath('/financiera/tabla-viaticos');
         return { success: true };
     } catch (error: any) {

@@ -17,6 +17,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { viaticosData as staticViaticosData } from '@/lib/viaticos-data';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -66,6 +77,8 @@ export default function TablaViaticosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [municipioSearch, setMunicipioSearch] = useState('');
   const [editingMunicipio, setEditingMunicipio] = useState<any | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
 
   const { toast } = useToast();
 
@@ -139,8 +152,10 @@ export default function TablaViaticosPage() {
 
     const updatedRates = [...(originalRow[city] || [0, 0, 0])];
     updatedRates[index] = numericValue;
+    
+    const payload = { [city]: updatedRates };
 
-    const result = await updateViaticoData(id, city, updatedRates);
+    const result = await updateViaticoData(id, payload);
     if (result.success) {
       toast({ title: "Tarifa actualizada", description: `Se actualizó el valor para ${originalRow.municipio}.` });
       fetchData(); // Refresh data
@@ -164,7 +179,7 @@ export default function TablaViaticosPage() {
     };
     
     const result = editingMunicipio 
-      ? await updateViaticoData(editingMunicipio.id, '', payload as any) // A bit of a hack for update, needs backend adjustment
+      ? await updateViaticoData(editingMunicipio.id, payload)
       : await addViaticoMunicipio(payload);
 
     if (result.success) {
@@ -177,17 +192,18 @@ export default function TablaViaticosPage() {
     }
   };
 
-  const handleDeleteMunicipio = async (id: string) => {
-    if (confirm("¿Estás seguro de que quieres eliminar este municipio?")) {
-        const result = await deleteViaticoMunicipio(id);
-        if (result.success) {
-            toast({ title: "Municipio Eliminado" });
-            fetchData();
-        } else {
-            toast({ title: "Error", description: result.error, variant: "destructive" });
-        }
+  const handleDeleteMunicipio = async () => {
+    if (!deletingId) return;
+
+    const result = await deleteViaticoMunicipio(deletingId);
+    if (result.success) {
+        toast({ title: "Municipio Eliminado" });
+        fetchData();
+    } else {
+        toast({ title: "Error", description: result.error, variant: "destructive" });
     }
-  }
+    setDeletingId(null);
+  };
 
 
   const filteredData = useMemo(() => {
@@ -232,7 +248,7 @@ export default function TablaViaticosPage() {
                     <div className="max-h-[70vh] overflow-y-auto p-1 pr-4 space-y-6">
                         <Form {...form}>
                             <form id="new-municipio-form" onSubmit={form.handleSubmit(handleSaveMunicipio)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
-                                <h3 className="font-semibold text-lg">{editingMunicipio ? 'Editando Municipio' : 'Agregar Nuevo Municipio'}</h3>
+                                <h3 className="font-semibold text-lg">{editingMunicipio ? `Editando: ${editingMunicipio.municipio}` : 'Agregar Nuevo Municipio'}</h3>
                                 <div className="grid grid-cols-2 gap-4">
                                   <FormField control={form.control} name="municipio" render={({ field }) => (<FormItem><FormLabel>Municipio</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
                                   <FormField control={form.control} name="section" render={({ field }) => (<FormItem><FormLabel>Sección</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)}/>
@@ -248,29 +264,29 @@ export default function TablaViaticosPage() {
                                     </div>
                                 ))}
                                  <div className="flex justify-end gap-2">
-                                     {editingMunicipio && <Button type="button" variant="outline" onClick={() => setEditingMunicipio(null)}>Cancelar Edición</Button>}
+                                     {editingMunicipio && <Button type="button" variant="outline" onClick={() => {setEditingMunicipio(null); form.reset()}}>Cancelar Edición</Button>}
                                      <Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}{editingMunicipio ? 'Actualizar' : 'Guardar'}</Button>
                                  </div>
                             </form>
                         </Form>
 
                         <div className="space-y-4">
-                            <h3 className="font-semibold text-lg">Municipios Existentes</h3>
+                            <h3 className="font-semibold text-lg">Municipios Existentes (Solo editables)</h3>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Buscar municipio para editar..." value={municipioSearch} onChange={(e) => setMunicipioSearch(e.target.value)} className="pl-8"/>
+                                <Input placeholder="Buscar municipio para editar/eliminar..." value={municipioSearch} onChange={(e) => setMunicipioSearch(e.target.value)} className="pl-8"/>
                             </div>
                             <ScrollArea className="h-64 border rounded-md">
                                 <div className="p-2 space-y-1">
-                                    {filteredModalMunicipios.map(m => (
+                                    {filteredModalMunicipios.length > 0 ? filteredModalMunicipios.map(m => (
                                         <div key={m.id} className="flex justify-between items-center p-2 rounded hover:bg-muted">
                                             <span>{m.municipio}</span>
                                             <div className="flex gap-2">
                                                 <Button size="sm" variant="outline" onClick={() => setEditingMunicipio(m)}><Edit className="h-4 w-4"/></Button>
-                                                <Button size="sm" variant="destructive" onClick={() => handleDeleteMunicipio(m.id)}><Trash2 className="h-4 w-4"/></Button>
+                                                <Button size="sm" variant="destructive" onClick={() => setDeletingId(m.id)}><Trash2 className="h-4 w-4"/></Button>
                                             </div>
                                         </div>
-                                    ))}
+                                    )) : <p className="text-center text-sm text-muted-foreground p-4">No se encontraron municipios.</p>}
                                 </div>
                             </ScrollArea>
                         </div>
@@ -304,7 +320,7 @@ export default function TablaViaticosPage() {
                                     <TableRow key={item.id || item.municipio}>
                                         <TableCell className="border p-2 font-medium relative group">
                                           {item.municipio}
-                                          {editMode && item.id && <Button variant="ghost" size="icon" className="absolute right-0 top-1/2 -translate-y-1/2 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleDeleteMunicipio(item.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button>}
+                                          {editMode && item.id && <Button variant="ghost" size="icon" className="absolute right-0 top-1/2 -translate-y-1/2 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => setDeletingId(item.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button>}
                                         </TableCell>
                                         {cities.map(city => {
                                         const rates = item[city] || [0,0,0];
@@ -329,6 +345,20 @@ export default function TablaViaticosPage() {
             </CardContent>
         </Card>
       </div>
+       <AlertDialog open={!!deletingId} onOpenChange={() => setDeletingId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Confirmar Eliminación?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. ¿Estás seguro de que quieres eliminar este municipio de la base de datos?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteMunicipio}>Eliminar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -404,3 +434,4 @@ const TablaViaticosLoading = () => (
     
 
     
+
