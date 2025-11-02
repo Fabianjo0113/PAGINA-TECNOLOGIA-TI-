@@ -67,8 +67,8 @@ export default function SearchActasPage() {
   return (
     <div className="w-full space-y-6">
       <PageHeader
-        title="Búsqueda de Actas y Equipos"
-        description="Busca por consecutivo de acta, cédula de usuario o serial de equipo para encontrar un registro específico."
+        title="Centro de Búsqueda de Operaciones"
+        description="Busca actas, préstamos, remisiones o viáticos por consecutivo, cédula, serial o cualquier otro dato relevante."
       />
 
       <Card>
@@ -80,7 +80,7 @@ export default function SearchActasPage() {
             <div className="relative flex-grow">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
-                placeholder="Ingresa un consecutivo, cédula o serial..."
+                placeholder="Buscar en todas las operaciones..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 h-11"
