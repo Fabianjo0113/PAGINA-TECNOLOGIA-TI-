@@ -538,7 +538,7 @@ export function ActaForm({ initialData, readOnly = false, onSaveDraft, onFinaliz
         </Card>
 
         {!readOnly && (
-            <CardFooter className="flex justify-end gap-2 mt-6 print-hide sticky bottom-0 bg-background/95 py-4 z-10">
+            <CardFooter className="flex justify-end gap-2 mt-6 print-hide">
                 <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
                     <X className="mr-2 h-4 w-4" /> Cancelar
                 </Button>

@@ -18,7 +18,7 @@ import { es } from 'date-fns/locale';
 import { getViaticoRates, lideresDeProceso, transporteUrbanoData, alimentacionData, viaticosData as allViaticosData, viaticoDescriptionOptions } from '@/lib/viaticos-data';
 import { useToast } from "@/hooks/use-toast";
 import { getUserProfile, findUserByCedula } from '@/lib/actions';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { regions } from '@/lib/regional-data';
@@ -509,13 +509,13 @@ const handleCalculateTotals = useCallback(() => {
                 </Card>
 
                  {!readOnly && (
-                   <div className="fixed bottom-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-l rounded-tl-lg shadow-lg z-50 flex items-center gap-2">
+                   <CardFooter className="flex justify-end gap-2 mt-6">
                        <Button type="button" variant="outline" onClick={() => form.reset(defaultFormValues)}>
                            <X className="mr-2 h-4 w-4"/>
                            Cancelar
                        </Button>
                        <Button size="lg" type="submit" disabled={isLoading}>{isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Guardar</Button>
-                   </div>
+                   </CardFooter>
                 )}
             </form>
         </FormProvider>
