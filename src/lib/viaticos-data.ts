@@ -1,5 +1,4 @@
 
-
 export const lideresDeProceso = [
   {
     nombre: 'DIANA CAROLINA GIRALDO ROSERO',
@@ -388,7 +387,166 @@ export const regionalData = [
   { departamento: 'SUCRE', municipio: 'TOLUVIEJO', nom: 'TVJ' },
 ];
 
-export const viaticosData: any[] = [];
+export const viaticosData = [
+  // BOLIVAR NORTE
+  { municipio: "CARTAGENA", section: "BOLIVAR NORTE", cartagena: [], barranquilla: [150000, 110000, 140000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 180000], sincelejo: [150000, 110000, 160000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 180000] },
+  { municipio: "TURBACO", section: "BOLIVAR NORTE", cartagena: [undefined, 30000, 32000] },
+  { municipio: "TURBANA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 38000] },
+  { municipio: "ARJONA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 46000] },
+  { municipio: "VILLANUEVA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 52000] },
+  { municipio: "SAN CRISTOBAL", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 95000] },
+  { municipio: "SANTA ROSA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 45000] },
+  { municipio: "MAHATES", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 63000] },
+  { municipio: "MARIA LA BAJA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 70000] },
+  { municipio: "SAN ESTANISLAO", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 77000] },
+  { municipio: "SOPLAVIENTO", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 84000] },
+  { municipio: "CLEMENCIA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 50000] },
+  { municipio: "SANTA CATALINA", section: "BOLIVAR NORTE", cartagena: [100000, 30000, 60000] },
+
+
+  // BOLIVAR CENTRO
+  { municipio: "EL CARMEN DE BOLIVAR", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 120000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 80000], elCarmen: [], magangue: [150000, 110000, 80000] },
+  { municipio: "SAN JUAN NEPOMUCENO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 100000], elCarmen: [100000, 30000, 40000] },
+  { municipio: "SAN JACINTO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 115000], elCarmen: [100000, 30000, 30000] },
+  { municipio: "CORDOBA", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 160000], elCarmen: [100000, 30000, 75000] },
+  { municipio: "ZAMBRANO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 160000], elCarmen: [100000, 30000, 66000] },
+  { municipio: "EL GUAMO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 90000], elCarmen: [100000, 30000, 75000] },
+  { municipio: "CALAMAR", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 110000], elCarmen: [100000, 30000, 100000] },
+  { municipio: "ARROYO HONDO", section: "BOLIVAR CENTRO", cartagena: [200000, 110000, 130000], elCarmen: [100000, 30000, 120000] },
+  
+  // BOLIVAR SUR
+  { municipio: "MAGANGUE", section: "BOLIVAR SUR", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 120000], santaMarta: [150000, 110000, 160000], monteria: [150000, 110000, 100000], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 80000], magangue: [] },
+  { municipio: "BARRANCO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "ALTOS DEL ROSARIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "MOMPOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 70000] },
+  { municipio: "HATILLO DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "RIO VIEJO", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
+  { municipio: "TALAIGUA NUEVO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
+  { municipio: "CICUCO", section: "BOLIVAR SUR", magangue: [100000, 30000, 60000] },
+  { municipio: "EL PEÑON", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "PINILLOS", section: "BOLIVAR SUR", magangue: [100000, 30000, 80000] },
+  { municipio: "MONTECRISTO", section: "BOLIVAR SUR", magangue: [100000, 30000, 160000] },
+  { municipio: "TIQUISIO", section: "BOLIVAR SUR", magangue: [100000, 30000, 160000] },
+  { municipio: "NOROSI", section: "BOLIVAR SUR", magangue: [100000, 30000, 270000] },
+  { municipio: "SIMITI", section: "BOLIVAR SUR", magangue: [100000, 30000, 310000] },
+  { municipio: "REGIDOR", section: "BOLIVAR SUR", magangue: [100000, 30000, 240000] },
+  { municipio: "ACHI", section: "BOLIVAR SUR", magangue: [100000, 30000, 130000] },
+  { municipio: "SAN JACINTO DEL CAUCA", section: "BOLIVAR SUR", magangue: [100000, 30000, 190000] },
+  { municipio: "MARGARITA", section: "BOLIVAR SUR", magangue: [100000, 30000, 130000] },
+  { municipio: "SAN MARTIN DE LOBA", section: "BOLIVAR SUR", magangue: [100000, 30000, 148000] },
+  { municipio: "SAN PABLO", section: "BOLIVAR SUR", magangue: [100000, 30000, 300000] },
+  { municipio: "MORALES", section: "BOLIVAR SUR", magangue: [100000, 30000, 290000] },
+  { municipio: "CANTAGALLO", section: "BOLIVAR SUR", magangue: [100000, 30000, 300000] },
+  
+  // ATLANTICO
+  { municipio: "BARRANQUILLA", section: "ATLANTICO", cartagena: [200000, 110000, 140000], barranquilla: [], santaMarta: [150000, 110000, 50000], monteria: [150000, 110000, 150000], sincelejo: [150000, 110000, 110000], elCarmen: [150000, 110000, 120000], magangue: [150000, 110000, 160000] },
+  { municipio: "CAMPO DE LA CRUZ", section: "ATLANTICO", barranquilla: [100000, 30000, 60000] },
+  { municipio: "CANDELARIA", section: "ATLANTICO", barranquilla: [100000, 30000, 60000] },
+  { municipio: "GALAPA", section: "ATLANTICO", barranquilla: [100000, 30000, 30000] },
+  { municipio: "JUAN DE ACOSTA", section: "ATLANTICO", barranquilla: [100000, 30000, 38000] },
+  { municipio: "MALAMBO", section: "ATLANTICO", barranquilla: [100000, 30000, 25000] },
+  { municipio: "MANATI", section: "ATLANTICO", barranquilla: [100000, 30000, 80000] },
+  { municipio: "SABANAGRANDE", section: "ATLANTICO", barranquilla: [100000, 30000, 30000] },
+  { municipio: "SOLEDAD", section: "ATLANTICO", barranquilla: [100000, 30000, 25000] },
+  { municipio: "SABANALARGA", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
+  { municipio: "BARANOA", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
+  { municipio: "SUAN", section: "ATLANTICO", barranquilla: [100000, 30000, 80000] },
+  { municipio: "SANTO TOMAS", section: "ATLANTICO", barranquilla: [100000, 30000, 45000] },
+  { municipio: "LURUACO", section: "ATLANTICO", barranquilla: [100000, 30000, 60000] },
+  { municipio: "PIOJO", section: "ATLANTICO", barranquilla: [100000, 30000, 50000] },
+  { municipio: "POLONUEVO", section: "ATLANTICO", barranquilla: [100000, 30000, 50000] },
+  { municipio: "PONEDERA", section: "ATLANTICO", barranquilla: [100000, 30000, 50000] },
+  { municipio: "PUERTO COLOMBIA", section: "ATLANTICO", barranquilla: [100000, 30000, 30000] },
+  { municipio: "REPELON", section: "ATLANTICO", barranquilla: [100000, 30000, 60000] },
+  { municipio: "SANTA LUCIA", section: "ATLANTICO", barranquilla: [100000, 30000, 70000] },
+  { municipio: "USIACURI", section: "ATLANTICO", barranquilla: [100000, 30000, 50000] },
+  { municipio: "TUBARA", section: "ATLANTICO", barranquilla: [100000, 30000, 40000] },
+
+  // MAGDALENA
+  { municipio: "SANTA MARTA", section: "MAGDALENA", cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 50000], santaMarta: [], monteria: [150000, 110000, 200000], sincelejo: [150000, 110000, 150000], elCarmen: [150000, 110000, 150000], magangue: [150000, 110000, 200000] },
+  { municipio: "CIENAGA", section: "MAGDALENA", santaMarta: [100000, 30000, 30000] },
+  { municipio: "FUNDACION", section: "MAGDALENA", santaMarta: [100000, 30000, 60000] },
+  { municipio: "PLATO", section: "MAGDALENA", santaMarta: [100000, 30000, 130000] },
+  { municipio: "EL BANCO", section: "MAGDALENA", santaMarta: [100000, 30000, 200000] },
+  { municipio: "PIVIJAY", section: "MAGDALENA", santaMarta: [100000, 30000, 100000] },
+  { municipio: "TENERIFE", section: "MAGDALENA", santaMarta: [100000, 30000, 140000] },
+  { municipio: "ZAPAYAN", section: "MAGDALENA", santaMarta: [100000, 30000, 150000] },
+  { municipio: "ALGARROBO", section: "MAGDALENA", santaMarta: [100000, 30000, 80000] },
+  { municipio: "ARACATACA", section: "MAGDALENA", santaMarta: [100000, 30000, 70000] },
+  { municipio: "ARIGUANI", section: "MAGDALENA", santaMarta: [100000, 30000, 100000] },
+  { municipio: "CERRO SAN ANTONIO", section: "MAGDALENA", santaMarta: [100000, 30000, 150000] },
+  { municipio: "CHIVOLO", section: "MAGDALENA", santaMarta: [100000, 30000, 120000] },
+  { municipio: "CONCORDIA", section: "MAGDALENA", santaMarta: [100000, 30000, 150000] },
+  { municipio: "EL RETEN", section: "MAGDALENA", santaMarta: [100000, 30000, 50000] },
+  { municipio: "GUAMAL", section: "MAGDALENA", santaMarta: [100000, 30000, 200000] },
+  { municipio: "NUEVA GRANADA", section: "MAGDALENA", santaMarta: [100000, 30000, 140000] },
+  { municipio: "PEDRAZA", section: "MAGDALENA", santaMarta: [100000, 30000, 160000] },
+  { municipio: "PIJIÑO DEL CARMEN", section: "MAGDALENA", santaMarta: [100000, 30000, 180000] },
+  { municipio: "PUEBLOVIEJO", section: "MAGDALENA", santaMarta: [100000, 30000, 40000] },
+  { municipio: "REMOLINO", section: "MAGDALENA", santaMarta: [100000, 30000, 150000] },
+  { municipio: "SABANAS DE SAN ANGEL", section: "MAGDALENA", santaMarta: [100000, 30000, 110000] },
+  { municipio: "SALAMINA", section: "MAGDALENA", santaMarta: [100000, 30000, 160000] },
+  { municipio: "SITIONUEVO", section: "MAGDALENA", santaMarta: [100000, 30000, 45000] },
+
+  // SUCRE
+  { municipio: "SINCELEJO", section: "SUCRE", cartagena: [200000, 110000, 160000], barranquilla: [150000, 110000, 110000], santaMarta: [150000, 110000, 150000], monteria: [150000, 110000, 70000], sincelejo: [], elCarmen: [150000, 110000, 80000], magangue: [150000, 110000, 70000] },
+  { municipio: "COROZAL", section: "SUCRE", sincelejo: [100000, 30000, 20000] },
+  { municipio: "COVEÑAS", section: "SUCRE", sincelejo: [100000, 30000, 40000] },
+  { municipio: "MORROA", section: "SUCRE", sincelejo: [100000, 30000, 30000] },
+  { municipio: "OVEJAS", section: "SUCRE", sincelejo: [100000, 30000, 45000] },
+  { municipio: "SAMPUES", section: "SUCRE", sincelejo: [100000, 30000, 25000] },
+  { municipio: "SAN ONOFRE", section: "SUCRE", sincelejo: [100000, 30000, 60000] },
+  { municipio: "SAN PEDRO", section: "SUCRE", sincelejo: [100000, 30000, 40000] },
+  { municipio: "TOLU", section: "SUCRE", sincelejo: [100000, 30000, 35000] },
+  { municipio: "TOLUVIEJO", section: "SUCRE", sincelejo: [100000, 30000, 30000] },
+  { municipio: "CAIMITO", section: "SUCRE", sincelejo: [100000, 30000, 80000] },
+  { municipio: "CHALAN", section: "SUCRE", sincelejo: [100000, 30000, 60000] },
+  { municipio: "COLOSO", section: "SUCRE", sincelejo: [100000, 30000, 50000] },
+  { municipio: "EL ROBLE", section: "SUCRE", sincelejo: [100000, 30000, 30000] },
+  { municipio: "GALERAS", section: "SUCRE", sincelejo: [100000, 30000, 40000] },
+  { municipio: "GUARANDA", section: "SUCRE", sincelejo: [100000, 30000, 100000] },
+  { municipio: "LA UNION", section: "SUCRE", sincelejo: [100000, 30000, 70000] },
+  { municipio: "LOS PALMITOS", section: "SUCRE", sincelejo: [100000, 30000, 35000] },
+  { municipio: "MAJAGUAL", section: "SUCRE", sincelejo: [100000, 30000, 120000] },
+  { municipio: "PALMITO", section: "SUCRE", sincelejo: [100000, 30000, 40000] },
+  { municipio: "SAN BENITO ABAD", section: "SUCRE", sincelejo: [100000, 30000, 90000] },
+  { municipio: "SAN MARCOS", section: "SUCRE", sincelejo: [100000, 30000, 100000] },
+  { municipio: "SINCE", section: "SUCRE", sincelejo: [100000, 30000, 50000] },
+  { municipio: "SUCRE", section: "SUCRE", sincelejo: [100000, 30000, 110000] },
+
+
+  // CORDOBA BAJO SINU
+  { municipio: "MONTERIA", section: "CORDOBA BAJO SINU", cartagena: [200000, 110000, 180000], barranquilla: [150000, 110000, 150000], santaMarta: [150000, 110000, 200000], monteria: [], sincelejo: [150000, 110000, 70000], elCarmen: [150000, 110000, 100000], magangue: [150000, 110000, 100000] },
+  { municipio: "CERETE", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 20000] },
+  { municipio: "SAN PELAYO", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 30000] },
+  { municipio: "COTORRA", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 35000] },
+  { municipio: "LORICA", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 50000] },
+  { municipio: "SAN ANTERO", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 70000] },
+  { municipio: "SAN ANDRES DE SOTAVENTO", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 60000] },
+  { municipio: "MOÑITOS", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 80000] },
+  { municipio: "PURISIMA", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 60000] },
+  { municipio: "MOMIL", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 60000] },
+  { municipio: "CHINU", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 70000] },
+  { municipio: "SAHAGUN", section: "CORDOBA BAJO SINU", monteria: [100000, 30000, 80000] },
+
+  // CORDOBA ALTO SINU
+  { municipio: "TIERRALTA", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 80000] },
+  { municipio: "VALENCIA", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 90000] },
+  { municipio: "PLANETA RICA", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 50000] },
+  { municipio: "AYAPEL", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 120000] },
+  { municipio: "MONTELIBANO", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 110000] },
+  { municipio: "PUEBLO NUEVO", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 60000] },
+  { municipio: "LA APARTADA", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 100000] },
+  { municipio: "PUERTO LIBERTADOR", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 120000] },
+  { municipio: "SAN JOSE DE URE", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 130000] },
+  { municipio: "BUENAVISTA", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 70000] },
+  { municipio: "CANALETE", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 90000] },
+  { municipio: "PUERTO ESCONDIDO", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 80000] },
+  { municipio: "LOS CORDOBAS", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 70000] },
+  { municipio: "SAN CARLOS", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 25000] },
+  { municipio: "CIENAGA DE ORO", section: "CORDOBA ALTO SINU", monteria: [100000, 30000, 35000] },
+
+];
 
 export const transporteUrbanoData = [
   { ciudad: 'CARTAGENA', valorDiario: 30000, trasladoAeropuerto: 40000 },
@@ -500,14 +658,3 @@ export const auxiliaresPorRegional: { [key: string]: string } = {
     'CENTRAL': 'Ibrahim David Bello Espinosa / David Alberto Thomas Muñoz',
     'SUCRE': 'Jose Gregorio Dominguez Madera',
 };
-
-
-
-
-
-
-
-
-
-
-    
