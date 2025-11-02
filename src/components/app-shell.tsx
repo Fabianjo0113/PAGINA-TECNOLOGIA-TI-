@@ -67,13 +67,15 @@ const doesItemMatchSearch = (currentItem: any, term: string): boolean => {
 };
 
 const NavLink = ({ 
-  item, 
+  item,
+  parent,
   searchTerm, 
   openMenus, 
   setOpenMenus, 
   level = 0
 }: { 
-  item: any, 
+  item: any,
+  parent: any,
   searchTerm: string, 
   openMenus: string[], 
   setOpenMenus: React.Dispatch<React.SetStateAction<string[]>>,
@@ -90,27 +92,49 @@ const NavLink = ({
     if (isActive && !isSearchActive) {
       if (!openMenus.includes(item.label)) {
         setOpenMenus(prev => {
-          if (level === 0) return [item.label];
-          return [...prev, item.label];
+          let newMenus = [...prev];
+          if(parent && parent.subItems) {
+              const siblings = parent.subItems.map((i: any) => i.label);
+              newMenus = newMenus.filter((m: string) => !siblings.includes(m) || m === item.label);
+          }
+           if (level === 0) {
+                newMenus = [item.label];
+            } else {
+                if (!newMenus.includes(item.label)) {
+                    newMenus.push(item.label);
+                }
+            }
+          return newMenus;
         });
       }
-    } else if (!isActive && !isSearchActive && level === 0 && openMenus.includes(item.label)) {
-        // This case would close menus when navigating away, which might not be desired. Let's keep them open unless another is clicked.
     }
     
     if (isSearchActive && doesItemMatchSearch(item, searchTerm) && !openMenus.includes(item.label)) {
         setOpenMenus(prev => [...prev, item.label]);
     }
 
-  }, [isActive, item.label, setOpenMenus, level, isSearchActive, searchTerm, openMenus]);
+  }, [isActive, item.label, setOpenMenus, level, isSearchActive, searchTerm, openMenus, parent]);
 
   const handleToggle = () => {
     setOpenMenus(prev => {
       const isOpen = prev.includes(item.label);
-      if (level === 0) {
-        return isOpen ? [] : [item.label];
+      let newMenus = [...prev];
+      
+      // Close sibling menus at the same level
+      if (parent && parent.subItems) {
+        const siblings = parent.subItems.map((i: any) => i.label);
+        newMenus = newMenus.filter(m => !siblings.includes(m));
       }
-      return isOpen ? prev.filter(m => m !== item.label) : [...prev, item.label];
+      
+      if (level === 0) {
+          return isOpen ? [] : [item.label];
+      }
+
+      if (!isOpen) {
+        newMenus.push(item.label);
+      }
+      
+      return newMenus;
     });
   };
 
@@ -129,7 +153,8 @@ const NavLink = ({
           {item.subItems.map((subItem: any, subIndex: number) => (
             <NavLink 
               key={subIndex} 
-              item={subItem} 
+              item={subItem}
+              parent={item}
               searchTerm={searchTerm}
               openMenus={openMenus}
               setOpenMenus={setOpenMenus}
@@ -164,6 +189,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!name) return 'U';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
+  
+  const navTree = { subItems: navConfig };
 
   const SidebarNavContent = () => (
     <>
@@ -190,7 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarMenu>
           {navConfig.map((item, index) => (
-            <NavLink key={index} item={item} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} />
+            <NavLink key={index} item={item} parent={navTree} searchTerm={searchTerm} openMenus={openMenus} setOpenMenus={setOpenMenus} />
           ))}
         </SidebarMenu>
          <div className="p-4 mt-auto border-t border-sidebar-border/50">
@@ -278,3 +305,5 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </SidebarProvider>
   )
 }
+
+    
