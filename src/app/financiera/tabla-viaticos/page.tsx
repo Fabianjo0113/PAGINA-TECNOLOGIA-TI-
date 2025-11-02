@@ -162,6 +162,12 @@ export default function TablaViaticosPage() {
         municipio: finalMunicipioName,
         section: formData.section,
         cartagena: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
+        barranquilla: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
+        santamarta: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
+        monteria: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
+        sincelejo: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
+        elcarmen: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
+        magangue: [formData.pernoctado || 0, formData.sinPernotar || 0, formData.transporte || 0],
     };
     
     const result = editingMunicipio 
@@ -331,7 +337,6 @@ export default function TablaViaticosPage() {
                                     <TableRow key={item.id || item.municipio}>
                                         <TableCell className="border p-2 font-medium relative group">
                                           {item.municipio}
-                                          {editMode && item.id && <Button variant="ghost" size="icon" className="absolute right-0 top-1/2 -translate-y-1/2 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => setDeletingId(item.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button>}
                                         </TableCell>
                                         {cities.map(city => {
                                         const rates = item[city] || [0,0,0];
