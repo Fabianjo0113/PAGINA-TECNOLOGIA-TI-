@@ -14,6 +14,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -309,3 +310,29 @@ const TablaViaticosLoading = () => (
       </div>
     </div>
 );
+
+const transporteUrbanoData = [
+    { ciudad: 'CARTAGENA', valorDiario: 30000, trasladoAeropuerto: 40000 },
+    { ciudad: 'BARRANQUILLA', valorDiario: 30000, trasladoAeropuerto: null },
+    { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 15000, trasladoAeropuerto: null },
+    { ciudad: 'MAGANGUE', valorDiario: 15000, trasladoAeropuerto: null },
+    { ciudad: 'SINCELEJO', valorDiario: 20000, trasladoAeropuerto: null },
+    { ciudad: 'SANTA MARTA', valorDiario: 20000, trasladoAeropuerto: null },
+    { ciudad: 'MONTERIA', valorDiario: 20000, trasladoAeropuerto: 40000 },
+    { ciudad: 'BOGOTA', valorDiario: 50000, trasladoAeropuerto: 50000 },
+    { ciudad: 'MUNICIPIOS', valorDiario: 10000, trasladoAeropuerto: null },
+];
+  
+const alimentacionData = [
+    { ciudad: 'CARTAGENA', valorDiario: 20000 },
+    { ciudad: 'BARRANQUILLA', valorDiario: 20000 },
+    { ciudad: 'CARMEN DE BOLIVAR', valorDiario: 20000 },
+    { ciudad: 'MAGANGUE', valorDiario: 20000 },
+    { ciudad: 'SINCELEJO', valorDiario: 20000 },
+    { ciudad: 'SANTA MARTA', valorDiario: 20000 },
+    { ciudad: 'MONTERIA', valorDiario: 20000 },
+    { ciudad: 'BOGOTA', valorDiario: 60000 },
+    { ciudad: 'MUNICIPIOS', valorDiario: 30000 },
+];
+
+    
