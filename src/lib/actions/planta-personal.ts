@@ -67,7 +67,7 @@ export async function savePlantaPersonal(data: PlantaPersonalData): Promise<{ id
 
         if (!existingDocs.empty) {
             const docRef = existingDocs.docs[0].ref;
-            await updateDoc(docRef, payload);
+            await updateDoc(docRef, { ...payload, updatedAt: Timestamp.now() } as any);
             revalidatePath('/admin/planta-personal');
             return { id: docRef.id };
         } else {
@@ -88,40 +88,45 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
     try {
         const personalCollection = collection(db, 'planta-personal');
         
-        for (const record of data) {
-            const validation = PlantaPersonalSchema.safeParse(record);
-            if (!validation.success) {
-                console.warn("Skipping invalid record for import:", validation.error);
-                continue;
-            }
-
-            const payload = {
-                ...validation.data,
-                fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
-                fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
-            };
-
-            const identificacion = payload.identificacion;
-
-            if (!identificacion) {
-                 console.warn("Skipping record without 'identificacion':", payload);
-                 continue;
-            }
-
-            const existingQuery = query(personalCollection, where('identificacion', '==', identificacion), limit(1));
-            const existingDocs = await getDocs(existingQuery);
-            
+        // Batching requests to avoid overwhelming Firestore in a single operation
+        const BATCH_SIZE = 400; // Firestore allows up to 500 operations per batch
+        for (let i = 0; i < data.length; i += BATCH_SIZE) {
+            const batchData = data.slice(i, i + BATCH_SIZE);
             const batch = writeBatch(db);
-            if (!existingDocs.empty) {
-                const docRef = existingDocs.docs[0].ref;
-                batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
-                updatedCount++;
-            } else {
-                const newDocRef = doc(personalCollection);
-                batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
-                createdCount++;
+
+            for (const record of batchData) {
+                const validation = PlantaPersonalSchema.safeParse(record);
+                if (!validation.success) {
+                    console.warn("Skipping invalid record for import:", validation.error);
+                    continue;
+                }
+
+                const payload = {
+                    ...validation.data,
+                    fechaContrato: validation.data.fechaContrato ? Timestamp.fromDate(new Date(validation.data.fechaContrato)) : null,
+                    fechaVencimiento: validation.data.fechaVencimiento ? Timestamp.fromDate(new Date(validation.data.fechaVencimiento)) : null,
+                };
+                
+                const identificacion = payload.identificacion?.trim();
+                if (!identificacion) {
+                     console.warn("Skipping record without 'identificacion':", payload);
+                     continue;
+                }
+
+                const existingQuery = query(personalCollection, where('identificacion', '==', identificacion), limit(1));
+                const existingDocs = await getDocs(existingQuery);
+                
+                if (!existingDocs.empty) {
+                    const docRef = existingDocs.docs[0].ref;
+                    batch.update(docRef, { ...payload, updatedAt: Timestamp.now() });
+                    updatedCount++;
+                } else {
+                    const newDocRef = doc(personalCollection);
+                    batch.set(newDocRef, { ...payload, createdAt: Timestamp.now() });
+                    createdCount++;
+                }
             }
-            await batch.commit();
+             await batch.commit();
         }
 
         revalidatePath('/admin/planta-personal');
@@ -135,6 +140,7 @@ export async function importPlantaPersonal(data: PlantaPersonalData[]): Promise<
 
 
 export async function getPlantaPersonalById(id: string): Promise<(PlantaPersonalData & { id: string }) | null> {
+    if (!id) return null;
     try {
         const docRef = doc(db, 'planta-personal', id);
         const docSnap = await getDoc(docRef);
