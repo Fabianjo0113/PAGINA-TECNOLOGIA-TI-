@@ -264,7 +264,7 @@ export default function TablaViaticosPage() {
                          <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
                          <CardContent>
                              <Table>
-                                 <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                                 <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap">CIUDAD</TableHead><TableHead className="text-right whitespace-nowrap">VALOR DIARIO</TableHead></TableRow></TableHeader>
                                  <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
                                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                      <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
@@ -277,10 +277,13 @@ export default function TablaViaticosPage() {
                          </CardContent>
                      </Card>
                       <Card>
-                         <CardHeader><CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle></CardHeader>
+                         <CardHeader>
+                            <CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle>
+                            <CardDescription className="text-xs">El Transporte urbano se reconocerá por día para el traslado...</CardDescription>
+                         </CardHeader>
                          <CardContent>
                            <Table>
-                             <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                             <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs whitespace-nowrap">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap text-xs">AEROPUERTO</TableHead></TableRow></TableHeader>
                              <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}>
                                  <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                  <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
@@ -405,7 +408,7 @@ export default function TablaViaticosPage() {
                 </div>
             </CardHeader>
             <CardContent>
-                <div className="overflow-auto relative h-[60vh]">
+                <div className="overflow-x-auto">
                   <Table className="border-collapse min-w-full">
                     <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
@@ -462,7 +465,7 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
                 <Table>
-                    <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap">CIUDAD</TableHead><TableHead className="text-right whitespace-nowrap">VALOR DIARIO</TableHead></TableRow></TableHeader>
                     <TableBody>{staticAlimentacion.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
                 </Table>
             </CardContent>
@@ -474,7 +477,7 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap text-xs">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs whitespace-nowrap">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap text-xs">AEROPUERTO</TableHead></TableRow></TableHeader>
                 <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
               </Table>
             </CardContent>
