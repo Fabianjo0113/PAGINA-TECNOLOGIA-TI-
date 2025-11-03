@@ -151,12 +151,12 @@ export default function DirectorioInternoPage() {
         <PageHeader 
           title="Directorio Telefónico Mutual SER"
           description="Encuentra la información de contacto de todos los colaboradores."
-        />
-
+        >
           <div className="flex items-center justify-end space-x-2">
             <Switch id="admin-mode" checked={isAdmin} onCheckedChange={setIsAdmin} />
             <Label htmlFor="admin-mode">Admin Mode</Label>
           </div>
+        </PageHeader>
           
           <div className="sticky top-4 z-10 bg-background/80 backdrop-blur-sm rounded-lg p-4 mb-8 flex flex-col md:flex-row items-center gap-4">
             <div className="relative w-full md:flex-1">
