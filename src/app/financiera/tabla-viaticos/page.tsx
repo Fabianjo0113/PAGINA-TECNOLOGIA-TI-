@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -263,7 +264,7 @@ export default function TablaViaticosPage() {
                          <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
                          <CardContent>
                              <Table>
-                                 <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap">CIUDAD</TableHead><TableHead className="text-right whitespace-nowrap">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                                 <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
                                  <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
                                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                      <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
@@ -282,7 +283,7 @@ export default function TablaViaticosPage() {
                          </CardHeader>
                          <CardContent>
                            <Table>
-                             <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs whitespace-nowrap">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap text-xs">AEROPUERTO</TableHead></TableRow></TableHeader>
+                             <TableHeader><TableRow><TableHead className="w-auto text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto text-xs whitespace-nowrap">AEROPUERTO</TableHead></TableRow></TableHeader>
                              <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                  <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
                                    {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
@@ -409,13 +410,13 @@ export default function TablaViaticosPage() {
             <CardContent>
                 <div className="overflow-x-auto">
                   <Table className="border-collapse min-w-full">
-                    <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border sticky left-0 bg-card z-20">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead rowSpan={2} className="align-middle text-center font-semibold text-foreground p-1 min-w-[200px] border">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-foreground p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-foreground text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-foreground text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
                                     <TableRow className="bg-muted/50">
-                                        <TableCell colSpan={cities.length * 3 + 1} className="font-bold border p-2 sticky left-0 bg-muted/50 z-10">
+                                        <TableCell colSpan={cities.length * 3 + 1} className="font-bold border p-2">
                                             {sectionName}
                                         </TableCell>
                                     </TableRow>
@@ -425,7 +426,7 @@ export default function TablaViaticosPage() {
                                         className={cn("cursor-pointer", selectedRowId === (item.id || item.municipio) && "bg-primary/10")}
                                         onClick={() => setSelectedRowId(item.id || item.municipio)}
                                     >
-                                        <TableCell className="border p-2 font-medium sticky left-0 bg-card z-10">
+                                        <TableCell className="border p-2 font-medium">
                                           {item.municipio}
                                         </TableCell>
                                         {cities.map(city => {
@@ -458,30 +459,56 @@ export default function TablaViaticosPage() {
       </div>
 
        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
+          <Card>
             <CardHeader>
-                <CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right whitespace-nowrap text-xs">VALOR DIARIO</TableHead></TableRow></TableHeader>
-                    <TableBody>{staticAlimentacion.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
-                </Table>
-            </CardContent>
-        </Card>
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle>
-                <CardDescription className="text-xs">El Transporte urbano se reconocerá por día para el traslado...</CardDescription>
+              <CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead className="w-auto whitespace-nowrap text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs whitespace-nowrap">VALOR DIARIO</TableHead><TableHead className="text-right w-auto whitespace-nowrap text-xs">AEROPUERTO</TableHead></TableRow></TableHeader>
-                <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs">CIUDAD</TableHead>
+                    <TableHead className="text-right text-xs">VALOR DIARIO</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {staticAlimentacion.map(item => (
+                    <TableRow key={item.ciudad}>
+                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
               </Table>
             </CardContent>
-        </Card>
-      </div>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle>
+              <CardDescription className="text-xs">El Transporte urbano se reconocerá por día para el traslado...</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-xs whitespace-nowrap">CIUDAD</TableHead>
+                    <TableHead className="text-right text-xs whitespace-nowrap">VALOR DIARIO</TableHead>
+                    <TableHead className="text-right text-xs whitespace-nowrap">AEROPUERTO</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {staticTransporte.map(item => (
+                    <TableRow key={item.ciudad}>
+                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell>
+                      <TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
 
        <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
@@ -568,6 +595,8 @@ const TablaViaticosLoading = () => (
     </div>
 );
     
+    
+
     
 
     
