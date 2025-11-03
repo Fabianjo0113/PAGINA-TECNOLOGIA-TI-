@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -102,20 +101,24 @@ export default function TablaViaticosPage() {
         const selectedData = data.find(item => item.municipio === watchedMunicipio);
         if (selectedData) {
             setEditingMunicipio(selectedData);
+            // Use the first available city's rates as a base or default to 0
+            const firstCityWithRates = cities.find(city => selectedData[city] && selectedData[city].length === 3);
+            const baseRates = firstCityWithRates ? selectedData[firstCityWithRates] : [0, 0, 0];
+
             form.reset({
                 id: selectedData.id,
                 municipio: selectedData.municipio,
                 section: selectedData.section,
-                pernoctado: selectedData.cartagena?.[0] || 0,
-                sinPernotar: selectedData.cartagena?.[1] || 0,
-                transporte: selectedData.cartagena?.[2] || 0,
+                pernoctado: baseRates[0] || 0,
+                sinPernotar: baseRates[1] || 0,
+                transporte: baseRates[2] || 0,
             });
         }
     } else if (isNew) {
         setEditingMunicipio(null);
         form.reset({ id: undefined, municipio: 'otro', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     }
-  }, [watchedMunicipio, data, form]);
+  }, [watchedMunicipio, data, form, cities]);
 
   const allMunicipiosOptions = useMemo(() => 
       [{ label: 'Otro (Crear Nuevo)', value: 'otro' }, ...[...new Set(data.map(item => item.municipio.trim()))]
@@ -595,8 +598,6 @@ const TablaViaticosLoading = () => (
     </div>
 );
     
-    
-
     
 
     
