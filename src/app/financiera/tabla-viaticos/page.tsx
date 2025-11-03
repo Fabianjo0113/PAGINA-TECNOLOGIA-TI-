@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   AlertDialog,
+  AlertDialogTrigger,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
@@ -30,6 +31,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { regionalData } from '@/lib/nomenclatura-data';
 import { Combobox } from '@/components/ui/combobox';
+import { alimentacionData, transporteUrbanoData } from '@/lib/viaticos-data';
 
 
 const formatCurrency = (value: number | undefined | null) => {
@@ -367,6 +369,37 @@ export default function TablaViaticosPage() {
             </CardContent>
         </Card>
       </div>
+      
+       <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <h3 className="font-bold text-blue-800">NOTA ACLARATORIA</h3>
+        <p className="text-sm text-blue-700">Cuando no se cuente con convenios de hoteles que incluyan alimentación, se reconocerá el valor diario por este concepto de acuerdo con lo estipulado en el presente documento.</p>
+      </div>
+
+       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                    <TableBody>{alimentacionData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader><TableRow><TableHead>CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                <TableBody>{transporteUrbanoData.map(item => (<TableRow key={item.ciudad}><TableCell>{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
+              </Table>
+            </CardContent>
+        </Card>
+      </div>
+
        <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -466,6 +499,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
