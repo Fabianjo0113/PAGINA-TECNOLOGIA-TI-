@@ -18,7 +18,7 @@ import Link from 'next/link';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 
-const roles = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'usuario'];
+const roles = ['admin', 'lider_proceso', 'financiero', 'tienda_admin', 'tecnico', 'gestor_inventario', 'usuario'];
 
 // We can omit fields that are not editable by the admin from the form schema
 const AdminEditUserSchema = UserProfileSchema.pick({
@@ -123,7 +123,7 @@ export default function AdminEditUserPage() {
                     <FormControl><SelectTrigger><SelectValue placeholder="Seleccionar rol..." /></SelectTrigger></FormControl>
                     <SelectContent>
                       {roles.map(role => (
-                        <SelectItem key={role} value={role} className="capitalize">{role.replace('_', ' ')}</SelectItem>
+                        <SelectItem key={role} value={role} className="capitalize">{role.replace(/_/g, ' ')}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
