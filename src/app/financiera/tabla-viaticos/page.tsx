@@ -166,7 +166,7 @@ export default function TablaViaticosPage() {
         toast({ title: `Municipio ${formData.id ? 'Actualizado' : 'Agregado'}`, description: `${finalMunicipioName} ha sido ${formData.id ? 'actualizado' : 'añadido'}.` });
         fetchData();
         setEditingMunicipio(null);
-        form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
+        form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     } else {
         toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -184,7 +184,7 @@ export default function TablaViaticosPage() {
         });
         await fetchData();
         setEditingMunicipio(null);
-        form.reset({ municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
+        form.reset({ id: undefined, municipio: '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     } else {
         toast({ title: "Error", description: result.error, variant: "destructive" });
     }
@@ -331,9 +331,9 @@ export default function TablaViaticosPage() {
                 <div className="relative w-full sm:w-auto sm:min-w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Buscar municipio..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9"/></div>
             </CardHeader>
             <CardContent>
-                <div className="overflow-auto relative">
-                  <Table className="border border-collapse min-w-full">
-                    <TableHeader><TableRow className="bg-gray-100 dark:bg-gray-800"><TableHead rowSpan={2} className="sticky left-0 z-10 bg-gray-100 dark:bg-gray-800 border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 bg-gray-100 dark:bg-gray-800 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow className="bg-gray-100 dark:bg-gray-800">{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1 bg-gray-100 dark:bg-gray-800">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                <div className="overflow-auto relative h-[60vh]">
+                  <Table className="border-collapse min-w-full">
+                    <TableHeader className="sticky top-0 z-20 bg-gray-100 dark:bg-gray-800"><TableRow><TableHead rowSpan={2} className="sticky left-0 z-10 bg-inherit border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
@@ -466,6 +466,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
