@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -35,6 +34,8 @@ import { alimentacionData as staticAlimentacion, transporteUrbanoData as staticT
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/page-header';
+import { cn } from '@/lib/utils';
+
 
 const formatCurrency = (value: number | undefined | null) => {
     if (value === undefined || value === null) return 'N/A';
@@ -77,6 +78,7 @@ export default function TablaViaticosPage() {
   const [transporteState, setTransporteState] = useState(staticTransporte);
   const [editingRateCell, setEditingRateCell] = useState<{ type: 'alimentacion' | 'transporte'; index: number; key: 'valorDiario' | 'trasladoAeropuerto' } | null>(null);
   const [isRateEditMode, setIsRateEditMode] = useState(false);
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
 
 
   const { toast } = useToast();
@@ -416,7 +418,11 @@ export default function TablaViaticosPage() {
                                         </TableCell>
                                     </TableRow>
                                     {items.map(item => (
-                                    <TableRow key={item.id || item.municipio}>
+                                    <TableRow 
+                                        key={item.id || item.municipio} 
+                                        className={cn("cursor-pointer", selectedRowId === (item.id || item.municipio) && "bg-primary/10")}
+                                        onClick={() => setSelectedRowId(item.id || item.municipio)}
+                                    >
                                         <TableCell className="border p-2 font-medium">
                                           {item.municipio}
                                         </TableCell>
