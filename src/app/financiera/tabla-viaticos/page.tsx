@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -76,7 +77,6 @@ export default function TablaViaticosPage() {
   const [isRatesModalOpen, setIsRatesModalOpen] = useState(false);
   const [alimentacionState, setAlimentacionState] = useState(staticAlimentacion);
   const [transporteState, setTransporteState] = useState(staticTransporte);
-  const [editingRateCell, setEditingRateCell] = useState<{ type: 'alimentacion' | 'transporte'; index: number; key: 'valorDiario' | 'trasladoAeropuerto' } | null>(null);
   
   const [rowData, setRowData] = useState<any | null>(null);
 
@@ -103,14 +103,12 @@ export default function TablaViaticosPage() {
   
   const handleMunicipioSelection = (value: string) => {
     form.setValue('municipio', value);
-    const isNew = value === 'otro';
-    setShowNewMunicipioInput(isNew);
+    setShowNewMunicipioInput(value === 'otro');
     
-    if (!isNew && value) {
-      const selectedData = data.find(item => item.municipio === value);
-      if (selectedData) {
-        setEditingMunicipio(selectedData);
-        // Find a representative rate to populate the form, prefer a specific hub or the first available
+    const selectedData = data.find(item => item.municipio === value);
+    setEditingMunicipio(selectedData || null);
+
+    if (selectedData) {
         const firstCityWithRates = cities.find(city => selectedData[city] && selectedData[city].length === 3);
         const baseRates = firstCityWithRates ? selectedData[firstCityWithRates] : [0, 0, 0];
         
@@ -122,10 +120,8 @@ export default function TablaViaticosPage() {
           sinPernotar: baseRates[1] || 0,
           transporte: baseRates[2] || 0,
         });
-      }
-    } else if (isNew) {
-      setEditingMunicipio(null);
-      form.reset({ id: undefined, municipio: 'otro', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
+    } else {
+        form.reset({ id: undefined, municipio: value === 'otro' ? 'otro' : '', nuevoMunicipio: '', section: '', transporte: 0, pernoctado: 0, sinPernotar: 0 });
     }
   };
 
@@ -140,22 +136,6 @@ export default function TablaViaticosPage() {
     fetchData();
   }, []);
   
-  const handleRateUpdate = (type: 'alimentacion' | 'transporte', index: number, key: 'valorDiario' | 'trasladoAeropuerto', value: string) => {
-    const numericValue = parseInt(value, 10);
-    if (isNaN(numericValue)) return;
-    
-    if (type === 'alimentacion') {
-        const updated = [...alimentacionState];
-        updated[index][key as 'valorDiario'] = numericValue;
-        setAlimentacionState(updated);
-    } else {
-        const updated = [...transporteState];
-        updated[index][key] = numericValue;
-        setTransporteState(updated);
-    }
-    toast({ title: "Tarifa actualizada (simulación)", description: `Se actualizó el valor para ${type === 'alimentacion' ? alimentacionState[index].ciudad : transporteState[index].ciudad}.` });
-    setEditingRateCell(null);
-  };
 
   const startEditing = (item: any) => {
     setEditingRowId(item.id);
@@ -277,7 +257,7 @@ export default function TablaViaticosPage() {
               <DialogContent className="max-w-4xl">
                   <DialogHeader>
                       <DialogTitle>Gestionar Tarifas Especiales</DialogTitle>
-                      <DialogDescription>Edita los valores para alimentación y transporte urbano. Los cambios se guardan automáticamente.</DialogDescription>
+                      <DialogDescription>Edita los valores para alimentación y transporte urbano.</DialogDescription>
                   </DialogHeader>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-4">
                      <Card>
@@ -288,9 +268,7 @@ export default function TablaViaticosPage() {
                                  <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
                                      <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                      <TableCell className="text-right">
-                                         {editingRateCell?.type === 'alimentacion' && editingRateCell?.index === index ? (
-                                             <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
-                                         ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
+                                         <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div>
                                      </TableCell>
                                  </TableRow>))}</TableBody>
                              </Table>
@@ -306,14 +284,10 @@ export default function TablaViaticosPage() {
                              <TableHeader><TableRow><TableHead className="w-auto text-xs">CIUDAD</TableHead><TableHead className="text-right text-xs">VALOR DIARIO</TableHead><TableHead className="text-right w-auto text-xs whitespace-nowrap">AEROPUERTO</TableHead></TableRow></TableHeader>
                              <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                  <TableCell className="text-right">
-                                   {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'valorDiario' ? (
-                                       <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
-                                   ) : ( <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div> )}
+                                   <div className="px-2 py-2 h-10 w-full text-right">{formatCurrency(item.valorDiario)}</div>
                                  </TableCell>
                                  <TableCell className="text-right">
-                                  {editingRateCell?.type === 'transporte' && editingRateCell?.index === index && editingRateCell?.key === 'trasladoAeropuerto' ? (
-                                       <Input type="text" defaultValue={item.trasladoAeropuerto || 0} autoFocus onBlur={(e) => handleRateUpdate('transporte', index, 'trasladoAeropuerto', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
-                                   ) : ( <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div> )}
+                                  <div className="px-2 py-2 h-10 w-full text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</div>
                                  </TableCell>
                              </TableRow>))}</TableBody>
                            </Table>
@@ -438,7 +412,7 @@ export default function TablaViaticosPage() {
                                           {item.municipio}
                                         </TableCell>
                                         {cities.map(city => {
-                                        const rates = editingRowId === item.id ? rowData?.[city] : (item[city] || [0,0,0]);
+                                        const rates = editingRowId === item.id ? (rowData?.[city] || []) : (item[city] || [0,0,0]);
                                         return (<React.Fragment key={`${item.id || item.municipio}-${city}`}>
                                             {[0, 1, 2].map(index => (
                                                 <TableCell key={index} className="border p-0 text-right">
@@ -471,7 +445,7 @@ export default function TablaViaticosPage() {
         </Card>
       </div>
       
-       <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+       <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 rounded-lg">
         <h3 className="font-bold text-blue-800 dark:text-blue-300">NOTA ACLARATORIA</h3>
         <p className="text-sm text-blue-700 dark:text-blue-400">Cuando no se cuente con convenios de hoteles que incluyan alimentación, se reconocerá el valor diario por este concepto de acuerdo con lo estipulado en el presente documento.</p>
       </div>
