@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { PlusCircle, Building, Edit, Trash2, Loader2, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSuppliers, saveSupplier, deleteSupplier } from '@/lib/actions/suppliers';
-import { type SupplierData } from '@/lib/schema';
+import type { SupplierData } from '@/lib/schema';
 import { SupplierForm, type SupplierFormValues } from '@/components/supplier-form';
 import {
   AlertDialog,

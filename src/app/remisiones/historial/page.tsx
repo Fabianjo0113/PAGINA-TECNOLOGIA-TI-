@@ -1,22 +1,116 @@
 
 "use client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Wrench } from "lucide-react";
 
-export default function PlaceholderPage() {
+import { getRemisiones } from '@/lib/actions';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Eye, FilePlus, MoreHorizontal, Truck } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState, useMemo } from 'react';
+import { type RemisionData } from '@/lib/schema';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PageHeader } from '@/components/page-header';
+import RemisionesHistorialLoading from './loading';
+
+const statusColors: { [key in RemisionData['estado']]: string } = {
+  Pendiente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  Recibido: 'bg-green-100 text-green-800 border-green-200',
+};
+
+
+export default function HistorialRemisionesPage() {
+  const [remisiones, setRemisiones] = useState<(RemisionData & { id: string })[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchRemisiones = async () => {
+    setLoading(true);
+    const data = await getRemisiones();
+    setRemisiones(data);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    fetchRemisiones();
+  }, []);
+
+  if (loading) {
+    return <RemisionesHistorialLoading />;
+  }
+
   return (
-    <Card className="w-full h-full flex flex-col items-center justify-center text-center p-8">
-      <CardHeader>
-        <div className="mx-auto bg-yellow-100 p-4 rounded-full">
-            <Wrench className="h-12 w-12 text-yellow-600" />
-        </div>
-        <CardTitle className="mt-4 text-2xl">Página en Mantenimiento</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground">
-            Esta sección está siendo revisada para corregir un error. <br/> Estará disponible nuevamente a la brevedad. Disculpe las molestias.
-        </p>
-      </CardContent>
-    </Card>
+    <div className="w-full space-y-6">
+      <PageHeader 
+        title="Historial de Remisiones"
+        description="Consulta todas las guías de remisión generadas en el sistema."
+      >
+        <Button asChild>
+          <Link href="/remisiones">
+            <FilePlus className="mr-2 h-4 w-4" /> Nueva Remisión
+          </Link>
+        </Button>
+      </PageHeader>
+      
+      {remisiones.length === 0 ? (
+        <Card>
+          <CardContent className="pt-10 text-center text-muted-foreground">
+            <Truck className="mx-auto h-12 w-12" />
+            <h3 className="mt-4 text-lg font-semibold">No hay remisiones</h3>
+            <p className="mt-2 text-sm">Aún no se han generado guías de remisión.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Consecutivo</TableHead>
+                  <TableHead>Fecha</TableHead>
+                  <TableHead>Origen</TableHead>
+                  <TableHead>Destino</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {remisiones.map((remision) => (
+                  <TableRow key={remision.id}>
+                    <TableCell className="font-medium">{remision.consecutivo}</TableCell>
+                    <TableCell>{remision.fechaSolicitud ? format(new Date(remision.fechaSolicitud as string), 'dd/MM/yyyy') : 'N/A'}</TableCell>
+                    <TableCell>{remision.origen}</TableCell>
+                    <TableCell>{remision.destino}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className={cn(statusColors[remision.estado])}>{remision.estado}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                       <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Abrir menú</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                             <Link href={`/remisiones/${remision.id}`}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver Detalles
+                            </Link>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }

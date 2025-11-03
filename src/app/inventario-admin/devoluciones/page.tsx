@@ -1,21 +1,15 @@
-"use client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Wrench } from "lucide-react";
 
-export default function PlaceholderPage() {
+"use client";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Wrench } from "lucide-react";
+import { InventoryProvider } from '@/contexts/inventory-context';
+import StockInComponent from '@/components/inventario-admin/stock-in-component';
+import ReturnsComponent from '@/components/inventario-admin/devoluciones/page';
+
+export default function DevolucionesPage() {
   return (
-    <Card className="w-full h-full flex flex-col items-center justify-center text-center p-8">
-      <CardHeader>
-        <div className="mx-auto bg-yellow-100 p-4 rounded-full">
-            <Wrench className="h-12 w-12 text-yellow-600" />
-        </div>
-        <CardTitle className="mt-4 text-2xl">Página en Mantenimiento</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-muted-foreground">
-            Esta sección está siendo revisada para corregir un error. <br/> Estará disponible nuevamente a la brevedad. Disculpe las molestias.
-        </p>
-      </CardContent>
-    </Card>
+    <InventoryProvider>
+        <ReturnsComponent />
+    </InventoryProvider>
   );
 }
