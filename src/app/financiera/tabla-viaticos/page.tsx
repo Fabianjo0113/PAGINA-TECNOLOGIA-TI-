@@ -405,12 +405,12 @@ export default function TablaViaticosPage() {
             <CardContent>
                 <div className="overflow-auto relative h-[60vh]">
                   <Table className="border-collapse min-w-full">
-                    <TableHeader className="sticky top-0 z-10 bg-gray-100 dark:bg-gray-800"><TableRow><TableHead rowSpan={2} className="sticky left-0 z-30 bg-gray-100 dark:bg-gray-900 border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
+                    <TableHeader className="sticky top-0 z-40 bg-gray-100 dark:bg-gray-800"><TableRow><TableHead rowSpan={2} className="sticky left-0 z-30 bg-gray-100 dark:bg-gray-900 border align-middle text-center font-semibold text-black dark:text-white p-1 min-w-[200px]">MUNICIPIO</TableHead>{cities.map(city => (<TableHead key={city} colSpan={3} className="border text-center font-semibold text-black dark:text-white p-1 capitalize">{city.replace('elcarmen', 'El Carmen')}</TableHead>))}</TableRow><TableRow>{cities.map(city => (<React.Fragment key={`${city}-cols`}><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">PERNOCTADO</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">SIN PERNOTAR</TableHead><TableHead className="border text-center font-semibold text-black dark:text-white text-xs p-1">TRANSPORTE</TableHead></React.Fragment>))}</TableRow></TableHeader>
                     <TableBody>
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
-                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-gray-50 dark:bg-card font-bold border p-2">{sectionName}</TableCell></TableRow>
+                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-gray-50 dark:bg-card font-bold border p-2 z-20">{sectionName}</TableCell></TableRow>
                                     {items.map(item => (
                                     <TableRow key={item.id || item.municipio}>
                                         <TableCell className="sticky left-0 bg-background border p-2 font-medium z-20">
@@ -422,7 +422,7 @@ export default function TablaViaticosPage() {
                                             {[0, 1, 2].map(index => (
                                                 <TableCell key={index} className="border p-0 text-right">
                                                     {editingCell?.id === item.id && editingCell?.city === city && editingCell?.index === index ? (
-                                                        <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                                        <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-blue-500" />
                                                     ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
                                                 </TableCell>
                                             ))}
