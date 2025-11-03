@@ -225,6 +225,16 @@ export default function TablaViaticosPage() {
           <p className="text-muted-foreground">Consulta y gestiona las tarifas oficiales para transporte y viáticos.</p>
         </div>
         <div className="flex gap-2">
+            <Dialog>
+                 <DialogTrigger asChild><Button variant="outline">Gestionar Tarifas</Button></DialogTrigger>
+                 <DialogContent className="max-w-3xl">
+                     <DialogHeader>
+                         <DialogTitle>Gestionar Tarifas Especiales</DialogTitle>
+                         <DialogDescription>Edita los valores para alimentación y transporte urbano.</DialogDescription>
+                     </DialogHeader>
+                     {/* Content for editing special rates will go here */}
+                 </DialogContent>
+            </Dialog>
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                 <DialogTrigger asChild><Button><PlusCircle className="mr-2 h-4 w-4"/>Gestionar Municipios</Button></DialogTrigger>
                 <DialogContent className="max-w-4xl">
@@ -291,10 +301,10 @@ export default function TablaViaticosPage() {
                                     <FormField control={form.control} name="sinPernotar" render={({ field }) => (<FormItem><FormLabel className="text-xs">Viático Sin Pernotar Base</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)}/>
                                 </div>
                                  <div className="flex justify-end gap-2">
-                                     {editingMunicipio?.id && (
-                                        <AlertDialog open={deletingId === editingMunicipio.id} onOpenChange={(open) => !open && setDeletingId(null)}>
+                                    {editingMunicipio?.id && (
+                                        <AlertDialog>
                                             <AlertDialogTrigger asChild>
-                                                <Button type="button" variant="destructive" onClick={() => setDeletingId(editingMunicipio.id)}>Eliminar</Button>
+                                                <Button type="button" variant="destructive">Eliminar</Button>
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
                                                 <AlertDialogHeader>
@@ -303,7 +313,7 @@ export default function TablaViaticosPage() {
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={handleDeleteMunicipio} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
+                                                    <AlertDialogAction onClick={() => setDeletingId(editingMunicipio.id)} className="bg-destructive hover:bg-destructive/90">Eliminar</AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
@@ -499,6 +509,7 @@ const TablaViaticosLoading = () => (
     
 
     
+
 
 
 
