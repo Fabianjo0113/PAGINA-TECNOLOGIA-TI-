@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -22,9 +23,10 @@ export default function ViaticosStartPage() {
     const router = useRouter();
     const [ambito, setAmbito] = useState('intermunicipal');
     const [transporteUrbano, setTransporteUrbano] = useState('');
-    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
+    const [alimentacion, setAlimentacion] = useState('');
     const [aplicaHotel, setAplicaHotel] = useState(false);
     const [transportePrincipal, setTransportePrincipal] = useState('terrestre');
+    const [aplicaAlimentacion, setAplicaAlimentacion] = useState(false);
     
     const handleContinue = () => {
         const queryParams = new URLSearchParams({
@@ -40,8 +42,9 @@ export default function ViaticosStartPage() {
             queryParams.set('aplicaHotel', 'true');
         }
 
-        if (aplicaAlimentacion) {
+        if (aplicaAlimentacion && alimentacion) {
             queryParams.set('aplicaAlimentacion', 'true');
+            queryParams.set('alimentacion', alimentacion);
         }
         
         router.push(`/financiera/viaticos?${queryParams.toString()}`);
@@ -52,7 +55,7 @@ export default function ViaticosStartPage() {
     }, [ambito]);
 
     return (
-        <div className="w-full max-w-4xl mx-auto">
+        <div className="w-full max-w-4xl mx-auto space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle>Paso 1: Define el Tipo de Viaje</CardTitle>
@@ -111,11 +114,24 @@ export default function ViaticosStartPage() {
                                     <Switch id="aplica-hotel" checked={aplicaHotel} onCheckedChange={setAplicaHotel} />
                                     <Label htmlFor="aplica-hotel" className="text-sm flex items-center gap-1.5 cursor-pointer"><Building className="h-4 w-4"/>¿Aplica Hotel?</Label>
                                 </div>
-                                <div className="flex items-center space-x-2">
+                                 <div className="flex items-center space-x-2">
                                     <Switch id="aplica-alimentacion" checked={aplicaAlimentacion} onCheckedChange={setAplicaAlimentacion} />
                                     <Label htmlFor="aplica-alimentacion" className="text-sm flex items-center gap-1.5 cursor-pointer"><Utensils className="h-4 w-4"/>¿Aplica Alimentación?</Label>
                                 </div>
                             </div>
+                            {aplicaAlimentacion && (
+                                <div className="space-y-1 md:col-span-2">
+                                    <Label htmlFor="alimentacion-ciudad" className="text-sm">Ciudad de Alimentación</Label>
+                                    <Select value={alimentacion} onValueChange={setAlimentacion}>
+                                        <SelectTrigger id="alimentacion-ciudad"><SelectValue placeholder="Seleccionar ciudad para alimentación..." /></SelectTrigger>
+                                        <SelectContent>
+                                            <ScrollArea className="h-72">
+                                                {municipiosDisponibles.map(c => <SelectItem key={`alimentacion-${c}`} value={c}>{c}</SelectItem>)}
+                                            </ScrollArea>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            )}
                          </div>
                     </div>
 
