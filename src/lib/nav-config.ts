@@ -104,7 +104,7 @@ export const navConfig = [
         subItems: [
             { href: '/dashboard', label: 'Dashboard General', icon: LayoutDashboard },
             {
-                label: 'Usuarios y Personal',
+                label: 'Gestión de Personal',
                 icon: Users,
                 subItems: [
                     { href: '/admin/users', label: 'Usuarios del Portal', icon: Users },

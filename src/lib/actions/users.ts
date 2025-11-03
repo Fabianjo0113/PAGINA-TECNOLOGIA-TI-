@@ -128,6 +128,7 @@ export async function ensureUserProfileExists(user: { uid: string; email: string
             phoneNumber: '',
             firstName: firstName,
             lastName: lastName,
+            role: 'usuario',
         });
     }
 }
@@ -203,5 +204,3 @@ export async function getPlantaPersonal(): Promise<(PlantaPersonalData & { id: s
         return [];
     }
 }
-
-    

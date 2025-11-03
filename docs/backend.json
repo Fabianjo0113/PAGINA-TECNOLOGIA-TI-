@@ -27,11 +27,11 @@
         },
         "role": {
             "type": "string",
-            "description": "The role of the user.",
-            "enum": ["admin"]
+            "description": "The role of the user, determining their permissions.",
+            "enum": ["admin", "lider_proceso", "financiero", "tienda_admin", "usuario"]
         }
       },
-      "required": ["email", "regional"]
+      "required": ["email"]
     },
     "Product": {
       "title": "Product",

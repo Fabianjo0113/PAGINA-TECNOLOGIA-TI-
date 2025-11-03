@@ -99,17 +99,28 @@ export default function PerfilFormComponent() {
         const personalData = await findPersonalByEmail(currentUser.email!);
         
         let profileData = {
-            phoneNumber: personalData?.correo || currentUser.phoneNumber || '',
-            cargo: personalData?.cargo || '',
+            phoneNumber: currentUser.phoneNumber || '',
+            cargo: '',
             regional: '', // This will be set from user profile doc if exists
             location: '', // This will be set from user profile doc if exists
-            firstName: personalData?.nombres || '',
-            lastName: personalData?.apellidos || '',
-            documentoIdentidad: personalData?.identificacion || '',
+            firstName: '',
+            lastName: '',
+            documentoIdentidad: '',
             dependencia: '', // This will be set from superior
             nombreSuperior: '',
             cargoSuperior: '',
         };
+        
+        if (personalData) {
+            profileData.firstName = personalData.nombres || '';
+            profileData.lastName = personalData.apellidos || '';
+            profileData.documentoIdentidad = personalData.identificacion || '';
+            profileData.cargo = personalData.cargo || '';
+        } else {
+            const nameParts = currentUser.displayName?.split(' ') || [];
+            profileData.firstName = nameParts[0] || '';
+            profileData.lastName = nameParts.slice(1).join(' ');
+        }
         
         setImagePreview(currentUser.photoURL);
         
@@ -120,10 +131,6 @@ export default function PerfilFormComponent() {
             if (userDocSnap.exists()) {
                 const userData = userDocSnap.data();
                 profileData = { ...profileData, ...userData };
-            }
-
-            if (!currentUserIsAdmin && !profileData.cargo) {
-                profileData.cargo = 'AUXILIAR DE SERVICIO TI';
             }
             
             setFirstName(profileData.firstName);
@@ -155,7 +162,7 @@ export default function PerfilFormComponent() {
   
   useEffect(() => {
     if (nombreSuperior) {
-        const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}` === nombreSuperior);
+        const superior = plantaPersonal.find(p => `${p.nombres} ${p.apellidos}`.trim() === nombreSuperior.trim());
         if (superior) {
           setCargoSuperior(superior.cargo || '');
         }

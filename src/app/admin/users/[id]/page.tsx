@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar, Pencil, Building, User as UserIcon } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, MapPin, Briefcase, Calendar, Pencil, Building, User as UserIcon, Shield } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -39,13 +39,16 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
             </div>
             <Card className="w-full max-w-4xl mx-auto">
                 <CardHeader>
-                    <div className="flex items-start gap-6">
+                    <div className="flex flex-col sm:flex-row items-start gap-6">
                         <Avatar className="h-24 w-24 border-2 border-primary">
                             <AvatarImage src={user.photoURL ?? undefined} />
                             <AvatarFallback className="text-3xl">{getInitials(user.displayName)}</AvatarFallback>
                         </Avatar>
                         <div className="pt-2">
-                            <CardTitle className="text-3xl">{user.displayName || 'Usuario sin nombre'}</CardTitle>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <CardTitle className="text-3xl">{user.displayName || 'Usuario sin nombre'}</CardTitle>
+                                <Badge variant="outline" className="capitalize border-primary text-primary">{user.role || 'usuario'}</Badge>
+                            </div>
                             <CardDescription className="text-base text-muted-foreground">{user.email}</CardDescription>
                         </div>
                     </div>
@@ -113,7 +116,7 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
                        <Calendar className="h-5 w-5 text-muted-foreground" />
                         <div className="truncate">
                             <p className="font-semibold text-muted-foreground text-xs">Miembro desde</p>
-                            <p>{user.createdAt ? format(new Date(user.createdAt), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</p>
+                            <p>{user.createdAt ? format(new Date(user.createdAt as string), "dd 'de' MMMM, yyyy", { locale: es }) : 'N/A'}</p>
                         </div>
                     </div>
                 </CardContent>
@@ -125,7 +128,7 @@ export default async function UserProfilePage({ params }: UserProfilePageProps) 
                     </Button>
                      <Button asChild variant="outline">
                         <Link href={`/admin/users/${user.id}/edit`}>
-                            <Pencil className="mr-2 h-4 w-4" /> Editar Perfil
+                            <Pencil className="mr-2 h-4 w-4" /> Editar Perfil y Rol
                         </Link>
                     </Button>
                     <ResetPasswordAdminButton email={user.email} />

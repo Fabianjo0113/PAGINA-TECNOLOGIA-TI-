@@ -366,7 +366,7 @@ export const OrderSchema = z.object({
 export type OrderData = z.infer<typeof OrderSchema>;
 
 export const UserProfileSchema = z.object({
-  id: z.string(),
+  id: z.string().optional(),
   email: z.string().email(),
   displayName: z.string().optional().default(''),
   photoURL: z.string().url().or(z.literal('')).optional().nullable(),
@@ -381,6 +381,7 @@ export const UserProfileSchema = z.object({
   dependencia: z.string().optional().default(''),
   nombreSuperior: z.string().optional().default(''),
   cargoSuperior: z.string().optional().default(''),
+  role: z.string().optional().default('usuario'),
 });
 export type UserProfileData = z.infer<typeof UserProfileSchema>;
 
