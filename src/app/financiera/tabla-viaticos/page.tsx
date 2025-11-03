@@ -262,9 +262,9 @@ export default function TablaViaticosPage() {
                          <CardHeader><CardTitle className="text-base">ALIMENTACION POR DIA</CardTitle></CardHeader>
                          <CardContent>
                              <Table>
-                                 <TableHeader><TableRow><TableHead className="w-1/2">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                                 <TableHeader><TableRow><TableHead className="w-[150px]">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
                                  <TableBody>{alimentacionState.map((item, index) => (<TableRow key={item.ciudad}>
-                                     <TableCell>{item.ciudad}</TableCell>
+                                     <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                      <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'alimentacion', index, key: 'valorDiario' })}>
                                          {editingRateCell?.type === 'alimentacion' && editingRateCell?.index === index ? (
                                              <Input type="text" defaultValue={item.valorDiario} autoFocus onBlur={(e) => handleRateUpdate('alimentacion', index, 'valorDiario', e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-primary dark:bg-gray-800 dark:text-white" />
@@ -278,7 +278,7 @@ export default function TablaViaticosPage() {
                          <CardHeader><CardTitle className="text-base">TRANSPORTE URBANO-(TAXI)</CardTitle></CardHeader>
                          <CardContent>
                            <Table>
-                             <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right w-auto">VALOR DIARIO</TableHead><TableHead className="text-right w-auto">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                             <TableHeader><TableRow><TableHead className="w-[150px]">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right w-[150px]">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
                              <TableBody>{transporteState.map((item, index) => (<TableRow key={item.ciudad}>
                                  <TableCell className="whitespace-nowrap">{item.ciudad}</TableCell>
                                  <TableCell className="text-right" onClick={() => isRateEditMode && setEditingRateCell({ type: 'transporte', index, key: 'valorDiario' })}>
@@ -410,7 +410,11 @@ export default function TablaViaticosPage() {
                         {Object.keys(groupedData).length > 0 ? (
                             Object.entries(groupedData).map(([sectionName, items]) => (
                                 <React.Fragment key={sectionName}>
-                                    <TableRow><TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-muted/50 font-bold border p-2 z-30">{sectionName}</TableCell></TableRow>
+                                    <TableRow>
+                                        <TableCell colSpan={cities.length * 3 + 1} className="sticky left-0 bg-muted/50 font-bold border p-2 z-30">
+                                            {sectionName}
+                                        </TableCell>
+                                    </TableRow>
                                     {items.map(item => (
                                     <TableRow key={item.id || item.municipio}>
                                         <TableCell className="sticky left-0 bg-background border p-2 font-medium z-30">
@@ -422,7 +426,7 @@ export default function TablaViaticosPage() {
                                             {[0, 1, 2].map(index => (
                                                 <TableCell key={index} className="border p-0 text-right">
                                                     {editingCell?.id === item.id && editingCell?.city === city && editingCell?.index === index ? (
-                                                        <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-blue-500" />
+                                                        <Input type="text" defaultValue={rates[index]} autoFocus onBlur={(e) => handleCellUpdate(item.id, city, index, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} className="h-full w-full border-0 text-right bg-input text-foreground focus-visible:ring-1 focus-visible:ring-blue-500 dark:bg-gray-800 dark:text-white" />
                                                     ) : ( <div className="px-2 py-2 h-10 w-full">{formatCurrency(rates[index])}</div> )}
                                                 </TableCell>
                                             ))}
@@ -452,7 +456,7 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
                 <Table>
-                    <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right w-auto">VALOR DIARIO</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead className="w-[150px]">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead></TableRow></TableHeader>
                     <TableBody>{staticAlimentacion.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell></TableRow>))}</TableBody>
                 </Table>
             </CardContent>
@@ -463,7 +467,7 @@ export default function TablaViaticosPage() {
             </CardHeader>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead className="w-auto">CIUDAD</TableHead><TableHead className="text-right w-auto">VALOR DIARIO</TableHead><TableHead className="text-right w-auto">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead className="w-[150px]">CIUDAD</TableHead><TableHead className="text-right">VALOR DIARIO</TableHead><TableHead className="text-right w-[150px]">TRASLADO AEROPUERTO</TableHead></TableRow></TableHeader>
                 <TableBody>{staticTransporte.map(item => (<TableRow key={item.ciudad}><TableCell className="whitespace-nowrap">{item.ciudad}</TableCell><TableCell className="text-right">{formatCurrency(item.valorDiario)}</TableCell><TableCell className="text-right">{item.trasladoAeropuerto ? formatCurrency(item.trasladoAeropuerto) : 'N/A'}</TableCell></TableRow>))}</TableBody>
               </Table>
             </CardContent>
@@ -555,4 +559,6 @@ const TablaViaticosLoading = () => (
     </div>
 );
     
+    
+
     
